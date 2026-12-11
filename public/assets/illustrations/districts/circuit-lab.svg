@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>06 The Circuit Lab — Automation OS</title>
+  <desc>
+    Experimental automation reactor dome brimming with glowing Acid Yellow fluid, curved transfer conduits, flanking containment silos, and hazard entrance ramp.
+  </desc>
+  <defs>
+    <radialGradient id="cl-vat" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#f6ff9e"/>
+      <stop offset="52%" stop-color="#d9f04a"/>
+      <stop offset="100%" stop-color="#769419"/>
+    </radialGradient>
+    <pattern id="cl-hazard" width="24" height="24" patternTransform="rotate(-45)" patternUnits="userSpaceOnUse">
+      <rect width="12" height="24" fill="#d9f04a"/>
+      <rect width="12" height="24" x="12" fill="#17191e"/>
+    </pattern>
+  </defs>
+  <g id="cl-pipes" stroke-linecap="round">
+    <path stroke="#17191e" stroke-width="30" d="M210 242c-68-38-96-6-96 74"/>
+    <path stroke="#d9f04a" stroke-width="16" d="M210 242c-68-38-96-6-96 74"/>
+    <path stroke="#17191e" stroke-width="30" d="M430 242c68-38 96-6 96 74"/>
+    <path stroke="#d9f04a" stroke-width="16" d="M430 242c68-38 96-6 96 74"/>
+  </g>
+  <g id="cl-silos" stroke="#17191e">
+    <rect width="84" height="232" x="74" y="312" fill="#525866" stroke-width="8" rx="18"/>
+    <rect width="48" height="106" x="92" y="352" fill="#d9f04a" stroke-width="6" rx="8"/>
+    <rect width="84" height="232" x="482" y="312" fill="#525866" stroke-width="8" rx="18"/>
+    <rect width="48" height="106" x="500" y="352" fill="#d9f04a" stroke-width="6" rx="8"/>
+  </g>
+  <g id="cl-dome">
+    <path fill="url(#cl-vat)" stroke="#17191e" stroke-width="8" d="M168 416v-68c0-106 64-156 152-156s152 50 152 156v68Z"/>
+    <circle cx="272" cy="318" r="26" fill="#faf8f2" opacity=".58"/>
+    <circle cx="328" cy="296" r="34" fill="#faf8f2" opacity=".5"/>
+    <circle cx="378" cy="342" r="22" fill="#faf8f2" opacity=".56"/>
+    <circle cx="294" cy="364" r="18" fill="#faf8f2" opacity=".48"/>
+    <path stroke="#17191e" stroke-width="6" d="M244 212q-24 98-18 204m94-224v224m76-204q24 98 18 204"/>
+    <path stroke="#17191e" stroke-width="5.5" d="M174 316q146-22 292 0"/>
+    <rect width="156" height="44" x="242" y="164" fill="#687080" stroke="#17191e" stroke-width="8" rx="10"/>
+    <rect width="108" height="42" x="266" y="128" fill="#81858d" stroke="#17191e" stroke-width="8" rx="10"/>
+    <ellipse cx="320" cy="128" fill="#525866" stroke="#17191e" stroke-width="7" rx="46" ry="14"/>
+  </g>
+  <g id="cl-base" stroke="#17191e">
+    <rect width="384" height="32" x="128" y="408" fill="#81858d" stroke-width="7" rx="6"/>
+    <rect width="364" height="106" x="138" y="440" fill="#464d5b" stroke-width="8"/>
+    <rect width="34" height="48" x="176" y="466" fill="#d9f04a" stroke-width="5"/>
+    <rect width="34" height="48" x="234" y="466" fill="#ff6a24" stroke-width="5"/>
+    <rect width="52" height="62" x="294" y="460" fill="#20232a" stroke-width="6"/>
+    <rect width="34" height="48" x="372" y="466" fill="#ff6a24" stroke-width="5"/>
+    <rect width="34" height="48" x="430" y="466" fill="#d9f04a" stroke-width="5"/>
+    <rect width="536" height="32" x="52" y="544" fill="#6f7685" stroke-width="8" rx="4"/>
+    <path fill="url(#cl-hazard)" stroke-width="7" d="M224 522h192l28 54H196Z"/>
+  </g>
+</svg>
+

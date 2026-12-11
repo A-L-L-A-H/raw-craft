@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <title>Stone Viaduct Bridge</title>
+  <desc>Modular arched stone viaduct connecting CRAFT districts across gorges.</desc>
+  <path d="M16 116 H304 V232 H260 A46 46 0 0 0 168 232 H152 A46 46 0 0 0 60 232 H16 Z" fill="#5D6472" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/><rect x="12" y="96" width="296" height="24" fill="#81858D" stroke="#17191E" stroke-width="7"/><line x1="20" y1="90" x2="300" y2="90" stroke="#D9F04A" stroke-width="5"/>
+</svg>

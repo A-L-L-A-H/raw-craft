@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 120 120">
+  <title>District Number Stamp (01-09)</title>
+  <desc>
+    Square ink-offset district index stamp.
+  </desc>
+  <rect width="88" height="88" x="18" y="18" fill="#17191e"/>
+  <rect width="88" height="88" x="10" y="10" fill="#d9f04a" stroke="#17191e" stroke-width="6"/>
+  <text x="54" y="70" fill="#17191e" font-family="JetBrains Mono, monospace" font-size="40" font-weight="800" text-anchor="middle">01</text>
+</svg>
+

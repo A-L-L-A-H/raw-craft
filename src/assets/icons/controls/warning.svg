@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+  <title>CRAFT Warning Icon</title>
+  <desc>CRAFT core controls icon for Warning.</desc>
+  <path d="M12 4L20.5 19H3.5L12 4Z"/><path d="M12 9.5V13.8"/><circle cx="12" cy="16.5" r="0.9" fill="currentColor" stroke="none"/>
+</svg>

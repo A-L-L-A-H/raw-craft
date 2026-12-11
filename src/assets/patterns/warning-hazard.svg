@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>Acid Yellow Warning Hazard Pattern</title>
+  <desc>High-visibility workshop hazard diagonal band pattern.</desc>
+  <defs><pattern id="pt-warn" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="24" height="48" fill="#D9F04A"/><rect x="24" width="24" height="48" fill="#17191E"/></pattern></defs><rect width="512" height="512" fill="url(#pt-warn)"/>
+</svg>

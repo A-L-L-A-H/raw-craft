@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>05 The Workshop — Coding Studio</title>
+  <desc>
+    Underground industrial coding workshop with ribbed Signal Orange awning, hanging yellow lamp, large glowing code display, workstation monitors, and orange tool cabinets.
+  </desc>
+  <defs>
+    <pattern id="ws-hazard" width="22" height="22" patternTransform="rotate(-45)" patternUnits="userSpaceOnUse">
+      <rect width="11" height="22" fill="#d9f04a"/>
+      <rect width="11" height="22" x="11" fill="#17191e"/>
+    </pattern>
+  </defs>
+  <rect width="84" height="32" x="434" y="166" fill="url(#ws-hazard)" stroke="#17191e" stroke-width="7"/>
+  <g id="ws-shell" stroke="#17191e">
+    <rect width="424" height="282" x="112" y="264" fill="#3b414e" stroke-width="8"/>
+    <path fill="#ff6a24" stroke-linejoin="round" stroke-width="8" d="m62 288 50-84 404-8 60 72z"/>
+    <path stroke-width="5" d="m174 203-30 81m110-83-20 80m104-82-10 79m96-80v76"/>
+    <rect width="372" height="252" x="138" y="294" fill="#20232a" stroke-width="7"/>
+  </g>
+  <g id="ws-lamp" stroke="#17191e">
+    <line x1="322" x2="322" y1="294" y2="314" stroke-width="6"/>
+    <path fill="#d9f04a" stroke-width="6" d="M276 338q46-42 92 0Z"/>
+    <ellipse cx="322" cy="340" fill="#faf8f2" stroke-width="4" rx="34" ry="8"/>
+  </g>
+  <g id="ws-screens">
+    <rect width="118" height="92" x="164" y="348" fill="#17191e" stroke="#81858d" stroke-width="5" rx="6"/>
+    <path stroke="#d9f04a" stroke-linecap="round" stroke-width="5" d="M180 370h72m-72 18h56m-56 18h82m-82 18h42"/>
+    <rect width="184" height="114" x="298" y="346" fill="#17191e" stroke="#f1eee6" stroke-width="6" rx="8"/>
+    <path stroke="#ff6a24" stroke-linecap="round" stroke-linejoin="round" stroke-width="9" d="m358 380-28 24 28 24m64-48 28 24-28 24m-22-54-20 60"/>
+  </g>
+  <g id="ws-desk">
+    <rect width="352" height="16" x="148" y="474" fill="#81858d" stroke="#17191e" stroke-width="5"/>
+    <rect width="66" height="92" x="64" y="454" fill="#ff6a24" stroke="#17191e" stroke-width="7"/>
+    <line x1="76" x2="118" y1="482" y2="482" stroke="#17191e" stroke-width="5"/>
+    <line x1="76" x2="118" y1="506" y2="506" stroke="#17191e" stroke-width="5"/>
+    <line x1="76" x2="118" y1="530" y2="530" stroke="#17191e" stroke-width="5"/>
+    <rect width="66" height="44" x="158" y="424" fill="#f1eee6" stroke="#17191e" stroke-width="5" rx="4"/>
+    <rect width="50" height="28" x="166" y="432" fill="#28313e"/>
+    <rect width="84" height="54" x="416" y="490" fill="url(#ws-hazard)" stroke="#17191e" stroke-width="6"/>
+  </g>
+  <path stroke="#17191e" stroke-linejoin="round" stroke-width="26" d="M536 376h38v130"/>
+  <path stroke="#ff6a24" stroke-linejoin="round" stroke-width="14" d="M536 376h38v130"/>
+  <rect width="536" height="32" x="52" y="544" fill="#6f7685" stroke="#17191e" stroke-width="8" rx="4"/>
+</svg>
+

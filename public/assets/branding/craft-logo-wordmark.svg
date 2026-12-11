@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 460 124">
+  <title>CRAFT Wordmark</title>
+  <desc>
+    Standalone geometric vector CRAFT wordmark.
+  </desc>
+  <g id="craft-wordmark-only">
+    <g fill="#faf8f2" stroke="#17191e" stroke-width="4">
+      <path d="m36 30 68-8-4 22-42 5-6 35 42-4-4 22-64 6ZM116 24l68-4 12 16-5 26-20 10 21 32-29 2-17-31-10 1-4 30-26 2Zm23 19-2 15 27-2 5-7-3-7Z"/>
+      <path d="m232 20 30-2 22 84-28 2-5-18-30 2-8 18-27 2Zm6 24-10 24 19-1ZM294 20l68-4-4 22-40 3-2 15 34-2-4 20-33 3-4 27-25 2ZM366 18l74-4-4 22-24 2-9 66-26 2 9-66-24 2Z"/>
+    </g>
+  </g>
+</svg>
+

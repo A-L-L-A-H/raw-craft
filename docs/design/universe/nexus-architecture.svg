@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1160" width="1800" height="1160">
+  <title>The Nexus — CRAFT Shared Operating Layer Architecture</title>
+  <desc>Architectural blueprint of The Nexus showing how 10 shared platform capabilities serve all 27 Worlds across 3 Continents without creating a 28th World or duplicating core infrastructure.</desc>
+  <rect x="0" y="0" width="1800" height="1160" fill="#17191E"/>
+  <rect x="16" y="16" width="1768" height="1128" rx="14" fill="#17191E" stroke="#F1EEE6" stroke-width="3.5"/>
+  <rect x="26" y="26" width="1748" height="1108" rx="10" fill="none" stroke="#2D313B" stroke-width="1.5"/>
+  <rect x="40" y="40" width="1720" height="92" rx="10" fill="#20232A" stroke="#343844" stroke-width="2"/>
+  <path d="M40 50 Q40 40 50 40 L370 40 L348 132 L50 132 Q40 132 40 122 Z" fill="#FF6A24"/>
+  <g transform="translate(56, 56) scale(0.62)"><g>
+    <path d="M12 80 L22 18 L48 48 L62 10 L76 48 L102 18 L112 80 Z"
+      fill="#17191E" stroke="#FAF8F2" stroke-width="5" stroke-linejoin="miter"/>
+    <path d="M26 70 L98 70" stroke="#FAF8F2" stroke-width="4" stroke-linecap="square"/>
+  </g></g>
+  <g transform="translate(142, 56) scale(0.46)"><g fill="#17191E">
+    <!-- C -->
+    <path d="M18 18 L86 10 L82 32 L40 37 L34 72 L76 68 L72 90 L8 96 Z"/>
+    <!-- R -->
+    <path d="M98 12 L166 8 L178 24 L173 50 L153 60 L174 92 L145 94 L128 63 L118 64 L114 94 L88 96 Z M121 31 L119 46 L146 44 L151 37 L148 30 Z"/>
+    <!-- A -->
+    <path d="M214 8 L244 6 L266 90 L238 92 L233 74 L203 76 L195 94 L168 96 Z M220 32 L210 56 L229 55 Z"/>
+    <!-- F -->
+    <path d="M276 8 L344 4 L340 26 L300 29 L298 44 L332 42 L328 62 L295 65 L291 92 L266 94 Z"/>
+    <!-- T -->
+    <path d="M348 6 L422 2 L418 24 L394 26 L385 92 L359 94 L368 28 L344 30 Z"/>
+  </g></g>
+  <text x="386" y="81" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="25" letter-spacing="1">THE NEXUS — SHARED OPERATING FOUNDATION</text>
+  <text x="386" y="110" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="13.5">10 SHARED PLATFORM CAPABILITIES SERVING ALL 27 WORLDS · EXPLICITLY NOT A 28TH WORLD</text>
+  <rect x="1496" y="62" width="246" height="46" rx="6" fill="#D9F04A" stroke="#17191E" stroke-width="2"/>
+  <text x="1619" y="90" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14">NEXUS LAYER</text>
+
+  <!-- Top Band: 3 Continents Sitting Above The Nexus -->
+  <g transform="translate(44, 154)">
+    <rect x="0" y="0" width="548" height="176" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2.5"/>
+    <rect x="0" y="0" width="548" height="36" rx="8" fill="#FF6A24"/>
+    <text x="18" y="24" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14">CONTINENT I · THE CORE (01–09)</text>
+    <text x="18" y="68" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">01 Headquarters · 02 Mission Yard · 03 Garage</text>
+    <text x="18" y="96" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">04 Crew District · 05 Workshop · 06 Circuit Lab</text>
+    <text x="18" y="124" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">07 Signal Tower · 08 Archive · 09 Portal Gate</text>
+    <text x="18" y="156" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-size="11.5">Operations · Engineering · Agents · Automation · AI</text>
+  </g>
+  <g transform="translate(626, 154)">
+    <rect x="0" y="0" width="548" height="176" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.5"/>
+    <rect x="0" y="0" width="548" height="36" rx="8" fill="#F1EEE6"/>
+    <text x="18" y="24" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14">CONTINENT II · THE BUSINESS (10–18)</text>
+    <text x="18" y="68" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">10 Exchange · 11 Treasury · 12 People Commons</text>
+    <text x="18" y="96" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">13 Market Square · 14 Commerce Harbor · 15 Service</text>
+    <text x="18" y="124" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">16 Supply Yard · 17 Product Foundry · 18 Town Square</text>
+    <text x="18" y="156" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="11.5">Sales · Finance · HR · Commerce · Logistics · Product</text>
+  </g>
+  <g transform="translate(1208, 154)">
+    <rect x="0" y="0" width="548" height="176" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.5"/>
+    <rect x="0" y="0" width="548" height="36" rx="8" fill="#D9F04A"/>
+    <text x="18" y="24" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14">CONTINENT III · THE FRONTIER (19–27)</text>
+    <text x="18" y="68" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">19 Observatory · 20 Guardian Citadel · 21 Cloudworks</text>
+    <text x="18" y="96" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">22 Operations Plant · 23 Legal Hall · 24 Bazaar</text>
+    <text x="18" y="124" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">25 Academy · 26 Research Lab · 27 Network</text>
+    <text x="18" y="156" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-size="11.5">Data · Security · Cloud · Ops · Legal · R&amp;D · Ecosystem</text>
+  </g>
+
+  <!-- Vertical Connectors down to Shared Bus -->
+  <line x1="318" y1="330" x2="318" y2="394" stroke="#FF6A24" stroke-width="3.5" stroke-dasharray="6 4"/>
+  <line x1="900" y1="330" x2="900" y2="394" stroke="#F1EEE6" stroke-width="3.5" stroke-dasharray="6 4"/>
+  <line x1="1482" y1="330" x2="1482" y2="394" stroke="#D9F04A" stroke-width="3.5" stroke-dasharray="6 4"/>
+
+  <rect x="44" y="352" width="1712" height="44" rx="8" fill="#17191E" stroke="#FF6A24" stroke-width="2.5"/>
+  <text x="900" y="380" text-anchor="middle" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="15">UNIFIED NEXUS CONTRACT BUS · CANONICAL URN ADDRESSING (craft://world/entity/id) · TYPED DOMAIN EVENTS</text>
+
+  <!-- 10 Nexus Capability Cards (5 x 2) -->
+  <g transform="translate(44, 414)">
+        <rect x="0" y="0" width="330" height="196" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2"/>
+        <rect x="14" y="14" width="38" height="26" rx="5" fill="#FF6A24"/>
+        <text x="33" y="32" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">01</text>
+        <text x="64" y="32" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="15.5">Identity Core</text>
+        <text x="16" y="70" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Unified user &amp; agent principals</text>
+<text x="16" y="94" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Multi-tenant organization boundaries</text>
+<text x="16" y="118" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• RBAC/ABAC policy enforcement hooks</text>
+<text x="16" y="142" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Session &amp; token verification</text>
+        <text x="16" y="182" fill="#81858D" font-family="JetBrains Mono, monospace" font-size="9.5">CONSUMERS: All 27 Worlds, Guardian Citadel…</text>
+      </g>
+<g transform="translate(392, 414)">
+        <rect x="0" y="0" width="330" height="196" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2"/>
+        <rect x="14" y="14" width="38" height="26" rx="5" fill="#D9F04A"/>
+        <text x="33" y="32" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">02</text>
+        <text x="64" y="32" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="15.5">Universal Search</text>
+        <text x="16" y="70" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Unified inverted + vector index</text>
+<text x="16" y="94" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Permission-aware filtering per user/agent</text>
+<text x="16" y="118" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Instant ⌘K entity jumping across 27 Worlds</text>
+<text x="16" y="142" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Faceted cross-continent search</text>
+        <text x="16" y="182" fill="#81858D" font-family="JetBrains Mono, monospace" font-size="9.5">CONSUMERS: All 27 Worlds, Archive</text>
+      </g>
+<g transform="translate(740, 414)">
+        <rect x="0" y="0" width="330" height="196" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2"/>
+        <rect x="14" y="14" width="38" height="26" rx="5" fill="#FF6A24"/>
+        <text x="33" y="32" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">03</text>
+        <text x="64" y="32" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="15.5">Event System</text>
+        <text x="16" y="70" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Typed domain event schemas</text>
+<text x="16" y="94" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• At-least-once event delivery &amp; replay</text>
+<text x="16" y="118" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Unified activity timeline feed</text>
+<text x="16" y="142" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Cross-world reactive subscriptions</text>
+        <text x="16" y="182" fill="#81858D" font-family="JetBrains Mono, monospace" font-size="9.5">CONSUMERS: All 27 Worlds, Circuit Lab</text>
+      </g>
+<g transform="translate(1088, 414)">
+        <rect x="0" y="0" width="330" height="196" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2"/>
+        <rect x="14" y="14" width="38" height="26" rx="5" fill="#D9F04A"/>
+        <text x="33" y="32" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">04</text>
+        <text x="64" y="32" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="15.5">Workflow Foundation</text>
+        <text x="16" y="70" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Durable step execution &amp; checkpointing</text>
+<text x="16" y="94" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Cross-world approval gates</text>
+<text x="16" y="118" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Idempotent retry &amp; backoff semantics</text>
+<text x="16" y="142" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Shared trigger/action contract registry</text>
+        <text x="16" y="182" fill="#81858D" font-family="JetBrains Mono, monospace" font-size="9.5">CONSUMERS: Circuit Lab (visual authoring)…</text>
+      </g>
+<g transform="translate(1436, 414)">
+        <rect x="0" y="0" width="330" height="196" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2"/>
+        <rect x="14" y="14" width="38" height="26" rx="5" fill="#FF6A24"/>
+        <text x="33" y="32" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">05</text>
+        <text x="64" y="32" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="15.5">Agent Runtime</text>
+        <text x="16" y="70" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Tool &amp; MCP capability mediation</text>
+<text x="16" y="94" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Per-run budget &amp; permission enforcement</text>
+<text x="16" y="118" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Streaming execution telemetry</text>
+<text x="16" y="142" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Human-in-the-loop pause/resume</text>
+        <text x="16" y="182" fill="#81858D" font-family="JetBrains Mono, monospace" font-size="9.5">CONSUMERS: Crew District (workforce…</text>
+      </g>
+<g transform="translate(44, 628)">
+        <rect x="0" y="0" width="330" height="196" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2"/>
+        <rect x="14" y="14" width="38" height="26" rx="5" fill="#D9F04A"/>
+        <text x="33" y="32" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">06</text>
+        <text x="64" y="32" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="15.5">Memory Layer</text>
+        <text x="16" y="70" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Entity-linked knowledge graph</text>
+<text x="16" y="94" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Scoped workspace &amp; agent memory retrieval</text>
+<text x="16" y="118" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Citation provenance tracking</text>
+<text x="16" y="142" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Freshness decay &amp; redaction hooks</text>
+        <text x="16" y="182" fill="#81858D" font-family="JetBrains Mono, monospace" font-size="9.5">CONSUMERS: Archive (curation), Crew District</text>
+      </g>
+<g transform="translate(392, 628)">
+        <rect x="0" y="0" width="330" height="196" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2"/>
+        <rect x="14" y="14" width="38" height="26" rx="5" fill="#FF6A24"/>
+        <text x="33" y="32" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">07</text>
+        <text x="64" y="32" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="15.5">Data Foundation</text>
+        <text x="16" y="70" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Global URN entity addressing…</text>
+<text x="16" y="94" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Cross-world typed links</text>
+<text x="16" y="118" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Transactional outbox guarantees</text>
+<text x="16" y="142" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Read-replica analytical feed</text>
+        <text x="16" y="182" fill="#81858D" font-family="JetBrains Mono, monospace" font-size="9.5">CONSUMERS: All 27 Worlds, Observatory…</text>
+      </g>
+<g transform="translate(740, 628)">
+        <rect x="0" y="0" width="330" height="196" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2"/>
+        <rect x="14" y="14" width="38" height="26" rx="5" fill="#D9F04A"/>
+        <text x="33" y="32" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">08</text>
+        <text x="64" y="32" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="15.5">Audit &amp; Observability</text>
+        <text x="16" y="70" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Immutable append-only audit log</text>
+<text x="16" y="94" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Cross-world distributed trace IDs</text>
+<text x="16" y="118" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Health checks &amp; SLA telemetry</text>
+<text x="16" y="142" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Compliance export streams</text>
+        <text x="16" y="182" fill="#81858D" font-family="JetBrains Mono, monospace" font-size="9.5">CONSUMERS: Guardian Citadel (governance)…</text>
+      </g>
+<g transform="translate(1088, 628)">
+        <rect x="0" y="0" width="330" height="196" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2"/>
+        <rect x="14" y="14" width="38" height="26" rx="5" fill="#FF6A24"/>
+        <text x="33" y="32" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">09</text>
+        <text x="64" y="32" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="15.5">Billing Foundation</text>
+        <text x="16" y="70" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Real-time usage metering counters</text>
+<text x="16" y="94" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Feature &amp; World entitlement flags</text>
+<text x="16" y="118" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Quota enforcement hooks</text>
+<text x="16" y="142" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Subscription &amp; add-on ledger primitives</text>
+        <text x="16" y="182" fill="#81858D" font-family="JetBrains Mono, monospace" font-size="9.5">CONSUMERS: Signal Tower (AI usage)…</text>
+      </g>
+<g transform="translate(1436, 628)">
+        <rect x="0" y="0" width="330" height="196" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2"/>
+        <rect x="14" y="14" width="38" height="26" rx="5" fill="#D9F04A"/>
+        <text x="33" y="32" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">10</text>
+        <text x="64" y="32" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="15.5">Notification Foundation</text>
+        <text x="16" y="70" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Single unified user inbox</text>
+<text x="16" y="94" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Urgency &amp; quiet-hours routing</text>
+<text x="16" y="118" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• In-app, email, and webhook dispatch</text>
+<text x="16" y="142" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="10.5">• Read/resolved state synchronization</text>
+        <text x="16" y="182" fill="#81858D" font-family="JetBrains Mono, monospace" font-size="9.5">CONSUMERS: All 27 Worlds, Town Square</text>
+      </g>
+
+  <!-- Bottom Principle Banner -->
+  <rect x="44" y="852" width="1712" height="256" rx="10" fill="#20232A" stroke="#343844" stroke-width="2"/>
+  <text x="72" y="894" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="16">ANTI-DUPLICATION INVARIANTS (ONE OPERATING SYSTEM)</text>
+  <text x="72" y="932" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-size="15">1. Every business entity has ONE authoritative owning World; peer Worlds link via canonical Nexus URN rather than duplicating mutable state.</text>
+  <text x="72" y="966" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-size="15">2. Authentication, RBAC enforcement, audit trails, search indexing, and inbox alerts execute uniformly inside The Nexus across all 27 Worlds.</text>
+  <text x="72" y="1000" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-size="15">3. Domain UIs (e.g., Guardian Citadel for policies, Circuit Lab for workflow graphs, Crew District for agent orgs) configure Nexus primitives cleanly.</text>
+  <rect x="72" y="1028" width="1656" height="52" rx="6" fill="#F1EEE6"/>
+  <text x="900" y="1060" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="16">ONE IDENTITY · ONE DATA FOUNDATION · ONE EVENT BUS · ONE AGENT RUNTIME · TWENTY-SEVEN FOCUSED WORLDS</text>
+</svg>

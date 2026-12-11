@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>04 The Crew District — Agent OS</title>
+  <desc>Stepped multi-story punk-zine agent quarters with warm brick towers, rooftop satellite dish, ivy balconies, Signal Orange awning with string lights, and glowing CRT crew sign.</desc>
+
+  <!-- Right Side Rust Exhaust Pipe -->
+  <path d="M518 286 H564 V468" fill="none" stroke="#17191E" stroke-width="28" stroke-linejoin="round"/>
+  <path d="M518 286 H564 V468" fill="none" stroke="#FF6A24" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- Rooftop Satellite & Antenna -->
+  <g transform="translate(278, 168) rotate(-22)">
+    <ellipse cx="0" cy="0" rx="40" ry="18" fill="#F1EEE6" stroke="#17191E" stroke-width="6"/>
+    <line x1="0" y1="0" x2="0" y2="-24" stroke="#17191E" stroke-width="5"/>
+    <circle cx="0" cy="-26" r="5" fill="#FF6A24" stroke="#17191E" stroke-width="3"/>
+  </g>
+  <line x1="398" y1="158" x2="398" y2="108" stroke="#17191E" stroke-width="7"/>
+  <circle cx="398" cy="104" r="7" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+
+  <!-- Upper Tower Block -->
+  <g id="cd-upper-tower">
+    <rect x="336" y="156" width="128" height="148" fill="#9E565D" stroke="#17191E" stroke-width="8"/>
+    <rect x="326" y="148" width="148" height="20" fill="#5D6472" stroke="#17191E" stroke-width="6"/>
+    <rect x="358" y="190" width="32" height="36" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+    <rect x="408" y="190" width="32" height="36" fill="#FAF8F2" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <!-- Mid-Left & Mid-Right Stepped Blocks -->
+  <g id="cd-mid-blocks">
+    <rect x="166" y="218" width="186" height="328" fill="#7D4951" stroke="#17191E" stroke-width="8"/>
+    <rect x="156" y="206" width="204" height="22" fill="#5D6472" stroke="#17191E" stroke-width="6"/>
+    <rect x="348" y="270" width="180" height="276" fill="#8C5159" stroke="#17191E" stroke-width="8"/>
+    <rect x="340" y="258" width="196" height="20" fill="#5D6472" stroke="#17191E" stroke-width="6"/>
+
+    <!-- Glowing Acid-Yellow & Warm Windows -->
+    <rect x="192" y="248" width="58" height="44" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+    <rect x="270" y="248" width="58" height="44" fill="#FFD35C" stroke="#17191E" stroke-width="5"/>
+    <rect x="372" y="302" width="44" height="44" fill="#FAF8F2" stroke="#17191E" stroke-width="5"/>
+    <rect x="438" y="302" width="60" height="44" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+
+    <!-- CRT Bot Billboard Sign on Mid-Left Facade -->
+    <rect x="186" y="318" width="144" height="72" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="5"/>
+    <rect x="198" y="330" width="120" height="48" rx="4" fill="#20232A" stroke="#FF6A24" stroke-width="4"/>
+    <circle cx="236" cy="350" r="5" fill="#D9F04A"/>
+    <circle cx="280" cy="350" r="5" fill="#D9F04A"/>
+    <path d="M242 364 Q258 374 274 364" stroke="#D9F04A" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+
+    <!-- Lower Glowing Street Windows -->
+    <rect x="374" y="424" width="56" height="62" fill="#FFD35C" stroke="#17191E" stroke-width="5"/>
+    <rect x="448" y="438" width="52" height="106" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <rect x="460" y="454" width="28" height="36" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Hanging Green Ivy & Rooftop Foliage -->
+  <g id="cd-foliage" fill="#A9C938" stroke="#17191E" stroke-width="4.5">
+    <circle cx="152" cy="244" r="18"/>
+    <circle cx="172" cy="232" r="15"/>
+    <circle cx="338" cy="404" r="16"/>
+    <circle cx="362" cy="412" r="18"/>
+    <circle cx="386" cy="402" r="14"/>
+  </g>
+
+  <!-- Left Street-Level Signal Orange Awning & Cafe String Lights -->
+  <g id="cd-awning">
+    <path d="M62 436 L192 384 L318 416 L202 454 Z" fill="#FF6A24" stroke="#17191E" stroke-width="7" stroke-linejoin="round"/>
+    <line x1="88" y1="444" x2="88" y2="546" stroke="#17191E" stroke-width="7"/>
+    <line x1="204" y1="454" x2="204" y2="546" stroke="#17191E" stroke-width="7"/>
+    <path d="M92 452 Q148 482 204 460" stroke="#17191E" stroke-width="4" fill="none"/>
+    <circle cx="118" cy="466" r="7" fill="#D9F04A" stroke="#17191E" stroke-width="3.5"/>
+    <circle cx="148" cy="472" r="7" fill="#FFF3B0" stroke="#17191E" stroke-width="3.5"/>
+    <circle cx="178" cy="466" r="7" fill="#D9F04A" stroke="#17191E" stroke-width="3.5"/>
+    <!-- Street Table -->
+    <rect x="114" y="512" width="68" height="12" fill="#F1EEE6" stroke="#17191E" stroke-width="5"/>
+    <line x1="148" y1="524" x2="148" y2="546" stroke="#17191E" stroke-width="6"/>
+  </g>
+
+  <!-- Sidewalk Base -->
+  <rect x="52" y="544" width="536" height="32" rx="4" fill="#6F7685" stroke="#17191E" stroke-width="8"/>
+</svg>

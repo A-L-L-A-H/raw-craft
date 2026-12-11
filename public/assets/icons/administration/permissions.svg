@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Permissions Icon</title>
+  <desc>
+    CRAFT core administration icon for Permissions.
+  </desc>
+  <circle cx="8.5" cy="12" r="4"/>
+  <path d="M12.5 12h8m-3 0v3.5M20 12v2.5"/>
+</svg>
+

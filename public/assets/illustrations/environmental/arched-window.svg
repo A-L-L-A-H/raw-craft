@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 320 320">
+  <title>Illuminated Arched Factory Window</title>
+  <desc>
+    Warm glowing arched industrial mullion window.
+  </desc>
+  <path fill="#ffd35c" stroke="#17191e" stroke-width="9" d="M74 268V140c0-62 38-92 86-92s86 30 86 92v128Z"/>
+  <path stroke="#17191e" stroke-width="7" d="M126 58v210m34-220v220m34-210v210M74 144h172M74 206h172"/>
+</svg>
+

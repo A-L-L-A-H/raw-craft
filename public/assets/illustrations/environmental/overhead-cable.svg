@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 320 320">
+  <title>Suspended Power Cable &amp; Pole</title>
+  <desc>
+    Industrial utility pole carrying catenary power and signal cables.
+  </desc>
+  <rect width="24" height="232" x="148" y="48" fill="#5d6472" stroke="#17191e" stroke-width="7"/>
+  <rect width="136" height="16" x="92" y="78" fill="#464d5b" stroke="#17191e" stroke-width="6"/>
+  <path stroke="#17191e" stroke-width="6" d="M16 116q72 38 98-22m92 0q50 60 98 22"/>
+  <circle cx="114" cy="74" r="7" fill="#d9f04a" stroke="#17191e" stroke-width="4"/>
+  <circle cx="206" cy="74" r="7" fill="#ff6a24" stroke="#17191e" stroke-width="4"/>
+</svg>
+

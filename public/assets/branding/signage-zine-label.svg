@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 360 100">
+  <title>Cut-Paper Zine Label Tape</title>
+  <desc>
+    Tilted Warm White tape strip with Graphite Ink border.
+  </desc>
+  <g transform="rotate(-1.8 180 50)">
+    <rect width="332" height="64" x="14" y="18" fill="#faf8f2" stroke="#17191e" stroke-width="6"/>
+    <rect width="12" height="48" x="22" y="26" fill="#ff6a24"/>
+  </g>
+</svg>
+

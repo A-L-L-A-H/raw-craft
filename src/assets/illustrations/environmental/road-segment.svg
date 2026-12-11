@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <title>Industrial Walkway Road</title>
+  <desc>Elevated steel-and-stone walkway segment with dashed Acid Yellow centerline.</desc>
+  <path d="M18 196 L92 124 H302 L228 196 Z" fill="#3E4452" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/><path d="M18 196 H228 V224 H18 Z" fill="#20232A" stroke="#17191E" stroke-width="7"/><line x1="76" y1="160" x2="246" y2="160" stroke="#D9F04A" stroke-width="7" stroke-dasharray="22 14"/>
+</svg>

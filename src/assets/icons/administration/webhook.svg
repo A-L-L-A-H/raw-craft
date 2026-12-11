@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+  <title>CRAFT Webhook Icon</title>
+  <desc>CRAFT core administration icon for Webhook.</desc>
+  <circle cx="12" cy="6" r="2.2"/><circle cx="6.5" cy="17" r="2.2"/><circle cx="17.5" cy="17" r="2.2"/><path d="M10.5 7.8L7.5 14.8M13.5 7.8L16.5 14.8M8.8 17H15.2"/>
+</svg>

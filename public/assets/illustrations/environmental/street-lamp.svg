@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 320 320">
+  <title>Underground Street Lantern</title>
+  <desc>
+    Iron post street lamp glowing with Acid Yellow glass.
+  </desc>
+  <rect width="24" height="164" x="148" y="112" fill="#3e4452" stroke="#17191e" stroke-width="7"/>
+  <rect width="64" height="22" x="128" y="264" fill="#5d6472" stroke="#17191e" stroke-width="7" rx="4"/>
+  <rect width="56" height="52" x="132" y="64" fill="#d9f04a" stroke="#17191e" stroke-width="7" rx="6"/>
+  <polygon fill="#ff6a24" stroke="#17191e" stroke-linejoin="round" stroke-width="7" points="118,64 202,64 160,34"/>
+</svg>
+

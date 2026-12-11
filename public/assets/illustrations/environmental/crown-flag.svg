@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 320 320">
+  <title>Rooftop CRAFT Flag</title>
+  <desc>
+    Wind-swept rooftop Signal Orange flag with crown emblem.
+  </desc>
+  <line x1="88" x2="88" y1="40" y2="284" stroke="#17191e" stroke-linecap="round" stroke-width="10"/>
+  <circle cx="88" cy="36" r="10" fill="#d9f04a" stroke="#17191e" stroke-width="5"/>
+  <path fill="#ff6a24" stroke="#17191e" stroke-linejoin="round" stroke-width="8" d="M94 56q80-16 162 12l-18 88q-66-22-144-4Z"/>
+  <path fill="#faf8f2" d="m138 124 6-32 16 16 8-22 8 22 16-16 6 32Z"/>
+</svg>
+

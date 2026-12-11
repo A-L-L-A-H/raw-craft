@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
+  <title>Riveted Steel Plate Texture</title>
+  <desc>
+    Seamed dark workshop metal panel with corner rivet grid.
+  </desc>
+  <defs>
+    <pattern id="tx-ind-plate" width="128" height="128" patternUnits="userSpaceOnUse">
+      <rect width="128" height="128" fill="#2a2f3a" stroke="#17191e" stroke-width="4"/>
+      <circle cx="14" cy="14" r="4" fill="#81858d" stroke="#17191e" stroke-width="2"/>
+      <circle cx="114" cy="14" r="4" fill="#81858d" stroke="#17191e" stroke-width="2"/>
+      <circle cx="14" cy="114" r="4" fill="#81858d" stroke="#17191e" stroke-width="2"/>
+      <circle cx="114" cy="114" r="4" fill="#81858d" stroke="#17191e" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" fill="url(#tx-ind-plate)"/>
+</svg>
+

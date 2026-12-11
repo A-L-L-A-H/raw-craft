@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Settings Icon</title>
+  <desc>
+    CRAFT core administration icon for Settings.
+  </desc>
+  <circle cx="12" cy="12" r="3.2"/>
+  <path d="M12 3.5V6m0 12v2.5M3.5 12H6m12 0h2.5M6 6l1.8 1.8m8.4 8.4L18 18m0-12-1.8 1.8m-8.4 8.4L6 18"/>
+</svg>
+

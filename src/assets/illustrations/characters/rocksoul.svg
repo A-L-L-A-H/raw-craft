@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>Rocksoul — The Operator</title>
+  <desc>Original CRAFT operator character with spiky magenta-coral hair, industrial brass goggles, cheek bandage, and dark jacket carrying the CRAFT crown patch.</desc>
+  <!-- Spiky Hair Silhouette Back -->
+  <path d="M104 282 L68 232 L114 210 L86 154 L148 148 L162 96 L232 112 L292 84 L334 128 L394 124 L378 182 L426 218 L384 264 L416 324 L344 332 L134 332 Z"
+    fill="#E85A8F" stroke="#17191E" stroke-width="10" stroke-linejoin="round"/>
+  <!-- Jacket & Shoulders -->
+  <path d="M112 468 L142 332 H370 L402 468 Z" fill="#20232A" stroke="#17191E" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M174 332 L256 392 L338 332" fill="#FF6A24" stroke="#17191E" stroke-width="9" stroke-linejoin="round"/>
+  <!-- Shoulder Crown Patch -->
+  <rect x="132" y="380" width="58" height="48" rx="6" fill="#F1EEE6" stroke="#17191E" stroke-width="6"/>
+  <path d="M142 416 L146 392 L156 404 L161 388 L166 404 L176 392 L180 416 Z" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+  <!-- Face -->
+  <path d="M168 206 C168 156 344 156 344 206 V278 C344 328 298 354 256 354 C214 354 168 328 168 278 Z"
+    fill="#F7DEC8" stroke="#17191E" stroke-width="10"/>
+  <!-- Bangs -->
+  <path d="M152 214 L194 176 L210 232 L256 172 L278 236 L326 176 L356 226 L342 152 L170 152 Z"
+    fill="#F26A9C" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Brass Industrial Goggles -->
+  <rect x="148" y="114" width="216" height="62" rx="18" fill="#5D6472" stroke="#17191E" stroke-width="9"/>
+  <circle cx="206" cy="145" r="32" fill="#20232A" stroke="#17191E" stroke-width="8"/>
+  <circle cx="206" cy="145" r="20" fill="#81858D" stroke="#FAF8F2" stroke-width="4"/>
+  <circle cx="306" cy="145" r="32" fill="#20232A" stroke="#17191E" stroke-width="8"/>
+  <circle cx="306" cy="145" r="20" fill="#81858D" stroke="#FAF8F2" stroke-width="4"/>
+  <!-- Confident Eyes, Bandage, Smirk -->
+  <path d="M196 254 H232" stroke="#17191E" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="216" cy="268" r="10" fill="#17191E"/>
+  <path d="M280 254 H316" stroke="#17191E" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="298" cy="268" r="10" fill="#17191E"/>
+  <rect x="184" y="294" width="38" height="16" rx="4" transform="rotate(-14 203 302)" fill="#FAF8F2" stroke="#17191E" stroke-width="4.5"/>
+  <path d="M236 312 Q264 326 292 308" stroke="#17191E" stroke-width="7" stroke-linecap="round" fill="none"/>
+</svg>

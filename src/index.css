@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #17191E;
+  --color-charcoal: #20232A;
+  --color-bone: #F1EEE6;
+  --color-warm: #FAF8F2;
+  --color-signal: #FF6A24;
+  --color-rust: #C94D2B;
+  --color-acid: #D9F04A;
+  --color-steel: #81858D;
+
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #17191E;
+    color: #F1EEE6;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  code,
+  pre,
+  kbd,
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid #D9F04A;
+    outline-offset: 2px;
+  }
+}
+
+/* Graphic-novel ink offset shadows & zine textures */
+.craft-ink-shadow {
+  box-shadow: 4px 4px 0px #17191E;
+}
+
+.craft-ink-shadow-sm {
+  box-shadow: 2px 2px 0px #17191E;
+}
+
+.craft-ink-shadow-orange {
+  box-shadow: 3px 3px 0px #FF6A24;
+}
+
+.craft-halftone-dark {
+  background-image: radial-gradient(rgba(241, 238, 230, 0.09) 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+
+.craft-halftone-paper {
+  background-image: radial-gradient(rgba(23, 25, 30, 0.085) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+.craft-paper-grain {
+  background-color: #F1EEE6;
+  background-image:
+    radial-gradient(rgba(23, 25, 30, 0.04) 1px, transparent 0),
+    linear-gradient(180deg, rgba(250, 248, 242, 0.72) 0%, rgba(241, 238, 230, 0.96) 100%);
+  background-size: 12px 12px, 100% 100%;
+}
+
+.craft-tape-tilt {
+  transform: rotate(-1.4deg);
+}
+
+.craft-tape-tilt-right {
+  transform: rotate(1.1deg);
+}
+
+.craft-headline-balance {
+  text-wrap: balance;
+}
+
+@keyframes craft-signal-ring {
+  0%, 100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes craft-portal-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes craft-airship-drift {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-craft-signal {
+  animation: craft-signal-ring 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-craft-portal {
+  animation: craft-portal-spin 28s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-craft-airship {
+  animation: craft-airship-drift 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-craft-signal,
+  .animate-craft-portal,
+  .animate-craft-airship {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

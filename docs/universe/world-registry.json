@@ -1,0 +1,3556 @@
+{
+  "brand": "CRAFT",
+  "tagline": "MAKE WORK MOVE.",
+  "vision": "ONE WORKSPACE. HUMANS & AGENTS. ONE DELIVERY SYSTEM.",
+  "principle": "ONE UNIVERSE. THREE CONTINENTS. TWENTY-SEVEN WORLDS. ONE OPERATING SYSTEM.",
+  "version": "2.5.0",
+  "generatedBy": "scripts/build-craft-universe.ts",
+  "counts": {
+    "continents": 3,
+    "worlds": 27,
+    "nexusCapabilities": 10,
+    "landmarks": 12,
+    "workflows": 10,
+    "industryPacks": 10,
+    "maps": 7
+  },
+  "continents": [
+    {
+      "id": "the-core",
+      "roman": "I",
+      "name": "The Core",
+      "subtitle": "Operations, Engineering, Agents & Knowledge",
+      "purpose": "The foundational operational, engineering, agentic, automation, AI routing, and knowledge heart of the company.",
+      "worldRange": "Worlds 01–09",
+      "terrainIdentity": "Elevated terraced subterranean mesa carved into dark basalt cliffs with cascading waterfalls, stone viaducts, and warm citadel terraces.",
+      "elevationProfile": "Highest plateau at Signal Tower (NW) and Archive (NE) stepping through Headquarters (Center Ridge) down to Mission Yard, Workshop, Garage, Crew District, and Portal Gate (South Threshold).",
+      "atmosphereAndLighting": "Deep Graphite Ink cavern twilight warmed by golden citadel windows, Signal Orange domes/canopies, and sharp Acid Yellow bursts at Circuit Lab and Signal Tower.",
+      "focalCenterpiece": "01 The Headquarters — Signal Orange Ribbed Citadel Dome",
+      "primaryTransitSpine": "Central Citadel Axis (Headquarters ↔ Mission Yard ↔ Portal Gate) + Engineering Tunnel (Workshop ↔ Garage)",
+      "accentCue": "#FF6A24"
+    },
+    {
+      "id": "the-business",
+      "roman": "II",
+      "name": "The Business",
+      "subtitle": "Revenue, Finance, People, Commerce & Logistics",
+      "purpose": "The commercial, financial, customer, workforce, product, and physical-fulfillment life of the organization.",
+      "worldRange": "Worlds 10–18",
+      "terrainIdentity": "Bustling tiered mercantile peninsula descending from civic plazas and granite vaults down to the deep-water docks of Commerce Harbor and the rail lines of Supply Yard.",
+      "elevationProfile": "Upper civic heights at Treasury & People Commons stepping down through Town Square, Exchange, Product Foundry, and Market Square to waterfront sea-level at Commerce Harbor, Service Quarter, and Supply Yard.",
+      "atmosphereAndLighting": "Lively warm lantern-lit civic streets, golden waterfront reflections, Bone Paper billboards, and energetic Signal Orange awnings and gantry cranes.",
+      "focalCenterpiece": "18 The Town Square (Civic Core) & 14 The Commerce Harbor (Waterfront Trade Gateway)",
+      "primaryTransitSpine": "Commercial Boulevard (Market Square ↔ Exchange ↔ Town Square ↔ People Commons) + Freight Rail Spur (Commerce Harbor ↔ Supply Yard)",
+      "accentCue": "#C94D2B"
+    },
+    {
+      "id": "the-frontier",
+      "roman": "III",
+      "name": "The Frontier",
+      "subtitle": "Intelligence, Governance, Cloud, R&D & External Ecosystem",
+      "purpose": "The analytical intelligence, zero-trust governance, cloud and physical infrastructure, R&D innovation, learning campus, marketplace, and external ecosystem horizon.",
+      "worldRange": "Worlds 19–27",
+      "terrainIdentity": "High-altitude ridge and industrial peninsula spanning astronomical peaks, fortified stone bastions, suspended server sky-bridges, heavy factory basins, and the open starry horizon at The Network.",
+      "elevationProfile": "High governance & observation ridge (Observatory, Guardian Citadel, Legal Hall, Academy) overlooking Cloudworks towers, Operations Plant basin, Research Lab cantilever, Bazaar arcade, and The Network horizon piers.",
+      "atmosphereAndLighting": "Crisp high-contrast scientific twilight lit by Acid Yellow telemetry rings, clean Bone Paper colonnades, server LED bands, and radiant Signal Orange horizon beacons.",
+      "focalCenterpiece": "19 The Observatory & 20 The Guardian Citadel (Upper Ridge) + 27 The Network (Outer Horizon Hub)",
+      "primaryTransitSpine": "Governance Ridge Walk (Observatory ↔ Guardian Citadel ↔ Legal Hall ↔ Academy) + Industrial Spine (Cloudworks ↔ Operations Plant ↔ Research Lab ↔ Bazaar ↔ Network)",
+      "accentCue": "#D9F04A"
+    }
+  ],
+  "nexus": {
+    "isWorld": false,
+    "name": "The Nexus",
+    "role": "Shared Operating Foundation connecting all 27 Worlds",
+    "capabilities": [
+      {
+        "number": "01",
+        "id": "nexus-identity-core",
+        "name": "Identity Core",
+        "summary": "Single unified user, organization, multi-tenant workspace, role, and identity lifecycle substrate shared by all 27 Worlds.",
+        "capabilities": [
+          "Unified user & agent principals",
+          "Multi-tenant organization boundaries",
+          "RBAC/ABAC policy enforcement hooks",
+          "Session & token verification"
+        ],
+        "primaryConsumers": [
+          "All 27 Worlds",
+          "Guardian Citadel (policy config)",
+          "Headquarters (org units)",
+          "People Commons (employee lifecycle)"
+        ],
+        "antiDuplicationRule": "No World may maintain an isolated login table or separate user identity schema; all principals resolve to Nexus Identity Core."
+      },
+      {
+        "number": "02",
+        "id": "nexus-universal-search",
+        "name": "Universal Search",
+        "summary": "Cross-world instant entity, document, command, and semantic knowledge index powering Command Palette (⌘K) and global discovery.",
+        "capabilities": [
+          "Unified inverted + vector index",
+          "Permission-aware filtering per user/agent",
+          "Instant ⌘K entity jumping across 27 Worlds",
+          "Faceted cross-continent search"
+        ],
+        "primaryConsumers": [
+          "All 27 Worlds",
+          "Archive",
+          "Mission Yard",
+          "Exchange",
+          "Observatory"
+        ],
+        "antiDuplicationRule": "Worlds publish searchable index documents to Nexus rather than building 27 incompatible search engines."
+      },
+      {
+        "number": "03",
+        "id": "nexus-event-system",
+        "name": "Event System",
+        "summary": "Authoritative pub/sub domain event bus, immutable activity stream, and reliable cross-world event delivery backbone.",
+        "capabilities": [
+          "Typed domain event schemas",
+          "At-least-once event delivery & replay",
+          "Unified activity timeline feed",
+          "Cross-world reactive subscriptions"
+        ],
+        "primaryConsumers": [
+          "All 27 Worlds",
+          "Circuit Lab",
+          "Observatory",
+          "Portal Gate",
+          "Town Square"
+        ],
+        "antiDuplicationRule": "Worlds communicate state transitions via typed Nexus events instead of brittle point-to-point database coupling."
+      },
+      {
+        "number": "04",
+        "id": "nexus-workflow-foundation",
+        "name": "Workflow Foundation",
+        "summary": "Durable state-machine execution substrate supporting cross-world triggers, human approvals, retries, and compensating actions.",
+        "capabilities": [
+          "Durable step execution & checkpointing",
+          "Cross-world approval gates",
+          "Idempotent retry & backoff semantics",
+          "Shared trigger/action contract registry"
+        ],
+        "primaryConsumers": [
+          "Circuit Lab (visual authoring)",
+          "Treasury",
+          "Legal Hall",
+          "People Commons",
+          "Supply Yard"
+        ],
+        "antiDuplicationRule": "Circuit Lab provides user-facing workflow design while Nexus supplies the durable execution engine used by every World."
+      },
+      {
+        "number": "05",
+        "id": "nexus-agent-runtime",
+        "name": "Agent Runtime",
+        "summary": "Sandboxed AI agent execution layer managing tool invocation, permission checks, context assembly, and deterministic execution policies.",
+        "capabilities": [
+          "Tool & MCP capability mediation",
+          "Per-run budget & permission enforcement",
+          "Streaming execution telemetry",
+          "Human-in-the-loop pause/resume"
+        ],
+        "primaryConsumers": [
+          "Crew District (workforce management)",
+          "Signal Tower (model routing)",
+          "Workshop",
+          "Service Quarter",
+          "Mission Yard"
+        ],
+        "antiDuplicationRule": "Worlds expose typed tools to the shared Nexus Agent Runtime instead of embedding bespoke ad-hoc agent loops."
+      },
+      {
+        "number": "06",
+        "id": "nexus-memory-layer",
+        "name": "Memory Layer",
+        "summary": "Shared organizational memory graph connecting decisions, SOPs, entity context, and verified agent recall across all Worlds.",
+        "capabilities": [
+          "Entity-linked knowledge graph",
+          "Scoped workspace & agent memory retrieval",
+          "Citation provenance tracking",
+          "Freshness decay & redaction hooks"
+        ],
+        "primaryConsumers": [
+          "Archive (curation)",
+          "Crew District",
+          "Town Square",
+          "Service Quarter",
+          "Product Foundry"
+        ],
+        "antiDuplicationRule": "Contextual recall is unified in Nexus Memory so agents and humans share one grounded source of truth."
+      },
+      {
+        "number": "07",
+        "id": "nexus-data-foundation",
+        "name": "Data Foundation",
+        "summary": "Canonical shared entity IDs, foreign-key URI references, schema contracts, and federated data access layer.",
+        "capabilities": [
+          "Global URN entity addressing (craft://world/entity/id)",
+          "Cross-world typed links",
+          "Transactional outbox guarantees",
+          "Read-replica analytical feed"
+        ],
+        "primaryConsumers": [
+          "All 27 Worlds",
+          "Observatory (analytics)",
+          "Treasury",
+          "Garage"
+        ],
+        "antiDuplicationRule": "Every business object has exactly one owning World; other Worlds reference it by canonical Nexus URN rather than copying mutable fields."
+      },
+      {
+        "number": "08",
+        "id": "nexus-audit-observability",
+        "name": "Audit & Observability",
+        "summary": "Tamper-evident audit ledger, distributed tracing, structured logs, and real-time platform health telemetry.",
+        "capabilities": [
+          "Immutable append-only audit log",
+          "Cross-world distributed trace IDs",
+          "Health checks & SLA telemetry",
+          "Compliance export streams"
+        ],
+        "primaryConsumers": [
+          "Guardian Citadel (governance)",
+          "Cloudworks",
+          "Treasury",
+          "Legal Hall",
+          "Observatory"
+        ],
+        "antiDuplicationRule": "Security and compliance audit logging is emitted automatically by Nexus middleware—never optional per World."
+      },
+      {
+        "number": "09",
+        "id": "nexus-billing-foundation",
+        "name": "Billing Foundation",
+        "summary": "Shared metering, plan entitlements, usage quotas, and resource consumption primitives for workspaces, AI tokens, and extensions.",
+        "capabilities": [
+          "Real-time usage metering counters",
+          "Feature & World entitlement flags",
+          "Quota enforcement hooks",
+          "Subscription & add-on ledger primitives"
+        ],
+        "primaryConsumers": [
+          "Signal Tower (AI usage)",
+          "Cloudworks (compute metering)",
+          "Bazaar (paid packs)",
+          "Commerce Harbor",
+          "Treasury"
+        ],
+        "antiDuplicationRule": "Metering and entitlement checks flow through one Nexus Billing Foundation so limits behave consistently across Worlds."
+      },
+      {
+        "number": "10",
+        "id": "nexus-notification-foundation",
+        "name": "Notification Foundation",
+        "summary": "Unified inbox router, priority alerts, digest batching, user channel preferences, and cross-world mention delivery.",
+        "capabilities": [
+          "Single unified user inbox",
+          "Urgency & quiet-hours routing",
+          "In-app, email, and webhook dispatch",
+          "Read/resolved state synchronization"
+        ],
+        "primaryConsumers": [
+          "All 27 Worlds",
+          "Town Square",
+          "Service Quarter",
+          "Crew District",
+          "Mission Yard"
+        ],
+        "antiDuplicationRule": "All 27 Worlds publish into one Notification Foundation so users never juggle 27 disconnected notification bells."
+      }
+    ]
+  },
+  "landmarks": [
+    {
+      "number": "01",
+      "id": "landmark-central-plaza",
+      "name": "The Central Plaza",
+      "region": "Universe Center (Above The Nexus Core)",
+      "role": "Primary geographic crossroads and visual orientation hub where the three Continent causeways converge around the glowing Nexus emblem.",
+      "visualForm": "Broad circular stone-and-steel rotary plaza inlaid with the CRAFT Crown and concentric Nexus power rings, ringed by guide pylons.",
+      "connectedWorlds": [
+        "headquarters",
+        "portal-gate",
+        "product-foundry",
+        "guardian-citadel"
+      ],
+      "universePos": {
+        "x": 1125,
+        "y": 744
+      }
+    },
+    {
+      "number": "02",
+      "id": "landmark-the-foundry",
+      "name": "The Foundry",
+      "region": "Core–Frontier Industrial Gorge",
+      "role": "Monumental historical forge symbolizing CRAFT’s industrial maker origins and anchoring the southwest horizon silhouette.",
+      "visualForm": "Towering silhouette of riveted blast furnaces, orange slag-glow grates, and colossal iron chimney arches.",
+      "connectedWorlds": [
+        "garage",
+        "cloudworks",
+        "operations-plant"
+      ],
+      "universePos": {
+        "x": 430,
+        "y": 955
+      }
+    },
+    {
+      "number": "03",
+      "id": "landmark-sky-bridge",
+      "name": "The Sky Bridge",
+      "region": "Core ↔ Business Upper Span",
+      "role": "Elevated suspension-truss arterial span visibly linking Continent I (The Core) with Continent II (The Business).",
+      "visualForm": "Sweeping Signal Orange steel arch suspension bridge carrying pedestrian decks, transit pods, and glowing underside fiber conduits.",
+      "connectedWorlds": [
+        "mission-yard",
+        "archive",
+        "exchange",
+        "treasury"
+      ],
+      "universePos": {
+        "x": 1120,
+        "y": 455
+      }
+    },
+    {
+      "number": "04",
+      "id": "landmark-signal-pier",
+      "name": "The Signal Pier",
+      "region": "Northwest Cavern Rim (Core ↔ Frontier)",
+      "role": "Long-range optical and radio relay pier bridging Signal Tower telemetry directly toward The Observatory.",
+      "visualForm": "Cantilevered steel cliff pier lined with Acid Yellow dish repeaters and overhead guide cables.",
+      "connectedWorlds": [
+        "signal-tower",
+        "observatory"
+      ],
+      "universePos": {
+        "x": 545,
+        "y": 780
+      }
+    },
+    {
+      "number": "05",
+      "id": "landmark-observation-deck",
+      "name": "The Observation Deck",
+      "region": "Northern Universe Overlook",
+      "role": "Panoramic camera anchor representing the Universe-level zoom-out vantage point over all three Continents.",
+      "visualForm": "Cantilevered semi-circular iron cliff balcony with mounted brass viewer scopes and crisp elevation signage.",
+      "connectedWorlds": [
+        "headquarters",
+        "treasury"
+      ],
+      "universePos": {
+        "x": 1125,
+        "y": 240
+      }
+    },
+    {
+      "number": "06",
+      "id": "landmark-rooftop-gardens",
+      "name": "The Rooftop Gardens",
+      "region": "Business–Frontier Civic Terrace",
+      "role": "Organic visual relief contrasting lush terraced greenery against heavy steel architecture between People Commons and Academy.",
+      "visualForm": "Stepped stone planter terraces, warm timber pergolas, glowing path lamps, and trailing ivy cascading down retaining walls.",
+      "connectedWorlds": [
+        "people-commons",
+        "academy",
+        "archive"
+      ],
+      "universePos": {
+        "x": 1640,
+        "y": 880
+      }
+    },
+    {
+      "number": "07",
+      "id": "landmark-underground-tunnels",
+      "name": "The Underground Tunnels",
+      "region": "Sub-Surface Nexus Transit Ring",
+      "role": "Hidden subterranean rail & cable ring visualizing how Nexus data, events, and rapid-jump transit connect distant Worlds cleanly.",
+      "visualForm": "Arched concrete tunnel portals ringed with Acid Yellow chevron lights emerging beneath major World plinths.",
+      "connectedWorlds": [
+        "workshop",
+        "garage",
+        "crew-district",
+        "people-commons",
+        "circuit-lab"
+      ],
+      "universePos": {
+        "x": 925,
+        "y": 865
+      }
+    },
+    {
+      "number": "08",
+      "id": "landmark-transit-station",
+      "name": "The Transit Station",
+      "region": "Central Nexus Interchange",
+      "role": "Inter-continent rail and shuttle hub providing clear visual metaphor for fast World Atlas jumping and freight transfer.",
+      "visualForm": "Vaulted corrugated-iron rail shed with glowing Signal Orange destination boards and three diverging track spokes.",
+      "connectedWorlds": [
+        "portal-gate",
+        "town-square",
+        "bazaar",
+        "guardian-citadel"
+      ],
+      "universePos": {
+        "x": 1320,
+        "y": 860
+      }
+    },
+    {
+      "number": "09",
+      "id": "landmark-great-waterfall",
+      "name": "The Great Waterfall",
+      "region": "Core–Business Divide Gorge",
+      "role": "Dramatic natural vertical landmark adding atmospheric depth, mist contrast, and clear separation between Continent I and Continent II.",
+      "visualForm": "Multi-tiered white-ink cascading waterfall plunging from the upper Archive/Treasury cliffs down into the Commerce Harbor basin.",
+      "connectedWorlds": [
+        "archive",
+        "garage",
+        "commerce-harbor"
+      ],
+      "universePos": {
+        "x": 1090,
+        "y": 615
+      }
+    },
+    {
+      "number": "10",
+      "id": "landmark-outer-gate",
+      "name": "The Outer Gate",
+      "region": "Southeast Universe Horizon (Beyond The Network)",
+      "role": "Monumental entry/exit threshold framing the boundary between the internal CRAFT Universe and the external world of partners, APIs, and customers.",
+      "visualForm": "Colossal twin Signal Orange beacon pylons spanning a star-lit horizon road beyond The Network’s radial piers.",
+      "connectedWorlds": [
+        "network",
+        "bazaar",
+        "commerce-harbor"
+      ],
+      "universePos": {
+        "x": 1635,
+        "y": 1480
+      }
+    },
+    {
+      "number": "11",
+      "id": "landmark-freight-viaduct",
+      "name": "The Freight Viaduct",
+      "region": "Business ↔ Frontier East Cargo Span",
+      "role": "Heavy industrial rail viaduct visibly uniting Supply Yard warehousing with Operations Plant manufacturing.",
+      "visualForm": "High riveted truss railway viaduct with orange hazard rails and illuminated signal semaphores.",
+      "connectedWorlds": [
+        "supply-yard",
+        "operations-plant"
+      ],
+      "universePos": {
+        "x": 1620,
+        "y": 1005
+      }
+    },
+    {
+      "number": "12",
+      "id": "landmark-meridian-conduit",
+      "name": "The Meridian Conduit",
+      "region": "Sub-Nexus Energy & Data Trunk",
+      "role": "Luminous architectural backbone visualizing the shared Nexus Data & Event buses radiating outward into all three Continents.",
+      "visualForm": "Tri-spoke glowing Acid Yellow and Signal Orange armored trunk lines laid visibly beneath glass floor grates at Central Plaza.",
+      "connectedWorlds": [
+        "headquarters",
+        "town-square",
+        "observatory",
+        "guardian-citadel"
+      ],
+      "universePos": {
+        "x": 1285,
+        "y": 940
+      }
+    }
+  ],
+  "workflows": [
+    {
+      "code": "A",
+      "slug": "idea-to-product",
+      "name": "Idea to Product",
+      "initiatingEvent": "Research hypothesis achieves validation benchmark or strategic product bet is proposed.",
+      "participatingWorlds": [
+        "research-lab",
+        "product-foundry",
+        "mission-yard",
+        "workshop",
+        "garage",
+        "cloudworks",
+        "commerce-harbor",
+        "market-square"
+      ],
+      "steps": [
+        {
+          "order": 1,
+          "worldSlug": "research-lab",
+          "worldName": "The Research Lab",
+          "action": "Validate technical feasibility via controlled simulation & prototype artifact",
+          "dataExchanged": "PrototypeArtifact + benchmark summary"
+        },
+        {
+          "order": 2,
+          "worldSlug": "product-foundry",
+          "worldName": "The Product Foundry",
+          "action": "Synthesize customer research, prioritize bet, and publish approved PRD & design handoff",
+          "dataExchanged": "ProductSpec + target KPIs"
+        },
+        {
+          "order": 3,
+          "worldSlug": "mission-yard",
+          "worldName": "The Mission Yard",
+          "action": "Decompose PRD into delivery milestones, sprint cycle, and assigned engineering tasks",
+          "dataExchanged": "Project + Tasks + Cycle links"
+        },
+        {
+          "order": 4,
+          "worldSlug": "workshop",
+          "worldName": "The Workshop",
+          "action": "Humans and coding agents implement features, run local tests, and review diffs",
+          "dataExchanged": "Commits + LocalDiff"
+        },
+        {
+          "order": 5,
+          "worldSlug": "garage",
+          "worldName": "The Garage",
+          "action": "Review pull requests, pass CI/CD gates, and cut semantic release artifact",
+          "dataExchanged": "Release + BuildArtifact"
+        },
+        {
+          "order": 6,
+          "worldSlug": "cloudworks",
+          "worldName": "The Cloudworks",
+          "action": "Deploy release artifact to production runtime environment (for digital products)",
+          "dataExchanged": "DeploymentEnvironment status"
+        },
+        {
+          "order": 7,
+          "worldSlug": "commerce-harbor",
+          "worldName": "The Commerce Harbor",
+          "action": "Publish commercial SKU, pricing tier, and storefront availability",
+          "dataExchanged": "CatalogItem + PriceList"
+        },
+        {
+          "order": 8,
+          "worldSlug": "market-square",
+          "worldName": "The Market Square",
+          "action": "Execute go-to-market launch campaign linked to the new storefront offering",
+          "dataExchanged": "Campaign + launch attribution links"
+        }
+      ],
+      "nexusServices": [
+        "Event System",
+        "Data Foundation",
+        "Memory Layer",
+        "Workflow Foundation"
+      ],
+      "expectedOutcome": "A validated technical concept ships cleanly from lab prototype to live deployed product and purchasable commercial offering with end-to-end lineage.",
+      "failureAndApprovalPoints": [
+        "PRD scope sign-off at Product Foundry",
+        "PR & CI quality gate at Garage",
+        "Pricing & catalog approval before Commerce Harbor publication"
+      ],
+      "ownershipReviewNote": "Refined from the prompt baseline by explicitly inserting Cloudworks (production deployment) and Market Square (GTM launch) so software release and commercialization ownership stay crisp."
+    },
+    {
+      "code": "B",
+      "slug": "lead-to-revenue",
+      "name": "Lead to Revenue",
+      "initiatingEvent": "Prospective buyer interacts with campaign or submits inbound inquiry.",
+      "participatingWorlds": [
+        "market-square",
+        "exchange",
+        "legal-hall",
+        "commerce-harbor",
+        "treasury",
+        "observatory"
+      ],
+      "steps": [
+        {
+          "order": 1,
+          "worldSlug": "market-square",
+          "worldName": "The Market Square",
+          "action": "Capture inbound lead with multi-touch campaign attribution",
+          "dataExchanged": "LeadForm submission + AttributionTouchpoint"
+        },
+        {
+          "order": 2,
+          "worldSlug": "exchange",
+          "worldName": "The Exchange",
+          "action": "Qualify lead, manage opportunity pipeline, and issue commercial quotation",
+          "dataExchanged": "Account + Opportunity + Quotation"
+        },
+        {
+          "order": 3,
+          "worldSlug": "legal-hall",
+          "worldName": "The Legal Hall",
+          "action": "Review non-standard clauses and execute binding MSA/order form via e-signature",
+          "dataExchanged": "Executed Contract URN"
+        },
+        {
+          "order": 4,
+          "worldSlug": "commerce-harbor",
+          "worldName": "The Commerce Harbor",
+          "action": "Activate subscription entitlements or storefront order fulfillment",
+          "dataExchanged": "CustomerOrder + Subscription"
+        },
+        {
+          "order": 5,
+          "worldSlug": "treasury",
+          "worldName": "The Treasury",
+          "action": "Generate invoice, settle payment, and post double-entry revenue journal",
+          "dataExchanged": "Invoice + Payment + JournalEntry"
+        },
+        {
+          "order": 6,
+          "worldSlug": "observatory",
+          "worldName": "The Observatory",
+          "action": "Update ARR, CAC, pipeline conversion, and campaign ROI metrics",
+          "dataExchanged": "Governed revenue metrics"
+        }
+      ],
+      "nexusServices": [
+        "Event System",
+        "Billing Foundation",
+        "Data Foundation",
+        "Workflow Foundation"
+      ],
+      "expectedOutcome": "Demand converts seamlessly into signed contract, provisioned entitlements, booked cash, and accurate revenue intelligence.",
+      "failureAndApprovalPoints": [
+        "Discount deal-desk approval at Exchange",
+        "Legal redline approval at Legal Hall",
+        "Payment failure dunning trigger via Circuit Lab"
+      ],
+      "ownershipReviewNote": "Inserted Legal Hall between Exchange and Commerce Harbor/Treasury for enterprise agreements so contract execution stays exclusively in Legal Hall."
+    },
+    {
+      "code": "C",
+      "slug": "purchase-to-payment",
+      "name": "Purchase to Payment",
+      "initiatingEvent": "Inventory hits reorder point or department submits procurement requisition.",
+      "participatingWorlds": [
+        "supply-yard",
+        "headquarters",
+        "legal-hall",
+        "treasury",
+        "observatory"
+      ],
+      "steps": [
+        {
+          "order": 1,
+          "worldSlug": "supply-yard",
+          "worldName": "The Supply Yard",
+          "action": "Select approved vendor and draft purchase order against reorder need",
+          "dataExchanged": "PurchaseOrder draft"
+        },
+        {
+          "order": 2,
+          "worldSlug": "headquarters",
+          "worldName": "The Headquarters",
+          "action": "Validate spend against department operating budget envelope and approve threshold exceptions",
+          "dataExchanged": "BudgetEnvelope authorization"
+        },
+        {
+          "order": 3,
+          "worldSlug": "legal-hall",
+          "worldName": "The Legal Hall",
+          "action": "Verify active vendor MSA / procurement terms (when onboarding a new supplier)",
+          "dataExchanged": "Vendor Contract verification"
+        },
+        {
+          "order": 4,
+          "worldSlug": "supply-yard",
+          "worldName": "The Supply Yard",
+          "action": "Receive physical shipment, inspect goods, and record warehouse stock intake",
+          "dataExchanged": "StockMovement + GoodsReceipt"
+        },
+        {
+          "order": 5,
+          "worldSlug": "treasury",
+          "worldName": "The Treasury",
+          "action": "Perform 3-way PO/receipt/invoice match, post AP journal, and disburse vendor payout",
+          "dataExchanged": "VendorBill + Payment + JournalEntry"
+        },
+        {
+          "order": 6,
+          "worldSlug": "observatory",
+          "worldName": "The Observatory",
+          "action": "Refresh vendor lead-time, spend variance, and cash outflow forecasts",
+          "dataExchanged": "Procurement & cash KPIs"
+        }
+      ],
+      "nexusServices": [
+        "Workflow Foundation",
+        "Event System",
+        "Audit & Observability",
+        "Data Foundation"
+      ],
+      "expectedOutcome": "Procurement stays within approved budgets, goods are verified on dock, and vendor bills are paid with full 3-way auditability.",
+      "failureAndApprovalPoints": [
+        "Over-budget hold at Headquarters",
+        "Damaged goods discrepancy at Supply Yard",
+        "3-way invoice mismatch hold at Treasury"
+      ],
+      "ownershipReviewNote": "Ordered Headquarters budget check BEFORE final PO release and Treasury payout AFTER physical receipt so financial governance works realistically."
+    },
+    {
+      "code": "D",
+      "slug": "hire-to-productivity",
+      "name": "Hire to Productivity",
+      "initiatingEvent": "Headquarters approves new headcount slot and People Commons opens job requisition.",
+      "participatingWorlds": [
+        "headquarters",
+        "people-commons",
+        "guardian-citadel",
+        "academy",
+        "mission-yard",
+        "crew-district",
+        "town-square"
+      ],
+      "steps": [
+        {
+          "order": 1,
+          "worldSlug": "headquarters",
+          "worldName": "The Headquarters",
+          "action": "Approve team headcount slot and org unit assignment",
+          "dataExchanged": "Team charter + approved headcount"
+        },
+        {
+          "order": 2,
+          "worldSlug": "people-commons",
+          "worldName": "The People Commons",
+          "action": "Recruit candidate, execute offer/onboarding plan, and add employee to HRIS & payroll",
+          "dataExchanged": "Employee + OnboardingPlan"
+        },
+        {
+          "order": 3,
+          "worldSlug": "guardian-citadel",
+          "worldName": "The Guardian Citadel",
+          "action": "Provision SSO, MFA, and least-privilege RBAC roles via Nexus Identity Core",
+          "dataExchanged": "AccessRole assignments"
+        },
+        {
+          "order": 4,
+          "worldSlug": "academy",
+          "worldName": "The Academy",
+          "action": "Enroll new hire in role-specific onboarding courses and certify readiness",
+          "dataExchanged": "Enrollment + Certification"
+        },
+        {
+          "order": 5,
+          "worldSlug": "mission-yard",
+          "worldName": "The Mission Yard",
+          "action": "Assign starter delivery tasks and link operator into active sprint cycle",
+          "dataExchanged": "Assigned starter Tasks"
+        },
+        {
+          "order": 6,
+          "worldSlug": "crew-district",
+          "worldName": "The Crew District",
+          "action": "Bind paired AI assistant crew permissions to the new operator",
+          "dataExchanged": "Operator-Crew pairing"
+        },
+        {
+          "order": 7,
+          "worldSlug": "town-square",
+          "worldName": "The Town Square",
+          "action": "Publish team welcome announcement and add member to relevant channels",
+          "dataExchanged": "Announcement + Channel memberships"
+        }
+      ],
+      "nexusServices": [
+        "Identity Core",
+        "Workflow Foundation",
+        "Notification Foundation",
+        "Event System"
+      ],
+      "expectedOutcome": "New hires transition cleanly from approved headcount to secure access, certified training, assigned work, paired AI crew, and team integration.",
+      "failureAndApprovalPoints": [
+        "Offer & comp band sign-off at People Commons",
+        "Mandatory security/MFA completion at Guardian Citadel",
+        "Onboarding certification gate at Academy"
+      ],
+      "ownershipReviewNote": "Added Guardian Citadel access provisioning explicitly so IAM security is never bypassed during HR onboarding."
+    },
+    {
+      "code": "E",
+      "slug": "customer-support-to-resolution",
+      "name": "Customer Support to Resolution",
+      "initiatingEvent": "Customer reports an order problem, software defect, or service request.",
+      "participatingWorlds": [
+        "commerce-harbor",
+        "exchange",
+        "service-quarter",
+        "mission-yard",
+        "workshop",
+        "garage",
+        "archive"
+      ],
+      "steps": [
+        {
+          "order": 1,
+          "worldSlug": "service-quarter",
+          "worldName": "The Service Quarter",
+          "action": "Intake ticket, attach account/order context from Exchange & Commerce Harbor, and start SLA timer",
+          "dataExchanged": "SupportTicket + Order/Account URNs"
+        },
+        {
+          "order": 2,
+          "worldSlug": "archive",
+          "worldName": "The Archive",
+          "action": "Surface existing verified troubleshooting SOPs via Nexus Memory for fast resolution",
+          "dataExchanged": "Matched SOP & KB citations"
+        },
+        {
+          "order": 3,
+          "worldSlug": "mission-yard",
+          "worldName": "The Mission Yard",
+          "action": "If confirmed product defect, escalate linked bug issue into active engineering triage",
+          "dataExchanged": "Linked Issue URN"
+        },
+        {
+          "order": 4,
+          "worldSlug": "workshop",
+          "worldName": "The Workshop",
+          "action": "Engineer or coding agent reproduces defect and writes verified fix",
+          "dataExchanged": "Commit + test proof"
+        },
+        {
+          "order": 5,
+          "worldSlug": "garage",
+          "worldName": "The Garage",
+          "action": "Merge fix through CI/CD and emit patch release event",
+          "dataExchanged": "Patch Release event"
+        },
+        {
+          "order": 6,
+          "worldSlug": "service-quarter",
+          "worldName": "The Service Quarter",
+          "action": "Notify customer, verify satisfaction, and close ticket within SLA",
+          "dataExchanged": "Resolved ticket + CSAT score"
+        },
+        {
+          "order": 7,
+          "worldSlug": "archive",
+          "worldName": "The Archive",
+          "action": "Publish newly learned resolution pattern as updated KB/SOP article",
+          "dataExchanged": "Updated Document/SOP"
+        }
+      ],
+      "nexusServices": [
+        "Event System",
+        "Memory Layer",
+        "Notification Foundation",
+        "Universal Search"
+      ],
+      "expectedOutcome": "Customer incidents resolve rapidly inside SLA while turning hard-won engineering fixes into reusable institutional knowledge.",
+      "failureAndApprovalPoints": [
+        "SLA breach escalation alert at Service Quarter",
+        "Severity-1 incident paging into Town Square & Mission Yard",
+        "KB accuracy review at Archive"
+      ],
+      "ownershipReviewNote": "Confirmed Service Quarter owns the customer relationship end-to-end while Mission Yard/Workshop/Garage execute only verified engineering escalations."
+    },
+    {
+      "code": "F",
+      "slug": "agent-execution",
+      "name": "Autonomous & Supervised Agent Execution",
+      "initiatingEvent": "Human delegates task, schedule fires, or Nexus event triggers an AI agent workflow.",
+      "participatingWorlds": [
+        "mission-yard",
+        "crew-district",
+        "archive",
+        "signal-tower",
+        "circuit-lab",
+        "portal-gate",
+        "observatory"
+      ],
+      "steps": [
+        {
+          "order": 1,
+          "worldSlug": "crew-district",
+          "worldName": "The Crew District",
+          "action": "Receive assignment or schedule trigger, verify agent permissions & budget cap, and start AgentRun",
+          "dataExchanged": "AgentRun + scoped tool policy"
+        },
+        {
+          "order": 2,
+          "worldSlug": "archive",
+          "worldName": "The Archive",
+          "action": "Retrieve authoritative agent skills, SOP constraints, and workspace memory via Nexus Memory",
+          "dataExchanged": "SkillDefinition + MemoryRecord context"
+        },
+        {
+          "order": 3,
+          "worldSlug": "signal-tower",
+          "worldName": "The Signal Tower",
+          "action": "Route inference calls to optimal AI model with automatic fallback and token metering",
+          "dataExchanged": "Model inference response + TokenLedger entry"
+        },
+        {
+          "order": 4,
+          "worldSlug": "circuit-lab",
+          "worldName": "The Circuit Lab",
+          "action": "Execute multi-step orchestration branches and pause at human approval checkpoints if required",
+          "dataExchanged": "WorkflowExecution step state"
+        },
+        {
+          "order": 5,
+          "worldSlug": "portal-gate",
+          "worldName": "The Portal Gate",
+          "action": "Invoke authorized external MCP tools or webhooks when external side effects are needed",
+          "dataExchanged": "Signed MCP/API call result"
+        },
+        {
+          "order": 6,
+          "worldSlug": "mission-yard",
+          "worldName": "The Mission Yard",
+          "action": "Post completed deliverables, artifacts, and status transition back onto the assigned task",
+          "dataExchanged": "Task update + Deliverable link"
+        },
+        {
+          "order": 7,
+          "worldSlug": "observatory",
+          "worldName": "The Observatory",
+          "action": "Aggregate agent run success rate, cost per task, and human approval turnaround time",
+          "dataExchanged": "Agent efficiency telemetry"
+        }
+      ],
+      "nexusServices": [
+        "Agent Runtime",
+        "Memory Layer",
+        "Workflow Foundation",
+        "Audit & Observability",
+        "Billing Foundation"
+      ],
+      "expectedOutcome": "AI agents operate transparently inside explicit budgets, skills, and human approval gates with full auditability.",
+      "failureAndApprovalPoints": [
+        "Token budget exceeded halt at Signal Tower / Crew District",
+        "High-risk action human approval gate at Crew District",
+        "Provider outage automatic fallback at Signal Tower"
+      ],
+      "ownershipReviewNote": "Added Portal Gate for external MCP tool invocation so external side effects never bypass technical integration governance."
+    },
+    {
+      "code": "G",
+      "slug": "software-delivery",
+      "name": "Software Delivery Pipeline",
+      "initiatingEvent": "Approved product specification enters engineering execution cycle.",
+      "participatingWorlds": [
+        "product-foundry",
+        "mission-yard",
+        "workshop",
+        "garage",
+        "guardian-citadel",
+        "cloudworks",
+        "observatory"
+      ],
+      "steps": [
+        {
+          "order": 1,
+          "worldSlug": "product-foundry",
+          "worldName": "The Product Foundry",
+          "action": "Hand off finalized technical/product specification and acceptance criteria",
+          "dataExchanged": "ProductSpec URN"
+        },
+        {
+          "order": 2,
+          "worldSlug": "mission-yard",
+          "worldName": "The Mission Yard",
+          "action": "Schedule implementation tasks into sprint cycle and assign owners",
+          "dataExchanged": "Cycle + Tasks"
+        },
+        {
+          "order": 3,
+          "worldSlug": "workshop",
+          "worldName": "The Workshop",
+          "action": "Write code, execute local tests, and review diffs interactively",
+          "dataExchanged": "Feature branch commits"
+        },
+        {
+          "order": 4,
+          "worldSlug": "garage",
+          "worldName": "The Garage",
+          "action": "Run peer PR review, automated CI/CD test suite, and build versioned release artifact",
+          "dataExchanged": "PullRequest + Release artifact"
+        },
+        {
+          "order": 5,
+          "worldSlug": "guardian-citadel",
+          "worldName": "The Guardian Citadel",
+          "action": "Verify security scan, secret hygiene, and signed release attestation gate",
+          "dataExchanged": "Compliance/security pass attestation"
+        },
+        {
+          "order": 6,
+          "worldSlug": "cloudworks",
+          "worldName": "The Cloudworks",
+          "action": "Roll out release progressively across staging and production runtime environments",
+          "dataExchanged": "Live DeploymentEnvironment state"
+        },
+        {
+          "order": 7,
+          "worldSlug": "observatory",
+          "worldName": "The Observatory",
+          "action": "Track DORA metrics (lead time, deploy frequency, CFR) and feature adoption curves",
+          "dataExchanged": "Delivery & product telemetry"
+        }
+      ],
+      "nexusServices": [
+        "Event System",
+        "Audit & Observability",
+        "Data Foundation",
+        "Notification Foundation"
+      ],
+      "expectedOutcome": "Code ships continuously from product spec to verified production infrastructure with security gates and measurable outcomes.",
+      "failureAndApprovalPoints": [
+        "CI test failure block at Garage",
+        "Security vulnerability block at Guardian Citadel",
+        "Automated canary rollback at Cloudworks"
+      ],
+      "ownershipReviewNote": "Included Guardian Citadel pre-deploy security attestation to prove zero-trust release hygiene without duplicating CI inside Security."
+    },
+    {
+      "code": "H",
+      "slug": "security-and-compliance",
+      "name": "Security, Privacy & Compliance Governance",
+      "initiatingEvent": "Scheduled compliance audit, privacy deletion request (GDPR/CCPA), or anomaly alert.",
+      "participatingWorlds": [
+        "guardian-citadel",
+        "legal-hall",
+        "cloudworks",
+        "people-commons",
+        "portal-gate",
+        "observatory"
+      ],
+      "steps": [
+        {
+          "order": 1,
+          "worldSlug": "legal-hall",
+          "worldName": "The Legal Hall",
+          "action": "Define contractual/regulatory obligations (DPAs, retention periods, statutory notices)",
+          "dataExchanged": "LegalObligation + policy mapping"
+        },
+        {
+          "order": 2,
+          "worldSlug": "guardian-citadel",
+          "worldName": "The Guardian Citadel",
+          "action": "Translate obligations into enforceable RBAC policies, MFA rules, and compliance controls",
+          "dataExchanged": "SecurityPolicy + ComplianceControl"
+        },
+        {
+          "order": 3,
+          "worldSlug": "cloudworks",
+          "worldName": "The Cloudworks",
+          "action": "Enforce network isolation, encryption-at-rest, and automated infrastructure evidence snapshots",
+          "dataExchanged": "Infrastructure posture attestation"
+        },
+        {
+          "order": 4,
+          "worldSlug": "portal-gate",
+          "worldName": "The Portal Gate",
+          "action": "Audit active OAuth scopes, webhook signing keys, and third-party connector access",
+          "dataExchanged": "Connector security audit log"
+        },
+        {
+          "order": 5,
+          "worldSlug": "people-commons",
+          "worldName": "The People Commons",
+          "action": "Trigger instant access revocation upon employee offboarding via Nexus Identity Core",
+          "dataExchanged": "Offboarding identity deactivation"
+        },
+        {
+          "order": 6,
+          "worldSlug": "observatory",
+          "worldName": "The Observatory",
+          "action": "Publish real-time risk scorecards and auditor-ready compliance evidence packets",
+          "dataExchanged": "Risk & compliance dashboard"
+        }
+      ],
+      "nexusServices": [
+        "Identity Core",
+        "Audit & Observability",
+        "Workflow Foundation",
+        "Event System"
+      ],
+      "expectedOutcome": "Continuous audit readiness and immediate access enforcement across all 27 Worlds without manual spreadsheet chasing.",
+      "failureAndApprovalPoints": [
+        "Failed control escalation to Guardian Citadel & Headquarters",
+        "Unverified connector quarantine at Portal Gate",
+        "Legal counsel review at Legal Hall"
+      ],
+      "ownershipReviewNote": "Cleanly divides Legal Hall (what the law/contract requires) from Guardian Citadel (how technical controls enforce and prove it)."
+    },
+    {
+      "code": "I",
+      "slug": "infrastructure-operations",
+      "name": "Infrastructure & AI Runtime Operations",
+      "initiatingEvent": "Traffic surge, GPU inference saturation, or runtime degradation alert.",
+      "participatingWorlds": [
+        "cloudworks",
+        "garage",
+        "signal-tower",
+        "guardian-citadel",
+        "mission-yard",
+        "observatory"
+      ],
+      "steps": [
+        {
+          "order": 1,
+          "worldSlug": "cloudworks",
+          "worldName": "The Cloudworks",
+          "action": "Detect runtime saturation or node degradation and trigger autoscaling/failover",
+          "dataExchanged": "InfraAlert + cluster telemetry"
+        },
+        {
+          "order": 2,
+          "worldSlug": "signal-tower",
+          "worldName": "The Signal Tower",
+          "action": "Reroute AI inference away from degraded self-hosted or vendor endpoints onto fallback chain",
+          "dataExchanged": "Active FallbackChain update"
+        },
+        {
+          "order": 3,
+          "worldSlug": "guardian-citadel",
+          "worldName": "The Guardian Citadel",
+          "action": "Verify incident is not a security intrusion or credential abuse spike",
+          "dataExchanged": "Security triage clearance"
+        },
+        {
+          "order": 4,
+          "worldSlug": "garage",
+          "worldName": "The Garage",
+          "action": "Trigger rollback to last-known-good release artifact if regression was deploy-induced",
+          "dataExchanged": "Rollback Release trigger"
+        },
+        {
+          "order": 5,
+          "worldSlug": "mission-yard",
+          "worldName": "The Mission Yard",
+          "action": "Create post-mortem follow-up action items linked to the incident timeline",
+          "dataExchanged": "Post-mortem Issue & Tasks"
+        },
+        {
+          "order": 6,
+          "worldSlug": "observatory",
+          "worldName": "The Observatory",
+          "action": "Update SLA uptime ledgers, latency percentiles, and cloud cost efficiency metrics",
+          "dataExchanged": "SLO & reliability scorecard"
+        }
+      ],
+      "nexusServices": [
+        "Audit & Observability",
+        "Event System",
+        "Notification Foundation",
+        "Billing Foundation"
+      ],
+      "expectedOutcome": "Self-healing runtime and AI routing continuity with traceable incident follow-up and accurate SLA reporting.",
+      "failureAndApprovalPoints": [
+        "Manual rollback confirmation for stateful schema migrations",
+        "Security lock-down override at Guardian Citadel"
+      ],
+      "ownershipReviewNote": "Added Mission Yard for structured post-mortem action tracking so operational learnings actually turn into engineering backlog work."
+    },
+    {
+      "code": "J",
+      "slug": "ecosystem-extension-and-partner-flow",
+      "name": "External Partner & Extension Ecosystem",
+      "initiatingEvent": "External developer publishes a new Agent Pack or connector via The Network.",
+      "participatingWorlds": [
+        "network",
+        "bazaar",
+        "guardian-citadel",
+        "legal-hall",
+        "portal-gate",
+        "crew-district"
+      ],
+      "steps": [
+        {
+          "order": 1,
+          "worldSlug": "network",
+          "worldName": "The Network",
+          "action": "External developer registers app via Developer Portal and submits package",
+          "dataExchanged": "DeveloperApp + package bundle"
+        },
+        {
+          "order": 2,
+          "worldSlug": "legal-hall",
+          "worldName": "The Legal Hall",
+          "action": "Verify partner developer agreement and OSS/commercial licensing terms",
+          "dataExchanged": "Executed Partner License"
+        },
+        {
+          "order": 3,
+          "worldSlug": "guardian-citadel",
+          "worldName": "The Guardian Citadel",
+          "action": "Run automated static security vetting and permission scope verification",
+          "dataExchanged": "Verified security badge"
+        },
+        {
+          "order": 4,
+          "worldSlug": "bazaar",
+          "worldName": "The Bazaar",
+          "action": "Publish verified extension, Agent Pack, or connector listing to the Marketplace",
+          "dataExchanged": "MarketplaceListing"
+        },
+        {
+          "order": 5,
+          "worldSlug": "portal-gate",
+          "worldName": "The Portal Gate",
+          "action": "Install & authorize technical webhook/MCP connector credentials for customer workspace",
+          "dataExchanged": "Active IntegrationConnector"
+        },
+        {
+          "order": 6,
+          "worldSlug": "crew-district",
+          "worldName": "The Crew District",
+          "action": "Activate installed Agent Pack into a governed operator crew",
+          "dataExchanged": "Installed AgentProfile"
+        }
+      ],
+      "nexusServices": [
+        "Identity Core",
+        "Billing Foundation",
+        "Audit & Observability",
+        "Event System"
+      ],
+      "expectedOutcome": "Demonstrates the crisp three-way boundary between The Network (external developers), The Bazaar (marketplace catalog), and The Portal Gate (technical connector runtime).",
+      "failureAndApprovalPoints": [
+        "Security sandbox rejection at Guardian Citadel",
+        "Workspace admin scope consent at Portal Gate"
+      ],
+      "ownershipReviewNote": "Added Workflow J specifically to prove how Network, Bazaar, and Portal Gate collaborate cleanly without overlapping domains."
+    }
+  ],
+  "industryPacks": [
+    {
+      "slug": "software-and-technology",
+      "name": "Software & Technology",
+      "summary": "Full-stack SaaS, developer tools, and AI-native product companies uniting rapid engineering delivery with subscription growth.",
+      "requiredWorlds": [
+        "headquarters",
+        "mission-yard",
+        "garage",
+        "crew-district",
+        "workshop",
+        "circuit-lab",
+        "signal-tower",
+        "archive",
+        "portal-gate",
+        "product-foundry",
+        "cloudworks",
+        "observatory",
+        "guardian-citadel"
+      ],
+      "optionalWorlds": [
+        "exchange",
+        "treasury",
+        "people-commons",
+        "market-square",
+        "commerce-harbor",
+        "service-quarter",
+        "town-square",
+        "legal-hall",
+        "bazaar",
+        "academy",
+        "research-lab",
+        "network"
+      ],
+      "industryCapabilities": [
+        "DORA & release velocity scorecards",
+        "AI coding agent crews",
+        "Self-serve SaaS subscription billing",
+        "Public developer API & plugin ecosystem"
+      ],
+      "additionalEntities": [
+        "FeatureFlag",
+        "IncidentPostmortem",
+        "SaaSSubscriptionTier",
+        "SDKRelease"
+      ],
+      "keyIntegrations": [
+        "GitHub / GitLab mirror",
+        "Cloud Kubernetes / Cloud Run",
+        "Stripe / Billing webhooks",
+        "Sentry / OpenTelemetry"
+      ],
+      "workflowTemplates": [
+        "Software Delivery Pipeline (G)",
+        "Agent Execution (F)",
+        "Idea to Product (A)",
+        "Ecosystem Extension Flow (J)"
+      ],
+      "visualExtensions": [
+        "Optional illuminated server telemetry badges on Cloudworks and deploy beacons on Garage"
+      ]
+    },
+    {
+      "slug": "retail-and-commerce",
+      "name": "Retail & Commerce",
+      "summary": "Omnichannel D2C, wholesale, and brick-and-mortar retailers coordinating storefronts, POS, warehouses, and customer loyalty.",
+      "requiredWorlds": [
+        "headquarters",
+        "commerce-harbor",
+        "supply-yard",
+        "treasury",
+        "market-square",
+        "service-quarter",
+        "observatory",
+        "circuit-lab",
+        "portal-gate"
+      ],
+      "optionalWorlds": [
+        "exchange",
+        "people-commons",
+        "town-square",
+        "mission-yard",
+        "archive",
+        "crew-district",
+        "signal-tower",
+        "legal-hall",
+        "guardian-citadel"
+      ],
+      "industryCapabilities": [
+        "Omnichannel POS + web inventory sync",
+        "Automated low-stock replenishment",
+        "Seasonal promotional campaign attribution",
+        "Returns & warranty RMA triage"
+      ],
+      "additionalEntities": [
+        "ReturnAuthorization",
+        "RetailStoreLocation",
+        "PromoCoupon",
+        "LoyaltyTier"
+      ],
+      "keyIntegrations": [
+        "Payment gateways & POS terminals",
+        "3PL shipping carriers",
+        "Marketplace channel feeds",
+        "Tax calculation APIs"
+      ],
+      "workflowTemplates": [
+        "Lead to Revenue (B)",
+        "Purchase to Payment (C)",
+        "Customer Support to Resolution (E)"
+      ],
+      "visualExtensions": [
+        "Seasonal waterfront market banners on Commerce Harbor and parcel conveyor signage on Supply Yard"
+      ]
+    },
+    {
+      "slug": "manufacturing",
+      "name": "Manufacturing & Industrial",
+      "summary": "Discrete and process manufacturers uniting BOM engineering, factory production orders, quality assurance, and vendor supply chains.",
+      "requiredWorlds": [
+        "headquarters",
+        "operations-plant",
+        "supply-yard",
+        "treasury",
+        "mission-yard",
+        "archive",
+        "observatory",
+        "guardian-citadel",
+        "circuit-lab"
+      ],
+      "optionalWorlds": [
+        "research-lab",
+        "product-foundry",
+        "exchange",
+        "commerce-harbor",
+        "people-commons",
+        "service-quarter",
+        "legal-hall",
+        "academy",
+        "cloudworks",
+        "portal-gate"
+      ],
+      "industryCapabilities": [
+        "Multi-level Bill of Materials (BOM) planning",
+        "Shop-floor OEE & machine downtime IoT",
+        "ISO quality inspection checkpoints",
+        "Preventive maintenance scheduling"
+      ],
+      "additionalEntities": [
+        "WorkCenter",
+        "RoutingSheet",
+        "BatchLotNumber",
+        "CalibrationRecord"
+      ],
+      "keyIntegrations": [
+        "OPC-UA / MQTT IoT gateways",
+        "ERP / EDI vendor links",
+        "Barcode & RFID warehouse scanners"
+      ],
+      "workflowTemplates": [
+        "Purchase to Payment (C)",
+        "Idea to Product (A)",
+        "Security & Compliance (H)"
+      ],
+      "visualExtensions": [
+        "Specialized assembly gantry indicators on Operations Plant and safety checklist plaques"
+      ]
+    },
+    {
+      "slug": "logistics",
+      "name": "Logistics & Fulfillment",
+      "summary": "Freight operators, 3PL warehouses, and fleet networks coordinating multi-depot inventory, routing, customs, and SLA delivery.",
+      "requiredWorlds": [
+        "headquarters",
+        "supply-yard",
+        "operations-plant",
+        "service-quarter",
+        "treasury",
+        "observatory",
+        "circuit-lab",
+        "portal-gate",
+        "town-square"
+      ],
+      "optionalWorlds": [
+        "exchange",
+        "people-commons",
+        "legal-hall",
+        "guardian-citadel",
+        "crew-district",
+        "signal-tower",
+        "archive",
+        "network"
+      ],
+      "industryCapabilities": [
+        "Multi-warehouse cross-docking",
+        "Fleet route dispatch & telematics",
+        "Automated customs & bill-of-lading packets",
+        "Live shipment exception escalation"
+      ],
+      "additionalEntities": [
+        "Waybill",
+        "FleetRoute",
+        "DockAppointment",
+        "CarrierRateCard"
+      ],
+      "keyIntegrations": [
+        "GPS fleet telematics",
+        "Carrier EDI / tracking webhooks",
+        "Customs brokerage APIs"
+      ],
+      "workflowTemplates": [
+        "Purchase to Payment (C)",
+        "Customer Support to Resolution (E)",
+        "Infrastructure Operations (I)"
+      ],
+      "visualExtensions": [
+        "Expanded container stack yard signage on Supply Yard and fleet bay route boards on Operations Plant"
+      ]
+    },
+    {
+      "slug": "education",
+      "name": "Education & Training Institutions",
+      "summary": "Universities, academies, bootcamps, and corporate training providers managing curricula, enrollments, cohorts, and certifications.",
+      "requiredWorlds": [
+        "headquarters",
+        "academy",
+        "archive",
+        "people-commons",
+        "town-square",
+        "commerce-harbor",
+        "treasury",
+        "observatory",
+        "guardian-citadel"
+      ],
+      "optionalWorlds": [
+        "market-square",
+        "service-quarter",
+        "network",
+        "mission-yard",
+        "crew-district",
+        "signal-tower",
+        "circuit-lab",
+        "legal-hall"
+      ],
+      "industryCapabilities": [
+        "Cohort & academic term management",
+        "AI tutoring assistants grounded in Archive curricula",
+        "Accredited digital badge issuance",
+        "Tuition billing & scholarship tracking"
+      ],
+      "additionalEntities": [
+        "CohortTerm",
+        "Syllabus",
+        "RubricGrade",
+        "AccreditationCredential"
+      ],
+      "keyIntegrations": [
+        "LTI / SCORM content bridges",
+        "Video classroom conferencing",
+        "Digital credential verifiers"
+      ],
+      "workflowTemplates": [
+        "Hire to Productivity (D)",
+        "Lead to Revenue (B)",
+        "Agent Execution (F)"
+      ],
+      "visualExtensions": [
+        "Expanded lecture amphitheater banners and cohort schedule boards on The Academy"
+      ]
+    },
+    {
+      "slug": "healthcare",
+      "name": "Healthcare & Life Sciences Operations",
+      "summary": "Clinics, digital health operators, and biotech teams prioritizing strict privacy governance, credentialing, supply compliance, and research.",
+      "requiredWorlds": [
+        "headquarters",
+        "guardian-citadel",
+        "legal-hall",
+        "people-commons",
+        "archive",
+        "service-quarter",
+        "treasury",
+        "observatory",
+        "circuit-lab"
+      ],
+      "optionalWorlds": [
+        "supply-yard",
+        "research-lab",
+        "academy",
+        "operations-plant",
+        "town-square",
+        "mission-yard",
+        "portal-gate",
+        "cloudworks"
+      ],
+      "industryCapabilities": [
+        "HIPAA/GDPR strict audit & access controls",
+        "Clinical staff credential & shift compliance",
+        "Medical supply cold-chain lot tracking",
+        "Controlled SOP & clinical research logs"
+      ],
+      "additionalEntities": [
+        "CredentialLicense",
+        "PrivacyAccessLog",
+        "ComplianceProtocol",
+        "ColdChainLot"
+      ],
+      "keyIntegrations": [
+        "FHIR / HL7 secure connectors via Portal Gate",
+        "Identity & hardware MFA keys",
+        "Accredited medical supply EDI"
+      ],
+      "workflowTemplates": [
+        "Security & Compliance (H)",
+        "Purchase to Payment (C)",
+        "Hire to Productivity (D)"
+      ],
+      "visualExtensions": [
+        "High-visibility compliance seal accents on Guardian Citadel and cleanroom telemetry cues on Research Lab"
+      ]
+    },
+    {
+      "slug": "professional-services",
+      "name": "Professional Services & Agencies",
+      "summary": "Consultancies, design studios, law/accounting advisories, and engineering agencies delivering client projects on time and budget.",
+      "requiredWorlds": [
+        "headquarters",
+        "mission-yard",
+        "exchange",
+        "treasury",
+        "people-commons",
+        "legal-hall",
+        "archive",
+        "town-square",
+        "observatory"
+      ],
+      "optionalWorlds": [
+        "service-quarter",
+        "market-square",
+        "crew-district",
+        "signal-tower",
+        "circuit-lab",
+        "academy",
+        "portal-gate",
+        "network"
+      ],
+      "industryCapabilities": [
+        "Client engagement & retainer tracking",
+        "Billable utilization & margin forecasting",
+        "SOW contract lifecycle & milestone invoicing",
+        "Reusable client playbook library"
+      ],
+      "additionalEntities": [
+        "ClientEngagement",
+        "TimesheetEntry",
+        "RetainerAgreement",
+        "UtilizationTarget"
+      ],
+      "keyIntegrations": [
+        "Calendar & meeting transcription",
+        "Accounting bank feeds",
+        "E-signature providers"
+      ],
+      "workflowTemplates": [
+        "Lead to Revenue (B)",
+        "Hire to Productivity (D)",
+        "Agent Execution (F)"
+      ],
+      "visualExtensions": [
+        "Client engagement boards inside Mission Yard and retainer plaques on Exchange"
+      ]
+    },
+    {
+      "slug": "construction",
+      "name": "Construction & Infrastructure Projects",
+      "summary": "General contractors and engineering firms managing multi-site project milestones, subcontractor procurement, equipment fleets, and safety.",
+      "requiredWorlds": [
+        "headquarters",
+        "mission-yard",
+        "supply-yard",
+        "operations-plant",
+        "treasury",
+        "legal-hall",
+        "people-commons",
+        "observatory",
+        "town-square"
+      ],
+      "optionalWorlds": [
+        "exchange",
+        "archive",
+        "guardian-citadel",
+        "academy",
+        "circuit-lab",
+        "portal-gate"
+      ],
+      "industryCapabilities": [
+        "Job-site milestone & RFI tracking",
+        "Subcontractor bidding & lien-waiver contracts",
+        "Heavy equipment fleet maintenance",
+        "Safety certification & site inspection logs"
+      ],
+      "additionalEntities": [
+        "JobSite",
+        "SubcontractBid",
+        "RFIRequest",
+        "SafetyInspection"
+      ],
+      "keyIntegrations": [
+        "CAD / BIM document viewers",
+        "Job-site mobile inspection sync",
+        "Equipment GPS trackers"
+      ],
+      "workflowTemplates": [
+        "Purchase to Payment (C)",
+        "Security & Compliance (H)",
+        "Hire to Productivity (D)"
+      ],
+      "visualExtensions": [
+        "Heavy crane and job-site drafting signage across Mission Yard and Operations Plant"
+      ]
+    },
+    {
+      "slug": "media-and-creative",
+      "name": "Media, Gaming & Creative Studios",
+      "summary": "Production houses, publishers, and creative collectives orchestrating content pipelines, IP licensing, asset libraries, and audience growth.",
+      "requiredWorlds": [
+        "headquarters",
+        "mission-yard",
+        "market-square",
+        "product-foundry",
+        "archive",
+        "legal-hall",
+        "treasury",
+        "town-square",
+        "network"
+      ],
+      "optionalWorlds": [
+        "workshop",
+        "crew-district",
+        "signal-tower",
+        "commerce-harbor",
+        "bazaar",
+        "observatory",
+        "circuit-lab",
+        "people-commons"
+      ],
+      "industryCapabilities": [
+        "Editorial & production asset pipelines",
+        "IP rights, talent royalties & licensing",
+        "Multi-channel audience & community publishing",
+        "AI-assisted creative research & asset tagging"
+      ],
+      "additionalEntities": [
+        "ProductionSlate",
+        "RightsLicense",
+        "RoyaltyStatement",
+        "AudienceSegment"
+      ],
+      "keyIntegrations": [
+        "Digital asset storage & CDN",
+        "Social & streaming distribution APIs",
+        "Creator payout rails"
+      ],
+      "workflowTemplates": [
+        "Idea to Product (A)",
+        "Lead to Revenue (B)",
+        "Agent Execution (F)"
+      ],
+      "visualExtensions": [
+        "Enhanced punk-zine poster gantries in Market Square and showcase stages in The Network"
+      ]
+    },
+    {
+      "slug": "telecommunications",
+      "name": "Telecommunications & Network Operators",
+      "summary": "ISPs, connectivity providers, and edge-network operators managing physical tower assets, cloud routing, SLAs, and high-volume subscriber billing.",
+      "requiredWorlds": [
+        "headquarters",
+        "cloudworks",
+        "operations-plant",
+        "signal-tower",
+        "service-quarter",
+        "commerce-harbor",
+        "treasury",
+        "guardian-citadel",
+        "observatory"
+      ],
+      "optionalWorlds": [
+        "supply-yard",
+        "circuit-lab",
+        "mission-yard",
+        "exchange",
+        "legal-hall",
+        "portal-gate",
+        "network",
+        "people-commons"
+      ],
+      "industryCapabilities": [
+        "Network NOC telemetry & outage orchestration",
+        "Field technician work-order dispatch",
+        "High-volume metered subscriber billing",
+        "Regulatory spectrum & privacy compliance"
+      ],
+      "additionalEntities": [
+        "NetworkNode",
+        "SubscriberCircuit",
+        "FieldDispatchOrder",
+        "OutageIncident"
+      ],
+      "keyIntegrations": [
+        "SNMP / gNMI network telemetry",
+        "GIS tower asset feeds",
+        "Carrier billing & SMS gateways"
+      ],
+      "workflowTemplates": [
+        "Infrastructure Operations (I)",
+        "Customer Support to Resolution (E)",
+        "Security & Compliance (H)"
+      ],
+      "visualExtensions": [
+        "Expanded broadcast dish links between Signal Tower, Cloudworks, and Operations Plant"
+      ]
+    }
+  ],
+  "maps": [
+    {
+      "id": "map-universe",
+      "name": "CRAFT Complete Universe Map",
+      "svgPath": "docs/design/universe/universe-map.svg",
+      "pngPath": "docs/design/universe/universe-map.png",
+      "width": 2400,
+      "height": 1600
+    },
+    {
+      "id": "map-the-core",
+      "name": "Continent I — The Core Map",
+      "svgPath": "docs/design/universe/the-core-map.svg",
+      "pngPath": "docs/design/universe/the-core-map.png",
+      "width": 1600,
+      "height": 1040
+    },
+    {
+      "id": "map-the-business",
+      "name": "Continent II — The Business Map",
+      "svgPath": "docs/design/universe/the-business-map.svg",
+      "pngPath": "docs/design/universe/the-business-map.png",
+      "width": 1600,
+      "height": 1040
+    },
+    {
+      "id": "map-the-frontier",
+      "name": "Continent III — The Frontier Map",
+      "svgPath": "docs/design/universe/the-frontier-map.svg",
+      "pngPath": "docs/design/universe/the-frontier-map.png",
+      "width": 1600,
+      "height": 1040
+    },
+    {
+      "id": "map-nexus-architecture",
+      "name": "The Nexus Shared Operating Layer Map",
+      "svgPath": "docs/design/universe/nexus-architecture.svg",
+      "pngPath": "docs/design/universe/nexus-architecture.png",
+      "width": 1800,
+      "height": 1160
+    },
+    {
+      "id": "map-world-relationships",
+      "name": "World Relationships & Workflows Map",
+      "svgPath": "docs/design/universe/world-relationships.svg",
+      "pngPath": "docs/design/universe/world-relationships.png",
+      "width": 2048,
+      "height": 1360
+    },
+    {
+      "id": "map-transit-network",
+      "name": "Inter-Continent Transportation Map",
+      "svgPath": "docs/design/universe/transit-network-map.svg",
+      "pngPath": "docs/design/universe/transit-network-map.png",
+      "width": 1800,
+      "height": 1100
+    }
+  ],
+  "worlds": [
+    {
+      "id": "world-01",
+      "number": "01",
+      "name": "The Headquarters",
+      "slug": "headquarters",
+      "route": "/world/headquarters",
+      "continent": "the-core",
+      "category": "Company OS",
+      "description": "Central organizational citadel governing company structure, teams, leadership alignment, strategic goals, budgets, and policies.",
+      "primaryResponsibilities": [
+        "Organization hierarchy and business-unit structure",
+        "Team charters and executive leadership alignment",
+        "Company-wide OKRs, strategic goals, and quarterly planning",
+        "Top-level operating budget envelopes and allocation targets",
+        "Corporate governance policies and workspace-level announcements"
+      ],
+      "ownedEntities": [
+        "Organization",
+        "BusinessUnit",
+        "Team",
+        "StrategicGoal",
+        "BudgetEnvelope",
+        "CompanyPolicy"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage individual payroll, recruitment, or HR leave records (owned by The People Commons)",
+        "Does NOT book accounting journals or pay invoices (owned by The Treasury)",
+        "Does NOT manage sprint tasks or issue boards (owned by The Mission Yard)"
+      ],
+      "visualIdentity": {
+        "summary": "An underground domed creative citadel crowned with a Signal Orange ribbed cupola, rooftop telemetry dish, and twin hanging CRAFT crown banners.",
+        "silhouette": "Broad stepped circular fortress rising to a central hemispherical Signal Orange dome with asymmetric rooftop satellite dish and flanking flag masts.",
+        "primaryBuildingType": "Domed Circular Command Citadel",
+        "signatureLandmark": "The Signal Orange Ribbed Citadel Dome & Asymmetric Parabolic Dish",
+        "svgPrefix": "hq"
+      },
+      "neighborRelationships": [
+        "mission-yard",
+        "archive",
+        "signal-tower",
+        "circuit-lab"
+      ],
+      "sharedServices": [
+        "Identity Core",
+        "Event System",
+        "Universal Search",
+        "Audit & Observability",
+        "Notification Foundation"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 500,
+          "y": 175
+        },
+        "universe": {
+          "x": 575,
+          "y": 415
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/districts/headquarters/headquarters.svg",
+        "public/assets/illustrations/districts/headquarters.png",
+        "src/assets/icons/destinations/headquarters.svg"
+      ],
+      "productionStatus": "pilot-foundation-ready",
+      "specificationFile": "docs/universe/world-specifications/01-headquarters.md"
+    },
+    {
+      "id": "world-02",
+      "number": "02",
+      "name": "The Mission Yard",
+      "slug": "mission-yard",
+      "route": "/world/mission-yard",
+      "continent": "the-core",
+      "category": "Work OS",
+      "description": "Open-air industrial mission control yard orchestrating projects, tasks, issues, cycles, roadmaps, milestones, and team delivery calendars.",
+      "primaryResponsibilities": [
+        "Project portfolios, delivery milestones, and sprint cycles",
+        "Task boards, issue queues, triage, and workload allocation",
+        "Execution roadmaps and team delivery calendars",
+        "Human-and-agent work assignment handoffs",
+        "Dependency tracking and blocker escalation"
+      ],
+      "ownedEntities": [
+        "Project",
+        "Task",
+        "Issue",
+        "Cycle",
+        "Milestone",
+        "DeliveryCalendarEvent"
+      ],
+      "explicitExclusions": [
+        "Does NOT host source code repositories or CI builds (owned by The Garage)",
+        "Does NOT own early customer discovery or product strategy research (owned by The Product Foundry)",
+        "Does NOT manage customer support SLA queues (owned by The Service Quarter)"
+      ],
+      "visualIdentity": {
+        "summary": "An energetic open-air industrial command yard covered by a sweeping Signal Orange tension canopy strung with warm bulbs around a giant tactical target easel.",
+        "silhouette": "Wide peaked tensioned tent awning stretched over steel trusses with tall rear crown mast, open workbenches, and oversized tilted planning board.",
+        "primaryBuildingType": "Open-Air Tensioned Command Pavilion",
+        "signatureLandmark": "The Sweeping Signal Orange Canopy & Giant Red-Orange Target Planning Easel",
+        "svgPrefix": "my"
+      },
+      "neighborRelationships": [
+        "headquarters",
+        "garage",
+        "archive",
+        "product-foundry"
+      ],
+      "sharedServices": [
+        "Universal Search",
+        "Event System",
+        "Workflow Foundation",
+        "Agent Runtime",
+        "Notification Foundation"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 700,
+          "y": 270
+        },
+        "universe": {
+          "x": 735,
+          "y": 505
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/districts/mission-yard/mission-yard.svg",
+        "public/assets/illustrations/districts/mission-yard.png",
+        "src/assets/icons/destinations/mission-yard.svg"
+      ],
+      "productionStatus": "standalone-svg-ready",
+      "specificationFile": "docs/universe/world-specifications/02-mission-yard.md"
+    },
+    {
+      "id": "world-03",
+      "number": "03",
+      "name": "The Garage",
+      "slug": "garage",
+      "route": "/world/garage",
+      "continent": "the-core",
+      "category": "Engineering OS",
+      "description": "Heavy industrial engineering hangar managing Git repositories, branches, pull requests, CI/CD pipelines, artifact builds, and software releases.",
+      "primaryResponsibilities": [
+        "Git repositories, branches, tags, and code review pull requests",
+        "CI/CD pipeline orchestration, automated test runners, and build logs",
+        "Release packaging, semantic versioning, and deployment triggers",
+        "Engineering quality gates, static analysis, and code ownership rules"
+      ],
+      "ownedEntities": [
+        "Repository",
+        "Branch",
+        "PullRequest",
+        "PipelineRun",
+        "BuildArtifact",
+        "Release"
+      ],
+      "explicitExclusions": [
+        "Does NOT host interactive code editors or live terminal workspaces (owned by The Workshop)",
+        "Does NOT provision cloud servers, Kubernetes clusters, or DNS hosting (owned by The Cloudworks)",
+        "Does NOT manage physical factory manufacturing orders (owned by The Operations Plant)"
+      ],
+      "visualIdentity": {
+        "summary": "An open-bay heavy mechanical garage with a pitched Signal Orange roof, yellow-black hazard lintel, glowing overhead shop lamps, and an orange utility rig parked inside.",
+        "silhouette": "Wide gabled steel hangar with exposed side exhaust conduit, deep open rectangular bay, and rooftop exhaust chimney.",
+        "primaryBuildingType": "Pitched-Roof Industrial Engineering Bay",
+        "signatureLandmark": "The Hazard-Striped Open Hangar Bay & Parked Signal Orange Utility Rig",
+        "svgPrefix": "gr"
+      },
+      "neighborRelationships": [
+        "mission-yard",
+        "portal-gate",
+        "cloudworks",
+        "workshop"
+      ],
+      "sharedServices": [
+        "Identity Core",
+        "Event System",
+        "Workflow Foundation",
+        "Audit & Observability",
+        "Data Foundation"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 830,
+          "y": 455
+        },
+        "universe": {
+          "x": 845,
+          "y": 635
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/districts/garage/garage.svg",
+        "public/assets/illustrations/districts/garage.png",
+        "src/assets/icons/destinations/garage.svg"
+      ],
+      "productionStatus": "standalone-svg-ready",
+      "specificationFile": "docs/universe/world-specifications/03-garage.md"
+    },
+    {
+      "id": "world-04",
+      "number": "04",
+      "name": "The Crew District",
+      "slug": "crew-district",
+      "route": "/world/crew-district",
+      "continent": "the-core",
+      "category": "Agent OS",
+      "description": "Vibrant multi-tier residential-industrial quarter where AI agents are organized into crews, assigned tasks, approved, budgeted, and coordinated alongside human operators.",
+      "primaryResponsibilities": [
+        "Agent directory, roles, capabilities, and crew org charts",
+        "Agent task assignments, schedules, and supervised execution runs",
+        "Human-in-the-loop approval queues and permission scoping",
+        "Per-agent token budgets and operational safety limits",
+        "Human-agent collaboration rituals and shift handoffs"
+      ],
+      "ownedEntities": [
+        "AgentProfile",
+        "AgentCrew",
+        "AgentAssignment",
+        "AgentRun",
+        "ApprovalRequest",
+        "AgentSchedule"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage human employee payroll, leave, or HR records (owned by The People Commons)",
+        "Does NOT configure upstream LLM vendor keys or fallback routing rules (owned by The Signal Tower)",
+        "Does NOT design visual multi-step automation graphs (owned by The Circuit Lab)"
+      ],
+      "visualIdentity": {
+        "summary": "A lively stacked vertical residential-industrial quarter with warm string-lit street cafe awning, Acid Yellow robot monitor windows, rooftop foliage, and satellite relays.",
+        "silhouette": "Asymmetric multi-story stepped tenement blocks clad in warm rust-plum masonry with hanging street awning, rooftop dish, and trailing greenery.",
+        "primaryBuildingType": "Stepped Multi-Tier Residential-Industrial Quarter",
+        "signatureLandmark": "The Glowing Smiling Bot-Monitor Facade & String-Lit Operator Cafe Awning",
+        "svgPrefix": "cd"
+      },
+      "neighborRelationships": [
+        "workshop",
+        "portal-gate",
+        "circuit-lab",
+        "people-commons"
+      ],
+      "sharedServices": [
+        "Agent Runtime",
+        "Memory Layer",
+        "Identity Core",
+        "Event System",
+        "Audit & Observability"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 185,
+          "y": 515
+        },
+        "universe": {
+          "x": 350,
+          "y": 695
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/districts/crew-district/crew-district.svg",
+        "public/assets/illustrations/districts/crew-district.png",
+        "src/assets/icons/destinations/crew-district.svg",
+        "src/assets/illustrations/characters/craft-bot.svg"
+      ],
+      "productionStatus": "standalone-svg-ready",
+      "specificationFile": "docs/universe/world-specifications/04-crew-district.md"
+    },
+    {
+      "id": "world-05",
+      "number": "05",
+      "name": "The Workshop",
+      "slug": "workshop",
+      "route": "/world/workshop",
+      "continent": "the-core",
+      "category": "Coding Studio",
+      "description": "Hands-on underground coding studio housing interactive code editors, terminals, file explorers, live pair-programming sessions, and diff reviews.",
+      "primaryResponsibilities": [
+        "Interactive code editor, file tree explorer, and multi-tab workspaces",
+        "Integrated shell terminals and ephemeral dev runtime sessions",
+        "Inline diff inspection, local linting, and test execution",
+        "Human-and-agent live coding session pairing"
+      ],
+      "ownedEntities": [
+        "CodingWorkspace",
+        "EditorSession",
+        "TerminalSession",
+        "LocalDiff",
+        "DevSnapshot"
+      ],
+      "explicitExclusions": [
+        "Does NOT act as the permanent Git host or production CI/CD server (owned by The Garage)",
+        "Does NOT manage cloud hosting clusters (owned by The Cloudworks)",
+        "Does NOT manage product discovery interviews or roadmaps (owned by The Product Foundry)"
+      ],
+      "visualIdentity": {
+        "summary": "An intimate industrial maker shack with a slanted corrugated Signal Orange roof, hanging hooded worklamp, and a giant glowing `</>` code monitor on the workbench.",
+        "silhouette": "Low asymmetrical slanted-roof studio shack with open front bay, exposed side conduit pipe, and roof vent box.",
+        "primaryBuildingType": "Slanted-Roof Industrial Coding Studio",
+        "signatureLandmark": "The Oversized Glowing `</>` Code Display Under the Hanging Hooded Lamp",
+        "svgPrefix": "ws"
+      },
+      "neighborRelationships": [
+        "circuit-lab",
+        "crew-district",
+        "garage",
+        "portal-gate"
+      ],
+      "sharedServices": [
+        "Agent Runtime",
+        "Memory Layer",
+        "Universal Search",
+        "Event System"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 265,
+          "y": 385
+        },
+        "universe": {
+          "x": 425,
+          "y": 580
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/districts/workshop/workshop.svg",
+        "public/assets/illustrations/districts/workshop.png",
+        "src/assets/icons/destinations/workshop.svg"
+      ],
+      "productionStatus": "standalone-svg-ready",
+      "specificationFile": "docs/universe/world-specifications/05-workshop.md"
+    },
+    {
+      "id": "world-06",
+      "number": "06",
+      "name": "The Circuit Lab",
+      "slug": "circuit-lab",
+      "route": "/world/circuit-lab",
+      "continent": "the-core",
+      "category": "Automation OS",
+      "description": "Experimental automation laboratory housing the visual workflow builder, event triggers, action pipelines, orchestration logic, and execution audit histories.",
+      "primaryResponsibilities": [
+        "Visual workflow graph builder and reusable automation blueprints",
+        "Cross-world event triggers, conditional branching, and action nodes",
+        "Human approval checkpoints inside automated pipelines",
+        "Execution history, retry queues, and dead-letter inspection"
+      ],
+      "ownedEntities": [
+        "WorkflowDefinition",
+        "TriggerRule",
+        "ActionNode",
+        "WorkflowExecution",
+        "RetryJob"
+      ],
+      "explicitExclusions": [
+        "Does NOT replace the low-level Nexus Event Bus (Circuit Lab is the authoring & orchestration UI/domain on top of Nexus)",
+        "Does NOT store external OAuth credentials or third-party API connectors (owned by The Portal Gate)",
+        "Does NOT run Git CI/CD unit-test builds (owned by The Garage)"
+      ],
+      "visualIdentity": {
+        "summary": "A luminous mad-science industrial bio-reactor dome glowing with Acid Yellow energy, flanked by curved pressurized conduits, side cylinders, and a hazard-striped ramp.",
+        "silhouette": "Wide bulbous translucent Acid Yellow glass dome anchored by heavy dark steel ribs, twin flanking vertical pressure vessels, and curved overhead pipes.",
+        "primaryBuildingType": "Pressurized Bio-Reactor Automation Dome",
+        "signatureLandmark": "The Glowing Acid Yellow Ribbed Glass Reactor Dome & Curved Twin Conduits",
+        "svgPrefix": "cl"
+      },
+      "neighborRelationships": [
+        "signal-tower",
+        "workshop",
+        "headquarters",
+        "operations-plant"
+      ],
+      "sharedServices": [
+        "Workflow Foundation",
+        "Event System",
+        "Agent Runtime",
+        "Audit & Observability"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 165,
+          "y": 270
+        },
+        "universe": {
+          "x": 325,
+          "y": 500
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/districts/circuit-lab/circuit-lab.svg",
+        "public/assets/illustrations/districts/circuit-lab.png",
+        "src/assets/icons/destinations/circuit-lab.svg"
+      ],
+      "productionStatus": "standalone-svg-ready",
+      "specificationFile": "docs/universe/world-specifications/06-circuit-lab.md"
+    },
+    {
+      "id": "world-07",
+      "number": "07",
+      "name": "The Signal Tower",
+      "slug": "signal-tower",
+      "route": "/world/signal-tower",
+      "continent": "the-core",
+      "category": "AI Hub",
+      "description": "High-altitude radio and inference spire controlling AI providers, model catalogs, smart routing, fallback chains, inference telemetry, API keys, and AI budgets.",
+      "primaryResponsibilities": [
+        "AI provider configuration (Gemini, OpenAI, Anthropic, local/self-hosted models)",
+        "Model catalog, capability tagging, and smart routing policies",
+        "Automatic failover chains, rate limits, and latency guardrails",
+        "Encrypted provider API key vaulting and per-world AI budget metering",
+        "Inference cost and token usage accounting"
+      ],
+      "ownedEntities": [
+        "AIProvider",
+        "ModelEndpoint",
+        "RoutingPolicy",
+        "FallbackChain",
+        "InferenceQuota",
+        "TokenLedger"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage AI agent personas, schedules, or org charts (owned by The Crew District)",
+        "Does NOT store business SOPs or vector knowledge bases (owned by The Archive / Nexus Memory)",
+        "Does NOT manage general non-AI SaaS webhooks/integrations (owned by The Portal Gate)"
+      ],
+      "visualIdentity": {
+        "summary": "A soaring Signal Orange steel lattice broadcast spire mounted with opposing parabolic dishes and radiating concentric Acid Yellow radio rings into the dark sky.",
+        "silhouette": "Tall tapering triangular steel lattice mast flanked by mid-tower dishes, low control bunker at base, and wide concentric elliptical wave arcs crowning the tip.",
+        "primaryBuildingType": "Tapered Industrial Radio Broadcast Spire",
+        "signatureLandmark": "The Concentric Acid Yellow Broadcast Wave Rings & Signal Orange Lattice Spire",
+        "svgPrefix": "st"
+      },
+      "neighborRelationships": [
+        "circuit-lab",
+        "headquarters",
+        "observatory",
+        "cloudworks"
+      ],
+      "sharedServices": [
+        "Agent Runtime",
+        "Audit & Observability",
+        "Billing Foundation",
+        "Identity Core"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 225,
+          "y": 120
+        },
+        "universe": {
+          "x": 375,
+          "y": 345
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/districts/signal-tower/signal-tower.svg",
+        "public/assets/illustrations/districts/signal-tower.png",
+        "src/assets/icons/destinations/signal-tower.svg"
+      ],
+      "productionStatus": "standalone-svg-ready",
+      "specificationFile": "docs/universe/world-specifications/07-signal-tower.md"
+    },
+    {
+      "id": "world-08",
+      "number": "08",
+      "name": "The Archive",
+      "slug": "archive",
+      "route": "/world/archive",
+      "continent": "the-core",
+      "category": "Knowledge OS",
+      "description": "Luminous golden-domed underground library and knowledge vault storing documents, wikis, SOPs, reusable agent skills, and curated organizational memory.",
+      "primaryResponsibilities": [
+        "Company wiki, technical docs, architecture specs, and runbooks",
+        "Standard operating procedures (SOPs) and verified playbooks",
+        "Curated agent skill packages and prompt/tool guidelines",
+        "Institutional memory curation, tagging, and freshness governance",
+        "Knowledge graph linking docs to worlds, projects, and decisions"
+      ],
+      "ownedEntities": [
+        "Document",
+        "WikiSpace",
+        "StandardOperatingProcedure",
+        "SkillDefinition",
+        "KnowledgeCollection",
+        "MemoryRecord"
+      ],
+      "explicitExclusions": [
+        "Does NOT run formal courses, quizzes, LMS enrollments, or certifications (owned by The Academy)",
+        "Does NOT manage legally binding executed contracts or IP filings (owned by The Legal Hall)",
+        "Does NOT host BI dashboards or analytical SQL datasets (owned by The Observatory)"
+      ],
+      "visualIdentity": {
+        "summary": "A grand golden glass-domed library rotunda stacked with glowing multi-story bookshelves, arched colonnade windows, stone flanking chimneys, and cascading rooftop greenery.",
+        "silhouette": "Tall semicircular gridded golden glass dome resting atop a cylindrical stone rotunda with flanking side stacks, arched ground entrance, and finial spire.",
+        "primaryBuildingType": "Golden Glass-Domed Rotunda Library",
+        "signatureLandmark": "The Illuminated Golden Mullioned Glass Dome & Visible Multi-Tier Bookshelves",
+        "svgPrefix": "ar"
+      },
+      "neighborRelationships": [
+        "headquarters",
+        "mission-yard",
+        "academy",
+        "legal-hall"
+      ],
+      "sharedServices": [
+        "Memory Layer",
+        "Universal Search",
+        "Identity Core",
+        "Audit & Observability"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 825,
+          "y": 125
+        },
+        "universe": {
+          "x": 820,
+          "y": 345
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/districts/archive/archive.svg",
+        "public/assets/illustrations/districts/archive.png",
+        "src/assets/icons/destinations/archive.svg"
+      ],
+      "productionStatus": "standalone-svg-ready",
+      "specificationFile": "docs/universe/world-specifications/08-archive.md"
+    },
+    {
+      "id": "world-09",
+      "number": "09",
+      "name": "The Portal Gate",
+      "slug": "portal-gate",
+      "route": "/world/portal-gate",
+      "continent": "the-core",
+      "category": "Integration OS",
+      "description": "Monumental stone-and-steel gateway arch managing technical integrations, APIs, MCP servers, webhooks, external connectors, and workspace system administration.",
+      "primaryResponsibilities": [
+        "Third-party technical integrations and OAuth/API connector management",
+        "MCP (Model Context Protocol) server registry and tool bindings",
+        "Inbound and outbound webhook delivery, signing, and logs",
+        "Workspace technical configuration and system administration settings"
+      ],
+      "ownedEntities": [
+        "IntegrationConnector",
+        "MCPServer",
+        "WebhookEndpoint",
+        "WebhookDelivery",
+        "WorkspaceSetting"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage partner portals, customer forums, or external community relationships (owned by The Network — World 27)",
+        "Does NOT operate the extension storefront or browse third-party themes/packs (owned by The Bazaar — World 24)",
+        "Does NOT own SSO, MFA, IAM policies, or compliance audits (owned by The Guardian Citadel — World 20)"
+      ],
+      "visualIdentity": {
+        "summary": "A monumental segmented stone-and-iron keystone gateway glowing with a swirling Signal Orange and golden energy vortex, flanked by crown and infinity banners and glowing stone lanterns.",
+        "silhouette": "Heavy semicircular segmented stone arch with orange keystone inlays, flanking vertical banners, glowing sentinel lanterns, and ascending wide central staircase.",
+        "primaryBuildingType": "Monumental Keystone Energy Gateway Arch",
+        "signatureLandmark": "The Swirling Signal Orange & Gold Vortex Inside the Segmented Stone Keystone Arch",
+        "svgPrefix": "pg"
+      },
+      "neighborRelationships": [
+        "crew-district",
+        "workshop",
+        "garage",
+        "network"
+      ],
+      "sharedServices": [
+        "Identity Core",
+        "Event System",
+        "Audit & Observability",
+        "Data Foundation"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 500,
+          "y": 525
+        },
+        "universe": {
+          "x": 580,
+          "y": 725
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/districts/portal-gate/portal-gate.svg",
+        "public/assets/illustrations/districts/portal-gate.png",
+        "src/assets/icons/destinations/portal-gate.svg"
+      ],
+      "productionStatus": "standalone-svg-ready",
+      "specificationFile": "docs/universe/world-specifications/09-portal-gate.md"
+    },
+    {
+      "id": "world-10",
+      "number": "10",
+      "name": "The Exchange",
+      "slug": "exchange",
+      "route": "/world/exchange",
+      "continent": "the-business",
+      "category": "CRM & Sales OS",
+      "description": "High-energy commercial exchange hall managing leads, accounts, contacts, opportunities, sales pipelines, quotations, sales orders, forecasting, and renewals.",
+      "primaryResponsibilities": [
+        "Lead qualification, account hierarchies, and stakeholder contact directory",
+        "Sales pipeline stages, deal rooms, and opportunity forecasting",
+        "Commercial quotations, pricing approvals, and sales order creation",
+        "Contract renewal tracking, expansion plays, and territory management"
+      ],
+      "ownedEntities": [
+        "Lead",
+        "Account",
+        "Contact",
+        "Opportunity",
+        "Quotation",
+        "SalesOrder",
+        "RenewalCycle"
+      ],
+      "explicitExclusions": [
+        "Does NOT operate automated brand campaigns, ad spend, or SEO content (owned by The Market Square)",
+        "Does NOT manage accounting ledgers, tax filings, or payment settlement (owned by The Treasury)",
+        "Does NOT operate online checkout carts or storefront inventory (owned by The Commerce Harbor)"
+      ],
+      "visualIdentity": {
+        "summary": "A soaring iron-and-glass trading floor hall with cantilevered deal ticker boards, terraced negotiation balconies, and twin Signal Orange bell towers.",
+        "silhouette": "Broad vaulted industrial trading pavilion with twin asymmetric clock-and-bell turrets, recessed glass facade, and exterior ticker marquee.",
+        "primaryBuildingType": "Vaulted Industrial Trading & Negotiation Hall",
+        "signatureLandmark": "The Hanging Acid Yellow & Signal Orange Deal Ticker Marquee & Twin Bell Turrets",
+        "svgPrefix": "ex"
+      },
+      "neighborRelationships": [
+        "market-square",
+        "treasury",
+        "commerce-harbor",
+        "town-square"
+      ],
+      "sharedServices": [
+        "Identity Core",
+        "Universal Search",
+        "Event System",
+        "Workflow Foundation",
+        "Agent Runtime"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 280,
+          "y": 245
+        },
+        "universe": {
+          "x": 1455,
+          "y": 440
+        }
+      },
+      "existingAssets": [],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/10-exchange.md"
+    },
+    {
+      "id": "world-11",
+      "number": "11",
+      "name": "The Treasury",
+      "slug": "treasury",
+      "route": "/world/treasury",
+      "continent": "the-business",
+      "category": "Finance OS",
+      "description": "Armored industrial financial vault governing general ledger accounting, accounts payable/receivable, invoicing, billing, payments, expenses, tax, cash flow, and financial reporting.",
+      "primaryResponsibilities": [
+        "Double-entry general ledger, chart of accounts, and period close",
+        "Accounts receivable (invoicing, collections) and accounts payable (vendor bills, payouts)",
+        "Expense reimbursements, corporate card reconciliation, and tax compliance",
+        "Cash flow forecasting, treasury accounts, and financial reporting",
+        "Financial budget tracking against Headquarters envelopes"
+      ],
+      "ownedEntities": [
+        "LedgerAccount",
+        "JournalEntry",
+        "Invoice",
+        "VendorBill",
+        "Payment",
+        "ExpenseClaim",
+        "TaxFiling",
+        "FinancialStatement"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage employee salaries/comp reviews or HR benefits administration (owned by The People Commons; Treasury executes disbursements)",
+        "Does NOT manage storefront pricing, discounts, or shopping carts (owned by The Commerce Harbor)",
+        "Does NOT negotiate vendor sourcing or manage physical inventory warehouses (owned by The Supply Yard)"
+      ],
+      "visualIdentity": {
+        "summary": "A monolithic faceted granite-and-iron industrial vault house anchored by a massive circular ribbed steel vault door, heavy vertical stone piers, and warm brass-amber clerestory slits.",
+        "silhouette": "Severe trapezoidal fortress block with deep vertical fluted stone columns, stepped roof parapet, and oversized centered circular vault wheel doorway.",
+        "primaryBuildingType": "Armored Industrial Bank & Vault House",
+        "signatureLandmark": "The Giant Circular Spoked Steel Vault Door Framed by Fluted Industrial Piers",
+        "svgPrefix": "tr"
+      },
+      "neighborRelationships": [
+        "exchange",
+        "supply-yard",
+        "headquarters",
+        "guardian-citadel"
+      ],
+      "sharedServices": [
+        "Billing Foundation",
+        "Identity Core",
+        "Audit & Observability",
+        "Event System",
+        "Workflow Foundation"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 525,
+          "y": 145
+        },
+        "universe": {
+          "x": 1680,
+          "y": 370
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/environmental/vault-door.svg"
+      ],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/11-treasury.md"
+    },
+    {
+      "id": "world-12",
+      "number": "12",
+      "name": "The People Commons",
+      "slug": "people-commons",
+      "route": "/world/people-commons",
+      "continent": "the-business",
+      "category": "HR & Workforce OS",
+      "description": "Warm, human-centered neighborhood commons managing HRIS, recruitment, onboarding, payroll computation, attendance, leave, performance reviews, compensation, and workforce planning.",
+      "primaryResponsibilities": [
+        "Employee directory, HRIS records, employment contracts, and org assignments",
+        "Applicant tracking, recruitment pipelines, and structured onboarding",
+        "Payroll calculation, compensation bands, benefits, and bonus cycles",
+        "Time tracking, attendance, PTO/leave approvals, and performance reviews",
+        "Human skills matrix and headcount capacity planning"
+      ],
+      "ownedEntities": [
+        "Employee",
+        "Candidate",
+        "JobRequisition",
+        "OnboardingPlan",
+        "PayrollBatch",
+        "LeaveRequest",
+        "PerformanceReview",
+        "CompensationBand"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage AI agent rosters, prompt configs, or autonomous run approvals (owned by The Crew District)",
+        "Does NOT host LMS courses, quizzes, or training content libraries (owned by The Academy)",
+        "Does NOT book corporate accounting or execute bank wire settlements (owned by The Treasury)"
+      ],
+      "visualIdentity": {
+        "summary": "An inviting terraced brick-and-timber courtyard neighborhood with warm gabled pavilions, rooftop community gardens, lantern-lit walkways, and a welcoming recruitment board.",
+        "silhouette": "Clustered low-rise stepped gabled courtyard buildings wrapping an open sunlit-amber plaza with arched colonnades and lush rooftop planters.",
+        "primaryBuildingType": "Terraced Courtyard Neighborhood & Community Pavilion",
+        "signatureLandmark": "The Arched Courtyard Colonnade & Illuminated Rooftop Community Garden",
+        "svgPrefix": "pc"
+      },
+      "neighborRelationships": [
+        "town-square",
+        "treasury",
+        "academy",
+        "crew-district"
+      ],
+      "sharedServices": [
+        "Identity Core",
+        "Workflow Foundation",
+        "Event System",
+        "Notification Foundation",
+        "Audit & Observability"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 765,
+          "y": 170
+        },
+        "universe": {
+          "x": 1910,
+          "y": 390
+        }
+      },
+      "existingAssets": [],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/12-people-commons.md"
+    },
+    {
+      "id": "world-13",
+      "number": "13",
+      "name": "The Market Square",
+      "slug": "market-square",
+      "route": "/world/market-square",
+      "continent": "the-business",
+      "category": "Marketing & Growth OS",
+      "description": "Expressive punk-zine media square driving campaigns, content marketing, social distribution, email automation, SEO, brand events, lead capture, and growth attribution.",
+      "primaryResponsibilities": [
+        "Multi-channel marketing campaigns, editorial calendars, and brand kits",
+        "Content publishing, social scheduling, email broadcasts, and SEO tracking",
+        "Event marketing, landing pages, and lead capture forms",
+        "Multi-touch marketing attribution, funnel conversion, and growth experiments"
+      ],
+      "ownedEntities": [
+        "Campaign",
+        "MarketingAsset",
+        "ContentCalendarItem",
+        "EmailBroadcast",
+        "MarketingEvent",
+        "AttributionTouchpoint",
+        "LeadForm"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage individual B2B deal negotiations, quotes, or CRM account pipelines (owned by The Exchange)",
+        "Does NOT operate storefront checkout, SKUs, or fulfillment (owned by The Commerce Harbor)",
+        "Does NOT manage customer support tickets or SLAs (owned by The Service Quarter)"
+      ],
+      "visualIdentity": {
+        "summary": "An electric punk-zine broadcast plaza packed with angled Signal Orange billboard gantries, megaphone roof towers, stacked poster kiosks, and Acid Yellow neon-ink strips.",
+        "silhouette": "Asymmetric stepped media studio crowned by cantilevered angled billboard frames, twin rooftop bullhorn antennas, and glowing zine display kiosks.",
+        "primaryBuildingType": "Punk-Zine Broadcast Plaza & Media Studio",
+        "signatureLandmark": "The Triple Cantilevered Punk-Zine Campaign Billboard Stack & Megaphone Mast",
+        "svgPrefix": "ms"
+      },
+      "neighborRelationships": [
+        "exchange",
+        "commerce-harbor",
+        "product-foundry",
+        "network"
+      ],
+      "sharedServices": [
+        "Event System",
+        "Workflow Foundation",
+        "Universal Search",
+        "Agent Runtime",
+        "Memory Layer"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 135,
+          "y": 375
+        },
+        "universe": {
+          "x": 1330,
+          "y": 565
+        }
+      },
+      "existingAssets": [
+        "src/assets/signage/orange-banner.svg",
+        "src/assets/textures/halftone/halftone-coarse.svg"
+      ],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/13-market-square.md"
+    },
+    {
+      "id": "world-14",
+      "number": "14",
+      "name": "The Commerce Harbor",
+      "slug": "commerce-harbor",
+      "route": "/world/commerce-harbor",
+      "continent": "the-business",
+      "category": "Commerce OS",
+      "description": "Bustling waterfront trade harbor powering eCommerce storefronts, product catalogs, pricing, carts, checkout, POS terminals, subscriptions, and customer order orchestration.",
+      "primaryResponsibilities": [
+        "Product catalog, SKUs, bundles, pricing tiers, and promotional rules",
+        "Digital storefronts, shopping carts, checkout flows, and physical POS",
+        "Recurring subscriptions, entitlements, and customer order status",
+        "Fulfillment handoff orchestration to Supply Yard and billing handoff to Treasury"
+      ],
+      "ownedEntities": [
+        "CatalogItem",
+        "SKU",
+        "PriceList",
+        "Storefront",
+        "Cart",
+        "CustomerOrder",
+        "Subscription",
+        "POSTerminal"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage physical warehouse bins, vendor purchase orders, or freight carriers (owned by The Supply Yard)",
+        "Does NOT maintain corporate general ledger books or tax accounting (owned by The Treasury)",
+        "Does NOT manage B2B sales lead pipelines or cold outreach (owned by The Exchange)"
+      ],
+      "visualIdentity": {
+        "summary": "A dramatic industrial trade waterfront with corrugated Signal Orange dockside storefronts, towering steel cargo gantry cranes, moored freight barges, and warm lantern-lit pier arcades.",
+        "silhouette": "Horizontal stepped waterfront pier-front of timber-and-steel market arcades punctuated by a soaring angled Signal Orange dock gantry crane and lighthouse beacon.",
+        "primaryBuildingType": "Waterfront Trade Pier, Storefront Arcade & Gantry Crane Dock",
+        "signatureLandmark": "The Soaring Signal Orange Dockside Gantry Crane Towering Over the Lit Waterfront Storefront Arcade",
+        "svgPrefix": "ch"
+      },
+      "neighborRelationships": [
+        "supply-yard",
+        "market-square",
+        "service-quarter",
+        "exchange"
+      ],
+      "sharedServices": [
+        "Billing Foundation",
+        "Event System",
+        "Universal Search",
+        "Workflow Foundation",
+        "Audit & Observability"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 245,
+          "y": 525
+        },
+        "universe": {
+          "x": 1410,
+          "y": 695
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/environmental/crate-stack.svg",
+        "src/assets/illustrations/environmental/street-lamp.svg"
+      ],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/14-commerce-harbor.md"
+    },
+    {
+      "id": "world-15",
+      "number": "15",
+      "name": "The Service Quarter",
+      "slug": "service-quarter",
+      "route": "/world/service-quarter",
+      "continent": "the-business",
+      "category": "Customer Service OS",
+      "description": "Responsive customer operations quarter managing helpdesk queues, support tickets, SLA timers, customer success playbooks, customer onboarding, feedback, and account health.",
+      "primaryResponsibilities": [
+        "Omnichannel helpdesk inbox, ticket triage, routing, and SLA enforcement",
+        "Customer success workspaces, onboarding checklists, and QBR tracking",
+        "Customer health scoring, churn alerts, and structured feedback capture",
+        "Escalation bridges to engineering/product and self-service deflection via Archive"
+      ],
+      "ownedEntities": [
+        "SupportTicket",
+        "SLAPolicy",
+        "CustomerHealthScore",
+        "SuccessPlaybook",
+        "CustomerOnboarding",
+        "ServiceRequest"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage internal team chat or company announcements (owned by The Town Square)",
+        "Does NOT manage sprint engineering fixes or code patches (owned by The Mission Yard & Workshop)",
+        "Does NOT operate public community forums or partner ecosystems (owned by The Network)"
+      ],
+      "visualIdentity": {
+        "summary": "A warm, approachable roadside dispatch and care station with rounded corner beacon towers, glass concierge windows, glowing SLA status dials, and curved protective canopies.",
+        "silhouette": "Rounded-corner two-story civic service hub with sweeping horizontal visor awnings, rooftop circular beacon clock, and side dispatch bays.",
+        "primaryBuildingType": "Civic Dispatch & Customer Care Station",
+        "signatureLandmark": "The Illuminated Circular SLA Beacon Dial Crowned Over Curved Visor Canopies",
+        "svgPrefix": "sq"
+      },
+      "neighborRelationships": [
+        "commerce-harbor",
+        "town-square",
+        "supply-yard",
+        "mission-yard"
+      ],
+      "sharedServices": [
+        "Notification Foundation",
+        "Event System",
+        "Agent Runtime",
+        "Memory Layer",
+        "Universal Search"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 485,
+          "y": 505
+        },
+        "universe": {
+          "x": 1645,
+          "y": 685
+        }
+      },
+      "existingAssets": [],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/15-service-quarter.md"
+    },
+    {
+      "id": "world-16",
+      "number": "16",
+      "name": "The Supply Yard",
+      "slug": "supply-yard",
+      "route": "/world/supply-yard",
+      "continent": "the-business",
+      "category": "Supply Chain OS",
+      "description": "Heavy industrial logistics and procurement yard governing vendors, purchase orders, inventory levels, warehouses, stock movements, freight logistics, and order fulfillment.",
+      "primaryResponsibilities": [
+        "Vendor directory, supplier scorecards, RFQs, and purchase orders",
+        "Multi-warehouse inventory ledgers, bin locations, and stock movements",
+        "Goods receiving, quality check-ins, pick/pack/ship fulfillment",
+        "Freight carriers, shipment tracking, and demand/supply replenishment planning"
+      ],
+      "ownedEntities": [
+        "Vendor",
+        "PurchaseOrder",
+        "Warehouse",
+        "InventoryItem",
+        "StockMovement",
+        "Shipment",
+        "FulfillmentOrder"
+      ],
+      "explicitExclusions": [
+        "Does NOT operate manufacturing factory floors, work orders, or CNC/IoT machinery (owned by The Operations Plant)",
+        "Does NOT operate online retail storefronts or shopping carts (owned by The Commerce Harbor)",
+        "Does NOT pay vendor invoices or book general ledger entries (owned by The Treasury)"
+      ],
+      "visualIdentity": {
+        "summary": "A massive intermodal rail-and-container logistics yard dominated by straddling rail gantry cranes, stacked Signal Orange and Rust shipping containers, and sawtooth warehouse roofs.",
+        "silhouette": "Wide sawtooth-roofed steel freight warehouse flanked by stacked rectangular shipping containers and a tall overhead straddle rail crane spanning freight tracks.",
+        "primaryBuildingType": "Intermodal Rail Freight Warehouse & Container Yard",
+        "signatureLandmark": "The Overhead Straddle Rail Crane Spanning Stacked Signal Orange & Slate Shipping Containers",
+        "svgPrefix": "sy"
+      },
+      "neighborRelationships": [
+        "commerce-harbor",
+        "treasury",
+        "operations-plant",
+        "service-quarter"
+      ],
+      "sharedServices": [
+        "Event System",
+        "Workflow Foundation",
+        "Universal Search",
+        "Data Foundation",
+        "Audit & Observability"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 745,
+          "y": 490
+        },
+        "universe": {
+          "x": 1885,
+          "y": 675
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/environmental/crate-stack.svg",
+        "src/assets/patterns/warning-hazard.svg"
+      ],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/16-supply-yard.md"
+    },
+    {
+      "id": "world-17",
+      "number": "17",
+      "name": "The Product Foundry",
+      "slug": "product-foundry",
+      "route": "/world/product-foundry",
+      "continent": "the-business",
+      "category": "Product OS",
+      "description": "Creative product innovation foundry turning user research, customer feedback, experiments, and product strategy into prioritized roadmaps, specifications, and design handoffs.",
+      "primaryResponsibilities": [
+        "Product discovery, user interviews, feedback synthesis, and opportunity trees",
+        "Product strategy, bet prioritization, and outcome-based product roadmaps",
+        "Structured product specifications (PRDs), prototypes, and design handoff packages",
+        "Product experimentation hypotheses and feature adoption reviews"
+      ],
+      "ownedEntities": [
+        "ProductInitiative",
+        "UserResearchNote",
+        "FeedbackCluster",
+        "ProductSpec",
+        "PrioritizationScore",
+        "ProductExperiment"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage day-to-day engineering sprint tasks, bug queues, or velocity cycles (owned by The Mission Yard)",
+        "Does NOT conduct fundamental scientific/deep-tech R&D simulations (owned by The Research Lab)",
+        "Does NOT host active source code editors or Git repos (owned by The Workshop & Garage)"
+      ],
+      "visualIdentity": {
+        "summary": "An expressive foundry studio with a towering brick-and-glass skylight drafting loft, glowing amber blueprint projection table, molten-orange idea forge chimney, and pinned prototype boards.",
+        "silhouette": "Tall asymmetrical studio loft with angled north-light sawtooth skylight, prominent conical foundry flue chimney, and cantilevered glass blueprint bay.",
+        "primaryBuildingType": "Skylit Industrial Drafting Loft & Idea Foundry",
+        "signatureLandmark": "The Tall Cantilevered Glass Blueprint Bay & Glowing Conical Foundry Flue",
+        "svgPrefix": "pf"
+      },
+      "neighborRelationships": [
+        "mission-yard",
+        "market-square",
+        "research-lab",
+        "town-square"
+      ],
+      "sharedServices": [
+        "Memory Layer",
+        "Universal Search",
+        "Event System",
+        "Agent Runtime",
+        "Workflow Foundation"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 350,
+          "y": 375
+        },
+        "universe": {
+          "x": 1555,
+          "y": 555
+        }
+      },
+      "existingAssets": [
+        "src/assets/patterns/mechanical-grid.svg"
+      ],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/17-product-foundry.md"
+    },
+    {
+      "id": "world-18",
+      "number": "18",
+      "name": "The Town Square",
+      "slug": "town-square",
+      "route": "/world/town-square",
+      "continent": "the-business",
+      "category": "Communication OS",
+      "description": "Central internal communication and social plaza uniting team chat channels, unified inbox discussions, company announcements, meetings, async threads, and decision records.",
+      "primaryResponsibilities": [
+        "Real-time team chat channels, direct messages, and topic threads",
+        "Company-wide announcements, town halls, and async video/audio updates",
+        "Meeting scheduling, agendas, live notes, and action-item extraction",
+        "Lightweight decision records (ADRs/RFC discussions) promoted into Archive"
+      ],
+      "ownedEntities": [
+        "Channel",
+        "MessageThread",
+        "Announcement",
+        "MeetingSession",
+        "DecisionRecord",
+        "Poll"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage external customer support tickets or SLAs (owned by The Service Quarter)",
+        "Does NOT operate public customer forums or partner communities (owned by The Network)",
+        "Does NOT serve as long-term structured SOP/wiki storage (owned by The Archive)"
+      ],
+      "visualIdentity": {
+        "summary": "An iconic open circular amphitheater plaza centered around an industrial steel clock-and-megaphone pavilion, surrounded by warm cafe kiosks, notice boards, and glowing overhead string lights.",
+        "silhouette": "Open octagonal pavilion spire rising from a circular stepped amphitheater plaza with radial lantern garlands and curved community notice walls.",
+        "primaryBuildingType": "Circular Social Amphitheater & Clock-Spire Pavilion",
+        "signatureLandmark": "The Illuminated Octagonal Clock-and-Broadcast Pavilion Anchoring Radial Lantern Garlands",
+        "svgPrefix": "ts"
+      },
+      "neighborRelationships": [
+        "people-commons",
+        "exchange",
+        "product-foundry",
+        "service-quarter",
+        "supply-yard"
+      ],
+      "sharedServices": [
+        "Notification Foundation",
+        "Identity Core",
+        "Event System",
+        "Universal Search",
+        "Memory Layer"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 585,
+          "y": 345
+        },
+        "universe": {
+          "x": 1785,
+          "y": 530
+        }
+      },
+      "existingAssets": [],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/18-town-square.md"
+    },
+    {
+      "id": "world-19",
+      "number": "19",
+      "name": "The Observatory",
+      "slug": "observatory",
+      "route": "/world/observatory",
+      "continent": "the-frontier",
+      "category": "Data & Intelligence OS",
+      "description": "High-altitude analytical observatory governing business intelligence, cross-world metrics, reporting, data catalogs, curated datasets, forecasting models, and decision intelligence.",
+      "primaryResponsibilities": [
+        "Governed metric definitions, semantic KPI catalog, and executive scorecards",
+        "Cross-world BI dashboards, ad-hoc SQL/visual exploration, and scheduled reports",
+        "Enterprise data catalog, lineage maps, and data quality monitoring",
+        "Predictive forecasting models, anomaly detection, and decision intelligence"
+      ],
+      "ownedEntities": [
+        "Dataset",
+        "MetricDefinition",
+        "AnalyticsReport",
+        "DataLineageEdge",
+        "ForecastModel",
+        "AnomalyAlert"
+      ],
+      "explicitExclusions": [
+        "Does NOT modify source-of-truth transactional records (read/aggregate analytics only)",
+        "Does NOT manage low-level server logs or cloud cluster provisioning (owned by The Cloudworks)",
+        "Does NOT manage AI vendor API keys or model routing (owned by The Signal Tower)"
+      ],
+      "visualIdentity": {
+        "summary": "A dramatic hilltop astronomical-industrial observatory featuring a split-shutter steel telescope dome, projecting brass-and-orange measurement brass ring, and panoramic glass data terrace.",
+        "silhouette": "Tall cylindrical stepped stone-and-steel observatory drum topped by an asymmetrical split hemispherical dome with a protruding optical/data telescope barrel.",
+        "primaryBuildingType": "Split-Dome Industrial Astronomical Observatory",
+        "signatureLandmark": "The Split-Shutter Charcoal Observatory Dome & Protruding Telemetry Telescope Barrel",
+        "svgPrefix": "ob"
+      },
+      "neighborRelationships": [
+        "cloudworks",
+        "research-lab",
+        "guardian-citadel",
+        "signal-tower"
+      ],
+      "sharedServices": [
+        "Data Foundation",
+        "Audit & Observability",
+        "Universal Search",
+        "Agent Runtime"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 245,
+          "y": 155
+        },
+        "universe": {
+          "x": 845,
+          "y": 1095
+        }
+      },
+      "existingAssets": [
+        "src/assets/patterns/dotted-matrix.svg"
+      ],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/19-observatory.md"
+    },
+    {
+      "id": "world-20",
+      "number": "20",
+      "name": "The Guardian Citadel",
+      "slug": "guardian-citadel",
+      "route": "/world/guardian-citadel",
+      "continent": "the-frontier",
+      "category": "Security & Governance OS",
+      "description": "Fortified governance bastion managing enterprise identity policies, access controls, SSO, MFA, RBAC permissions, security posture, immutable audit trails, compliance frameworks, and risk.",
+      "primaryResponsibilities": [
+        "Enterprise SSO (SAML/OIDC), MFA enforcement, and session security policies",
+        "Fine-grained RBAC/ABAC permission models across all 27 Worlds",
+        "Security posture checks, vulnerability governance, and secret rotation policies",
+        "Immutable audit log explorer, compliance controls (SOC2/ISO/GDPR), and risk registers"
+      ],
+      "ownedEntities": [
+        "SecurityPolicy",
+        "AccessRole",
+        "SSOProvider",
+        "ComplianceControl",
+        "RiskRegisterItem",
+        "AuditExport",
+        "PrivacyRequest"
+      ],
+      "explicitExclusions": [
+        "Does NOT draft or negotiate commercial contracts or IP filings (owned by The Legal Hall)",
+        "Does NOT manage cloud compute clusters or hosting deployments (owned by The Cloudworks)",
+        "Does NOT execute financial accounting audits or tax filings (owned by The Treasury)"
+      ],
+      "visualIdentity": {
+        "summary": "An unmistakable octagonal angular fortress bastion built of dark beveled steel ramparts, recessed shield-slit watch windows, twin drawbridge pylons, and a glowing Acid Yellow perimeter seal.",
+        "silhouette": "Heavy angular chamfered citadel tower rising from sloped bastion walls with crenelated steel parapets and twin vertical gatehouse pylons.",
+        "primaryBuildingType": "Fortified Angular Security Bastion & Gatehouse",
+        "signatureLandmark": "The Chamfered Octagonal Steel Bastion & Glowing Acid Yellow Shield-Seal Portcullis",
+        "svgPrefix": "gc"
+      },
+      "neighborRelationships": [
+        "legal-hall",
+        "observatory",
+        "cloudworks",
+        "treasury"
+      ],
+      "sharedServices": [
+        "Identity Core",
+        "Audit & Observability",
+        "Event System",
+        "Workflow Foundation"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 470,
+          "y": 145
+        },
+        "universe": {
+          "x": 1075,
+          "y": 1085
+        }
+      },
+      "existingAssets": [],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/20-guardian-citadel.md"
+    },
+    {
+      "id": "world-21",
+      "number": "21",
+      "name": "The Cloudworks",
+      "slug": "cloudworks",
+      "route": "/world/cloudworks",
+      "continent": "the-frontier",
+      "category": "Cloud & Infrastructure OS",
+      "description": "High-capacity infrastructure city managing cloud resources, hosting environments, container/runtime orchestration, object storage, virtual networking, deployment targets, and infrastructure health.",
+      "primaryResponsibilities": [
+        "Cloud clusters, hosting environments (dev/staging/prod), and deployment targets",
+        "Compute runtimes, scaling policies, object/block storage, and database instances",
+        "Virtual networks, domains, TLS certificates, ingress routing, and load balancing",
+        "Infrastructure metrics, uptime monitors, incident alerts, and cloud cost telemetry"
+      ],
+      "ownedEntities": [
+        "CloudCluster",
+        "DeploymentEnvironment",
+        "RuntimeService",
+        "StorageVolume",
+        "NetworkRoute",
+        "InfraAlert"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage Git source control, PR code reviews, or unit-test CI authoring (owned by The Garage)",
+        "Does NOT manage physical factories, trucks, or plant equipment (owned by The Operations Plant)",
+        "Does NOT configure third-party SaaS OAuth webhooks (owned by The Portal Gate)"
+      ],
+      "visualIdentity": {
+        "summary": "An elevated industrial sky-city of ribbed vertical server monolith towers linked by glowing fiber sky-bridges, huge turbine cooling stacks, and billowing stylized cloud-steam rings.",
+        "silhouette": "Cluster of three staggered tall slatted server monolith towers bridged by horizontal cable gantries and flanked by twin cylindrical cooling turbines.",
+        "primaryBuildingType": "Elevated Server Monolith Cluster & Cooling Tower Works",
+        "signatureLandmark": "The Three Bridged Slatted Server Monoliths & Glowing Acid Yellow Rack Status Bands",
+        "svgPrefix": "cw"
+      },
+      "neighborRelationships": [
+        "observatory",
+        "guardian-citadel",
+        "operations-plant",
+        "garage"
+      ],
+      "sharedServices": [
+        "Audit & Observability",
+        "Event System",
+        "Billing Foundation",
+        "Identity Core"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 180,
+          "y": 345
+        },
+        "universe": {
+          "x": 795,
+          "y": 1275
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/environmental/conduit-pipe.svg",
+        "src/assets/illustrations/environmental/overhead-cable.svg"
+      ],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/21-cloudworks.md"
+    },
+    {
+      "id": "world-22",
+      "number": "22",
+      "name": "The Operations Plant",
+      "slug": "operations-plant",
+      "route": "/world/operations-plant",
+      "continent": "the-frontier",
+      "category": "Physical Operations OS",
+      "description": "Heavy industrial physical operations plant coordinating manufacturing, production planning, shop-floor work orders, preventive maintenance, quality control, facilities, fleet, physical assets, and IoT.",
+      "primaryResponsibilities": [
+        "Bill of materials (BOM), manufacturing production runs, and shop-floor work orders",
+        "Preventive & corrective equipment maintenance and physical asset lifecycle",
+        "Quality assurance inspections, defect tracking, and safety checklists",
+        "Facility management, fleet vehicle tracking, and IoT sensor telemetry intake"
+      ],
+      "ownedEntities": [
+        "ProductionOrder",
+        "BillOfMaterials",
+        "PhysicalAsset",
+        "MaintenanceTicket",
+        "QualityInspection",
+        "FleetVehicle",
+        "IoTSensor"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage supplier purchase orders, retail warehousing, or eCommerce parcel shipping (owned by The Supply Yard)",
+        "Does NOT host cloud compute clusters or software repositories (owned by The Cloudworks & Garage)",
+        "Does NOT manage human shift payroll or HR leave policies (owned by The People Commons)"
+      ],
+      "visualIdentity": {
+        "summary": "A monumental roaring factory complex with twin tall Rust-and-Orange smokestacks, exposed interlocking giant gear drums, ribbed assembly hall bays, and a fleet service yard.",
+        "silhouette": "Broad stepped heavy-factory complex anchored by twin tall banded smokestacks, an exterior rotating gear-housing turbine, and multi-bay clerestory assembly halls.",
+        "primaryBuildingType": "Heavy Manufacturing Factory & Fleet Operations Plant",
+        "signatureLandmark": "The Twin Banded Signal Orange Smokestacks & Giant Exposed Interlocking Gear Assembly",
+        "svgPrefix": "op"
+      },
+      "neighborRelationships": [
+        "cloudworks",
+        "research-lab",
+        "supply-yard",
+        "circuit-lab"
+      ],
+      "sharedServices": [
+        "Event System",
+        "Workflow Foundation",
+        "Data Foundation",
+        "Audit & Observability"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 255,
+          "y": 525
+        },
+        "universe": {
+          "x": 875,
+          "y": 1455
+        }
+      },
+      "existingAssets": [
+        "src/assets/illustrations/environmental/gear-machine.svg"
+      ],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/22-operations-plant.md"
+    },
+    {
+      "id": "world-23",
+      "number": "23",
+      "name": "The Legal Hall",
+      "slug": "legal-hall",
+      "route": "/world/legal-hall",
+      "continent": "the-frontier",
+      "category": "Legal & Contract OS",
+      "description": "Formal civic-industrial records hall governing contract lifecycles, redlines, e-signatures, corporate entity records, intellectual property registries, obligations, and legal matters.",
+      "primaryResponsibilities": [
+        "Contract lifecycle management (drafting, clause libraries, redlining, approvals)",
+        "Binding e-signature execution and executed contract repository",
+        "Corporate governance records, board resolutions, cap tables, and entity filings",
+        "Intellectual property registry (patents, trademarks, OSS licenses) and obligation reminders"
+      ],
+      "ownedEntities": [
+        "Contract",
+        "ClauseTemplate",
+        "SignatureEnvelope",
+        "CorporateFiling",
+        "IPAsset",
+        "LegalObligation",
+        "LegalMatter"
+      ],
+      "explicitExclusions": [
+        "Does NOT store informal engineering wikis, product notes, or team SOPs (owned by The Archive)",
+        "Does NOT configure SSO/MFA or technical IAM permissions (owned by The Guardian Citadel)",
+        "Does NOT book financial revenue or pay invoices (owned by The Treasury)"
+      ],
+      "visualIdentity": {
+        "summary": "A dignified neo-industrial neoclassical hall with tall fluted Bone Paper stone colonnades, a crisp triangular steel-ribbed pediment, balanced iron scales finial, and sealed bronze doors.",
+        "silhouette": "Wide symmetrical temple-hall facade with six tall vertical columns, crisp low triangular industrial pediment, stepped grand plinth, and flanking archive vaults.",
+        "primaryBuildingType": "Formal Neoclassical-Industrial Civic Records Hall",
+        "signatureLandmark": "The Six-Column Bone Paper Portico & Balanced Industrial Scales Pediment Finial",
+        "svgPrefix": "lh"
+      },
+      "neighborRelationships": [
+        "guardian-citadel",
+        "academy",
+        "archive",
+        "bazaar"
+      ],
+      "sharedServices": [
+        "Identity Core",
+        "Audit & Observability",
+        "Workflow Foundation",
+        "Universal Search"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 675,
+          "y": 170
+        },
+        "universe": {
+          "x": 1310,
+          "y": 1105
+        }
+      },
+      "existingAssets": [],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/23-legal-hall.md"
+    },
+    {
+      "id": "world-24",
+      "number": "24",
+      "name": "The Bazaar",
+      "slug": "bazaar",
+      "route": "/world/bazaar",
+      "continent": "the-frontier",
+      "category": "Marketplace & Extensions OS",
+      "description": "Modular ecosystem marketplace hosting installable plugins, extensions, workspace templates, themes, agent packs, workflow packs, and third-party app listings.",
+      "primaryResponsibilities": [
+        "App & plugin directory with verified security badges and version history",
+        "Installable Agent Packs (for Crew District) and Workflow Packs (for Circuit Lab)",
+        "Industry Pack templates, UI themes, and starter blueprint kits",
+        "Extension developer submission, review, licensing, and installation lifecycle"
+      ],
+      "ownedEntities": [
+        "MarketplaceListing",
+        "PluginPackage",
+        "AgentPack",
+        "WorkflowPack",
+        "TemplateKit",
+        "InstalledExtension"
+      ],
+      "explicitExclusions": [
+        "Does NOT operate the company’s own customer-facing retail eCommerce store (owned by The Commerce Harbor)",
+        "Does NOT manage runtime webhook credentials or active OAuth tunnels (owned by The Portal Gate)",
+        "Does NOT host community discussions or partner support forums (owned by The Network)"
+      ],
+      "visualIdentity": {
+        "summary": "An eclectic modular night-market arcade of snap-together corrugated steel stalls, colorful Signal Orange & Acid Yellow striped canopies, hanging lantern strings, and stacked display booths.",
+        "silhouette": "Irregular modular cluster of stacked shipping-pod booths and interlocking pitched market canopies bridged by elevated catwalks and hanging plugin banners.",
+        "primaryBuildingType": "Modular Night-Market Extension Arcade",
+        "signatureLandmark": "The Stacked Interlocking Modular Plugin Booths Under Crisscrossing Night-Market Lanterns",
+        "svgPrefix": "bz"
+      },
+      "neighborRelationships": [
+        "network",
+        "legal-hall",
+        "academy",
+        "portal-gate"
+      ],
+      "sharedServices": [
+        "Identity Core",
+        "Billing Foundation",
+        "Universal Search",
+        "Event System"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 645,
+          "y": 365
+        },
+        "universe": {
+          "x": 1270,
+          "y": 1295
+        }
+      },
+      "existingAssets": [],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/24-bazaar.md"
+    },
+    {
+      "id": "world-25",
+      "number": "25",
+      "name": "The Academy",
+      "slug": "academy",
+      "route": "/world/academy",
+      "continent": "the-frontier",
+      "category": "Learning & Enablement OS",
+      "description": "Structured industrial campus managing internal courses, role learning paths, employee enablement programs, interactive assessments, skill certifications, and training cohorts.",
+      "primaryResponsibilities": [
+        "Course authoring, modular lessons, labs, and curriculum tracks",
+        "Role-based onboarding & enablement learning paths",
+        "Interactive assessments, quizzes, practical rubrics, and certifications",
+        "Cohort scheduling, instructor sessions, and completion tracking"
+      ],
+      "ownedEntities": [
+        "Course",
+        "LessonModule",
+        "LearningPath",
+        "Enrollment",
+        "Assessment",
+        "Certification"
+      ],
+      "explicitExclusions": [
+        "Does NOT serve as the live reference wiki, SOP store, or agent skill repository (owned by The Archive)",
+        "Does NOT manage HR performance reviews, compensation, or payroll (owned by The People Commons)",
+        "Does NOT run experimental R&D labs or scientific simulations (owned by The Research Lab)"
+      ],
+      "visualIdentity": {
+        "summary": "A stepped campus hall combining a steep slate-and-orange sawtooth lecture amphitheater, tall square clock-bell campanile, arched courtyard breezeways, and open training terrace.",
+        "silhouette": "Asymmetrical stepped lecture-hall pavilion paired with a slender square bell-and-clock tower rising on the right flank—completely distinct from The Archive’s circular glass dome.",
+        "primaryBuildingType": "Stepped Lecture Amphitheater & Campus Clock Campanile",
+        "signatureLandmark": "The Slender Square Guild Clock Campanile Beside the Stepped Lecture Amphitheater",
+        "svgPrefix": "ac"
+      },
+      "neighborRelationships": [
+        "archive",
+        "people-commons",
+        "legal-hall",
+        "bazaar"
+      ],
+      "sharedServices": [
+        "Identity Core",
+        "Memory Layer",
+        "Event System",
+        "Universal Search",
+        "Notification Foundation"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 845,
+          "y": 195
+        },
+        "universe": {
+          "x": 1545,
+          "y": 1125
+        }
+      },
+      "existingAssets": [],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/25-academy.md"
+    },
+    {
+      "id": "world-26",
+      "number": "26",
+      "name": "The Research Lab",
+      "slug": "research-lab",
+      "route": "/world/research-lab",
+      "continent": "the-frontier",
+      "category": "Research & Development OS",
+      "description": "Experimental scientific R&D facility managing frontier research projects, hardware/software prototypes, technical experiments, simulations, lab notebooks, and the innovation pipeline.",
+      "primaryResponsibilities": [
+        "Frontier R&D projects, hypothesis registers, and lab notebooks",
+        "Experimental prototypes, technical spikes, and simulation runs",
+        "Reproducible experiment telemetry, benchmark logs, and peer review",
+        "Innovation pipeline graduation handoffs into Product Foundry and Legal Hall (IP)"
+      ],
+      "ownedEntities": [
+        "ResearchProject",
+        "Hypothesis",
+        "ExperimentRun",
+        "SimulationJob",
+        "PrototypeArtifact",
+        "LabNotebook"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage commercial customer product roadmaps or marketing launches (owned by The Product Foundry & Market Square)",
+        "Does NOT run everyday business automation workflows (owned by The Circuit Lab)",
+        "Does NOT run production manufacturing shifts (owned by The Operations Plant)"
+      ],
+      "visualIdentity": {
+        "summary": "An unconventional cantilevered scientific laboratory anchored by a tilted geodesic glass test sphere, twin Tesla-coil induction pylons, and elevated steel test-bed gantries.",
+        "silhouette": "Dramatic asymmetrical cantilevered steel laboratory deck cradling a suspended faceted geodesic glass sphere flanked by twin ringed induction coils.",
+        "primaryBuildingType": "Cantilevered Geodesic Science & Prototype Laboratory",
+        "signatureLandmark": "The Suspended Faceted Geodesic Test Sphere Flanked by Twin Ringed Induction Coils",
+        "svgPrefix": "rl"
+      },
+      "neighborRelationships": [
+        "observatory",
+        "operations-plant",
+        "product-foundry",
+        "bazaar"
+      ],
+      "sharedServices": [
+        "Memory Layer",
+        "Agent Runtime",
+        "Data Foundation",
+        "Event System"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 470,
+          "y": 505
+        },
+        "universe": {
+          "x": 1120,
+          "y": 1450
+        }
+      },
+      "existingAssets": [],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/26-research-lab.md"
+    },
+    {
+      "id": "world-27",
+      "number": "27",
+      "name": "The Network",
+      "slug": "network",
+      "route": "/world/network",
+      "continent": "the-frontier",
+      "category": "External Ecosystem OS",
+      "description": "Outward-facing ecosystem hub hosting partner portals, developer portals, customer communities, public forums, public API documentation portals, ecosystem events, and external collaboration.",
+      "primaryResponsibilities": [
+        "Partner portals, co-selling/referral workspaces, and partner tier management",
+        "External developer portal, public API docs, sandbox keys, and SDK guides",
+        "Customer community forums, showcase galleries, and ecosystem event hubs",
+        "Scoped external guest collaboration and community moderation"
+      ],
+      "ownedEntities": [
+        "PartnerOrganization",
+        "DeveloperApp",
+        "CommunityForum",
+        "CommunityPost",
+        "EcosystemEvent",
+        "PublicPortalSpace"
+      ],
+      "explicitExclusions": [
+        "Does NOT manage internal system-to-system OAuth connectors, MCP servers, or internal workspace admin settings (owned by The Portal Gate — World 09)",
+        "Does NOT host internal private employee chat channels (owned by The Town Square — World 18)",
+        "Does NOT operate paid retail storefront checkout (owned by The Commerce Harbor — World 14)"
+      ],
+      "visualIdentity": {
+        "summary": "An iconic outer horizon beacon-bridge and concentric promenade hub where glowing radial bridge spokes extend outward toward the Outer Gate, uniting partner pavilions and open community amphitheaters.",
+        "silhouette": "Wide circular concentric hub pavilion with three outward-reaching radial truss piers, an open lattice globe lantern atop the center dome, and outer horizon beacon pylons.",
+        "primaryBuildingType": "Radial Concentric Ecosystem Hub & Horizon Bridgehead",
+        "signatureLandmark": "The Open Wireframe Globe-Lantern Crown & Three Radiating Horizon Piers",
+        "svgPrefix": "nw"
+      },
+      "neighborRelationships": [
+        "bazaar",
+        "academy",
+        "portal-gate",
+        "market-square"
+      ],
+      "sharedServices": [
+        "Identity Core",
+        "Event System",
+        "Universal Search",
+        "Notification Foundation",
+        "Audit & Observability"
+      ],
+      "coordinates": {
+        "continent": {
+          "x": 845,
+          "y": 455
+        },
+        "universe": {
+          "x": 1475,
+          "y": 1390
+        }
+      },
+      "existingAssets": [
+        "src/assets/branding/symbols/craft-portal-ring.svg",
+        "src/assets/illustrations/environmental/bridge-arch.svg"
+      ],
+      "productionStatus": "blueprint-only",
+      "specificationFile": "docs/universe/world-specifications/27-network.md"
+    }
+  ]
+}

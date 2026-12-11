@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 480 310">
+  <title>CRAFT Stacked Logo</title>
+  <desc>
+    Vertically stacked CRAFT crown emblem, bold wordmark, and MAKE WORK MOVE ribbon.
+  </desc>
+  <g id="craft-stacked-crown">
+    <g stroke="#17191e">
+      <path fill="#ff6a24" stroke-width="7.0200000000000005" d="m186.96 102.4 10.8-66.96 28.08 32.4 15.12-41.04 15.12 41.04 28.08-32.4 10.8 66.96Z"/>
+      <path stroke-linecap="square" stroke-width="4.86" d="M202.08 91.6h77.76"/>
+    </g>
+  </g>
+  <g id="craft-stacked-wordmark">
+    <g fill="#faf8f2" stroke="#17191e" stroke-width="4">
+      <path d="m44 140 68-8-4 22-42 5-6 35 42-4-4 22-64 6ZM124 134l68-4 12 16-5 26-20 10 21 32-29 2-17-31-10 1-4 30-26 2Zm23 19-2 15 27-2 5-7-3-7Z"/>
+      <path d="m240 130 30-2 22 84-28 2-5-18-30 2-8 18-27 2Zm6 24-10 24 19-1ZM302 130l68-4-4 22-40 3-2 15 34-2-4 20-33 3-4 27-25 2ZM374 128l74-4-4 22-24 2-9 66-26 2 9-66-24 2Z"/>
+    </g>
+  </g>
+  <g id="craft-stacked-tagline">
+    <g>
+      <path fill="#ff6a24" stroke="#17191e" stroke-width="3.5" d="m35.662 246.478 411.671-16.94-4.93 34.172-409.671 16.876Z"/>
+      <text x="208" y="25" fill="#17191e" font-family="DejaVu Sans, JetBrains Mono, sans-serif" font-size="18.5" font-weight="700" letter-spacing="3.5" text-anchor="middle" transform="rotate(-1.8 7737.495 -882.508)">MAKE WORK MOVE.</text>
+    </g>
+  </g>
+</svg>
+

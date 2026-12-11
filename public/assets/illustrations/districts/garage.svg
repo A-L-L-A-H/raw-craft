@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>03 The Garage — Build OS</title>
+  <desc>
+    Gabled industrial engineering garage bay with Signal Orange roof beams, hazard lintel, conduit pipework, hanging lamps, tool racks, and boxy Signal Orange 4x4 build rig.
+  </desc>
+  <defs>
+    <pattern id="gr-hazard" width="26" height="26" patternTransform="rotate(-45)" patternUnits="userSpaceOnUse">
+      <rect width="13" height="26" fill="#d9f04a"/>
+      <rect width="13" height="26" x="13" fill="#17191e"/>
+    </pattern>
+  </defs>
+  <rect width="44" height="68" x="492" y="158" fill="#5d6472" stroke="#17191e" stroke-width="7"/>
+  <rect width="60" height="18" x="484" y="148" fill="#81858d" stroke="#17191e" stroke-width="6"/>
+  <g id="gr-shell" stroke="#17191e">
+    <path fill="#464d5b" stroke-linejoin="round" stroke-width="8" d="m96 276 224-110 224 110v270H96Z"/>
+    <path fill="#ff6a24" stroke-linejoin="round" stroke-width="8" d="m58 268 262-128 262 128-18 36-244-120L76 304Z"/>
+    <rect width="56" height="26" x="292" y="218" fill="#d9f04a" stroke-width="6"/>
+    <rect width="344" height="28" x="148" y="286" fill="url(#gr-hazard)" stroke-width="6"/>
+    <rect width="340" height="232" x="150" y="314" fill="#20232a" stroke-width="8"/>
+  </g>
+  <g id="gr-lamps" stroke="#17191e">
+    <line x1="226" x2="226" y1="314" y2="344" stroke-width="6"/>
+    <path fill="#ff6a24" stroke-width="6" d="M188 366q38-40 76 0Z"/>
+    <ellipse cx="226" cy="368" fill="#d9f04a" stroke-width="4" rx="30" ry="8"/>
+    <line x1="426" x2="426" y1="314" y2="344" stroke-width="6"/>
+    <path fill="#ff6a24" stroke-width="6" d="M388 366q38-40 76 0Z"/>
+    <ellipse cx="426" cy="368" fill="#d9f04a" stroke-width="4" rx="30" ry="8"/>
+  </g>
+  <g id="gr-tools">
+    <rect width="74" height="148" x="166" y="392" fill="#2e333f" stroke="#17191e" stroke-width="5"/>
+    <line x1="166" x2="240" y1="432" y2="432" stroke="#81858d" stroke-width="5"/>
+    <line x1="166" x2="240" y1="472" y2="472" stroke="#81858d" stroke-width="5"/>
+    <rect width="22" height="20" x="178" y="408" fill="#d9f04a" stroke="#17191e" stroke-width="4"/>
+    <rect width="20" height="16" x="206" y="412" fill="#ff6a24" stroke="#17191e" stroke-width="4"/>
+    <rect width="64" height="68" x="172" y="476" fill="#ff6a24" stroke="#17191e" stroke-width="5"/>
+    <line x1="184" x2="224" y1="496" y2="496" stroke="#17191e" stroke-width="4"/>
+    <line x1="184" x2="224" y1="516" y2="516" stroke="#17191e" stroke-width="4"/>
+  </g>
+  <g id="gr-truck" transform="translate(362 466)">
+    <rect width="88" height="14" x="-44" y="-86" fill="#d9f04a" stroke="#17191e" stroke-width="5" rx="4"/>
+    <path fill="#f1eee6" stroke="#17191e" stroke-linejoin="round" stroke-width="7" d="m-70-26 20-48H56l22 48Z"/>
+    <path fill="#2a303b" stroke="#17191e" stroke-width="5" d="m-54-34 14-30h86l14 30Z"/>
+    <rect width="212" height="68" x="-106" y="-26" fill="#ff6a24" stroke="#17191e" stroke-width="7" rx="10"/>
+    <rect width="24" height="22" x="-94" y="-8" fill="#fff3b0" stroke="#17191e" stroke-width="5" rx="3"/>
+    <rect width="76" height="24" x="-60" y="-8" fill="#17191e" rx="3"/>
+    <path stroke="#81858d" stroke-width="3.5" d="M-50 4H6m-56-6H6m-56 12H6"/>
+    <rect width="24" height="22" x="26" y="-8" fill="#fff3b0" stroke="#17191e" stroke-width="5" rx="3"/>
+    <rect width="224" height="18" x="-112" y="28" fill="#81858d" stroke="#17191e" stroke-width="6" rx="4"/>
+    <rect width="44" height="36" x="-92" y="42" fill="#17191e" stroke="#f1eee6" stroke-width="4" rx="8"/>
+    <rect width="44" height="36" x="46" y="42" fill="#17191e" stroke="#f1eee6" stroke-width="4" rx="8"/>
+  </g>
+  <g id="gr-pipes" stroke-linejoin="round">
+    <path stroke="#17191e" stroke-width="26" d="M72 478V364h44v-58"/>
+    <path stroke="#ff6a24" stroke-width="14" d="M72 478V364h44v-58"/>
+  </g>
+  <rect width="536" height="32" x="52" y="544" fill="#6f7685" stroke="#17191e" stroke-width="8" rx="4"/>
+</svg>
+

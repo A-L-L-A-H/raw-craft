@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 32 32">
+  <title>08 The Archive Icon</title>
+  <desc>
+    CRAFT primary destination icon for The Archive (Knowledge OS).
+  </desc>
+  <rect width="28" height="28" x="2" y="2" fill="#ff6a24" stroke="#17191e" stroke-width="2.2" rx="6"/>
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.95" color="#17191e">
+    <path d="M7.5 10.5c0-1.1.9-2 2-2H14c1.1 0 2 .9 2 2v13c0-1.1-.9-2-2-2H9.5c-1.1 0-2 .9-2 2zM24.5 10.5c0-1.1-.9-2-2-2H18c-1.1 0-2 .9-2 2v13c0-1.1.9-2 2-2h4.5c1.1 0 2 .9 2 2zM10.5 13h2.7m5.6 0h2.7m-11 3.5h2.7m5.6 0h2.7"/>
+  </g>
+</svg>
+

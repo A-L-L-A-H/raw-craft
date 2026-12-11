@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>Architectural Crosshatch Lines</title>
+  <desc>Ink comic diagonal structural linework on Bone Paper.</desc>
+  <defs><pattern id="pt-lines" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="24" stroke="#17191E" stroke-opacity="0.22" stroke-width="2.5"/></pattern></defs><rect width="512" height="512" fill="#F1EEE6"/><rect width="512" height="512" fill="url(#pt-lines)"/>
+</svg>

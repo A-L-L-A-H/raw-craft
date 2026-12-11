@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040">
+  <title>Continent III — The Frontier Schematic Map</title>
+  <desc>The analytical intelligence, zero-trust governance, cloud and physical infrastructure, R&amp;D innovation, learning campus, marketplace, and external ecosystem horizon.</desc>
+  <defs>
+    <pattern id="cm-the-frontier-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#242832" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="1600" height="1040" fill="#17191E"/>
+  <rect x="16" y="16" width="1568" height="1008" rx="14" fill="#17191E" stroke="#F1EEE6" stroke-width="3.5"/>
+  <rect x="26" y="26" width="1548" height="988" rx="10" fill="none" stroke="#2D313B" stroke-width="1.5"/>
+  <rect x="40" y="40" width="1520" height="92" rx="10" fill="#20232A" stroke="#343844" stroke-width="2"/>
+  <path d="M40 50 Q40 40 50 40 L370 40 L348 132 L50 132 Q40 132 40 122 Z" fill="#FF6A24"/>
+  <g transform="translate(56, 56) scale(0.62)"><g>
+    <path d="M12 80 L22 18 L48 48 L62 10 L76 48 L102 18 L112 80 Z"
+      fill="#17191E" stroke="#FAF8F2" stroke-width="5" stroke-linejoin="miter"/>
+    <path d="M26 70 L98 70" stroke="#FAF8F2" stroke-width="4" stroke-linecap="square"/>
+  </g></g>
+  <g transform="translate(142, 56) scale(0.46)"><g fill="#17191E">
+    <!-- C -->
+    <path d="M18 18 L86 10 L82 32 L40 37 L34 72 L76 68 L72 90 L8 96 Z"/>
+    <!-- R -->
+    <path d="M98 12 L166 8 L178 24 L173 50 L153 60 L174 92 L145 94 L128 63 L118 64 L114 94 L88 96 Z M121 31 L119 46 L146 44 L151 37 L148 30 Z"/>
+    <!-- A -->
+    <path d="M214 8 L244 6 L266 90 L238 92 L233 74 L203 76 L195 94 L168 96 Z M220 32 L210 56 L229 55 Z"/>
+    <!-- F -->
+    <path d="M276 8 L344 4 L340 26 L300 29 L298 44 L332 42 L328 62 L295 65 L291 92 L266 94 Z"/>
+    <!-- T -->
+    <path d="M348 6 L422 2 L418 24 L394 26 L385 92 L359 94 L368 28 L344 30 Z"/>
+  </g></g>
+  <text x="386" y="81" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="25" letter-spacing="1">CONTINENT III — THE FRONTIER</text>
+  <text x="386" y="110" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="13.5">Worlds 19–27 · Intelligence, Governance, Cloud, R&amp;D &amp; External Ecosystem</text>
+  <rect x="1296" y="62" width="246" height="46" rx="6" fill="#D9F04A" stroke="#17191E" stroke-width="2"/>
+  <text x="1419" y="90" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14">CONTINENT III</text>
+  <rect x="40" y="148" width="1520" height="776" rx="12" fill="url(#cm-the-frontier-grid)" stroke="#343844" stroke-width="1.5"/>
+  <path d="M110 250 Q420 175 820 190 Q1260 205 1475 315 Q1525 565 1445 815 Q1160 895 785 885 Q340 895 125 775 Q75 515 110 250 Z"
+    fill="#20232A" fill-opacity="0.45" stroke="#D9F04A" stroke-width="3" stroke-dasharray="14 8"/>
+  <g id="continent-edges"><line x1="438" y1="368" x2="346" y2="569" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="438" y1="368" x2="757" y2="738" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="438" y1="368" x2="757" y2="358" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="757" y1="358" x2="1049" y2="384" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="757" y1="358" x2="346" y2="569" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="346" y1="569" x2="452" y2="759" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="452" y1="759" x2="757" y2="738" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="1049" y1="384" x2="1290" y2="411" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="1049" y1="384" x2="1006" y2="590" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="1006" y1="590" x2="1290" y2="685" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="1006" y1="590" x2="1290" y2="411" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="757" y1="738" x2="1006" y2="590" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="1290" y1="685" x2="1290" y2="411" stroke="#D9F04A" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/></g>
+  <g id="continent-nodes"><g id="node-observatory">
+    <rect x="328" y="335" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="324" y="330" width="228" height="76" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="334" y="340" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="350" y="357" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">19</text>
+    <circle cx="538" cy="348" r="4.5" fill="#81858D"/>
+    <text x="373" y="357" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Observatory</text>
+    <text x="336" y="392" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Data &amp; Intelligence OS</text>
+  </g>
+        <text x="438" y="423" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Split-Dome Industrial Astronomical…</text>
+<g id="node-guardian-citadel">
+    <rect x="647" y="325" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="643" y="320" width="228" height="76" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="653" y="330" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="669" y="347" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">20</text>
+    <circle cx="857" cy="338" r="4.5" fill="#81858D"/>
+    <text x="692" y="347" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Guardian Citadel</text>
+    <text x="655" y="382" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Security &amp; Governance OS</text>
+  </g>
+        <text x="757" y="413" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Fortified Angular Security Bastion…</text>
+<g id="node-cloudworks">
+    <rect x="236" y="536" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="232" y="531" width="228" height="76" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="242" y="541" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="258" y="558" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">21</text>
+    <circle cx="446" cy="549" r="4.5" fill="#81858D"/>
+    <text x="281" y="558" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Cloudworks</text>
+    <text x="244" y="593" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Cloud &amp; Infrastructure OS</text>
+  </g>
+        <text x="346" y="624" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Elevated Server Monolith Cluster…</text>
+<g id="node-operations-plant">
+    <rect x="342" y="726" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="338" y="721" width="228" height="76" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="348" y="731" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="364" y="748" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">22</text>
+    <circle cx="552" cy="739" r="4.5" fill="#81858D"/>
+    <text x="387" y="748" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Operations Plant</text>
+    <text x="350" y="783" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Physical Operations OS</text>
+  </g>
+        <text x="452" y="814" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Heavy Manufacturing Factory…</text>
+<g id="node-legal-hall">
+    <rect x="939" y="351" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="935" y="346" width="228" height="76" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="945" y="356" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="961" y="373" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">23</text>
+    <circle cx="1149" cy="364" r="4.5" fill="#81858D"/>
+    <text x="984" y="373" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Legal Hall</text>
+    <text x="947" y="408" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Legal &amp; Contract OS</text>
+  </g>
+        <text x="1049" y="439" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Formal Neoclassical-Industrial…</text>
+<g id="node-bazaar">
+    <rect x="896" y="557" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="892" y="552" width="228" height="76" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="902" y="562" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="918" y="579" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">24</text>
+    <circle cx="1106" cy="570" r="4.5" fill="#81858D"/>
+    <text x="941" y="579" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Bazaar</text>
+    <text x="904" y="614" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Marketplace &amp; Extensions OS</text>
+  </g>
+        <text x="1006" y="645" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Modular Night-Market Extension…</text>
+<g id="node-academy">
+    <rect x="1180" y="378" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1176" y="373" width="228" height="76" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="1186" y="383" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="1202" y="400" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">25</text>
+    <circle cx="1390" cy="391" r="4.5" fill="#81858D"/>
+    <text x="1225" y="400" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Academy</text>
+    <text x="1188" y="435" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Learning &amp; Enablement OS</text>
+  </g>
+        <text x="1290" y="466" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Stepped Lecture Amphitheater…</text>
+<g id="node-research-lab">
+    <rect x="647" y="705" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="643" y="700" width="228" height="76" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="653" y="710" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="669" y="727" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">26</text>
+    <circle cx="857" cy="718" r="4.5" fill="#81858D"/>
+    <text x="692" y="727" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Research Lab</text>
+    <text x="655" y="762" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Research &amp; Development OS</text>
+  </g>
+        <text x="757" y="793" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Cantilevered Geodesic Science…</text>
+<g id="node-network">
+    <rect x="1180" y="652" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1176" y="647" width="228" height="76" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="1186" y="657" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="1202" y="674" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">27</text>
+    <circle cx="1390" cy="665" r="4.5" fill="#81858D"/>
+    <text x="1225" y="674" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Network</text>
+    <text x="1188" y="709" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">External Ecosystem OS</text>
+  </g>
+        <text x="1290" y="740" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Radial Concentric Ecosystem Hub…</text></g>
+  <rect x="40" y="938" width="1520" height="62" rx="8" fill="#20232A" stroke="#343844" stroke-width="1.5"/>
+  <text x="60" y="964" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">TERRAIN &amp; SPINE:</text>
+  <text x="200" y="964" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-size="13">Governance Ridge Walk (Observatory ↔ Guardian Citadel ↔ Legal Hall ↔ Academy) + Industrial Spine (Cloudworks ↔ Operations Plant ↔ Research Lab ↔ Bazaar ↔ Network)</text>
+  <text x="60" y="986" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="12">FOCAL CENTERPIECE: 19 The Observatory &amp; 20 The Guardian Citadel (Upper Ridge) + 27 The Network (Outer Horizon Hub)  ·  STATUS: SCHEMATIC GEOGRAPHY BLUEPRINT</text>
+</svg>

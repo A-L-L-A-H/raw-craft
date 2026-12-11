@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <title>Parabolic Relay Dish</title>
+  <desc>Standalone ground-mounted satellite relay dish.</desc>
+  <rect x="132" y="218" width="56" height="58" fill="#5D6472" stroke="#17191E" stroke-width="7"/><g transform="translate(160, 146) rotate(-28)"><ellipse cx="0" cy="0" rx="86" ry="38" fill="#F1EEE6" stroke="#17191E" stroke-width="8"/><ellipse cx="0" cy="-4" rx="60" ry="24" fill="#D5D0C3" stroke="#17191E" stroke-width="4"/><line x1="0" y1="0" x2="0" y2="-48" stroke="#17191E" stroke-width="6"/><circle cx="0" cy="-52" r="10" fill="#FF6A24" stroke="#17191E" stroke-width="4.5"/></g>
+</svg>

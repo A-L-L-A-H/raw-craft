@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 320 320">
+  <title>Cantilevered Platform Deck</title>
+  <desc>
+    Riveted industrial metal platform deck with diagonal truss supports.
+  </desc>
+  <rect width="268" height="34" x="26" y="102" fill="#5d6472" stroke="#17191e" stroke-width="8" rx="4"/>
+  <path stroke="#17191e" stroke-width="10" d="M46 136v110m228-110v110M46 136l100 82m128-82-100 82"/>
+  <rect width="252" height="10" x="34" y="110" fill="#ff6a24"/>
+</svg>
+

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 240 140">
+  <title>Curved Zine Callout Arrow</title>
+  <desc>
+    Expressive curved hand-inked callout arrow for annotations.
+  </desc>
+  <path stroke="#ff6a24" stroke-linecap="round" stroke-width="14" d="M22 114q64-84 176-62"/>
+  <path stroke="#ff6a24" stroke-linecap="round" stroke-linejoin="round" stroke-width="14" d="m168 24 46 30-48 30"/>
+</svg>
+

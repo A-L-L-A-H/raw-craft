@@ -1,0 +1,6 @@
+{
+  "name": "CRAFT",
+  "description": "MAKE WORK MOVE. One workspace for humans and agents — an interactive creative operating world uniting Company OS, Work OS, Build OS, Agent OS, Coding Studio, Automation OS, AI Hub, Knowledge OS, and Integration OS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

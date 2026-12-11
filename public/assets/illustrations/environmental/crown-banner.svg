@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 320 320">
+  <title>Hanging CRAFT Crown Banner</title>
+  <desc>
+    Vertical Signal Orange notched tapestry banner carrying the Warm White crown.
+  </desc>
+  <rect width="168" height="16" x="76" y="34" fill="#464d5b" stroke="#17191e" stroke-width="6" rx="4"/>
+  <path fill="#ff6a24" stroke="#17191e" stroke-linejoin="round" stroke-width="8" d="M96 50h128v216l-64-42-64 42Z"/>
+  <path fill="#faf8f2" stroke="#17191e" stroke-width="5" d="m124 166 8-52 20 24 8-34 8 34 20-24 8 52Z"/>
+</svg>
+

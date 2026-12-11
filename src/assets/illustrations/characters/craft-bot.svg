@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>Craft-Bot — The Assistant</title>
+  <desc>Friendly CRAFT autonomous agent bot with CRT monitor head, glowing Acid Yellow eyes, mini Signal Orange crown, and industrial chassis.</desc>
+  <!-- Mini Crown on Head -->
+  <path d="M196 144 L208 88 L240 116 L256 76 L272 116 L304 88 L316 144 Z"
+    fill="#FF6A24" stroke="#17191E" stroke-width="9" stroke-linejoin="miter"/>
+  <!-- Side Ear Pods -->
+  <rect x="86" y="204" width="38" height="72" rx="12" fill="#81858D" stroke="#17191E" stroke-width="9"/>
+  <rect x="388" y="204" width="38" height="72" rx="12" fill="#81858D" stroke="#17191E" stroke-width="9"/>
+  <!-- CRT Head -->
+  <rect x="116" y="138" width="280" height="202" rx="34" fill="#F1EEE6" stroke="#17191E" stroke-width="11"/>
+  <rect x="148" y="170" width="216" height="138" rx="20" fill="#17191E" stroke="#FF6A24" stroke-width="6"/>
+  <!-- Acid Yellow Expressive Face -->
+  <rect x="192" y="214" width="26" height="36" rx="12" fill="#D9F04A"/>
+  <rect x="294" y="214" width="26" height="36" rx="12" fill="#D9F04A"/>
+  <path d="M224 274 Q256 296 288 274" stroke="#D9F04A" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <!-- Body Chassis -->
+  <rect x="164" y="352" width="184" height="114" rx="24" fill="#F1EEE6" stroke="#17191E" stroke-width="10"/>
+  <rect x="206" y="382" width="100" height="58" rx="10" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+  <path d="M228 424 L234 398 L248 412 L256 394 L264 412 L278 398 L284 424 Z" fill="#FF6A24"/>
+</svg>

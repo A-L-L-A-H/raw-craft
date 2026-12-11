@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Organization Icon</title>
+  <desc>
+    CRAFT core company icon for Organization.
+  </desc>
+  <rect width="6" height="4.5" x="9" y="3.5" rx="1"/>
+  <rect width="5.5" height="4.5" x="3" y="16" rx="1"/>
+  <rect width="5.5" height="4.5" x="15.5" y="16" rx="1"/>
+  <path d="M12 8v4.5M5.8 16v-3.5h12.4V16"/>
+</svg>
+

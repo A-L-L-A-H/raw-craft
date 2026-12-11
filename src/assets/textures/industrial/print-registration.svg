@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>Zine Print Registration Marks</title>
+  <desc>Offset risograph registration grid and corner crop marks on Bone Paper.</desc>
+  <defs><pattern id="tx-reg" width="128" height="128" patternUnits="userSpaceOnUse">
+        <circle cx="64" cy="64" r="12" fill="none" stroke="#17191E" stroke-width="1.5" stroke-opacity="0.28"/>
+        <line x1="44" y1="64" x2="84" y2="64" stroke="#FF6A24" stroke-width="1.5" stroke-opacity="0.45"/>
+        <line x1="64" y1="44" x2="64" y2="84" stroke="#FF6A24" stroke-width="1.5" stroke-opacity="0.45"/>
+      </pattern></defs><rect width="512" height="512" fill="#F1EEE6"/><rect width="512" height="512" fill="url(#tx-reg)"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 320 120">
+  <title>Punk Zine Spark &amp; Cross Marks</title>
+  <desc>
+    Small lightning bolt, registration cross, and infinity glyph accents.
+  </desc>
+  <path fill="#d9f04a" stroke="#17191e" stroke-linejoin="round" stroke-width="6" d="M56 16 28 66h30l-12 42 42-56H58Z"/>
+  <path stroke="#ff6a24" stroke-linecap="square" stroke-width="14" d="m132 34 56 56m0-56-56 56"/>
+  <path stroke="#ff6a24" stroke-width="10" d="M226 62c0-20 28-20 40 0s38 20 38 0-26-20-38 0-40 20-40 0Z"/>
+</svg>
+

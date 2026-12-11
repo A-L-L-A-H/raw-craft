@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Task Icon</title>
+  <desc>
+    CRAFT core work icon for Task.
+  </desc>
+  <rect width="16" height="16" x="4" y="4" rx="2"/>
+  <path d="m8.2 12.2 2.6 2.6L16 9.2"/>
+</svg>
+

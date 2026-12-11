@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>07 The Signal Tower — AI Hub</title>
+  <desc>
+    Tapered Signal Orange steel broadcast spire with concentric Acid Yellow radio transmission rings, dual parabolic relay dishes, and flanked equipment bunkers.
+  </desc>
+  <g id="st-waves" stroke="#d9f04a">
+    <ellipse cx="320" cy="144" stroke-width="7" rx="228" ry="68"/>
+    <ellipse cx="320" cy="144" stroke-width="6" rx="164" ry="48"/>
+    <ellipse cx="320" cy="144" stroke-width="5.5" rx="102" ry="28"/>
+  </g>
+  <g id="st-spire">
+    <line x1="320" x2="320" y1="210" y2="82" stroke="#17191e" stroke-linecap="round" stroke-width="14"/>
+    <line x1="320" x2="320" y1="210" y2="82" stroke="#ff6a24" stroke-linecap="round" stroke-width="6"/>
+    <circle cx="320" cy="76" r="14" fill="#d9f04a" stroke="#17191e" stroke-width="6"/>
+  </g>
+  <g id="st-lattice">
+    <path stroke="#17191e" stroke-linejoin="round" stroke-width="24" d="m214 544 76-332h60l76 332"/>
+    <path stroke="#ff6a24" stroke-linejoin="round" stroke-width="12" d="m214 544 76-332h60l76 332"/>
+    <path stroke="#17191e" stroke-width="14" d="M278 278h84m-102 78h120m-140 78h160"/>
+    <path stroke="#ff6a24" stroke-width="6" d="M278 278h84m-102 78h120m-140 78h160"/>
+    <path stroke="#17191e" stroke-width="8" d="m286 226 74 52m-6-52-74 52m-2 0 100 78m-16-78-100 78m-2 0 138 78m-18-78-138 78"/>
+    <path stroke="#f1eee6" stroke-width="3" d="m286 226 74 52m-6-52-74 52m-2 0 100 78m-16-78-100 78m-2 0 138 78m-18-78-138 78"/>
+    <rect width="108" height="22" x="266" y="206" fill="#81858d" stroke="#17191e" stroke-width="6" rx="4"/>
+    <rect width="172" height="24" x="234" y="348" fill="#ff6a24" stroke="#17191e" stroke-width="6" rx="4"/>
+  </g>
+  <g id="st-dishes" stroke="#17191e">
+    <g transform="rotate(-42 519.999 -132.165)">
+      <ellipse fill="#f1eee6" stroke-width="6" rx="46" ry="20"/>
+      <line y2="-28" stroke-width="5"/>
+      <circle cy="-30" r="5" fill="#ff6a24" stroke-width="3"/>
+    </g>
+    <g transform="rotate(42 -265.731 732.674)">
+      <ellipse fill="#f1eee6" stroke-width="6" rx="42" ry="18"/>
+      <line y2="-26" stroke-width="5"/>
+      <circle cy="-28" r="5" fill="#ff6a24" stroke-width="3"/>
+    </g>
+  </g>
+  <g id="st-base-buildings" stroke="#17191e">
+    <rect width="144" height="88" x="86" y="458" fill="#464d5b" stroke-width="7"/>
+    <rect width="144" height="78" x="410" y="468" fill="#464d5b" stroke-width="7"/>
+    <rect width="128" height="100" x="256" y="446" fill="#5d6472" stroke-width="7"/>
+    <rect width="44" height="32" x="110" y="484" fill="#d9f04a" stroke-width="5"/>
+    <rect width="84" height="44" x="278" y="472" fill="#ffd35c" stroke-width="5"/>
+    <line x1="320" x2="320" y1="472" y2="516" stroke-width="5"/>
+    <rect width="68" height="28" x="448" y="492" fill="#ff6a24" stroke-width="5"/>
+  </g>
+  <rect width="536" height="32" x="52" y="544" fill="#6f7685" stroke="#17191e" stroke-width="8" rx="4"/>
+</svg>
+

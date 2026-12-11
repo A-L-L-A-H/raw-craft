@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
+  <title>Coarse Signal Orange Halftone</title>
+  <desc>
+    Bold punk-zine coarse halftone dot print in Signal Orange and Graphite Ink.
+  </desc>
+  <defs>
+    <pattern id="tx-ht-coarse" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r="5.2" fill="#17191e" fill-opacity=".45"/>
+      <circle cx="18" cy="18" r="5.2" fill="#17191e" fill-opacity=".45"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" fill="#ff6a24"/>
+  <rect width="512" height="512" fill="url(#tx-ht-coarse)"/>
+</svg>
+

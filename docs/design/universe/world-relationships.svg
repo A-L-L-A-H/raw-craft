@@ -1,0 +1,497 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 1360" width="2048" height="1360">
+  <title>CRAFT Cross-World Business Workflows &amp; Relationship Map</title>
+  <desc>End-to-end operational flows A through J proving how all 27 Worlds across 3 Continents interoperate via The Nexus.</desc>
+  <rect x="0" y="0" width="2048" height="1360" fill="#17191E"/>
+  <rect x="16" y="16" width="2016" height="1328" rx="14" fill="#17191E" stroke="#F1EEE6" stroke-width="3.5"/>
+  <rect x="26" y="26" width="1996" height="1308" rx="10" fill="none" stroke="#2D313B" stroke-width="1.5"/>
+  <rect x="40" y="40" width="1968" height="92" rx="10" fill="#20232A" stroke="#343844" stroke-width="2"/>
+  <path d="M40 50 Q40 40 50 40 L370 40 L348 132 L50 132 Q40 132 40 122 Z" fill="#FF6A24"/>
+  <g transform="translate(56, 56) scale(0.62)"><g>
+    <path d="M12 80 L22 18 L48 48 L62 10 L76 48 L102 18 L112 80 Z"
+      fill="#17191E" stroke="#FAF8F2" stroke-width="5" stroke-linejoin="miter"/>
+    <path d="M26 70 L98 70" stroke="#FAF8F2" stroke-width="4" stroke-linecap="square"/>
+  </g></g>
+  <g transform="translate(142, 56) scale(0.46)"><g fill="#17191E">
+    <!-- C -->
+    <path d="M18 18 L86 10 L82 32 L40 37 L34 72 L76 68 L72 90 L8 96 Z"/>
+    <!-- R -->
+    <path d="M98 12 L166 8 L178 24 L173 50 L153 60 L174 92 L145 94 L128 63 L118 64 L114 94 L88 96 Z M121 31 L119 46 L146 44 L151 37 L148 30 Z"/>
+    <!-- A -->
+    <path d="M214 8 L244 6 L266 90 L238 92 L233 74 L203 76 L195 94 L168 96 Z M220 32 L210 56 L229 55 Z"/>
+    <!-- F -->
+    <path d="M276 8 L344 4 L340 26 L300 29 L298 44 L332 42 L328 62 L295 65 L291 92 L266 94 Z"/>
+    <!-- T -->
+    <path d="M348 6 L422 2 L418 24 L394 26 L385 92 L359 94 L368 28 L344 30 Z"/>
+  </g></g>
+  <text x="386" y="81" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="25" letter-spacing="1">WORLD RELATIONSHIPS &amp; END-TO-END WORKFLOWS (A–J)</text>
+  <text x="386" y="110" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="13.5">PROVEN INTER-WORLD DATA HANDOFFS · ORANGE = CORE (01–09) · BONE = BUSINESS (10–18) · ACID = FRONTIER (19–27)</text>
+  <rect x="1744" y="62" width="246" height="46" rx="6" fill="#D9F04A" stroke="#17191E" stroke-width="2"/>
+  <text x="1867" y="90" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14">WORKFLOWS A–J</text>
+  <g>
+        <rect x="44" y="176" width="1960" height="96" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.6"/>
+        <rect x="58" y="194" width="44" height="60" rx="6" fill="#FF6A24"/>
+        <text x="80" y="232" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">A</text>
+        <text x="116" y="218" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="14.5">Idea to Product</text>
+        <text x="116" y="242" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">NEXUS: Event System · Data Foundation · Memory Layer</text>
+        <g>
+            <rect x="540" y="198" width="166" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="549" y="218" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">26 Research Lab</text>
+            <text x="549" y="238" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">PrototypeArtifact +…</text>
+            <path d="M708 224 H718 M714 219 L719 224 L714 229" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="722" y="198" width="166" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="731" y="218" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">17 Product Foundry</text>
+            <text x="731" y="238" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">ProductSpec + target KPIs</text>
+            <path d="M890 224 H900 M896 219 L901 224 L896 229" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="904" y="198" width="166" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="913" y="218" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">02 Mission Yard</text>
+            <text x="913" y="238" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Project + Tasks + Cycle…</text>
+            <path d="M1072 224 H1082 M1078 219 L1083 224 L1078 229" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1086" y="198" width="166" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1095" y="218" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">05 Workshop</text>
+            <text x="1095" y="238" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Commits + LocalDiff</text>
+            <path d="M1254 224 H1264 M1260 219 L1265 224 L1260 229" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1268" y="198" width="166" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1277" y="218" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">03 Garage</text>
+            <text x="1277" y="238" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Release + BuildArtifact</text>
+            <path d="M1436 224 H1446 M1442 219 L1447 224 L1442 229" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1450" y="198" width="166" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1459" y="218" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">21 Cloudworks</text>
+            <text x="1459" y="238" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">DeploymentEnvironment…</text>
+            <path d="M1618 224 H1628 M1624 219 L1629 224 L1624 229" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1632" y="198" width="166" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="1641" y="218" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">14 Commerce Harbor</text>
+            <text x="1641" y="238" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">CatalogItem + PriceList</text>
+            <path d="M1800 224 H1810 M1806 219 L1811 224 L1806 229" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1814" y="198" width="166" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="1823" y="218" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">13 Market Square</text>
+            <text x="1823" y="238" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Campaign + launch…</text>
+            
+          </g>
+      </g>
+<g>
+        <rect x="44" y="288" width="1960" height="96" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.6"/>
+        <rect x="58" y="306" width="44" height="60" rx="6" fill="#D9F04A"/>
+        <text x="80" y="344" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">B</text>
+        <text x="116" y="330" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="14.5">Lead to Revenue</text>
+        <text x="116" y="354" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">NEXUS: Event System · Billing Foundation · Data…</text>
+        <g>
+            <rect x="540" y="310" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="549" y="330" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">13 Market Square</text>
+            <text x="549" y="350" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">LeadForm submission +…</text>
+            <path d="M724 336 H734 M730 331 L735 336 L730 341" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="738" y="310" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="747" y="330" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">10 Exchange</text>
+            <text x="747" y="350" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Account + Opportunity +…</text>
+            <path d="M922 336 H932 M928 331 L933 336 L928 341" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="936" y="310" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="945" y="330" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">23 Legal Hall</text>
+            <text x="945" y="350" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Executed Contract URN</text>
+            <path d="M1120 336 H1130 M1126 331 L1131 336 L1126 341" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1134" y="310" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="1143" y="330" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">14 Commerce Harbor</text>
+            <text x="1143" y="350" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">CustomerOrder +…</text>
+            <path d="M1318 336 H1328 M1324 331 L1329 336 L1324 341" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1332" y="310" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="1341" y="330" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">11 Treasury</text>
+            <text x="1341" y="350" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Invoice + Payment +…</text>
+            <path d="M1516 336 H1526 M1522 331 L1527 336 L1522 341" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1530" y="310" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1539" y="330" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">19 Observatory</text>
+            <text x="1539" y="350" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Governed revenue metrics</text>
+            
+          </g>
+      </g>
+<g>
+        <rect x="44" y="400" width="1960" height="96" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.6"/>
+        <rect x="58" y="418" width="44" height="60" rx="6" fill="#F1EEE6"/>
+        <text x="80" y="456" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">C</text>
+        <text x="116" y="442" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="14.5">Purchase to Payment</text>
+        <text x="116" y="466" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">NEXUS: Workflow Foundation · Event System · Audit…</text>
+        <g>
+            <rect x="540" y="422" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="549" y="442" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">16 Supply Yard</text>
+            <text x="549" y="462" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">PurchaseOrder draft</text>
+            <path d="M724 448 H734 M730 443 L735 448 L730 453" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="738" y="422" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="747" y="442" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">01 Headquarters</text>
+            <text x="747" y="462" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">BudgetEnvelope authorizati…</text>
+            <path d="M922 448 H932 M928 443 L933 448 L928 453" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="936" y="422" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="945" y="442" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">23 Legal Hall</text>
+            <text x="945" y="462" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Vendor Contract…</text>
+            <path d="M1120 448 H1130 M1126 443 L1131 448 L1126 453" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1134" y="422" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="1143" y="442" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">16 Supply Yard</text>
+            <text x="1143" y="462" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">StockMovement +…</text>
+            <path d="M1318 448 H1328 M1324 443 L1329 448 L1324 453" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1332" y="422" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="1341" y="442" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">11 Treasury</text>
+            <text x="1341" y="462" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">VendorBill + Payment +…</text>
+            <path d="M1516 448 H1526 M1522 443 L1527 448 L1522 453" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1530" y="422" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1539" y="442" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">19 Observatory</text>
+            <text x="1539" y="462" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Procurement &amp; cash KPIs</text>
+            
+          </g>
+      </g>
+<g>
+        <rect x="44" y="512" width="1960" height="96" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.6"/>
+        <rect x="58" y="530" width="44" height="60" rx="6" fill="#FF6A24"/>
+        <text x="80" y="568" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">D</text>
+        <text x="116" y="554" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="14.5">Hire to Productivity</text>
+        <text x="116" y="578" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">NEXUS: Identity Core · Workflow Foundation…</text>
+        <g>
+            <rect x="540" y="534" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="549" y="554" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">01 Headquarters</text>
+            <text x="549" y="574" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Team charter + approved…</text>
+            <path d="M724 560 H734 M730 555 L735 560 L730 565" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="738" y="534" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="747" y="554" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">12 People Commons</text>
+            <text x="747" y="574" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Employee + OnboardingPlan</text>
+            <path d="M922 560 H932 M928 555 L933 560 L928 565" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="936" y="534" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="945" y="554" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">20 Guardian Citadel</text>
+            <text x="945" y="574" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">AccessRole assignments</text>
+            <path d="M1120 560 H1130 M1126 555 L1131 560 L1126 565" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1134" y="534" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1143" y="554" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">25 Academy</text>
+            <text x="1143" y="574" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Enrollment + Certification</text>
+            <path d="M1318 560 H1328 M1324 555 L1329 560 L1324 565" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1332" y="534" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1341" y="554" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">02 Mission Yard</text>
+            <text x="1341" y="574" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Assigned starter Tasks</text>
+            <path d="M1516 560 H1526 M1522 555 L1527 560 L1522 565" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1530" y="534" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1539" y="554" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">04 Crew District</text>
+            <text x="1539" y="574" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Operator-Crew pairing</text>
+            <path d="M1714 560 H1724 M1720 555 L1725 560 L1720 565" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1728" y="534" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="1737" y="554" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">18 Town Square</text>
+            <text x="1737" y="574" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Announcement + Channel…</text>
+            
+          </g>
+      </g>
+<g>
+        <rect x="44" y="624" width="1960" height="96" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.6"/>
+        <rect x="58" y="642" width="44" height="60" rx="6" fill="#D9F04A"/>
+        <text x="80" y="680" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">E</text>
+        <text x="116" y="666" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="14.5">Customer Support to Resolution</text>
+        <text x="116" y="690" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">NEXUS: Event System · Memory Layer · Notification…</text>
+        <g>
+            <rect x="540" y="646" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="549" y="666" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">15 Service Quarter</text>
+            <text x="549" y="686" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">SupportTicket +…</text>
+            <path d="M724 672 H734 M730 667 L735 672 L730 677" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="738" y="646" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="747" y="666" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">08 Archive</text>
+            <text x="747" y="686" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Matched SOP &amp; KB citations</text>
+            <path d="M922 672 H932 M928 667 L933 672 L928 677" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="936" y="646" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="945" y="666" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">02 Mission Yard</text>
+            <text x="945" y="686" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Linked Issue URN</text>
+            <path d="M1120 672 H1130 M1126 667 L1131 672 L1126 677" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1134" y="646" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1143" y="666" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">05 Workshop</text>
+            <text x="1143" y="686" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Commit + test proof</text>
+            <path d="M1318 672 H1328 M1324 667 L1329 672 L1324 677" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1332" y="646" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1341" y="666" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">03 Garage</text>
+            <text x="1341" y="686" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Patch Release event</text>
+            <path d="M1516 672 H1526 M1522 667 L1527 672 L1522 677" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1530" y="646" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="1539" y="666" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">15 Service Quarter</text>
+            <text x="1539" y="686" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Resolved ticket + CSAT…</text>
+            <path d="M1714 672 H1724 M1720 667 L1725 672 L1720 677" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1728" y="646" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1737" y="666" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">08 Archive</text>
+            <text x="1737" y="686" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Updated Document/SOP</text>
+            
+          </g>
+      </g>
+<g>
+        <rect x="44" y="736" width="1960" height="96" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.6"/>
+        <rect x="58" y="754" width="44" height="60" rx="6" fill="#F1EEE6"/>
+        <text x="80" y="792" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">F</text>
+        <text x="116" y="778" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="14.5">Autonomous &amp; Supervised Agent Execution</text>
+        <text x="116" y="802" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">NEXUS: Agent Runtime · Memory Layer · Workflow…</text>
+        <g>
+            <rect x="540" y="758" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="549" y="778" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">04 Crew District</text>
+            <text x="549" y="798" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">AgentRun + scoped tool…</text>
+            <path d="M724 784 H734 M730 779 L735 784 L730 789" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="738" y="758" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="747" y="778" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">08 Archive</text>
+            <text x="747" y="798" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">SkillDefinition +…</text>
+            <path d="M922 784 H932 M928 779 L933 784 L928 789" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="936" y="758" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="945" y="778" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">07 Signal Tower</text>
+            <text x="945" y="798" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Model inference response…</text>
+            <path d="M1120 784 H1130 M1126 779 L1131 784 L1126 789" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1134" y="758" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1143" y="778" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">06 Circuit Lab</text>
+            <text x="1143" y="798" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">WorkflowExecution step…</text>
+            <path d="M1318 784 H1328 M1324 779 L1329 784 L1324 789" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1332" y="758" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1341" y="778" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">09 Portal Gate</text>
+            <text x="1341" y="798" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Signed MCP/API call result</text>
+            <path d="M1516 784 H1526 M1522 779 L1527 784 L1522 789" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1530" y="758" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1539" y="778" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">02 Mission Yard</text>
+            <text x="1539" y="798" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Task update + Deliverable…</text>
+            <path d="M1714 784 H1724 M1720 779 L1725 784 L1720 789" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1728" y="758" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1737" y="778" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">19 Observatory</text>
+            <text x="1737" y="798" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Agent efficiency telemetry</text>
+            
+          </g>
+      </g>
+<g>
+        <rect x="44" y="848" width="1960" height="96" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.6"/>
+        <rect x="58" y="866" width="44" height="60" rx="6" fill="#FF6A24"/>
+        <text x="80" y="904" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">G</text>
+        <text x="116" y="890" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="14.5">Software Delivery Pipeline</text>
+        <text x="116" y="914" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">NEXUS: Event System · Audit &amp; Observability · Data…</text>
+        <g>
+            <rect x="540" y="870" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="549" y="890" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">17 Product Foundry</text>
+            <text x="549" y="910" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">ProductSpec URN</text>
+            <path d="M724 896 H734 M730 891 L735 896 L730 901" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="738" y="870" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="747" y="890" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">02 Mission Yard</text>
+            <text x="747" y="910" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Cycle + Tasks</text>
+            <path d="M922 896 H932 M928 891 L933 896 L928 901" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="936" y="870" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="945" y="890" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">05 Workshop</text>
+            <text x="945" y="910" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Feature branch commits</text>
+            <path d="M1120 896 H1130 M1126 891 L1131 896 L1126 901" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1134" y="870" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1143" y="890" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">03 Garage</text>
+            <text x="1143" y="910" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">PullRequest + Release…</text>
+            <path d="M1318 896 H1328 M1324 891 L1329 896 L1324 901" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1332" y="870" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1341" y="890" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">20 Guardian Citadel</text>
+            <text x="1341" y="910" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Compliance/security pass…</text>
+            <path d="M1516 896 H1526 M1522 891 L1527 896 L1522 901" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1530" y="870" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1539" y="890" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">21 Cloudworks</text>
+            <text x="1539" y="910" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Live DeploymentEnvironment…</text>
+            <path d="M1714 896 H1724 M1720 891 L1725 896 L1720 901" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1728" y="870" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1737" y="890" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">19 Observatory</text>
+            <text x="1737" y="910" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Delivery &amp; product…</text>
+            
+          </g>
+      </g>
+<g>
+        <rect x="44" y="960" width="1960" height="96" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.6"/>
+        <rect x="58" y="978" width="44" height="60" rx="6" fill="#D9F04A"/>
+        <text x="80" y="1016" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">H</text>
+        <text x="116" y="1002" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="14.5">Security, Privacy &amp; Compliance Governance</text>
+        <text x="116" y="1026" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">NEXUS: Identity Core · Audit &amp; Observability…</text>
+        <g>
+            <rect x="540" y="982" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="549" y="1002" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">23 Legal Hall</text>
+            <text x="549" y="1022" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">LegalObligation + policy…</text>
+            <path d="M724 1008 H734 M730 1003 L735 1008 L730 1013" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="738" y="982" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="747" y="1002" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">20 Guardian Citadel</text>
+            <text x="747" y="1022" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">SecurityPolicy +…</text>
+            <path d="M922 1008 H932 M928 1003 L933 1008 L928 1013" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="936" y="982" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="945" y="1002" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">21 Cloudworks</text>
+            <text x="945" y="1022" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Infrastructure posture…</text>
+            <path d="M1120 1008 H1130 M1126 1003 L1131 1008 L1126 1013" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1134" y="982" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1143" y="1002" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">09 Portal Gate</text>
+            <text x="1143" y="1022" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Connector security audit…</text>
+            <path d="M1318 1008 H1328 M1324 1003 L1329 1008 L1324 1013" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1332" y="982" width="182" height="52" rx="6" fill="#17191E" stroke="#F1EEE6" stroke-width="1.8"/>
+            <text x="1341" y="1002" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">12 People Commons</text>
+            <text x="1341" y="1022" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Offboarding identity…</text>
+            <path d="M1516 1008 H1526 M1522 1003 L1527 1008 L1522 1013" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1530" y="982" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1539" y="1002" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">19 Observatory</text>
+            <text x="1539" y="1022" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Risk &amp; compliance dashboard</text>
+            
+          </g>
+      </g>
+<g>
+        <rect x="44" y="1072" width="1960" height="96" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.6"/>
+        <rect x="58" y="1090" width="44" height="60" rx="6" fill="#F1EEE6"/>
+        <text x="80" y="1128" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">I</text>
+        <text x="116" y="1114" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="14.5">Infrastructure &amp; AI Runtime Operations</text>
+        <text x="116" y="1138" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">NEXUS: Audit &amp; Observability · Event System…</text>
+        <g>
+            <rect x="540" y="1094" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="549" y="1114" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">21 Cloudworks</text>
+            <text x="549" y="1134" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">InfraAlert + cluster…</text>
+            <path d="M724 1120 H734 M730 1115 L735 1120 L730 1125" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="738" y="1094" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="747" y="1114" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">07 Signal Tower</text>
+            <text x="747" y="1134" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Active FallbackChain update</text>
+            <path d="M922 1120 H932 M928 1115 L933 1120 L928 1125" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="936" y="1094" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="945" y="1114" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">20 Guardian Citadel</text>
+            <text x="945" y="1134" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Security triage clearance</text>
+            <path d="M1120 1120 H1130 M1126 1115 L1131 1120 L1126 1125" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1134" y="1094" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1143" y="1114" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">03 Garage</text>
+            <text x="1143" y="1134" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Rollback Release trigger</text>
+            <path d="M1318 1120 H1328 M1324 1115 L1329 1120 L1324 1125" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1332" y="1094" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1341" y="1114" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">02 Mission Yard</text>
+            <text x="1341" y="1134" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Post-mortem Issue &amp; Tasks</text>
+            <path d="M1516 1120 H1526 M1522 1115 L1527 1120 L1522 1125" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1530" y="1094" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1539" y="1114" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">19 Observatory</text>
+            <text x="1539" y="1134" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">SLO &amp; reliability scorecard</text>
+            
+          </g>
+      </g>
+<g>
+        <rect x="44" y="1184" width="1960" height="96" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.6"/>
+        <rect x="58" y="1202" width="44" height="60" rx="6" fill="#FF6A24"/>
+        <text x="80" y="1240" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">J</text>
+        <text x="116" y="1226" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="14.5">External Partner &amp; Extension Ecosystem</text>
+        <text x="116" y="1250" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">NEXUS: Identity Core · Billing Foundation · Audit…</text>
+        <g>
+            <rect x="540" y="1206" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="549" y="1226" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">27 Network</text>
+            <text x="549" y="1246" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">DeveloperApp + package…</text>
+            <path d="M724 1232 H734 M730 1227 L735 1232 L730 1237" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="738" y="1206" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="747" y="1226" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">23 Legal Hall</text>
+            <text x="747" y="1246" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Executed Partner License</text>
+            <path d="M922 1232 H932 M928 1227 L933 1232 L928 1237" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="936" y="1206" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="945" y="1226" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">20 Guardian Citadel</text>
+            <text x="945" y="1246" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Verified security badge</text>
+            <path d="M1120 1232 H1130 M1126 1227 L1131 1232 L1126 1237" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1134" y="1206" width="182" height="52" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="1.8"/>
+            <text x="1143" y="1226" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">24 Bazaar</text>
+            <text x="1143" y="1246" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">MarketplaceListing</text>
+            <path d="M1318 1232 H1328 M1324 1227 L1329 1232 L1324 1237" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1332" y="1206" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1341" y="1226" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">09 Portal Gate</text>
+            <text x="1341" y="1246" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Active IntegrationConnector</text>
+            <path d="M1516 1232 H1526 M1522 1227 L1527 1232 L1522 1237" fill="none" stroke="#81858D" stroke-width="2"/>
+          </g>
+<g>
+            <rect x="1530" y="1206" width="182" height="52" rx="6" fill="#17191E" stroke="#FF6A24" stroke-width="1.8"/>
+            <text x="1539" y="1226" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="10">04 Crew District</text>
+            <text x="1539" y="1246" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9">Installed AgentProfile</text>
+            
+          </g>
+      </g>
+  <text x="48" y="1322" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="13">DETAILED SPECIFICATIONS: docs/universe/workflows/workflow-a..j.md  ·  OWNERSHIP MATRIX: docs/universe/world-responsibility-matrix.md</text>
+</svg>

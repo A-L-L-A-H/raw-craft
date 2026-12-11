@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Command Icon</title>
+  <desc>
+    CRAFT core navigation icon for Command.
+  </desc>
+  <path d="M9 9V6.5C9 5.1 7.9 4 6.5 4S4 5.1 4 6.5 5.1 9 6.5 9h11C18.9 9 20 7.9 20 6.5S18.9 4 17.5 4 15 5.1 15 6.5v11c0 1.4 1.1 2.5 2.5 2.5s2.5-1.1 2.5-2.5-1.1-2.5-2.5-2.5h-11C5.1 15 4 16.1 4 17.5S5.1 20 6.5 20 9 18.9 9 17.5z"/>
+</svg>
+

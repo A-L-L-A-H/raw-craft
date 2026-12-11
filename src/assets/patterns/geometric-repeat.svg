@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>CRAFT Crown Chevron Repeat</title>
+  <desc>Subtle architectural zigzag repeat derived from the CRAFT crown geometry.</desc>
+  <defs><pattern id="pt-geo" width="64" height="48" patternUnits="userSpaceOnUse"><path d="M0 36 L16 12 L32 28 L48 12 L64 36" fill="none" stroke="#FF6A24" stroke-width="3.5" stroke-opacity="0.6"/></pattern></defs><rect width="512" height="512" fill="#17191E"/><rect width="512" height="512" fill="url(#pt-geo)"/>
+</svg>

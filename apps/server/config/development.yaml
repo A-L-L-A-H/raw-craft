@@ -1,0 +1,15 @@
+logger:
+  enable: true
+  level: info
+  format: compact
+
+server:
+  port: 5150
+  host: http://127.0.0.1
+
+database:
+  uri: sqlite://../../data/craft.sqlite?mode=rwc
+  enable_logging: false
+  auto_migrate: true
+  dangerously_truncate: false
+  dangerously_recreate: false

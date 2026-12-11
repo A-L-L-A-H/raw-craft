@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
+  <title>Signal Tower Radio Waves Pattern</title>
+  <desc>
+    Repeating concentric broadcast arcs in Acid Yellow on Deep Charcoal.
+  </desc>
+  <defs>
+    <pattern id="pt-wave" width="128" height="128" patternUnits="userSpaceOnUse">
+      <circle cx="64" cy="64" r="54" stroke="#d9f04a" stroke-opacity=".5" stroke-width="2.5"/>
+      <circle cx="64" cy="64" r="34" stroke="#ff6a24" stroke-opacity=".65" stroke-width="2.5"/>
+      <circle cx="64" cy="64" r="14" stroke="#faf8f2" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" fill="#20232a"/>
+  <rect width="512" height="512" fill="url(#pt-wave)"/>
+</svg>
+

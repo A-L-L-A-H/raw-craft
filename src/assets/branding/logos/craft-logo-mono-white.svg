@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 132" fill="none">
+  <title>CRAFT Monochrome White Logo</title>
+  <desc>Single-color Warm White CRAFT crown and wordmark.</desc>
+  <g transform="translate(16, 22) scale(0.95)">
+    <g>
+    <path d="M12 80 L22 18 L48 48 L62 10 L76 48 L102 18 L112 80 Z"
+      fill="#FAF8F2" stroke="#FAF8F2" stroke-width="6" stroke-linejoin="miter"/>
+    <path d="M26 70 L98 70" stroke="#FAF8F2" stroke-width="4" stroke-linecap="square"/>
+  </g>
+  </g>
+  <g transform="translate(140, 16) scale(0.96)">
+    <g fill="#FAF8F2">
+    <!-- C -->
+    <path d="M18 18 L86 10 L82 32 L40 37 L34 72 L76 68 L72 90 L8 96 Z"/>
+    <!-- R -->
+    <path d="M98 12 L166 8 L178 24 L173 50 L153 60 L174 92 L145 94 L128 63 L118 64 L114 94 L88 96 Z M121 31 L119 46 L146 44 L151 37 L148 30 Z"/>
+    <!-- A -->
+    <path d="M214 8 L244 6 L266 90 L238 92 L233 74 L203 76 L195 94 L168 96 Z M220 32 L210 56 L229 55 Z"/>
+    <!-- F -->
+    <path d="M276 8 L344 4 L340 26 L300 29 L298 44 L332 42 L328 62 L295 65 L291 92 L266 94 Z"/>
+    <!-- T -->
+    <path d="M348 6 L422 2 L418 24 L394 26 L385 92 L359 94 L368 28 L344 30 Z"/>
+  </g>
+  </g>
+</svg>

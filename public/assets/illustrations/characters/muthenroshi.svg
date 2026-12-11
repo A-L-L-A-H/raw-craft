@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
+  <title>Muthenroshi — The Mentor</title>
+  <desc>
+    Veteran CRAFT engineering mentor with knitted beanie, round workshop spectacles, sweeping white beard, and Signal Orange jacket.
+  </desc>
+  <path fill="#ff6a24" stroke="#17191e" stroke-linejoin="round" stroke-width="10" d="m104 468 34-130h236l34 130Z"/>
+  <path fill="#20232a" stroke="#17191e" stroke-width="8" d="M202 342h108v126H202Z"/>
+  <path fill="#464d5b" stroke="#17191e" stroke-width="10" d="M154 208c0-94 204-94 204 0Z"/>
+  <rect width="228" height="36" x="142" y="184" fill="#81858d" stroke="#17191e" stroke-width="8" rx="14"/>
+  <rect width="168" height="128" x="172" y="214" fill="#f2d2b6" stroke="#17191e" stroke-width="9" rx="44"/>
+  <path fill="#faf8f2" stroke="#17191e" stroke-linejoin="round" stroke-width="10" d="M158 286c0 92 56 130 98 130s98-38 98-130c-32 22-60 8-98 8s-66 14-98-8Z"/>
+  <circle cx="216" cy="256" r="28" fill="#faf8f2" stroke="#17191e" stroke-width="8"/>
+  <circle cx="296" cy="256" r="28" fill="#faf8f2" stroke="#17191e" stroke-width="8"/>
+  <line x1="244" x2="268" y1="256" y2="256" stroke="#17191e" stroke-width="8"/>
+  <circle cx="218" cy="256" r="8" fill="#17191e"/>
+  <circle cx="294" cy="256" r="8" fill="#17191e"/>
+  <path stroke="#17191e" stroke-linecap="round" stroke-width="7" d="M214 304q42-18 84 0"/>
+</svg>
+

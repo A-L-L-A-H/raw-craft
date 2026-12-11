@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Crew Icon</title>
+  <desc>
+    CRAFT core agents icon for Crew.
+  </desc>
+  <rect width="9" height="8" x="3.5" y="7.5" rx="1.5"/>
+  <rect width="9" height="8" x="11.5" y="10.5" rx="1.5"/>
+  <path d="M8 7.5V5m8 5.5V8"/>
+</svg>
+

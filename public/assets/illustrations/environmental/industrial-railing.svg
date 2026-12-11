@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 320 320">
+  <title>Safety Hazard Railing</title>
+  <desc>
+    Modular industrial safety barricade with yellow-black caution bar.
+  </desc>
+  <rect width="256" height="44" x="32" y="114" fill="#d9f04a" stroke="#17191e" stroke-width="8" rx="4"/>
+  <path stroke="#17191e" stroke-width="16" d="m62 114 32 44m20-44 32 44m20-44 32 44m20-44 32 44"/>
+  <rect width="20" height="86" x="52" y="158" fill="#464d5b" stroke="#17191e" stroke-width="7"/>
+  <rect width="20" height="86" x="248" y="158" fill="#464d5b" stroke="#17191e" stroke-width="7"/>
+  <rect width="48" height="14" x="38" y="236" fill="#20232a" stroke="#17191e" stroke-width="6"/>
+  <rect width="48" height="14" x="234" y="236" fill="#20232a" stroke="#17191e" stroke-width="6"/>
+</svg>
+

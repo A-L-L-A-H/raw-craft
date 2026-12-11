@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
+  <title>Technical Blueprint Grid</title>
+  <desc>
+    Precision architectural drafting grid on Graphite Ink.
+  </desc>
+  <defs>
+    <pattern id="pt-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path stroke="#81858d" stroke-opacity=".28" stroke-width="1.2" d="M32 0H0v32"/>
+    </pattern>
+    <pattern id="pt-grid-major" width="128" height="128" patternUnits="userSpaceOnUse">
+      <rect width="128" height="128" fill="url(#pt-grid)"/>
+      <path stroke="#f1eee6" stroke-opacity=".22" stroke-width="2" d="M128 0H0v128"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" fill="#17191e"/>
+  <rect width="512" height="512" fill="url(#pt-grid-major)"/>
+</svg>
+

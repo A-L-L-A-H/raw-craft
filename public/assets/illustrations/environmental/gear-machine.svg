@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 320 320">
+  <title>Ventilation Turbine Box</title>
+  <desc>
+    Industrial wall-mounted exhaust turbine fan housing.
+  </desc>
+  <rect width="208" height="208" x="56" y="56" fill="#5d6472" stroke="#17191e" stroke-width="8" rx="14"/>
+  <circle cx="160" cy="160" r="76" fill="#20232a" stroke="#17191e" stroke-width="7"/>
+  <path fill="#81858d" stroke="#17191e" stroke-width="6" d="m160 92 22 54 46 14-54 22-14 46-22-54-46-14 54-22Z"/>
+  <circle cx="160" cy="160" r="22" fill="#ff6a24" stroke="#17191e" stroke-width="6"/>
+</svg>
+

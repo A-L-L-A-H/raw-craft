@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 480 64">
+  <title>Hazard Warning Tape Strip</title>
+  <desc>
+    Horizontal industrial caution border strip.
+  </desc>
+  <defs>
+    <pattern id="sg-warn" width="32" height="32" patternTransform="rotate(-45)" patternUnits="userSpaceOnUse">
+      <rect width="16" height="32" fill="#d9f04a"/>
+      <rect width="16" height="32" x="16" fill="#17191e"/>
+    </pattern>
+  </defs>
+  <rect width="468" height="52" x="6" y="6" fill="url(#sg-warn)" stroke="#17191e" stroke-width="6"/>
+</svg>
+

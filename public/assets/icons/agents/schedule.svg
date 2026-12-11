@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Schedule Icon</title>
+  <desc>
+    CRAFT core agents icon for Schedule.
+  </desc>
+  <circle cx="12" cy="12" r="8.5"/>
+  <path d="M12 7.5v4.7l3.2 1.8"/>
+</svg>
+

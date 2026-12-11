@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 160 160">
+  <title>CRAFT Portal Ring Emblem</title>
+  <desc>
+    Industrial segmented portal ring framing the CRAFT crown mark.
+  </desc>
+  <circle cx="80" cy="80" r="68" fill="#17191e" stroke="#ff6a24" stroke-width="8"/>
+  <circle cx="80" cy="80" r="54" stroke="#d9f04a" stroke-dasharray="14 8" stroke-width="3"/>
+  <g>
+    <g stroke="#faf8f2">
+      <path fill="#ff6a24" stroke-width="4.32" d="m44.64 101.6 7.2-44.64 18.72 21.6L80.64 51.2l10.08 27.36 18.72-21.6 7.2 44.64Z"/>
+      <path stroke-linecap="square" stroke-width="2.88" d="M54.72 94.4h51.84"/>
+    </g>
+  </g>
+</svg>
+

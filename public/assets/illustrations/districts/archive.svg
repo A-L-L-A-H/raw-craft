@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>08 The Archive — Knowledge OS</title>
+  <desc>
+    Monumental vaulted golden-glass underground library dome with curved iron lattice ribs, glowing multi-story bookshelves, chimneys, hanging vines, and arched portal entrance.
+  </desc>
+  <defs>
+    <radialGradient id="ar-dome-glow" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#fff4b8"/>
+      <stop offset="58%" stop-color="#ffbb45"/>
+      <stop offset="100%" stop-color="#d96b27"/>
+    </radialGradient>
+  </defs>
+  <g id="ar-spires">
+    <rect width="44" height="128" x="134" y="218" fill="#4e5563" stroke="#17191e" stroke-width="7"/>
+    <rect width="16" height="26" x="148" y="236" fill="#ff6a24" stroke="#17191e" stroke-width="4"/>
+    <rect width="38" height="110" x="466" y="246" fill="#4e5563" stroke="#17191e" stroke-width="7"/>
+    <line x1="320" x2="320" y1="158" y2="96" stroke="#17191e" stroke-width="8"/>
+    <path stroke="#ff6a24" stroke-linecap="round" stroke-width="7" d="M304 114h32"/>
+    <circle cx="320" cy="92" r="9" fill="#ff6a24" stroke="#17191e" stroke-width="4.5"/>
+  </g>
+  <g id="ar-dome" stroke="#17191e">
+    <path fill="url(#ar-dome-glow)" stroke-width="8" d="M148 334c0-128 70-182 172-182s172 54 172 182Z"/>
+    <path stroke-width="5.5" d="M222 174q-28 78-24 160m74-176q-12 90-10 176m58-182v182m48-176q12 90 10 176m40-160q28 78 24 160"/>
+    <path stroke-width="5.5" d="M162 246q158-20 316 0m-326 48q168-16 336 0"/>
+  </g>
+  <g id="ar-gallery" stroke="#17191e">
+    <path fill="#4c5361" stroke-linejoin="round" stroke-width="8" d="M98 334h444l12 214H86Z"/>
+    <rect width="468" height="24" x="86" y="324" fill="#81858d" stroke-width="7" rx="5"/>
+    <rect width="90" height="72" x="116" y="366" fill="#ffd35c" stroke-width="6" rx="4"/>
+    <rect width="192" height="72" x="224" y="366" fill="#fff1a8" stroke-width="6" rx="4"/>
+    <rect width="90" height="72" x="434" y="366" fill="#ffd35c" stroke-width="6" rx="4"/>
+    <path stroke-width="5" d="M116 402h90m18 0h192m18 0h90"/>
+    <g fill="#c94d2b" stroke-width="2.5">
+      <rect width="14" height="26" x="236" y="374"/>
+      <rect width="12" height="22" x="256" y="378"/>
+      <rect width="16" height="26" x="282" y="374"/>
+      <rect width="14" height="24" x="314" y="376"/>
+      <rect width="14" height="26" x="348" y="374"/>
+      <rect width="16" height="22" x="378" y="378"/>
+      <rect width="16" height="26" x="242" y="408"/>
+      <rect width="14" height="24" x="274" y="410"/>
+      <rect width="16" height="26" x="308" y="408"/>
+      <rect width="14" height="24" x="352" y="410"/>
+    </g>
+    <path fill="#20232a" stroke-width="8" d="M242 548v-46c0-38 34-56 78-56s78 18 78 56v46Z"/>
+    <path fill="#ffd35c" stroke-width="5" d="M258 548v-44c0-28 26-42 62-42s62 14 62 42v44Z"/>
+    <line x1="300" x2="300" y1="466" y2="548" stroke-width="5"/>
+    <line x1="340" x2="340" y1="466" y2="548" stroke-width="5"/>
+  </g>
+  <g id="ar-vines" fill="#a9c938" stroke="#17191e" stroke-width="4.5">
+    <circle cx="102" cy="366" r="16"/>
+    <circle cx="122" cy="354" r="14"/>
+    <circle cx="484" cy="454" r="16"/>
+    <circle cx="512" cy="460" r="18"/>
+    <circle cx="536" cy="450" r="14"/>
+  </g>
+  <rect width="536" height="32" x="52" y="544" fill="#6f7685" stroke="#17191e" stroke-width="8" rx="4"/>
+  <path fill="#81858d" stroke="#17191e" stroke-width="7" d="M242 544h156l18 40H224Z"/>
+</svg>
+

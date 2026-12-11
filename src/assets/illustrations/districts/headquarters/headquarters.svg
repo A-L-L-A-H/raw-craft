@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>01 The Headquarters — Company OS</title>
+  <desc>Domed underground creative citadel with copper-orange rotunda, angled satellite dish, twin glowing clerestory levels, arched entrance plaza, and CRAFT crown banners.</desc>
+  <defs>
+    <linearGradient id="hq-dome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF8142"/>
+      <stop offset="55%" stop-color="#FF6A24"/>
+      <stop offset="100%" stop-color="#C94D2B"/>
+    </linearGradient>
+    <linearGradient id="hq-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5BA"/>
+      <stop offset="55%" stop-color="#FFD059"/>
+      <stop offset="100%" stop-color="#FF9A3C"/>
+    </linearGradient>
+    <linearGradient id="hq-stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6A7180"/>
+      <stop offset="100%" stop-color="#3E4452"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Roof Antennas & Dish -->
+  <g id="hq-antennas">
+    <line x1="126" y1="305" x2="126" y2="188" stroke="#17191E" stroke-width="8" stroke-linecap="round"/>
+    <line x1="126" y1="305" x2="126" y2="188" stroke="#81858D" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="126" cy="182" r="7" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+
+    <line x1="176" y1="262" x2="176" y2="148" stroke="#17191E" stroke-width="8" stroke-linecap="round"/>
+    <line x1="176" y1="262" x2="176" y2="148" stroke="#F1EEE6" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="176" cy="144" r="6" fill="#D9F04A" stroke="#17191E" stroke-width="3.5"/>
+
+    <line x1="484" y1="268" x2="484" y2="162" stroke="#17191E" stroke-width="8" stroke-linecap="round"/>
+    <line x1="484" y1="268" x2="484" y2="162" stroke="#81858D" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="484" cy="156" r="7" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+
+    <!-- Angled Satellite Dish -->
+    <g transform="translate(418, 128) rotate(-26)">
+      <rect x="-12" y="34" width="24" height="58" fill="#464D5B" stroke="#17191E" stroke-width="6"/>
+      <ellipse cx="0" cy="0" rx="84" ry="38" fill="#F1EEE6" stroke="#17191E" stroke-width="7"/>
+      <ellipse cx="0" cy="-4" rx="64" ry="26" fill="#D5D0C3" stroke="#17191E" stroke-width="4"/>
+      <line x1="0" y1="0" x2="0" y2="-46" stroke="#17191E" stroke-width="6"/>
+      <line x1="-42" y1="-8" x2="0" y2="-44" stroke="#17191E" stroke-width="4"/>
+      <line x1="42" y1="-8" x2="0" y2="-44" stroke="#17191E" stroke-width="4"/>
+      <circle cx="0" cy="-48" r="9" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+    </g>
+  </g>
+
+  <!-- Ribbed Signal Orange Rotunda Dome -->
+  <g id="hq-rotunda">
+    <path d="M174 268 C174 176 236 138 320 138 C404 138 466 176 466 268 Z" fill="url(#hq-dome)" stroke="#17191E" stroke-width="8"/>
+    <path d="M234 156 Q216 206 218 268 M320 138 V268 M406 156 Q424 206 422 268" stroke="#17191E" stroke-width="5.5" fill="none"/>
+    <path d="M188 214 Q320 198 452 214" stroke="#17191E" stroke-width="5" fill="none"/>
+    <rect x="292" y="122" width="56" height="22" rx="6" fill="#3E4452" stroke="#17191E" stroke-width="6"/>
+    <circle cx="320" cy="116" r="9" fill="#FF6A24" stroke="#17191E" stroke-width="4.5"/>
+  </g>
+
+  <!-- Upper Clerestory Tier -->
+  <g id="hq-upper-tier">
+    <rect x="142" y="256" width="356" height="90" rx="8" fill="url(#hq-stone)" stroke="#17191E" stroke-width="8"/>
+    <rect x="132" y="246" width="376" height="22" rx="4" fill="#81858D" stroke="#17191E" stroke-width="6"/>
+    <!-- Glowing windows -->
+    <rect x="162" y="280" width="38" height="48" rx="4" fill="url(#hq-glow)" stroke="#17191E" stroke-width="5"/>
+    <rect x="212" y="276" width="46" height="54" rx="4" fill="url(#hq-glow)" stroke="#17191E" stroke-width="5"/>
+    <rect x="270" y="274" width="100" height="56" rx="4" fill="url(#hq-glow)" stroke="#17191E" stroke-width="5"/>
+    <line x1="304" y1="274" x2="304" y2="330" stroke="#17191E" stroke-width="4.5"/>
+    <line x1="336" y1="274" x2="336" y2="330" stroke="#17191E" stroke-width="4.5"/>
+    <line x1="270" y1="302" x2="370" y2="302" stroke="#17191E" stroke-width="4.5"/>
+    <rect x="382" y="276" width="46" height="54" rx="4" fill="url(#hq-glow)" stroke="#17191E" stroke-width="5"/>
+    <rect x="440" y="280" width="38" height="48" rx="4" fill="url(#hq-glow)" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <!-- Middle Balcony & Lower Fortress Ring -->
+  <g id="hq-lower-tier">
+    <rect x="102" y="346" width="436" height="28" rx="6" fill="#FF6A24" stroke="#17191E" stroke-width="7"/>
+    <path d="M90 374 H550 L568 548 H72 Z" fill="url(#hq-stone)" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <!-- Mid ribbon windows -->
+    <rect x="132" y="392" width="52" height="42" rx="4" fill="url(#hq-glow)" stroke="#17191E" stroke-width="5"/>
+    <rect x="200" y="392" width="240" height="44" rx="4" fill="url(#hq-glow)" stroke="#17191E" stroke-width="5"/>
+    <path d="M248 392 V436 M296 392 V436 M344 392 V436 M392 392 V436 M200 414 H440" stroke="#17191E" stroke-width="4.5"/>
+    <rect x="456" y="392" width="52" height="42" rx="4" fill="url(#hq-glow)" stroke="#17191E" stroke-width="5"/>
+
+    <!-- Grand Arched Entrance -->
+    <path d="M238 548 V486 C238 446 274 426 320 426 C366 426 402 446 402 486 V548 Z" fill="#20232A" stroke="#17191E" stroke-width="8"/>
+    <path d="M254 548 V488 C254 456 282 442 320 442 C358 442 386 456 386 488 V548 Z" fill="url(#hq-glow)" stroke="#17191E" stroke-width="5"/>
+    <path d="M294 446 V548 M320 442 V548 M346 446 V548 M254 494 H386" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <!-- Hanging CRAFT Crown Banners -->
+  <g id="hq-banners">
+    <!-- Far Left Flag -->
+    <g transform="translate(80, 278)">
+      <line x1="0" y1="-16" x2="0" y2="86" stroke="#17191E" stroke-width="6"/>
+      <path d="M2 0 L48 8 L44 68 L22 56 L2 68 Z" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+      <path d="M12 40 L15 24 L23 32 L27 20 L31 32 L38 24 L40 40 Z" fill="#FAF8F2"/>
+    </g>
+    <!-- Far Right Flag -->
+    <g transform="translate(514, 214)">
+      <line x1="50" y1="-22" x2="50" y2="128" stroke="#17191E" stroke-width="6"/>
+      <path d="M0 6 L48 0 L48 90 L24 74 L0 90 Z" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+      <path d="M10 52 L13 32 L22 42 L26 28 L30 42 L38 32 L40 52 Z" fill="#FAF8F2"/>
+    </g>
+    <!-- Entrance Flank Banners -->
+    <g transform="translate(178, 444)">
+      <path d="M0 0 H54 V88 L27 72 L0 88 Z" fill="#FF6A24" stroke="#17191E" stroke-width="5.5"/>
+      <path d="M12 46 L15 28 L24 38 L27 24 L30 38 L39 28 L42 46 Z" fill="#FAF8F2"/>
+    </g>
+    <g transform="translate(408, 444)">
+      <path d="M0 0 H54 V88 L27 72 L0 88 Z" fill="#FF6A24" stroke="#17191E" stroke-width="5.5"/>
+      <path d="M12 46 L15 28 L24 38 L27 24 L30 38 L39 28 L42 46 Z" fill="#FAF8F2"/>
+    </g>
+  </g>
+
+  <!-- Stepped Stone Foundation Plaza -->
+  <g id="hq-base">
+    <rect x="46" y="544" width="548" height="24" rx="4" fill="#6F7685" stroke="#17191E" stroke-width="7"/>
+    <path d="M222 544 H418 L442 588 H198 Z" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <line x1="214" y1="559" x2="426" y2="559" stroke="#17191E" stroke-width="4.5"/>
+    <line x1="206" y1="573" x2="434" y2="573" stroke="#17191E" stroke-width="4.5"/>
+  </g>
+</svg>

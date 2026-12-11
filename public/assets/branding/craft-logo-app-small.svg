@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 64 64">
+  <title>CRAFT Small Application Mark</title>
+  <desc>
+    Simplified bold CRAFT crown mark engineered for crisp small-size legibility.
+  </desc>
+  <rect width="56" height="56" x="4" y="4" fill="#17191e" stroke="#ff6a24" stroke-width="4" rx="12"/>
+  <path fill="#ff6a24" stroke="#faf8f2" stroke-width="2.4" d="m14 46 4-26 10 11 4-15 4 15 10-11 4 26Z"/>
+</svg>
+

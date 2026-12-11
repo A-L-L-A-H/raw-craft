@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 100" fill="none">
+  <title>CRAFT Crown Mark</title>
+  <desc>Signature CRAFT jagged crown emblem.</desc>
+  <g transform="translate(2, 6)">
+    <g>
+    <path d="M12 80 L22 18 L48 48 L62 10 L76 48 L102 18 L112 80 Z"
+      fill="#FF6A24" stroke="#17191E" stroke-width="7" stroke-linejoin="miter"/>
+    <path d="M26 70 L98 70" stroke="#17191E" stroke-width="5" stroke-linecap="square"/>
+  </g>
+  </g>
+</svg>

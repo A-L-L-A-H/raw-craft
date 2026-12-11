@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+  <title>CRAFT Agent Icon</title>
+  <desc>CRAFT core agents icon for Agent.</desc>
+  <rect x="5" y="7" width="14" height="11" rx="2"/><path d="M12 7V4"/><circle cx="12" cy="3.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="9.2" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="12" r="1" fill="currentColor" stroke="none"/><path d="M9.5 15H14.5"/>
+</svg>

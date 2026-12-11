@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
+  <title>Diagonal Signal Orange Stripes</title>
+  <desc>
+    45-degree industrial Signal Orange and Graphite Ink stripe pattern.
+  </desc>
+  <defs>
+    <pattern id="pt-diag" width="48" height="48" patternTransform="rotate(-45)" patternUnits="userSpaceOnUse">
+      <rect width="24" height="48" fill="#ff6a24"/>
+      <rect width="24" height="48" x="24" fill="#17191e"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" fill="url(#pt-diag)"/>
+</svg>
+

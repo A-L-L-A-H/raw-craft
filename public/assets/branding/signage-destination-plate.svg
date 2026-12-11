@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 360 140">
+  <title>World Destination Sign Plate</title>
+  <desc>
+    Two-tier Graphite Ink and Signal Orange cut-paper destination signpost frame.
+  </desc>
+  <g transform="rotate(-1.6 180 70)">
+    <rect width="318" height="62" x="20" y="18" fill="#17191e" stroke="#faf8f2" stroke-width="4"/>
+    <rect width="188" height="38" x="44" y="76" fill="#ff6a24" stroke="#17191e" stroke-width="4"/>
+    <text x="42" y="59" fill="#d9f04a" font-family="JetBrains Mono, monospace" font-size="24" font-weight="800">01</text>
+    <text x="86" y="59" fill="#faf8f2" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="800">HEADQUARTERS</text>
+    <text x="60" y="102" fill="#17191e" font-family="JetBrains Mono, monospace" font-size="18" font-weight="800">COMPANY OS</text>
+  </g>
+</svg>
+

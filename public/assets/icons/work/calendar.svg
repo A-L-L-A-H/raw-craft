@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Calendar Icon</title>
+  <desc>
+    CRAFT core work icon for Calendar.
+  </desc>
+  <rect width="17" height="15.5" x="3.5" y="5" rx="2"/>
+  <path d="M3.5 9.8h17M8 3.2v3.6m8-3.6v3.6M8 14h2m4 0h2m-8 3.2h2"/>
+</svg>
+

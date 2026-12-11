@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
+  <title>Precision Plus &amp; Dot Matrix</title>
+  <desc>
+    Clean technical crosshair matrix for coding and telemetry backgrounds.
+  </desc>
+  <defs>
+    <pattern id="pt-dot" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path stroke="#f1eee6" stroke-opacity=".32" stroke-width="1.6" d="M16 12v8m-4-4h8"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" fill="#20232a"/>
+  <rect width="512" height="512" fill="url(#pt-dot)"/>
+</svg>
+

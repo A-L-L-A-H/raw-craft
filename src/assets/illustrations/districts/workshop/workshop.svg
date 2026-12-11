@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>05 The Workshop — Coding Studio</title>
+  <desc>Underground industrial coding workshop with ribbed Signal Orange awning, hanging yellow lamp, large glowing code display, workstation monitors, and orange tool cabinets.</desc>
+  <defs>
+    <pattern id="ws-hazard" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <rect width="11" height="22" fill="#D9F04A"/>
+      <rect x="11" width="11" height="22" fill="#17191E"/>
+    </pattern>
+  </defs>
+
+  <!-- Roof Vent -->
+  <rect x="434" y="166" width="84" height="32" fill="url(#ws-hazard)" stroke="#17191E" stroke-width="7"/>
+
+  <!-- Main Workshop Box -->
+  <g id="ws-shell">
+    <rect x="112" y="264" width="424" height="282" fill="#3B414E" stroke="#17191E" stroke-width="8"/>
+    <!-- Ribbed Sloped Signal Orange Roof Awning -->
+    <path d="M62 288 L112 204 L516 196 L576 268 L62 288 Z" fill="#FF6A24" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M174 203 L144 284 M254 201 L234 281 M338 199 L328 278 M424 198 L424 274" stroke="#17191E" stroke-width="5"/>
+    <!-- Interior Studio Bay -->
+    <rect x="138" y="294" width="372" height="252" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+  </g>
+
+  <!-- Hanging Workshop Lamp -->
+  <g id="ws-lamp">
+    <line x1="322" y1="294" x2="322" y2="314" stroke="#17191E" stroke-width="6"/>
+    <path d="M276 338 Q322 296 368 338 Z" fill="#D9F04A" stroke="#17191E" stroke-width="6"/>
+    <ellipse cx="322" cy="340" rx="34" ry="8" fill="#FAF8F2" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Giant </> Coding Display + Left Terminal Display -->
+  <g id="ws-screens">
+    <!-- Secondary Code Board Left -->
+    <rect x="164" y="348" width="118" height="92" rx="6" fill="#17191E" stroke="#81858D" stroke-width="5"/>
+    <path d="M180 370 H252 M180 388 H236 M180 406 H262 M180 424 H222" stroke="#D9F04A" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- Primary </> Monitor Right -->
+    <rect x="298" y="346" width="184" height="114" rx="8" fill="#17191E" stroke="#F1EEE6" stroke-width="6"/>
+    <path d="M358 380 L330 404 L358 428 M422 380 L450 404 L422 428 M400 374 L380 434" stroke="#FF6A24" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Coding Desk, Desktop PC & Tool Drawers -->
+  <g id="ws-desk">
+    <rect x="148" y="474" width="352" height="16" fill="#81858D" stroke="#17191E" stroke-width="5"/>
+    <!-- Left Orange Tool Chest -->
+    <rect x="64" y="454" width="66" height="92" fill="#FF6A24" stroke="#17191E" stroke-width="7"/>
+    <line x1="76" y1="482" x2="118" y2="482" stroke="#17191E" stroke-width="5"/>
+    <line x1="76" y1="506" x2="118" y2="506" stroke="#17191E" stroke-width="5"/>
+    <line x1="76" y1="530" x2="118" y2="530" stroke="#17191E" stroke-width="5"/>
+    <!-- Small Desk Monitor -->
+    <rect x="158" y="424" width="66" height="44" rx="4" fill="#F1EEE6" stroke="#17191E" stroke-width="5"/>
+    <rect x="166" y="432" width="50" height="28" fill="#28313E"/>
+    <!-- Under-desk hazard cabinet -->
+    <rect x="416" y="490" width="84" height="54" fill="url(#ws-hazard)" stroke="#17191E" stroke-width="6"/>
+  </g>
+
+  <!-- Right Side Conduit Pipe -->
+  <path d="M536 376 H574 V506" fill="none" stroke="#17191E" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M536 376 H574 V506" fill="none" stroke="#FF6A24" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- Workshop Floor Base -->
+  <rect x="52" y="544" width="536" height="32" rx="4" fill="#6F7685" stroke="#17191E" stroke-width="8"/>
+</svg>

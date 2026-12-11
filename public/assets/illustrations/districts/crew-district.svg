@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>04 The Crew District — Agent OS</title>
+  <desc>
+    Stepped multi-story punk-zine agent quarters with warm brick towers, rooftop satellite dish, ivy balconies, Signal Orange awning with string lights, and glowing CRT crew sign.
+  </desc>
+  <path stroke="#17191e" stroke-linejoin="round" stroke-width="28" d="M518 286h46v182"/>
+  <path stroke="#ff6a24" stroke-linejoin="round" stroke-width="14" d="M518 286h46v182"/>
+  <g stroke="#17191e" transform="rotate(-22 571.143 -631.093)">
+    <ellipse fill="#f1eee6" stroke-width="6" rx="40" ry="18"/>
+    <line y2="-24" stroke-width="5"/>
+    <circle cy="-26" r="5" fill="#ff6a24" stroke-width="3"/>
+  </g>
+  <line x1="398" x2="398" y1="158" y2="108" stroke="#17191e" stroke-width="7"/>
+  <circle cx="398" cy="104" r="7" fill="#d9f04a" stroke="#17191e" stroke-width="4"/>
+  <g id="cd-upper-tower" stroke="#17191e">
+    <rect width="128" height="148" x="336" y="156" fill="#9e565d" stroke-width="8"/>
+    <rect width="148" height="20" x="326" y="148" fill="#5d6472" stroke-width="6"/>
+    <rect width="32" height="36" x="358" y="190" fill="#d9f04a" stroke-width="5"/>
+    <rect width="32" height="36" x="408" y="190" fill="#faf8f2" stroke-width="5"/>
+  </g>
+  <g id="cd-mid-blocks">
+    <rect width="186" height="328" x="166" y="218" fill="#7d4951" stroke="#17191e" stroke-width="8"/>
+    <rect width="204" height="22" x="156" y="206" fill="#5d6472" stroke="#17191e" stroke-width="6"/>
+    <rect width="180" height="276" x="348" y="270" fill="#8c5159" stroke="#17191e" stroke-width="8"/>
+    <rect width="196" height="20" x="340" y="258" fill="#5d6472" stroke="#17191e" stroke-width="6"/>
+    <rect width="58" height="44" x="192" y="248" fill="#d9f04a" stroke="#17191e" stroke-width="5"/>
+    <rect width="58" height="44" x="270" y="248" fill="#ffd35c" stroke="#17191e" stroke-width="5"/>
+    <rect width="44" height="44" x="372" y="302" fill="#faf8f2" stroke="#17191e" stroke-width="5"/>
+    <rect width="60" height="44" x="438" y="302" fill="#d9f04a" stroke="#17191e" stroke-width="5"/>
+    <rect width="144" height="72" x="186" y="318" fill="#17191e" stroke="#f1eee6" stroke-width="5" rx="6"/>
+    <rect width="120" height="48" x="198" y="330" fill="#20232a" stroke="#ff6a24" stroke-width="4" rx="4"/>
+    <circle cx="236" cy="350" r="5" fill="#d9f04a"/>
+    <circle cx="280" cy="350" r="5" fill="#d9f04a"/>
+    <path stroke="#d9f04a" stroke-linecap="round" stroke-width="4.5" d="M242 364q16 10 32 0"/>
+    <rect width="56" height="62" x="374" y="424" fill="#ffd35c" stroke="#17191e" stroke-width="5"/>
+    <rect width="52" height="106" x="448" y="438" fill="#20232a" stroke="#17191e" stroke-width="6"/>
+    <rect width="28" height="36" x="460" y="454" fill="#d9f04a" stroke="#17191e" stroke-width="4"/>
+  </g>
+  <g id="cd-foliage" fill="#a9c938" stroke="#17191e" stroke-width="4.5">
+    <circle cx="152" cy="244" r="18"/>
+    <circle cx="172" cy="232" r="15"/>
+    <circle cx="338" cy="404" r="16"/>
+    <circle cx="362" cy="412" r="18"/>
+    <circle cx="386" cy="402" r="14"/>
+  </g>
+  <g id="cd-awning" stroke="#17191e">
+    <path fill="#ff6a24" stroke-linejoin="round" stroke-width="7" d="m62 436 130-52 126 32-116 38Z"/>
+    <line x1="88" x2="88" y1="444" y2="546" stroke-width="7"/>
+    <line x1="204" x2="204" y1="454" y2="546" stroke-width="7"/>
+    <path stroke-width="4" d="M92 452q56 30 112 8"/>
+    <circle cx="118" cy="466" r="7" fill="#d9f04a" stroke-width="3.5"/>
+    <circle cx="148" cy="472" r="7" fill="#fff3b0" stroke-width="3.5"/>
+    <circle cx="178" cy="466" r="7" fill="#d9f04a" stroke-width="3.5"/>
+    <rect width="68" height="12" x="114" y="512" fill="#f1eee6" stroke-width="5"/>
+    <line x1="148" x2="148" y1="524" y2="546" stroke-width="6"/>
+  </g>
+  <rect width="536" height="32" x="52" y="544" fill="#6f7685" stroke="#17191e" stroke-width="8" rx="4"/>
+</svg>
+

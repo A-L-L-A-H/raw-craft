@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>08 The Archive — Knowledge OS</title>
+  <desc>Monumental vaulted golden-glass underground library dome with curved iron lattice ribs, glowing multi-story bookshelves, chimneys, hanging vines, and arched portal entrance.</desc>
+  <defs>
+    <radialGradient id="ar-dome-glow" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#FFF4B8"/>
+      <stop offset="58%" stop-color="#FFBB45"/>
+      <stop offset="100%" stop-color="#D96B27"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Flanking Chimneys & Finial Spire -->
+  <g id="ar-spires">
+    <rect x="134" y="218" width="44" height="128" fill="#4E5563" stroke="#17191E" stroke-width="7"/>
+    <rect x="148" y="236" width="16" height="26" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+    <rect x="466" y="246" width="38" height="110" fill="#4E5563" stroke="#17191E" stroke-width="7"/>
+    <line x1="320" y1="158" x2="320" y2="96" stroke="#17191E" stroke-width="8"/>
+    <path d="M304 114 H336" stroke="#FF6A24" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="320" cy="92" r="9" fill="#FF6A24" stroke="#17191E" stroke-width="4.5"/>
+  </g>
+
+  <!-- Monumental Golden-Glass Vaulted Library Dome -->
+  <g id="ar-dome">
+    <path d="M148 334 C148 206 218 152 320 152 C422 152 492 206 492 334 Z"
+      fill="url(#ar-dome-glow)" stroke="#17191E" stroke-width="8"/>
+    <!-- Iron Lattice Ribs -->
+    <path d="M222 174 Q194 252 198 334 M272 158 Q260 248 262 334 M320 152 V334 M368 158 Q380 248 378 334 M418 174 Q446 252 442 334"
+      stroke="#17191E" stroke-width="5.5" fill="none"/>
+    <path d="M162 246 Q320 226 478 246 M152 294 Q320 278 488 294" stroke="#17191E" stroke-width="5.5" fill="none"/>
+  </g>
+
+  <!-- Mid-Level Curved Gallery & Illuminated Bookshelves -->
+  <g id="ar-gallery">
+    <path d="M98 334 H542 L554 548 H86 Z" fill="#4C5361" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="86" y="324" width="468" height="24" rx="5" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+
+    <!-- Illuminated Shelf Windows -->
+    <rect x="116" y="366" width="90" height="72" rx="4" fill="#FFD35C" stroke="#17191E" stroke-width="6"/>
+    <rect x="224" y="366" width="192" height="72" rx="4" fill="#FFF1A8" stroke="#17191E" stroke-width="6"/>
+    <rect x="434" y="366" width="90" height="72" rx="4" fill="#FFD35C" stroke="#17191E" stroke-width="6"/>
+
+    <!-- Bookshelf Spines inside Windows -->
+    <path d="M116 402 H206 M224 402 H416 M434 402 H524" stroke="#17191E" stroke-width="5"/>
+    <g fill="#C94D2B" stroke="#17191E" stroke-width="2.5">
+      <rect x="236" y="374" width="14" height="26"/><rect x="256" y="378" width="12" height="22"/>
+      <rect x="282" y="374" width="16" height="26"/><rect x="314" y="376" width="14" height="24"/>
+      <rect x="348" y="374" width="14" height="26"/><rect x="378" y="378" width="16" height="22"/>
+      <rect x="242" y="408" width="16" height="26"/><rect x="274" y="410" width="14" height="24"/>
+      <rect x="308" y="408" width="16" height="26"/><rect x="352" y="410" width="14" height="24"/>
+    </g>
+
+    <!-- Grand Arched Archive Door -->
+    <path d="M242 548 V502 C242 464 276 446 320 446 C364 446 398 464 398 502 V548 Z" fill="#20232A" stroke="#17191E" stroke-width="8"/>
+    <path d="M258 548 V504 C258 476 284 462 320 462 C356 462 382 476 382 504 V548 Z" fill="#FFD35C" stroke="#17191E" stroke-width="5"/>
+    <line x1="300" y1="466" x2="300" y2="548" stroke="#17191E" stroke-width="5"/>
+    <line x1="340" y1="466" x2="340" y2="548" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <!-- Hanging Foliage Vines -->
+  <g id="ar-vines" fill="#A9C938" stroke="#17191E" stroke-width="4.5">
+    <circle cx="102" cy="366" r="16"/><circle cx="122" cy="354" r="14"/>
+    <circle cx="484" cy="454" r="16"/><circle cx="512" cy="460" r="18"/><circle cx="536" cy="450" r="14"/>
+  </g>
+
+  <!-- Foundation Steps -->
+  <rect x="52" y="544" width="536" height="32" rx="4" fill="#6F7685" stroke="#17191E" stroke-width="8"/>
+  <path d="M242 544 H398 L416 584 H224 Z" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+</svg>

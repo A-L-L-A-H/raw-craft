@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>02 The Mission Yard — Work OS</title>
+  <desc>Industrial command yard under a sweeping Signal Orange canvas canopy with string lights, planning desks, red crosshair roadmap easel, and CRAFT flag.</desc>
+  <defs>
+    <linearGradient id="my-tent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF8345"/>
+      <stop offset="60%" stop-color="#FF6A24"/>
+      <stop offset="100%" stop-color="#C94D2B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rear Poles & CRAFT Crown Flag -->
+  <g id="my-flag">
+    <line x1="472" y1="544" x2="472" y2="138" stroke="#17191E" stroke-width="8" stroke-linecap="round"/>
+    <path d="M476 154 H552 V270 L514 246 L476 270 Z" fill="#FF6A24" stroke="#17191E" stroke-width="6.5"/>
+    <path d="M494 218 L498 190 L510 204 L514 184 L518 204 L530 190 L534 218 Z" fill="#FAF8F2"/>
+    <circle cx="472" cy="134" r="8" fill="#D9F04A" stroke="#17191E" stroke-width="4.5"/>
+  </g>
+
+  <!-- Canopy Frame & Sweeping Signal Orange Tent -->
+  <g id="my-canopy">
+    <line x1="112" y1="274" x2="62" y2="394" stroke="#17191E" stroke-width="6"/>
+    <line x1="126" y1="276" x2="126" y2="544" stroke="#17191E" stroke-width="10"/>
+    <line x1="518" y1="302" x2="518" y2="544" stroke="#17191E" stroke-width="10"/>
+    <line x1="354" y1="168" x2="354" y2="364" stroke="#17191E" stroke-width="10"/>
+    <circle cx="354" cy="158" r="9" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+
+    <path d="M62 288 Q210 250 354 176 Q442 260 578 312 L528 338 Q390 294 348 242 Q232 292 108 322 Z"
+      fill="url(#my-tent)" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M180 286 L348 208 M258 272 L352 216 M424 276 L358 214" stroke="#17191E" stroke-width="4.5"/>
+
+    <!-- Warm Acid-Yellow String Lights -->
+    <path d="M132 324 Q240 352 344 268 Q438 334 520 332" stroke="#17191E" stroke-width="4" fill="none"/>
+    <circle cx="176" cy="338" r="9" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+    <circle cx="242" cy="334" r="9" fill="#FFF2A6" stroke="#17191E" stroke-width="4"/>
+    <circle cx="304" cy="304" r="9" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+    <circle cx="394" cy="312" r="9" fill="#FFF2A6" stroke="#17191E" stroke-width="4"/>
+    <circle cx="466" cy="332" r="9" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Left Operations Desk & Monitors -->
+  <g id="my-monitors">
+    <rect x="86" y="468" width="168" height="76" fill="#C94D2B" stroke="#17191E" stroke-width="7"/>
+    <rect x="76" y="454" width="188" height="22" fill="#FF6A24" stroke="#17191E" stroke-width="6"/>
+    <rect x="114" y="388" width="66" height="50" rx="4" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <rect x="122" y="396" width="50" height="34" fill="#17191E"/>
+    <path d="M128 408 H162 M128 418 H152" stroke="#D9F04A" stroke-width="4" stroke-linecap="round"/>
+    <rect x="192" y="372" width="76" height="60" rx="4" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <rect x="200" y="380" width="60" height="44" fill="#474F5E"/>
+    <path d="M208 394 H246 M208 406 H238" stroke="#FAF8F2" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Central Tactical Roadmap Whiteboard with Red Target Crosshair -->
+  <g id="my-whiteboard">
+    <!-- Easel legs -->
+    <line x1="296" y1="470" x2="274" y2="548" stroke="#17191E" stroke-width="10" stroke-linecap="round"/>
+    <line x1="446" y1="470" x2="466" y2="548" stroke="#17191E" stroke-width="10" stroke-linecap="round"/>
+    <line x1="370" y1="466" x2="370" y2="546" stroke="#17191E" stroke-width="9" stroke-linecap="round"/>
+
+    <g transform="rotate(-3 372 410)">
+      <rect x="268" y="344" width="212" height="128" rx="4" fill="#FAF8F2" stroke="#17191E" stroke-width="8"/>
+      <!-- Sticky sprint cards -->
+      <rect x="286" y="366" width="32" height="24" fill="#D9F04A" stroke="#17191E" stroke-width="3.5"/>
+      <rect x="328" y="366" width="32" height="24" fill="#F1EEE6" stroke="#17191E" stroke-width="3.5"/>
+      <rect x="286" y="402" width="32" height="24" fill="#FF6A24" stroke="#17191E" stroke-width="3.5"/>
+      <rect x="328" y="402" width="32" height="24" fill="#D9F04A" stroke="#17191E" stroke-width="3.5"/>
+      <path d="M286 442 H360" stroke="#17191E" stroke-width="5" stroke-linecap="round"/>
+      <!-- Target Crosshair -->
+      <g transform="translate(422, 408)">
+        <circle cx="0" cy="0" r="38" fill="none" stroke="#C94D2B" stroke-width="5.5"/>
+        <circle cx="0" cy="0" r="24" fill="none" stroke="#C94D2B" stroke-width="4.5"/>
+        <circle cx="0" cy="0" r="10" fill="#FF6A24" stroke="#C94D2B" stroke-width="3.5"/>
+        <line x1="-46" y1="0" x2="46" y2="0" stroke="#C94D2B" stroke-width="4"/>
+        <line x1="0" y1="-46" x2="0" y2="46" stroke="#C94D2B" stroke-width="4"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Right Supply Crates & Signal Rack -->
+  <g id="my-crates">
+    <rect x="492" y="460" width="76" height="84" fill="#5D6472" stroke="#17191E" stroke-width="7"/>
+    <path d="M492 486 H568 M492 512 H568" stroke="#17191E" stroke-width="5"/>
+    <rect x="506" y="428" width="48" height="32" fill="#D9F04A" stroke="#17191E" stroke-width="6"/>
+  </g>
+
+  <!-- Concrete Mission Platform -->
+  <g id="my-base">
+    <rect x="56" y="544" width="528" height="34" rx="4" fill="#687080" stroke="#17191E" stroke-width="8"/>
+    <line x1="164" y1="544" x2="164" y2="578" stroke="#17191E" stroke-width="5"/>
+    <line x1="476" y1="544" x2="476" y2="578" stroke="#17191E" stroke-width="5"/>
+  </g>
+</svg>

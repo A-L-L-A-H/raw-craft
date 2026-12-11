@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT External Link Icon</title>
+  <desc>
+    CRAFT core controls icon for External Link.
+  </desc>
+  <path d="M14 4.5h5.5V10M10.5 13.5l9-9M17.5 13.5v5c0 .6-.4 1-1 1h-11c-.6 0-1-.4-1-1v-11c0-.6.4-1 1-1h5"/>
+</svg>
+

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <title>Shipping Crates &amp; Drum Stack</title>
+  <desc>Wood-and-steel cargo crate paired with Signal Orange industrial oil drum.</desc>
+  <rect x="44" y="132" width="132" height="132" fill="#C9884B" stroke="#17191E" stroke-width="8"/><path d="M44 132 L176 264 M176 132 L44 264" stroke="#17191E" stroke-width="7"/><rect x="64" y="152" width="92" height="92" fill="none" stroke="#17191E" stroke-width="6"/><rect x="192" y="114" width="84" height="150" rx="10" fill="#FF6A24" stroke="#17191E" stroke-width="8"/><line x1="192" y1="158" x2="276" y2="158" stroke="#17191E" stroke-width="6"/><line x1="192" y1="216" x2="276" y2="216" stroke="#17191E" stroke-width="6"/>
+</svg>

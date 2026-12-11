@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
+  <title>Fine Halftone Dot Screen</title>
+  <desc>
+    Seamless fine comic print halftone screen on Graphite Ink.
+  </desc>
+  <defs>
+    <pattern id="tx-ht-fine" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.8" fill="#f1eee6" fill-opacity=".28"/>
+      <circle cx="9" cy="9" r="1.8" fill="#f1eee6" fill-opacity=".28"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" fill="#17191e"/>
+  <rect width="512" height="512" fill="url(#tx-ht-fine)"/>
+</svg>
+

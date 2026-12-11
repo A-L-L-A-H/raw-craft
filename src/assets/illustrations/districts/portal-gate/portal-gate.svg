@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>09 The Portal Gate — Integration OS</title>
+  <desc>Monumental carved stone gateway arch with glowing recessed keystone lamps, swirling Signal Orange portal vortex, CRAFT crown and infinity banners, Acid Yellow lanterns, and stone steps.</desc>
+  <defs>
+    <radialGradient id="pg-vortex" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#FAF8F2"/>
+      <stop offset="32%" stop-color="#FFD478"/>
+      <stop offset="70%" stop-color="#FF6A24"/>
+      <stop offset="100%" stop-color="#C94D2B"/>
+    </radialGradient>
+    <clipPath id="pg-inner-clip">
+      <circle cx="320" cy="368" r="134"/>
+    </clipPath>
+  </defs>
+
+  <!-- Monumental Carved Stone Archway -->
+  <g id="pg-arch">
+    <path d="M94 548 V364 C94 226 192 138 320 138 C448 138 546 226 546 364 V548 H448 V368 C448 292 394 234 320 234 C246 234 192 292 192 368 V548 Z"
+      fill="#6A7180" stroke="#17191E" stroke-width="9" stroke-linejoin="round"/>
+
+    <!-- Radial Stone Block Grooves -->
+    <g stroke="#17191E" stroke-width="6">
+      <line x1="320" y1="138" x2="320" y2="234" transform="rotate(-70 320 368)"/>
+      <line x1="320" y1="138" x2="320" y2="234" transform="rotate(-48 320 368)"/>
+      <line x1="320" y1="138" x2="320" y2="234" transform="rotate(-24 320 368)"/>
+      <line x1="320" y1="138" x2="320" y2="234" transform="rotate(0 320 368)"/>
+      <line x1="320" y1="138" x2="320" y2="234" transform="rotate(24 320 368)"/>
+      <line x1="320" y1="138" x2="320" y2="234" transform="rotate(48 320 368)"/>
+      <line x1="320" y1="138" x2="320" y2="234" transform="rotate(70 320 368)"/>
+    </g>
+
+    <!-- Recessed Glowing Keystone Windows -->
+    <g fill="#FF6A24" stroke="#17191E" stroke-width="5">
+      <rect x="308" y="168" width="24" height="30" rx="3" transform="rotate(-58 320 368)"/>
+      <rect x="308" y="168" width="24" height="30" rx="3" transform="rotate(-36 320 368)"/>
+      <rect x="308" y="168" width="24" height="30" rx="3" transform="rotate(-12 320 368)"/>
+      <rect x="308" y="168" width="24" height="30" rx="3" transform="rotate(12 320 368)"/>
+      <rect x="308" y="168" width="24" height="30" rx="3" transform="rotate(36 320 368)"/>
+      <rect x="308" y="168" width="24" height="30" rx="3" transform="rotate(58 320 368)"/>
+    </g>
+  </g>
+
+  <!-- Glowing Swirling Energy Portal Vortex -->
+  <g id="pg-energy" clip-path="url(#pg-inner-clip)">
+    <circle cx="320" cy="368" r="136" fill="url(#pg-vortex)"/>
+    <path d="M320 262 C386 262 430 314 420 380 C410 438 354 472 296 460 C244 450 214 398 228 346 C242 302 288 286 332 302 C366 314 378 352 358 382 C340 406 306 406 292 388"
+      fill="none" stroke="#FAF8F2" stroke-width="11" stroke-linecap="round"/>
+    <path d="M320 484 C244 476 196 416 208 338 C218 272 282 232 356 248"
+      fill="none" stroke="#D9F04A" stroke-width="6.5" stroke-linecap="round" opacity="0.82"/>
+  </g>
+  <circle cx="320" cy="368" r="134" fill="none" stroke="#17191E" stroke-width="8"/>
+
+  <!-- Left CRAFT Crown Banner & Right Infinity Banner -->
+  <g id="pg-banners">
+    <g transform="translate(88, 318)">
+      <path d="M0 0 H82 V142 L41 118 L0 142 Z" fill="#FF6A24" stroke="#17191E" stroke-width="7"/>
+      <path d="M18 76 L24 44 L36 60 L41 38 L46 60 L58 44 L64 76 Z" fill="#FAF8F2"/>
+    </g>
+    <g transform="translate(470, 318)">
+      <path d="M0 0 H82 V142 L41 118 L0 142 Z" fill="#FF6A24" stroke="#17191E" stroke-width="7"/>
+      <path d="M18 62 C18 48 34 48 41 62 C48 76 64 76 64 62 C64 48 48 48 41 62 C34 76 18 76 18 62 Z"
+        fill="none" stroke="#FAF8F2" stroke-width="6.5"/>
+    </g>
+  </g>
+
+  <!-- Flanking Acid-Yellow Stone Lanterns -->
+  <g id="pg-lanterns">
+    <g transform="translate(178, 434)">
+      <rect x="-18" y="34" width="36" height="78" fill="#464D5B" stroke="#17191E" stroke-width="6"/>
+      <rect x="-14" y="0" width="28" height="34" fill="#D9F04A" stroke="#17191E" stroke-width="6"/>
+      <polygon points="-22,0 22,0 0,-18" fill="#17191E"/>
+    </g>
+    <g transform="translate(462, 434)">
+      <rect x="-18" y="34" width="36" height="78" fill="#464D5B" stroke="#17191E" stroke-width="6"/>
+      <rect x="-14" y="0" width="28" height="34" fill="#D9F04A" stroke="#17191E" stroke-width="6"/>
+      <polygon points="-22,0 22,0 0,-18" fill="#17191E"/>
+    </g>
+  </g>
+
+  <!-- Ascending Stone Staircase & Foundation -->
+  <g id="pg-stairs">
+    <rect x="52" y="544" width="536" height="32" rx="4" fill="#525866" stroke="#17191E" stroke-width="8"/>
+    <path d="M214 486 H426 L462 580 H178 Z" fill="#81858D" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <line x1="204" y1="509" x2="436" y2="509" stroke="#17191E" stroke-width="5.5"/>
+    <line x1="194" y1="532" x2="446" y2="532" stroke="#17191E" stroke-width="5.5"/>
+    <line x1="186" y1="556" x2="454" y2="556" stroke="#17191E" stroke-width="5.5"/>
+  </g>
+</svg>

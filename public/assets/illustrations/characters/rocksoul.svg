@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
+  <title>Rocksoul — The Operator</title>
+  <desc>
+    Original CRAFT operator character with spiky magenta-coral hair, industrial brass goggles, cheek bandage, and dark jacket carrying the CRAFT crown patch.
+  </desc>
+  <path fill="#e85a8f" stroke="#17191e" stroke-linejoin="round" stroke-width="10" d="m104 282-36-50 46-22-28-56 62-6 14-52 70 16 60-28 42 44 60-4-16 58 48 36-42 46 32 60-72 8H134Z"/>
+  <path fill="#20232a" stroke="#17191e" stroke-linejoin="round" stroke-width="10" d="m112 468 30-136h228l32 136Z"/>
+  <path fill="#ff6a24" stroke="#17191e" stroke-linejoin="round" stroke-width="9" d="m174 332 82 60 82-60"/>
+  <rect width="58" height="48" x="132" y="380" fill="#f1eee6" stroke="#17191e" stroke-width="6" rx="6"/>
+  <path fill="#d9f04a" stroke="#17191e" stroke-width="4" d="m142 416 4-24 10 12 5-16 5 16 10-12 4 24Z"/>
+  <path fill="#f7dec8" stroke="#17191e" stroke-width="10" d="M168 206c0-50 176-50 176 0v72c0 50-46 76-88 76s-88-26-88-76Z"/>
+  <path fill="#f26a9c" stroke="#17191e" stroke-linejoin="round" stroke-width="8" d="m152 214 42-38 16 56 46-60 22 64 48-60 30 50-14-74H170Z"/>
+  <rect width="216" height="62" x="148" y="114" fill="#5d6472" stroke="#17191e" stroke-width="9" rx="18"/>
+  <circle cx="206" cy="145" r="32" fill="#20232a" stroke="#17191e" stroke-width="8"/>
+  <circle cx="206" cy="145" r="20" fill="#81858d" stroke="#faf8f2" stroke-width="4"/>
+  <circle cx="306" cy="145" r="32" fill="#20232a" stroke="#17191e" stroke-width="8"/>
+  <circle cx="306" cy="145" r="20" fill="#81858d" stroke="#faf8f2" stroke-width="4"/>
+  <path stroke="#17191e" stroke-linecap="round" stroke-width="9" d="M196 254h36"/>
+  <circle cx="216" cy="268" r="10" fill="#17191e"/>
+  <path stroke="#17191e" stroke-linecap="round" stroke-width="9" d="M280 254h36"/>
+  <circle cx="298" cy="268" r="10" fill="#17191e"/>
+  <rect width="38" height="16" x="184" y="294" fill="#faf8f2" stroke="#17191e" stroke-width="4.5" rx="4" transform="rotate(-14 203 302)"/>
+  <path stroke="#17191e" stroke-linecap="round" stroke-width="7" d="M236 312q28 14 56-4"/>
+</svg>
+

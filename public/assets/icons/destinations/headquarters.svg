@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 32 32">
+  <title>01 The Headquarters Icon</title>
+  <desc>
+    CRAFT primary destination icon for The Headquarters (Company OS).
+  </desc>
+  <rect width="28" height="28" x="2" y="2" fill="#ff6a24" stroke="#17191e" stroke-width="2.2" rx="6"/>
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.95" color="#17191e">
+    <path d="M7 24h18M9 24v-7c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5v7"/>
+    <path d="M13.5 24v-4.5c0-1.4 1.1-2.5 2.5-2.5s2.5 1.1 2.5 2.5V24M16 10.5v-3M13.5 8.2l5-1M10.2 15.2h11.6"/>
+  </g>
+</svg>
+

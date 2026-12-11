@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Roadmap Icon</title>
+  <desc>
+    CRAFT core work icon for Roadmap.
+  </desc>
+  <path d="M4 6.5h10M8 12h12M4 17.5h12"/>
+  <circle cx="14" cy="6.5" r="1.5"/>
+  <circle cx="8" cy="12" r="1.5"/>
+  <circle cx="16" cy="17.5" r="1.5"/>
+</svg>
+

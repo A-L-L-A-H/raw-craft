@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>Circuit Lab PCB Trace Pattern</title>
+  <desc>Automation schematic trace lines and nodes in Acid Yellow on Graphite Ink.</desc>
+  <defs><pattern id="pt-circuit" width="128" height="128" patternUnits="userSpaceOnUse">
+        <path d="M16 16 H56 L76 36 H112 M16 88 H44 L64 68 H112 M56 16 V48" fill="none" stroke="#D9F04A" stroke-opacity="0.55" stroke-width="2.5"/>
+        <circle cx="16" cy="16" r="4.5" fill="#FF6A24"/><circle cx="112" cy="36" r="4.5" fill="#D9F04A"/>
+        <circle cx="16" cy="88" r="4.5" fill="#D9F04A"/><circle cx="112" cy="68" r="4.5" fill="#FF6A24"/>
+      </pattern></defs><rect width="512" height="512" fill="#17191E"/><rect width="512" height="512" fill="url(#pt-circuit)"/>
+</svg>

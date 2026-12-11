@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Archive Icon</title>
+  <desc>
+    CRAFT core knowledge icon for Archive.
+  </desc>
+  <rect width="17" height="4.5" x="3.5" y="4.5" rx="1"/>
+  <path d="M5 9v10.5h14V9M9.5 13.2h5"/>
+</svg>
+

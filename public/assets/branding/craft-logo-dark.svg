@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 680 232">
+  <title>CRAFT Dark Background Logo</title>
+  <desc>
+    CRAFT primary lockup framed on a Graphite Ink plate with Signal Orange and Warm White contrast.
+  </desc>
+  <rect width="668" height="220" x="6" y="6" fill="#17191e" stroke="#ff6a24" stroke-width="5" rx="14"/>
+  <rect width="644" height="196" x="18" y="18" fill="#20232a" stroke="#faf8f2" stroke-opacity=".14" stroke-width="2" rx="8"/>
+  <g>
+    <g>
+      <g stroke="#17191e">
+        <path fill="#ff6a24" stroke-width="7.8" d="m56.4 146 12-74.4 31.2 36L116.4 62l16.8 45.6 31.2-36 12 74.4Z"/>
+        <path stroke-linecap="square" stroke-width="5.3999999999999995" d="M73.2 134h86.4"/>
+      </g>
+    </g>
+    <g>
+      <g fill="#faf8f2" stroke="#17191e" stroke-width="4">
+        <path d="m220 56 68-8-4 22-42 5-6 35 42-4-4 22-64 6ZM300 50l68-4 12 16-5 26-20 10 21 32-29 2-17-31-10 1-4 30-26 2Zm23 19-2 15 27-2 5-7-3-7Z"/>
+        <path d="m416 46 30-2 22 84-28 2-5-18-30 2-8 18-27 2Zm6 24-10 24 19-1ZM478 46l68-4-4 22-40 3-2 15 34-2-4 20-33 3-4 27-25 2ZM550 44l74-4-4 22-24 2-9 66-26 2 9-66-24 2Z"/>
+      </g>
+    </g>
+    <g>
+      <g>
+        <path fill="#ff6a24" stroke="#17191e" stroke-width="3.5" d="m211.662 158.478 411.671-16.94-4.93 34.172-409.671 16.876Z"/>
+        <text x="208" y="25" fill="#17191e" font-family="DejaVu Sans, JetBrains Mono, sans-serif" font-size="18.5" font-weight="700" letter-spacing="3.5" text-anchor="middle" transform="rotate(-1.8 5024.599 -6528.301)">MAKE WORK MOVE.</text>
+      </g>
+    </g>
+  </g>
+</svg>
+

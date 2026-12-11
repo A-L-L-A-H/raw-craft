@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
+  <title>Rocks — The Mascot</title>
+  <desc>
+    Energetic CRAFT workshop apprentice mascot in Signal Orange hoodie with spiked ink hair and floating crown spark.
+  </desc>
+  <path fill="#ff6a24" stroke="#17191e" stroke-width="7" d="m294 114 12-42 26 24 14-32 14 32 26-24 10 42Z"/>
+  <path fill="#ff6a24" stroke="#17191e" stroke-linejoin="round" stroke-width="10" d="m132 468 32-130h184l32 130Z"/>
+  <path fill="#faf8f2" stroke="#17191e" stroke-width="8" d="m206 340 50 44 50-44"/>
+  <path fill="#17191e" stroke="#17191e" stroke-linejoin="round" stroke-width="10" d="m148 242-14-66 52-4 22-54 52 38 48-32 20 52 48 8-20 64Z"/>
+  <circle cx="256" cy="254" r="88" fill="#f7dec8" stroke="#17191e" stroke-width="10"/>
+  <path fill="#17191e" d="m174 220 40-34 32 32 40-34 50 38-14-60H188Z"/>
+  <circle cx="222" cy="258" r="14" fill="#17191e"/>
+  <circle cx="218" cy="254" r="5" fill="#faf8f2"/>
+  <circle cx="290" cy="258" r="14" fill="#17191e"/>
+  <circle cx="286" cy="254" r="5" fill="#faf8f2"/>
+  <path fill="#faf8f2" stroke="#17191e" stroke-width="6" d="M226 294q30 28 60 0Z"/>
+</svg>
+

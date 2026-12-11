@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>Rocks — The Mascot</title>
+  <desc>Energetic CRAFT workshop apprentice mascot in Signal Orange hoodie with spiked ink hair and floating crown spark.</desc>
+  <!-- Floating Orange Crown Spark -->
+  <path d="M294 114 L306 72 L332 96 L346 64 L360 96 L386 72 L396 114 Z" fill="#FF6A24" stroke="#17191E" stroke-width="7"/>
+  <!-- Hoodie -->
+  <path d="M132 468 L164 338 H348 L380 468 Z" fill="#FF6A24" stroke="#17191E" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M206 340 L256 384 L306 340" stroke="#17191E" stroke-width="8" fill="#FAF8F2"/>
+  <!-- Spiked Hair -->
+  <path d="M148 242 L134 176 L186 172 L208 118 L260 156 L308 124 L328 176 L376 184 L356 248 Z"
+    fill="#17191E" stroke="#17191E" stroke-width="10" stroke-linejoin="round"/>
+  <!-- Face -->
+  <circle cx="256" cy="254" r="88" fill="#F7DEC8" stroke="#17191E" stroke-width="10"/>
+  <path d="M174 220 L214 186 L246 218 L286 184 L336 222 L322 162 L188 162 Z" fill="#17191E"/>
+  <!-- Big Cheerful Eyes & Grin -->
+  <circle cx="222" cy="258" r="14" fill="#17191E"/>
+  <circle cx="218" cy="254" r="5" fill="#FAF8F2"/>
+  <circle cx="290" cy="258" r="14" fill="#17191E"/>
+  <circle cx="286" cy="254" r="5" fill="#FAF8F2"/>
+  <path d="M226 294 Q256 322 286 294 Z" fill="#FAF8F2" stroke="#17191E" stroke-width="6"/>
+</svg>
