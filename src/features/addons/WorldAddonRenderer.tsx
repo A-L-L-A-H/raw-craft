@@ -258,48 +258,50 @@ export function WorldAddonRenderer({
 
   const contextRail = (
     <div className="space-y-4">
-      <section className="bg-[#FAF8F2] border-[1.5px] border-[#17191E] p-4 craft-ink-shadow-sm space-y-2.5">
-        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#C94D2B]">
+      <section className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] p-4 craft-ink-shadow-sm space-y-2.5">
+        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#C94D2B] dark:text-[#D9F04A]">
           Plug-and-Play Add-On
         </div>
-        <div className="font-display font-bold text-base text-[#17191E]">
+        <div className="font-display font-bold text-base text-[var(--craft-text)]">
           {addon?.name ?? world.name}
         </div>
-        <dl className="grid grid-cols-2 gap-y-1.5 text-xs font-mono pt-2 border-t border-[#17191E]/15 tabular-nums">
-          <dt className="text-[#81858D]">Add-On ID</dt>
-          <dd className="text-right text-[#17191E]">{addon?.id ?? 'core'}</dd>
-          <dt className="text-[#81858D]">CLM Preset</dt>
-          <dd className="text-right text-[#17191E]">{addon?.layoutPreset ?? 'main-rail'}</dd>
-          <dt className="text-[#81858D]">ORM Models</dt>
-          <dd className="text-right text-[#17191E]">{addon?.models?.length ?? 0}</dd>
-          <dt className="text-[#81858D]">Live Queue</dt>
-          <dd className="text-right font-bold text-[#C94D2B]">{worldQueueItems.length} items</dd>
+        <dl className="grid grid-cols-2 gap-y-1.5 text-xs font-mono pt-2 border-t border-[var(--craft-border)]/20 tabular-nums">
+          <dt className="text-[var(--craft-muted)]">Add-On ID</dt>
+          <dd className="text-right text-[var(--craft-text)]">{addon?.id ?? 'core'}</dd>
+          <dt className="text-[var(--craft-muted)]">CLM Preset</dt>
+          <dd className="text-right text-[var(--craft-text)]">{addon?.layoutPreset ?? 'main-rail'}</dd>
+          <dt className="text-[var(--craft-muted)]">ORM Models</dt>
+          <dd className="text-right text-[var(--craft-text)]">{addon?.models?.length ?? 0}</dd>
+          <dt className="text-[var(--craft-muted)]">Live Queue</dt>
+          <dd className="text-right font-bold text-[#C94D2B] dark:text-[#FF6A24]">
+            {worldQueueItems.length} items
+          </dd>
         </dl>
       </section>
 
-      <section className="bg-[#FAF8F2] border-[1.5px] border-[#17191E] p-4 space-y-2.5">
+      <section className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#17191E] flex items-center gap-1.5">
+          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--craft-text)] flex items-center gap-1.5">
             <Radio className="w-3.5 h-3.5 text-[#FF6A24]" aria-hidden="true" />
             <span>Live World Pulses</span>
           </div>
-          <span className="font-mono text-[10px] text-[#81858D] tabular-nums">
+          <span className="font-mono text-[10px] text-[var(--craft-muted)] tabular-nums">
             {worldPulses.length}
           </span>
         </div>
 
         {worldPulses.length === 0 ? (
-          <p className="text-xs text-[#20232A]/70 leading-relaxed">
+          <p className="text-xs text-[var(--craft-muted)] leading-relaxed">
             No pulses logged yet for {world.name}. Run an action or emit a live bridge sync below.
           </p>
         ) : (
-          <ul className="divide-y divide-[#17191E]/15">
+          <ul className="divide-y divide-[var(--craft-border)]/20">
             {worldPulses.slice(0, 3).map((ev) => (
               <li key={ev.id} className="py-2 first:pt-0 last:pb-0 space-y-0.5">
-                <div className="font-mono text-[10px] font-bold text-[#C94D2B]">
+                <div className="font-mono text-[10px] font-bold text-[#C94D2B] dark:text-[#D9F04A]">
                   WF-{ev.workflowCode} · {ev.eventType}
                 </div>
-                <p className="text-xs text-[#17191E] leading-snug">{ev.summary}</p>
+                <p className="text-xs text-[var(--craft-text)] leading-snug">{ev.summary}</p>
               </li>
             ))}
           </ul>
@@ -321,8 +323,8 @@ export function WorldAddonRenderer({
         ) : null}
       </section>
 
-      <section className="bg-[#FAF8F2] border-[1.5px] border-[#17191E] p-4 space-y-2.5">
-        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#17191E]">
+      <section className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] p-4 space-y-2.5">
+        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--craft-text)]">
           Connected Bridges
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -333,7 +335,7 @@ export function WorldAddonRenderer({
                 key={slug}
                 type="button"
                 onClick={() => onNavigateWorld(slug)}
-                className="px-2.5 py-1 text-xs font-mono bg-[#F1EEE6] border border-[#17191E] hover:bg-[#D9F04A] transition-colors cursor-pointer"
+                className="px-2.5 py-1 text-xs font-mono bg-[var(--craft-surface)] text-[var(--craft-text)] border border-[var(--craft-border)] hover:bg-[#D9F04A] hover:text-[#17191E] transition-colors cursor-pointer"
               >
                 {n ? `${n.number} ${n.name}` : slug}
               </button>
@@ -343,8 +345,8 @@ export function WorldAddonRenderer({
       </section>
 
       {workflows.length > 0 ? (
-        <section className="bg-[#FAF8F2] border-[1.5px] border-[#17191E] p-4 space-y-2.5">
-          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#17191E]">
+        <section className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] p-4 space-y-2.5">
+          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--craft-text)]">
             Workflow Traces
           </div>
           <div className="space-y-2">

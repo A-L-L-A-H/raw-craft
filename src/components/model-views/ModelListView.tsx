@@ -146,13 +146,13 @@ export function ModelListView({ view, workspaceId, onNotify }: ModelListViewProp
         actions={
           <>
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#20232A]/60" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--craft-muted)]" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={`Filter ${model.pluralLabel.toLowerCase()}…`}
-                className="pl-8 pr-3 py-1.5 text-xs bg-[#FAF8F2] text-[#17191E] border-[1.5px] border-[#17191E] rounded-[3px] w-48 focus:outline-none focus:ring-2 focus:ring-[#FF6A24]"
+                className="pl-8 pr-3 py-1.5 text-xs bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] rounded-[3px] w-48 focus:outline-none focus:ring-2 focus:ring-[#FF6A24]"
               />
             </div>
             {view.allowCreate ? (
@@ -181,8 +181,8 @@ export function ModelListView({ view, workspaceId, onNotify }: ModelListViewProp
               onClick={() => setGroupFilter(opt.value)}
               className={`px-2.5 py-1 border rounded-[3px] cursor-pointer whitespace-nowrap ${
                 groupFilter === opt.value
-                  ? 'bg-[#17191E] text-[#FAF8F2] border-[#17191E]'
-                  : 'bg-[#FAF8F2] text-[#17191E] border-[#17191E]/35 hover:border-[#17191E]'
+                  ? 'bg-[#17191E] text-[#FAF8F2] border-[#17191E] dark:bg-[#FF6A24] dark:text-[#17191E] dark:border-[#FF6A24]'
+                  : 'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[var(--craft-border)]/45 hover:border-[#FF6A24]'
               }`}
             >
               {opt.label}
@@ -266,7 +266,7 @@ function formatFieldCell(
 ): React.ReactNode {
   if (type === 'boolean') {
     return (
-      <span className={`font-mono text-xs font-bold ${val ? 'text-[#17191E]' : 'text-[#C94D2B]'}`}>
+      <span className={`font-mono text-xs font-bold ${val ? 'text-[var(--craft-text)]' : 'text-[#C94D2B] dark:text-[#FF6A24]'}`}>
         {val ? 'Active' : 'Off'}
       </span>
     );
@@ -285,7 +285,7 @@ function formatFieldCell(
       text === 'Redlining' ||
       text === 'Paused';
     return (
-      <span className={`font-mono text-xs font-bold ${warn ? 'text-[#C94D2B]' : 'text-[#17191E]'}`}>
+      <span className={`font-mono text-xs font-bold ${warn ? 'text-[#C94D2B] dark:text-[#FF6A24]' : 'text-[var(--craft-text)]'}`}>
         {text.replace('_', ' ')}
       </span>
     );

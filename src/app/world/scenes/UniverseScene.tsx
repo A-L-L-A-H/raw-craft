@@ -126,7 +126,7 @@ export function UniverseScene({
   const hoveredWorldMeta = hoveredWorld ? getWorldBySlug(hoveredWorld) : null;
 
   return (
-    <div className="relative w-full min-h-screen md:h-screen md:overflow-hidden bg-[#17191E] text-[#FAF8F2]">
+    <div className="relative w-full min-h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.5rem)] md:overflow-hidden bg-[#17191E] text-[#FAF8F2]">
       {/* ===================================================================== */}
       {/* DESKTOP 7-LAYER ILLUSTRATED 3-CONTINENT UNIVERSE PANORAMA (md+)       */}
       {/* ===================================================================== */}

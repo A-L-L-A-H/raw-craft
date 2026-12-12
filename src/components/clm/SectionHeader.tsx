@@ -10,12 +10,12 @@ export function SectionHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-[#17191E]/20">
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-[var(--craft-border)]/25">
       <div className="min-w-0">
-        <h2 className="font-display text-lg font-extrabold tracking-tight text-[#17191E] craft-headline-balance">
+        <h2 className="font-display text-lg font-extrabold tracking-tight text-[var(--craft-text)] craft-headline-balance">
           {title}
         </h2>
-        {subtitle ? <p className="text-xs text-[#20232A]/75 mt-0.5">{subtitle}</p> : null}
+        {subtitle ? <p className="text-xs text-[var(--craft-muted)] mt-0.5">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex items-center gap-2 shrink-0 flex-wrap">{actions}</div> : null}
     </div>

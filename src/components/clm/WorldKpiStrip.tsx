@@ -13,19 +13,19 @@ export function WorldKpiStrip({ metrics }: { metrics: readonly WorldKpiMetric[] 
       {metrics.map((m) => (
         <div
           key={m.label}
-          className="bg-[#FAF8F2] border-[1.5px] border-[#17191E] px-3.5 py-3 flex flex-col justify-between gap-1"
+          className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] px-3.5 py-3 flex flex-col justify-between gap-1"
         >
-          <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#20232A]/65">
+          <div className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--craft-muted)]">
             {m.label}
           </div>
           <div
             className={`font-display text-2xl font-extrabold tracking-tight tabular-nums leading-none ${
-              m.accent ? 'text-[#C94D2B]' : 'text-[#17191E]'
+              m.accent ? 'text-[#C94D2B] dark:text-[#FF6A24]' : 'text-[var(--craft-text)]'
             }`}
           >
             {m.value}
           </div>
-          <div className="font-mono text-[11px] text-[#20232A]/75 truncate">{m.detail}</div>
+          <div className="font-mono text-[11px] text-[var(--craft-muted)] truncate">{m.detail}</div>
         </div>
       ))}
     </div>

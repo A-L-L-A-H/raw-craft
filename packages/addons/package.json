@@ -1,0 +1,14 @@
+{
+  "name": "@craft/addons",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core.ts",
+    "./business": "./src/business.ts",
+    "./frontier": "./src/frontier.ts"
+  },
+  "description": "Modular plug-and-play Add-On packages for all 27 CRAFT Worlds across 3 Continents."
+}

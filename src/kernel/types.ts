@@ -259,6 +259,27 @@ export interface MetaInfo {
   nexusEventsCount: number;
 }
 
+export interface AuthUserRecord {
+  id: string;
+  email: string;
+  name: string;
+  role: 'Admin' | 'Director' | 'Engineer' | 'Operator';
+  title: string;
+  department: string;
+  homeWorldSlug: WorldSlug;
+  avatarUrl: string;
+  bio: string;
+  isDemoAccount: boolean;
+  createdAt: string;
+}
+
+export interface AuthSessionSummary {
+  tokenPrefix: string;
+  deviceLabel: string;
+  createdAt: string;
+  current: boolean;
+}
+
 /**
  * Canonical Kernel API Route Contract.
  * Verified automatically by contract parity tests against BOTH
@@ -267,6 +288,13 @@ export interface MetaInfo {
 export const KERNEL_API_ROUTES = [
   { method: 'GET', path: '/api/health', handler: 'health' },
   { method: 'GET', path: '/api/meta', handler: 'meta' },
+  { method: 'GET', path: '/api/auth/demo-users', handler: 'auth_demo_users' },
+  { method: 'POST', path: '/api/auth/demo-login', handler: 'auth_demo_login' },
+  { method: 'POST', path: '/api/auth/register', handler: 'auth_register' },
+  { method: 'POST', path: '/api/auth/login', handler: 'auth_login' },
+  { method: 'POST', path: '/api/auth/logout', handler: 'auth_logout' },
+  { method: 'GET', path: '/api/auth/me', handler: 'auth_me' },
+  { method: 'PATCH', path: '/api/auth/profile', handler: 'auth_profile' },
   { method: 'GET', path: '/api/addons', handler: 'addons_list' },
   { method: 'POST', path: '/api/addons/:slug/toggle', handler: 'addons_toggle' },
   { method: 'GET', path: '/api/orm/models', handler: 'orm_models' },

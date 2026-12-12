@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   QueryClient,
   QueryClientProvider,
@@ -16,6 +16,14 @@ import {
   useParams,
   useRouterState,
 } from '@tanstack/react-router';
+import { ThemeProvider } from '@craft/theme';
+import { SfxProvider, useSfx } from '@craft/sfx';
+import {
+  AuthBlock,
+  EnterpriseSettingsBlock,
+  OverviewDashboardBlock,
+  UserProfileBlock,
+} from '@craft/blocks';
 import {
   INDUSTRY_PACKS,
   getContinentById,
@@ -24,7 +32,7 @@ import {
   type ContinentId,
   type WorldSlug,
 } from './app/world/universeRegistry';
-import { craftApi } from './app/providers/apiClient';
+import { craftApi, getAuthToken, setAuthToken } from './app/providers/apiClient';
 import { ShellContext, useShell } from './app/shell/ShellContext';
 import { useShellShortcuts } from './app/shell/useShellShortcuts';
 import { UniverseScene } from './app/world/scenes/UniverseScene';
@@ -42,6 +50,7 @@ import { CraftToast } from './components/primitives/CraftPrimitives';
 import { DestinationFrame } from './features/shared/DestinationFrame';
 import { WorldAddonRenderer } from './features/addons/WorldAddonRenderer';
 import { craftKernel } from './kernel/addons';
+import type { AuthSessionSummary, AuthUserRecord } from './kernel/types';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -54,6 +63,7 @@ const DEFAULT_ENABLED_WORLDS = INDUSTRY_PACKS[0].requiredWorlds;
 function CraftShellLayout() {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const sfx = useSfx();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const worldMatch = pathname.match(/^\/world\/([^/]+)/);
@@ -75,6 +85,11 @@ function CraftShellLayout() {
   const [systemOpen, setSystemOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // In-memory semi-production demo operator state (Bearer token never stored in localStorage)
+  const [currentUser, setCurrentUser] = useState<AuthUserRecord | null>(null);
+  const [authSessions, setAuthSessions] = useState<AuthSessionSummary[]>([]);
+  const bootAttemptedRef = useRef(false);
+
   const showToast = useCallback((msg: string) => setToastMessage(msg), []);
 
   useEffect(() => {
@@ -82,6 +97,47 @@ function CraftShellLayout() {
     const timer = window.setTimeout(() => setToastMessage(null), 3800);
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
+
+  const demoUsersQuery = useQuery({
+    queryKey: ['auth-demo-users'],
+    queryFn: craftApi.listDemoUsers,
+  });
+
+  const refreshAuthMe = useCallback(async () => {
+    if (!getAuthToken()) {
+      setCurrentUser(null);
+      setAuthSessions([]);
+      return;
+    }
+    try {
+      const me = await craftApi.getAuthMe();
+      setCurrentUser(me.user);
+      setAuthSessions(me.sessions);
+    } catch {
+      setAuthToken(null);
+      setCurrentUser(null);
+      setAuthSessions([]);
+    }
+  }, []);
+
+  // Auto-bootstrap default Demo Operator (Mina Kobayashi) once on initial visit so testers can
+  // explore immediately while Sign Out / /auth exposes the full login/register/persona switcher flow.
+  useEffect(() => {
+    if (bootAttemptedRef.current) return;
+    bootAttemptedRef.current = true;
+    if (pathname === '/auth') return;
+    void (async () => {
+      try {
+        const res = await craftApi.demoLogin('usr-mina');
+        setAuthToken(res.token);
+        setCurrentUser(res.user);
+        const me = await craftApi.getAuthMe();
+        setAuthSessions(me.sessions);
+      } catch {
+        // Stay unauthenticated gracefully if server is restarting
+      }
+    })();
+  }, [pathname]);
 
   const healthQuery = useQuery({
     queryKey: ['craft-health'],
@@ -131,6 +187,7 @@ function CraftShellLayout() {
     mutationFn: craftApi.recordNexusEvent,
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['nexus-events', activeWorkspaceId] });
+      sfx.play('pulse');
       showToast(`Nexus pulse emitted: ${res.event.summary}`);
     },
   });
@@ -141,6 +198,7 @@ function CraftShellLayout() {
       qc.invalidateQueries({ queryKey: ['work-items'] });
       qc.invalidateQueries({ queryKey: ['orm', 'craft.work_item'] });
       qc.invalidateQueries({ queryKey: ['meta'] });
+      sfx.play('confirm');
       showToast(`Saved "${res.item.title}" to SQLite.`);
     },
   });
@@ -162,7 +220,8 @@ function CraftShellLayout() {
     },
   });
 
-  const navigateUniverse = useCallback(() => navigate({ to: '/' }), [navigate]);
+  const navigateOverview = useCallback(() => navigate({ to: '/' }), [navigate]);
+  const navigateUniverse = useCallback(() => navigate({ to: '/universe' }), [navigate]);
   const navigateContinent = useCallback(
     (continentId: ContinentId) =>
       navigate({ to: '/universe/$continentId', params: { continentId } }),
@@ -172,6 +231,84 @@ function CraftShellLayout() {
     (slug: WorldSlug) => navigate({ to: '/world/$slug', params: { slug } }),
     [navigate]
   );
+  const navigateProfile = useCallback(() => navigate({ to: '/profile' }), [navigate]);
+  const navigateSettings = useCallback(() => navigate({ to: '/settings' }), [navigate]);
+  const navigateAuth = useCallback(() => navigate({ to: '/auth' }), [navigate]);
+
+  const signInDemo = useCallback(
+    async (userId: string) => {
+      const res = await craftApi.demoLogin(userId);
+      setAuthToken(res.token);
+      setCurrentUser(res.user);
+      await refreshAuthMe();
+      showToast(`Signed in as ${res.user.name} (${res.user.role}).`);
+      navigate({ to: '/' });
+    },
+    [navigate, refreshAuthMe, showToast]
+  );
+
+  const signInPassword = useCallback(
+    async (email: string, password: string) => {
+      const res = await craftApi.login({ email, password });
+      setAuthToken(res.token);
+      setCurrentUser(res.user);
+      await refreshAuthMe();
+      showToast(`Welcome back, ${res.user.name}.`);
+      navigate({ to: '/' });
+    },
+    [navigate, refreshAuthMe, showToast]
+  );
+
+  const registerAccount = useCallback(
+    async (payload: {
+      email: string;
+      name: string;
+      password: string;
+      title?: string;
+      department?: string;
+      homeWorldSlug?: WorldSlug;
+    }) => {
+      const res = await craftApi.register(payload);
+      setAuthToken(res.token);
+      setCurrentUser(res.user);
+      await refreshAuthMe();
+      showToast(`Account created for ${res.user.name}.`);
+      navigate({ to: '/' });
+    },
+    [navigate, refreshAuthMe, showToast]
+  );
+
+  const updateProfile = useCallback(
+    async (patch: {
+      name?: string;
+      title?: string;
+      department?: string;
+      homeWorldSlug?: WorldSlug;
+      bio?: string;
+      avatarUrl?: string;
+    }) => {
+      const res = await craftApi.updateAuthProfile(patch);
+      setCurrentUser(res.user);
+      qc.invalidateQueries({ queryKey: ['auth-demo-users'] });
+      showToast('Operator profile saved to SQLite.');
+    },
+    [qc, showToast]
+  );
+
+  const signOut = useCallback(async () => {
+    try {
+      if (getAuthToken()) {
+        await craftApi.logout();
+      }
+    } catch {
+      // ignore if token already expired
+    }
+    setAuthToken(null);
+    setCurrentUser(null);
+    setAuthSessions([]);
+    showToast('Signed out of CRAFT operator session.');
+    navigate({ to: '/auth' });
+  }, [navigate, showToast]);
 
   const openAtlas = useCallback((workflowCode?: string) => {
     setAtlasWorkflowCode(workflowCode ?? null);
@@ -275,11 +412,7 @@ function CraftShellLayout() {
   const notifications = notificationsQuery.data?.notifications ?? [];
   const allWorkItems = allWorkItemsQuery.data?.items ?? [];
   const unreadCount = notifications.filter((n) => !n.isRead).length;
-  const backendHealthy = healthQuery.isError
-    ? false
-    : healthQuery.data
-      ? healthQuery.data.status === 'ok'
-      : null;
+  const demoUsers = demoUsersQuery.data?.users ?? [];
 
   return (
     <ShellContext.Provider
@@ -291,44 +424,61 @@ function CraftShellLayout() {
         focusMode,
         nexusEvents: nexusEventsQuery.data?.events ?? [],
         allWorkItems,
+        currentUser,
+        demoUsers,
+        authSessions,
         showToast,
         openCommand: () => setCommandOpen(true),
         openNexus: () => setNexusOpen(true),
         openAtlas,
         openQuickCreate,
+        navigateOverview,
         navigateUniverse,
         navigateContinent,
         navigateWorld,
+        navigateProfile,
+        navigateSettings,
+        navigateAuth,
         selectIndustryPack,
         toggleWorldActive,
         toggleFocusMode,
+        signInDemo,
+        signInPassword,
+        registerAccount,
+        updateProfile,
+        signOut,
         emitNexusEvent,
       }}
     >
       <FloatingWorldControls
+        pathname={pathname}
         currentWorld={currentWorld}
         currentContinentId={currentContinentId}
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspace.id}
+        currentUser={currentUser}
         unreadCount={unreadCount}
-        focusMode={focusMode}
-        backendHealthy={backendHealthy}
         onSelectWorkspace={(id) => {
           setActiveWorkspaceId(id);
           const next = workspaces.find((w) => w.id === id);
           if (next) showToast(`Switched workspace to ${next.name}.`);
         }}
-        onReturnToUniverse={navigateUniverse}
-        onSelectContinent={navigateContinent}
-        onToggleFocusMode={toggleFocusMode}
+        onNavigateOverview={navigateOverview}
+        onNavigateUniverse={navigateUniverse}
+        onNavigateProfile={navigateProfile}
+        onNavigateSettings={navigateSettings}
+        onNavigateAuth={navigateAuth}
+        onSignOut={() => void signOut()}
         onOpenCommand={() => setCommandOpen(true)}
         onOpenQuickCreate={() => openQuickCreate()}
         onOpenInbox={() => setInboxOpen(true)}
         onOpenAtlas={() => openAtlas()}
-        onOpenSystem={() => setSystemOpen(true)}
       />
 
-      <Outlet />
+      {/* Clean 3.5rem top offset below pinned single-row Enterprise Topbar — zero overlap */}
+      <div className="pt-14">
+        <Outlet />
+      </div>
 
       <CommandPalette
         open={commandOpen}
@@ -407,6 +557,123 @@ function CraftShellLayout() {
   );
 }
 
+function OverviewPage() {
+  const {
+    currentUser,
+    activeWorkspaceName,
+    enabledWorlds,
+    allWorkItems,
+    nexusEvents,
+    navigateUniverse,
+    navigateContinent,
+    navigateWorld,
+    navigateSettings,
+    openQuickCreate,
+  } = useShell();
+
+  return (
+    <OverviewDashboardBlock
+      user={currentUser}
+      workspaceName={activeWorkspaceName}
+      enabledWorlds={enabledWorlds}
+      workItems={allWorkItems}
+      nexusEvents={nexusEvents}
+      onNavigateUniverse={navigateUniverse}
+      onNavigateContinent={navigateContinent}
+      onNavigateWorld={navigateWorld}
+      onOpenSettings={navigateSettings}
+      onOpenQuickCreate={() => openQuickCreate()}
+    />
+  );
+}
+
+function AuthPage() {
+  const { demoUsers, signInDemo, signInPassword, registerAccount, navigateOverview } = useShell();
+  return (
+    <AuthBlock
+      demoUsers={demoUsers}
+      onDemoLogin={signInDemo}
+      onLogin={signInPassword}
+      onRegister={registerAccount}
+      onCancelToApp={navigateOverview}
+    />
+  );
+}
+
+function ProfilePage() {
+  const {
+    currentUser,
+    authSessions,
+    demoUsers,
+    allWorkItems,
+    nexusEvents,
+    updateProfile,
+    signInDemo,
+    signInPassword,
+    registerAccount,
+    signOut,
+    navigateWorld,
+    navigateOverview,
+  } = useShell();
+
+  if (!currentUser) {
+    return (
+      <AuthBlock
+        demoUsers={demoUsers}
+        onDemoLogin={signInDemo}
+        onLogin={signInPassword}
+        onRegister={registerAccount}
+        onCancelToApp={navigateOverview}
+      />
+    );
+  }
+
+  return (
+    <UserProfileBlock
+      user={currentUser}
+      sessions={authSessions}
+      demoUsers={demoUsers}
+      workItems={allWorkItems}
+      nexusEvents={nexusEvents}
+      onSaveProfile={updateProfile}
+      onSwitchDemoUser={signInDemo}
+      onSignOut={signOut}
+      onNavigateWorld={navigateWorld}
+    />
+  );
+}
+
+function SettingsPage() {
+  const {
+    activeWorkspaceName,
+    industryPackSlug,
+    enabledWorlds,
+    focusMode,
+    selectIndustryPack,
+    toggleWorldActive,
+    toggleFocusMode,
+    navigateWorld,
+  } = useShell();
+
+  const healthQuery = useQuery({ queryKey: ['craft-health'], queryFn: craftApi.getHealth });
+  const metaQuery = useQuery({ queryKey: ['meta'], queryFn: craftApi.getMeta });
+
+  return (
+    <EnterpriseSettingsBlock
+      workspaceName={activeWorkspaceName}
+      industryPackSlug={industryPackSlug}
+      enabledWorlds={enabledWorlds}
+      focusMode={focusMode}
+      health={healthQuery.data}
+      meta={metaQuery.data}
+      onSelectIndustryPack={selectIndustryPack}
+      onToggleWorldActive={toggleWorldActive}
+      onToggleFocusMode={toggleFocusMode}
+      onNavigateWorld={navigateWorld}
+    />
+  );
+}
+
 function UniverseHomePage() {
   const {
     enabledWorlds,
@@ -453,7 +720,7 @@ function ContinentPage() {
   const continent = getContinentById(continentId);
   if (!continent) {
     return (
-      <main className="min-h-[100dvh] bg-[#17191E] text-[#FAF8F2] flex flex-col items-center justify-center p-6 text-center space-y-4">
+      <main className="min-h-[calc(100dvh-3.5rem)] bg-[var(--craft-canvas)] text-[var(--craft-text)] flex flex-col items-center justify-center p-6 text-center space-y-4">
         <h1 className="font-display text-3xl font-extrabold">Continent Not Found</h1>
         <button
           type="button"
@@ -553,7 +820,7 @@ function DestinationPage() {
 
   if (!world) {
     return (
-      <main className="min-h-[100dvh] bg-[#17191E] text-[#FAF8F2] flex flex-col items-center justify-center p-6 text-center space-y-4">
+      <main className="min-h-[calc(100dvh-3.5rem)] bg-[var(--craft-canvas)] text-[var(--craft-text)] flex flex-col items-center justify-center p-6 text-center space-y-4">
         <h1 className="font-display text-3xl font-extrabold">World Not Found</h1>
         <button
           type="button"
@@ -610,7 +877,17 @@ function DestinationPage() {
 }
 
 const rootRoute = createRootRoute({ component: CraftShellLayout });
-const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: UniverseHomePage });
+const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: OverviewPage });
+const dashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/dashboard',
+  component: OverviewPage,
+});
+const universeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/universe',
+  component: UniverseHomePage,
+});
 const continentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/universe/$continentId',
@@ -621,16 +898,44 @@ const destinationRoute = createRoute({
   path: '/world/$slug',
   component: DestinationPage,
 });
+const authRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/auth',
+  component: AuthPage,
+});
+const profileRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/profile',
+  component: ProfilePage,
+});
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings',
+  component: SettingsPage,
+});
 
 const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, continentRoute, destinationRoute]),
+  routeTree: rootRoute.addChildren([
+    indexRoute,
+    dashboardRoute,
+    universeRoute,
+    continentRoute,
+    destinationRoute,
+    authRoute,
+    profileRoute,
+    settingsRoute,
+  ]),
   defaultPreload: 'intent',
 });
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <ThemeProvider>
+      <SfxProvider>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </SfxProvider>
+    </ThemeProvider>
   );
 }

@@ -18,13 +18,13 @@ export function CraftButton({
     primary:
       'bg-[#FF6A24] text-[#17191E] border-[1.5px] border-[#17191E] hover:bg-[#ff7d40] active:translate-y-[1px] craft-ink-shadow-sm',
     ink:
-      'bg-[#17191E] text-[#FAF8F2] border-[1.5px] border-[#17191E] hover:bg-[#20232A] active:translate-y-[1px] craft-ink-shadow-sm',
+      'bg-[#17191E] text-[#FAF8F2] border-[1.5px] border-[#17191E] dark:border-[#343A48] hover:bg-[#20232A] active:translate-y-[1px] craft-ink-shadow-sm',
     paper:
-      'bg-[#FAF8F2] text-[#17191E] border-[1.5px] border-[#17191E] hover:bg-[#F1EEE6] active:translate-y-[1px] craft-ink-shadow-sm',
+      'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] hover:border-[#FF6A24] active:translate-y-[1px] craft-ink-shadow-sm',
     acid:
       'bg-[#D9F04A] text-[#17191E] border-[1.5px] border-[#17191E] hover:bg-[#e4f768] active:translate-y-[1px] craft-ink-shadow-sm',
     ghost:
-      'bg-transparent text-current border border-transparent hover:bg-black/10',
+      'bg-transparent text-current border border-transparent hover:bg-black/10 dark:hover:bg-white/10',
   }[variant];
 
   const sizeClasses = size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm';
@@ -51,7 +51,7 @@ export function CraftIconButton({
   const toneStyle =
     tone === 'dark'
       ? 'bg-[#20232A]/95 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/25 hover:border-[#FF6A24] hover:text-[#FAF8F2]'
-      : 'bg-[#FAF8F2] text-[#17191E] border-[1.5px] border-[#17191E] hover:bg-[#D9F04A] craft-ink-shadow-sm';
+      : 'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] hover:bg-[#D9F04A] hover:text-[#17191E] craft-ink-shadow-sm';
 
   return (
     <button
@@ -82,7 +82,7 @@ export function StatusIndicator({
     idle: '#81858D',
   }[status];
 
-  const textColor = surface === 'dark' ? 'text-[#F1EEE6]' : 'text-[#17191E]';
+  const textColor = surface === 'dark' ? 'text-[#F1EEE6]' : 'text-[var(--craft-text)]';
 
   return (
     <span className={`inline-flex items-center gap-2 font-mono text-xs ${textColor}`}>
@@ -111,11 +111,11 @@ export function AgentIdentity({
     <div className="flex items-center gap-3">
       <AgentAvatarGlyph variant={avatar} className="w-10 h-10 shrink-0" />
       <div className="min-w-0">
-        <div className="font-display font-bold text-sm text-[#17191E] truncate">{name}</div>
-        <div className="text-xs text-[#20232A]/75 flex items-center gap-1.5 flex-wrap">
+        <div className="font-display font-bold text-sm text-[var(--craft-text)] truncate">{name}</div>
+        <div className="text-xs text-[var(--craft-muted)] flex items-center gap-1.5 flex-wrap">
           <span>{role}</span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono text-[11px] text-[#C94D2B]">{statusText}</span>
+          <span className="font-mono text-[11px] text-[#C94D2B] dark:text-[#D9F04A]">{statusText}</span>
         </div>
       </div>
     </div>
@@ -136,17 +136,17 @@ export function PageHeading({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b-[2px] border-[#17191E]">
+    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b-[2px] border-[var(--craft-border)]">
       <div className="space-y-1.5 max-w-2xl">
-        <div className="flex items-center gap-2.5 font-mono text-xs text-[#20232A]/75">
-          <span className="font-bold text-[#17191E]">{number}</span>
+        <div className="flex items-center gap-2.5 font-mono text-xs text-[var(--craft-muted)]">
+          <span className="font-bold text-[var(--craft-text)]">{number}</span>
           <span aria-hidden="true">/</span>
-          <span className="font-semibold text-[#C94D2B]">{osLabel}</span>
+          <span className="font-semibold text-[#C94D2B] dark:text-[#D9F04A]">{osLabel}</span>
         </div>
-        <h1 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-[#17191E] craft-headline-balance">
+        <h1 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-[var(--craft-text)] craft-headline-balance">
           {title}
         </h1>
-        <p className="text-sm md:text-[15px] text-[#20232A]/85 leading-relaxed">{description}</p>
+        <p className="text-sm md:text-[15px] text-[var(--craft-muted)] leading-relaxed">{description}</p>
       </div>
       {actions ? <div className="flex items-center gap-2.5 shrink-0">{actions}</div> : null}
     </div>
@@ -165,13 +165,13 @@ export function ActivityItem({
   timestamp: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5 border-b border-[#17191E]/15 last:border-b-0">
-      <p className="text-sm text-[#17191E]">
+    <div className="flex items-baseline justify-between gap-4 py-2.5 border-b border-[var(--craft-border)]/20 last:border-b-0">
+      <p className="text-sm text-[var(--craft-text)]">
         <span className="font-semibold">{actor}</span>{' '}
-        <span className="text-[#20232A]/80">{action}</span>{' '}
+        <span className="text-[var(--craft-muted)]">{action}</span>{' '}
         <span className="font-medium underline decoration-[#FF6A24] decoration-2 underline-offset-2">{target}</span>
       </p>
-      <span className="font-mono text-xs text-[#81858D] whitespace-nowrap shrink-0">{timestamp}</span>
+      <span className="font-mono text-xs text-[var(--craft-muted)] whitespace-nowrap shrink-0">{timestamp}</span>
     </div>
   );
 }
@@ -195,17 +195,17 @@ export function WorkItemRow({
 }) {
   const statusLabel = status === 'in_progress' ? 'In Progress' : status === 'done' ? 'Done' : 'Open';
   const markerBg =
-    status === 'done' ? '#D9F04A' : status === 'in_progress' ? '#FF6A24' : '#FAF8F2';
+    status === 'done' ? '#D9F04A' : status === 'in_progress' ? '#FF6A24' : 'var(--craft-surface-alt)';
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-3 border-b border-[#17191E]/15 last:border-b-0 hover:bg-[#FAF8F2] transition-colors">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-3 border-b border-[var(--craft-border)]/20 last:border-b-0 hover:bg-[var(--craft-surface-alt)] transition-colors">
       <div className="flex items-start sm:items-center gap-3 min-w-0">
         {onCycleStatus ? (
           <button
             type="button"
             onClick={onCycleStatus}
             aria-label={`Change status for ${title} (currently ${statusLabel})`}
-            className="w-5 h-5 mt-0.5 sm:mt-0 border-[1.5px] border-[#17191E] rounded-[2px] shrink-0 cursor-pointer flex items-center justify-center transition-transform active:scale-95"
+            className="w-5 h-5 mt-0.5 sm:mt-0 border-[1.5px] border-[var(--craft-border)] rounded-[2px] shrink-0 cursor-pointer flex items-center justify-center transition-transform active:scale-95"
             style={{ backgroundColor: markerBg }}
             title={`Status: ${statusLabel} — click to advance`}
           >
@@ -217,31 +217,31 @@ export function WorkItemRow({
           </button>
         ) : (
           <span
-            className="w-3.5 h-3.5 border-[1.5px] border-[#17191E] shrink-0"
+            className="w-3.5 h-3.5 border-[1.5px] border-[var(--craft-border)] shrink-0"
             style={{ backgroundColor: markerBg }}
             aria-hidden="true"
           />
         )}
         <div className="min-w-0">
-          <div className={`text-sm font-semibold text-[#17191E] truncate ${status === 'done' ? 'line-through opacity-65' : ''}`}>
+          <div className={`text-sm font-semibold text-[var(--craft-text)] truncate ${status === 'done' ? 'line-through opacity-65' : ''}`}>
             {title}
           </div>
-          <div className="text-xs text-[#20232A]/70 flex items-center gap-1.5 flex-wrap font-mono">
+          <div className="text-xs text-[var(--craft-muted)] flex items-center gap-1.5 flex-wrap font-mono">
             <span>{id}</span>
             <span aria-hidden="true">·</span>
             <span>{kind}</span>
             <span aria-hidden="true">·</span>
-            <span className={priority === 'urgent' || priority === 'high' ? 'text-[#C94D2B] font-semibold' : ''}>
+            <span className={priority === 'urgent' || priority === 'high' ? 'text-[#C94D2B] dark:text-[#FF6A24] font-semibold' : ''}>
               {priority}
             </span>
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-3 text-xs font-mono text-[#20232A]/80 shrink-0 pl-8 sm:pl-0">
+      <div className="flex items-center gap-3 text-xs font-mono text-[var(--craft-muted)] shrink-0 pl-8 sm:pl-0">
         <span>{assignee}</span>
         <span aria-hidden="true">·</span>
-        <span className="font-semibold text-[#17191E]">{statusLabel}</span>
+        <span className="font-semibold text-[var(--craft-text)]">{statusLabel}</span>
       </div>
     </div>
   );
@@ -263,14 +263,14 @@ export function DataTable<T>({
   onRowClick?: (row: T) => void;
 }) {
   return (
-    <div className="w-full overflow-x-auto border-[1.5px] border-[#17191E] bg-[#FAF8F2]">
+    <div className="w-full overflow-x-auto border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)]">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b-[1.5px] border-[#17191E] bg-[#F1EEE6]">
+          <tr className="border-b-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface-alt)]">
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`py-2.5 px-3 font-mono text-xs font-semibold text-[#17191E] whitespace-nowrap ${
+                className={`py-2.5 px-3 font-mono text-xs font-semibold text-[var(--craft-text)] whitespace-nowrap ${
                   col.align === 'right' ? 'text-right' : 'text-left'
                 }`}
               >
@@ -282,17 +282,17 @@ export function DataTable<T>({
         <tbody>
           {isLoading ? (
             [0, 1, 2].map((idx) => (
-              <tr key={`skel-${idx}`} className="border-b border-[#17191E]/12">
+              <tr key={`skel-${idx}`} className="border-b border-[var(--craft-border)]/15">
                 {columns.map((col) => (
                   <td key={col.key} className="py-3 px-3">
-                    <div className="h-3.5 w-24 bg-[#17191E]/10 rounded-[2px] animate-pulse" />
+                    <div className="h-3.5 w-24 bg-[var(--craft-border)]/20 rounded-[2px] animate-pulse" />
                   </td>
                 ))}
               </tr>
             ))
           ) : rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="py-8 px-4 text-center text-sm text-[#20232A]/65">
+              <td colSpan={columns.length} className="py-8 px-4 text-center text-sm text-[var(--craft-muted)]">
                 {emptyText}
               </td>
             </tr>
@@ -301,14 +301,16 @@ export function DataTable<T>({
               <tr
                 key={rowKey(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`border-b border-[#17191E]/12 last:border-b-0 transition-colors ${
-                  onRowClick ? 'hover:bg-[#D9F04A]/20 cursor-pointer' : 'hover:bg-[#F1EEE6]/60'
+                className={`border-b border-[var(--craft-border)]/15 last:border-b-0 transition-colors ${
+                  onRowClick
+                    ? 'hover:bg-[#D9F04A]/15 cursor-pointer'
+                    : 'hover:bg-[var(--craft-surface-alt)]/70'
                 }`}
               >
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={`py-2.5 px-3 text-sm text-[#17191E] ${
+                    className={`py-2.5 px-3 text-sm text-[var(--craft-text)] ${
                       col.align === 'right' ? 'text-right font-mono tabular-nums' : ''
                     }`}
                   >
@@ -336,9 +338,9 @@ export function EmptyState({
   onAction?: () => void;
 }) {
   return (
-    <div className="border-[1.5px] border-dashed border-[#17191E]/40 bg-[#FAF8F2]/80 p-8 text-center space-y-3">
-      <h3 className="font-display text-lg font-bold text-[#17191E]">{title}</h3>
-      <p className="text-sm text-[#20232A]/75 max-w-md mx-auto">{description}</p>
+    <div className="border-[1.5px] border-dashed border-[var(--craft-border)]/50 bg-[var(--craft-surface-alt)]/70 p-8 text-center space-y-3">
+      <h3 className="font-display text-lg font-bold text-[var(--craft-text)]">{title}</h3>
+      <p className="text-sm text-[var(--craft-muted)] max-w-md mx-auto">{description}</p>
       {actionLabel && onAction ? (
         <div className="pt-1">
           <CraftButton variant="primary" size="sm" onClick={onAction}>
@@ -385,10 +387,10 @@ export function CraftDialog({
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidth} bg-[#F1EEE6] text-[#17191E] border-[2px] border-[#17191E] craft-ink-shadow overflow-hidden`}
+        className={`w-full ${maxWidth} bg-[var(--craft-surface)] text-[var(--craft-text)] border-[2px] border-[var(--craft-border)] craft-ink-shadow overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 px-5 py-4 bg-[#17191E] text-[#FAF8F2] border-b-[2px] border-[#17191E]">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 bg-[#17191E] text-[#FAF8F2] border-b-[2px] border-[var(--craft-border)]">
           <div>
             <h2 className="font-display text-lg font-extrabold tracking-tight">{title}</h2>
             {subtitle ? <p className="text-xs text-[#F1EEE6]/75 mt-0.5">{subtitle}</p> : null}
@@ -441,7 +443,7 @@ export function CraftDrawer({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md h-full bg-[#F1EEE6] text-[#17191E] border-l-[2px] border-[#17191E] flex flex-col"
+        className="w-full max-w-md h-full bg-[var(--craft-surface)] text-[var(--craft-text)] border-l-[2px] border-[var(--craft-border)] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 px-5 py-4 bg-[#17191E] text-[#FAF8F2]">

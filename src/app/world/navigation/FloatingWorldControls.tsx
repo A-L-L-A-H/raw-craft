@@ -1,135 +1,142 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   Bell,
   ChevronDown,
+  Compass,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
   Map,
-  Pause,
-  Play,
+  Moon,
   Plus,
   Search,
-  SlidersHorizontal,
+  Settings,
+  Sun,
+  User,
+  Users,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
-import type { WorkspaceRecord } from '../../../kernel/types';
-import {
-  getContinentById,
-  type ContinentId,
-  type UniverseWorldMeta,
-} from '../universeRegistry';
+import { useTheme } from '@craft/theme';
+import { useSfx } from '@craft/sfx';
+import type { AuthUserRecord, WorkspaceRecord } from '../../../kernel/types';
+import type { ContinentId, UniverseWorldMeta } from '../universeRegistry';
 import { CraftCrownMark } from '../../../design/illustration/CraftBrandMarks';
 
 interface FloatingWorldControlsProps {
+  pathname: string;
   currentWorld: UniverseWorldMeta | null;
   currentContinentId: ContinentId | null;
   workspaces: WorkspaceRecord[];
   activeWorkspaceId: string;
+  currentUser: AuthUserRecord | null;
   unreadCount: number;
-  focusMode: boolean;
-  backendHealthy: boolean | null;
   onSelectWorkspace: (id: string) => void;
-  onReturnToUniverse: () => void;
-  onSelectContinent: (continentId: ContinentId) => void;
-  onToggleFocusMode: () => void;
+  onNavigateOverview: () => void;
+  onNavigateUniverse: () => void;
+  onNavigateProfile: () => void;
+  onNavigateSettings: () => void;
+  onNavigateAuth: () => void;
+  onSignOut: () => void;
   onOpenCommand: () => void;
   onOpenQuickCreate: () => void;
   onOpenInbox: () => void;
   onOpenAtlas: () => void;
-  onOpenSystem: () => void;
 }
 
 export function FloatingWorldControls({
+  pathname,
   currentWorld,
   currentContinentId,
   workspaces,
   activeWorkspaceId,
+  currentUser,
   unreadCount,
-  focusMode,
-  backendHealthy,
   onSelectWorkspace,
-  onReturnToUniverse,
-  onSelectContinent,
-  onToggleFocusMode,
+  onNavigateOverview,
+  onNavigateUniverse,
+  onNavigateProfile,
+  onNavigateSettings,
+  onNavigateAuth,
+  onSignOut,
   onOpenCommand,
   onOpenQuickCreate,
   onOpenInbox,
   onOpenAtlas,
-  onOpenSystem,
 }: FloatingWorldControlsProps) {
+  const { resolved, toggleTheme } = useTheme();
+  const sfx = useSfx();
   const [wsOpen, setWsOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const wsMenuRef = useRef<HTMLDivElement | null>(null);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0];
 
   useEffect(() => {
-    if (!wsOpen) return;
+    if (!wsOpen && !userMenuOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (wsMenuRef.current && !wsMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (wsOpen && wsMenuRef.current && !wsMenuRef.current.contains(target)) {
         setWsOpen(false);
+      }
+      if (userMenuOpen && userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setUserMenuOpen(false);
       }
     };
     window.addEventListener('mousedown', handleClickOutside);
     return () => window.removeEventListener('mousedown', handleClickOutside);
-  }, [wsOpen]);
+  }, [wsOpen, userMenuOpen]);
 
-  const effectiveContinentId = currentWorld?.continent ?? currentContinentId;
-  const activeContinent = effectiveContinentId ? getContinentById(effectiveContinentId) : null;
+  const isOverview = pathname === '/' || pathname === '/dashboard';
+  const isUniverse =
+    pathname === '/universe' ||
+    pathname.startsWith('/universe/') ||
+    Boolean(currentContinentId) ||
+    Boolean(currentWorld);
+  const isSettings = pathname === '/settings';
 
   return (
-    <header className="fixed top-3 left-3 right-3 z-40 pointer-events-none flex items-center justify-between gap-2">
-      {/* LEFT FLOATING STAMP: Spatial Breadcrumb (Universe → Continent → World) + Workspace */}
-      <div className="pointer-events-auto flex items-center gap-1.5 min-w-0">
-        {currentWorld ? (
-          <button
-            type="button"
-            onClick={() => onSelectContinent(currentWorld.continent)}
-            className="h-9 sm:h-10 px-2.5 sm:px-3 bg-[#FF6A24] text-[#17191E] border-[2px] border-[#17191E] craft-ink-shadow-sm font-display font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 hover:bg-[#ff7d40] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>{activeContinent?.name.replace('The ', '') ?? 'Continent'}</span>
-          </button>
-        ) : currentContinentId ? (
-          <button
-            type="button"
-            onClick={onReturnToUniverse}
-            className="h-9 sm:h-10 px-2.5 sm:px-3 bg-[#FF6A24] text-[#17191E] border-[2px] border-[#17191E] craft-ink-shadow-sm font-display font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 hover:bg-[#ff7d40] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Universe</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onReturnToUniverse}
-            aria-label="CRAFT Universe Home"
-            className="h-9 sm:h-10 px-2 sm:px-2.5 bg-[#17191E]/95 text-[#FAF8F2] border-[1.5px] border-[#FAF8F2]/25 hover:border-[#FF6A24] inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <CraftCrownMark className="w-4 h-3.5 sm:w-5 sm:h-4" fill="#FF6A24" stroke="#FAF8F2" />
-            <span className="font-display font-extrabold text-xs sm:text-sm tracking-tight">
-              CRAFT
-            </span>
-          </button>
-        )}
+    <header className="fixed top-0 inset-x-0 h-14 z-40 bg-[var(--craft-surface)] text-[var(--craft-text)] border-b-[1.5px] border-[var(--craft-border)] px-3 sm:px-5 flex items-center justify-between gap-3">
+      {/* LEFT ZONE: Brand + Workspace Switcher + 4 Core Enterprise Tabs */}
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={() => {
+            sfx.play('click');
+            onNavigateOverview();
+          }}
+          aria-label="CRAFT Command Center"
+          className="h-9 px-2.5 bg-[#17191E] text-[#FAF8F2] border-[1.5px] border-[#17191E] dark:border-[#343A48] hover:border-[#FF6A24] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <CraftCrownMark className="w-4 h-3.5" fill="#FF6A24" stroke="#FAF8F2" />
+          <span className="font-display font-extrabold text-sm tracking-tight">CRAFT</span>
+        </button>
 
         {/* Workspace Switcher */}
-        <div ref={wsMenuRef} className="relative min-w-0">
+        <div ref={wsMenuRef} className="relative hidden sm:block">
           <button
             type="button"
-            onClick={() => setWsOpen((v) => !v)}
+            onClick={() => {
+              sfx.play('click');
+              setWsOpen((v) => !v);
+            }}
             aria-expanded={wsOpen}
             aria-haspopup="listbox"
-            className="h-9 sm:h-10 px-2 sm:px-2.5 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/25 hover:border-[#D9F04A] text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap max-w-[100px] sm:max-w-[168px]"
+            className="h-9 px-2.5 bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border border-[var(--craft-border)]/40 hover:border-[#FF6A24] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap max-w-[148px]"
           >
             <span className="truncate">{activeWorkspace?.name ?? 'Studio Zero'}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#81858D] shrink-0" aria-hidden="true" />
+            <ChevronDown className="w-3.5 h-3.5 text-[var(--craft-muted)] shrink-0" aria-hidden="true" />
           </button>
 
           {wsOpen ? (
             <div
               role="listbox"
               aria-label="Switch Workspace"
-              className="absolute left-0 mt-1.5 w-60 bg-[#F1EEE6] text-[#17191E] border-[2px] border-[#17191E] craft-ink-shadow py-1 z-50"
+              className="absolute left-0 mt-1.5 w-60 bg-[var(--craft-surface)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] craft-ink-shadow py-1 z-50"
             >
-              <div className="px-3 py-1.5 font-mono text-[11px] text-[#81858D] border-b border-[#17191E]/12">
+              <div className="px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-wider text-[var(--craft-muted)] border-b border-[var(--craft-border)]/20">
                 Workspaces (SQLite)
               </div>
               {workspaces.map((ws) => {
@@ -141,13 +148,14 @@ export function FloatingWorldControls({
                     role="option"
                     aria-selected={selected}
                     onClick={() => {
+                      sfx.play('switch');
                       onSelectWorkspace(ws.id);
                       setWsOpen(false);
                     }}
                     className={`w-full px-3 py-2 text-left transition-colors cursor-pointer ${
                       selected
                         ? 'bg-[#FF6A24] text-[#17191E]'
-                        : 'hover:bg-[#FAF8F2] text-[#17191E]'
+                        : 'hover:bg-[var(--craft-surface-alt)] text-[var(--craft-text)]'
                     }`}
                   >
                     <div className="font-display font-bold text-sm">{ws.name}</div>
@@ -159,102 +167,118 @@ export function FloatingWorldControls({
           ) : null}
         </div>
 
-        {/* Spatial Breadcrumb Trail (Desktop lg+) */}
-        {(activeContinent || currentWorld) && (
-          <nav
-            aria-label="Spatial Breadcrumb"
-            className="hidden lg:flex items-center gap-1.5 h-10 px-3 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/20 text-xs whitespace-nowrap"
-          >
-            <button
-              type="button"
-              onClick={onReturnToUniverse}
-              className="font-mono text-[11px] text-[#A5A9B3] hover:text-[#FF6A24] cursor-pointer"
-            >
-              Universe
-            </button>
-            {activeContinent && (
-              <>
-                <span aria-hidden="true" className="text-[#81858D]">/</span>
-                <button
-                  type="button"
-                  onClick={() => onSelectContinent(activeContinent.id)}
-                  className="font-mono text-[11px] font-bold text-[#D9F04A] hover:underline cursor-pointer"
-                >
-                  {activeContinent.roman} · {activeContinent.name}
-                </button>
-              </>
-            )}
-            {currentWorld && (
-              <>
-                <span aria-hidden="true" className="text-[#81858D]">/</span>
-                <span className="font-display font-bold text-[#FAF8F2]">
-                  {currentWorld.number} {currentWorld.name}
-                </span>
-              </>
-            )}
-          </nav>
-        )}
+        {/* Clean 4-Item Primary Navigation */}
+        <nav aria-label="Primary navigation" className="flex items-center gap-1 ml-1">
+          <TopNavTab
+            active={isOverview}
+            icon={LayoutDashboard}
+            label="Overview"
+            onClick={() => {
+              sfx.play('click');
+              onNavigateOverview();
+            }}
+          />
+          <TopNavTab
+            active={isUniverse}
+            icon={Compass}
+            label="Universe"
+            onClick={() => {
+              sfx.play('portal');
+              onNavigateUniverse();
+            }}
+          />
+          <TopNavTab
+            active={false}
+            icon={Map}
+            label="Atlas"
+            onClick={() => {
+              sfx.play('click');
+              onOpenAtlas();
+            }}
+          />
+          <TopNavTab
+            active={isSettings}
+            icon={Settings}
+            label="Settings"
+            onClick={() => {
+              sfx.play('click');
+              onNavigateSettings();
+            }}
+          />
+        </nav>
       </div>
 
-      {/* RIGHT FLOATING UTILITY CLUSTER: Focus Stillness, Command, Quick Create, Atlas, Inbox, System */}
-      <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
+      {/* RIGHT ZONE: Command, Quick Create, Theme Toggle, SFX Toggle, Inbox, Operator Menu */}
+      <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
-          onClick={onToggleFocusMode}
-          aria-pressed={focusMode}
-          aria-label={focusMode ? 'Resume ambient motion' : 'Enable Focus & Stillness Mode'}
-          title={focusMode ? 'Stillness Mode Active (click to resume motion)' : 'Focus & Stillness Mode'}
-          className={`hidden md:inline-flex h-10 w-10 items-center justify-center border-[1.5px] transition-colors cursor-pointer shrink-0 ${
-            focusMode
-              ? 'bg-[#D9F04A] text-[#17191E] border-[#17191E]'
-              : 'bg-[#17191E]/92 text-[#F1EEE6] border-[#F1EEE6]/25 hover:border-[#D9F04A]'
-          }`}
-        >
-          {focusMode ? (
-            <Play className="w-3.5 h-3.5" aria-hidden="true" />
-          ) : (
-            <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenCommand}
+          onClick={() => {
+            sfx.play('click');
+            onOpenCommand();
+          }}
           aria-label="Open Command Palette"
-          className="h-9 w-9 sm:h-10 sm:w-auto sm:px-3 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/25 hover:border-[#D9F04A] inline-flex items-center justify-center gap-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="h-9 px-2.5 bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border border-[var(--craft-border)]/40 hover:border-[#FF6A24] inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
         >
           <Search className="w-3.5 h-3.5 text-[#FF6A24]" aria-hidden="true" />
-          <span className="hidden sm:inline">Command</span>
-          <kbd className="hidden md:inline font-mono text-[10px] text-[#81858D] border border-[#81858D]/40 px-1">
+          <span className="hidden lg:inline">Search</span>
+          <kbd className="hidden xl:inline font-mono text-[10px] text-[var(--craft-muted)] border border-[var(--craft-border)]/30 px-1">
             ⌘K
           </kbd>
         </button>
 
         <button
           type="button"
-          onClick={onOpenQuickCreate}
+          onClick={() => {
+            sfx.play('click');
+            onOpenQuickCreate();
+          }}
           aria-label="Quick Create Work Item"
-          className="h-9 w-9 sm:h-10 sm:w-auto sm:px-3 bg-[#D9F04A] text-[#17191E] border-[1.5px] border-[#17191E] craft-ink-shadow-sm hover:bg-[#e5f76a] inline-flex items-center justify-center gap-1.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="h-9 px-2.5 bg-[#D9F04A] text-[#17191E] border-[1.5px] border-[#17191E] hover:bg-[#e5f76a] inline-flex items-center justify-center gap-1 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap"
         >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          <span className="hidden sm:inline">New</span>
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="hidden md:inline">New</span>
         </button>
 
         <button
           type="button"
-          onClick={onOpenAtlas}
-          aria-label="Open 27-World Atlas"
-          className="hidden sm:inline-flex h-10 w-10 xl:w-auto xl:px-2.5 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/25 hover:border-[#FF6A24] items-center justify-center gap-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          onClick={() => {
+            toggleTheme();
+            sfx.play('switch');
+          }}
+          aria-label={`Switch to ${resolved === 'dark' ? 'Light Paper' : 'Dark Studio'} theme`}
+          title={`Theme: ${resolved === 'dark' ? 'Dark Studio' : 'Light Paper'} (click to toggle)`}
+          className="h-9 w-9 bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border border-[var(--craft-border)]/40 hover:border-[#FF6A24] inline-flex items-center justify-center transition-colors cursor-pointer"
         >
-          <Map className="w-4 h-4 text-[#D9F04A]" aria-hidden="true" />
-          <span className="hidden xl:inline">Atlas</span>
+          {resolved === 'dark' ? (
+            <Sun className="w-4 h-4 text-[#D9F04A]" aria-hidden="true" />
+          ) : (
+            <Moon className="w-4 h-4 text-[#17191E]" aria-hidden="true" />
+          )}
         </button>
 
         <button
           type="button"
-          onClick={onOpenInbox}
+          onClick={() => sfx.toggleEnabled()}
+          aria-pressed={sfx.enabled}
+          aria-label={sfx.enabled ? 'Mute UI sound effects' : 'Enable UI sound effects'}
+          title={sfx.enabled ? 'SFX On (click to mute)' : 'SFX Muted (click to enable)'}
+          className="hidden sm:inline-flex h-9 w-9 bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border border-[var(--craft-border)]/40 hover:border-[#FF6A24] items-center justify-center transition-colors cursor-pointer"
+        >
+          {sfx.enabled ? (
+            <Volume2 className="w-4 h-4 text-[#FF6A24]" aria-hidden="true" />
+          ) : (
+            <VolumeX className="w-4 h-4 text-[var(--craft-muted)]" aria-hidden="true" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            sfx.play('click');
+            onOpenInbox();
+          }}
           aria-label={`Open Inbox (${unreadCount} unread)`}
-          className="relative h-9 w-9 sm:h-10 sm:w-10 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/25 hover:border-[#FF6A24] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          className="relative h-9 w-9 bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border border-[var(--craft-border)]/40 hover:border-[#FF6A24] inline-flex items-center justify-center transition-colors cursor-pointer"
         >
           <Bell className="w-4 h-4" aria-hidden="true" />
           {unreadCount > 0 ? (
@@ -264,27 +288,142 @@ export function FloatingWorldControls({
           ) : null}
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenSystem}
-          aria-label="Open Profile and Backend Health"
-          className="h-9 px-2 sm:h-10 sm:px-2.5 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/25 hover:border-[#FF6A24] inline-flex items-center gap-1.5 text-xs font-mono transition-colors cursor-pointer shrink-0"
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5 text-[#F1EEE6]" aria-hidden="true" />
-          <span
-            className="w-2 h-2 border border-[#17191E] shrink-0"
-            style={{
-              backgroundColor:
-                backendHealthy === true
-                  ? '#D9F04A'
-                  : backendHealthy === false
-                    ? '#C94D2B'
-                    : '#81858D',
-            }}
-            aria-hidden="true"
-          />
-        </button>
+        {/* Operator Account Menu */}
+        <div ref={userMenuRef} className="relative">
+          {currentUser ? (
+            <button
+              type="button"
+              onClick={() => {
+                sfx.play('click');
+                setUserMenuOpen((v) => !v);
+              }}
+              aria-expanded={userMenuOpen}
+              aria-haspopup="menu"
+              aria-label={`Operator menu for ${currentUser.name}`}
+              className="h-9 pl-1.5 pr-2.5 bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border border-[var(--craft-border)]/40 hover:border-[#FF6A24] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <img
+                src={currentUser.avatarUrl}
+                alt={currentUser.name}
+                className="w-6 h-6 bg-[#17191E] object-contain p-0.5 shrink-0"
+              />
+              <span className="hidden md:inline text-xs font-semibold max-w-[100px] truncate">
+                {currentUser.name.split(' ')[0]}
+              </span>
+              <ChevronDown className="w-3 h-3 text-[var(--craft-muted)] shrink-0" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                sfx.play('click');
+                onNavigateAuth();
+              }}
+              className="h-9 px-3 bg-[#FF6A24] text-[#17191E] border-[1.5px] border-[#17191E] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Sign In</span>
+            </button>
+          )}
+
+          {userMenuOpen && currentUser ? (
+            <div
+              role="menu"
+              aria-label="Operator Account Actions"
+              className="absolute right-0 mt-1.5 w-60 bg-[var(--craft-surface)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] craft-ink-shadow py-1 z-50"
+            >
+              <div className="px-3.5 py-2.5 border-b border-[var(--craft-border)]/20">
+                <div className="font-display font-bold text-sm truncate">{currentUser.name}</div>
+                <div className="font-mono text-[11px] text-[var(--craft-muted)] truncate">
+                  {currentUser.role} · {currentUser.email}
+                </div>
+              </div>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  sfx.play('click');
+                  setUserMenuOpen(false);
+                  onNavigateProfile();
+                }}
+                className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-[var(--craft-surface-alt)] flex items-center gap-2 cursor-pointer"
+              >
+                <User className="w-3.5 h-3.5 text-[#FF6A24]" aria-hidden="true" />
+                <span>Operator Profile</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  sfx.play('click');
+                  setUserMenuOpen(false);
+                  onNavigateSettings();
+                }}
+                className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-[var(--craft-surface-alt)] flex items-center gap-2 cursor-pointer"
+              >
+                <Settings className="w-3.5 h-3.5 text-[#FF6A24]" aria-hidden="true" />
+                <span>Theme, SFX & Settings</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  sfx.play('click');
+                  setUserMenuOpen(false);
+                  onNavigateAuth();
+                }}
+                className="w-full px-3.5 py-2 text-left text-xs font-medium hover:bg-[var(--craft-surface-alt)] flex items-center gap-2 cursor-pointer"
+              >
+                <Users className="w-3.5 h-3.5 text-[#FF6A24]" aria-hidden="true" />
+                <span>Switch Operator / Auth</span>
+              </button>
+              <div className="border-t border-[var(--craft-border)]/20 mt-1 pt-1">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    sfx.play('switch');
+                    setUserMenuOpen(false);
+                    onSignOut();
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#C94D2B] dark:text-[#ff9c82] hover:bg-[var(--craft-surface-alt)] flex items-center gap-2 cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
       </div>
     </header>
+  );
+}
+
+function TopNavTab({
+  active,
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`h-9 px-2.5 sm:px-3 text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
+        active
+          ? 'bg-[#FF6A24] text-[#17191E] border-[#17191E] font-bold'
+          : 'bg-transparent text-[var(--craft-text)] border-transparent hover:bg-[var(--craft-surface-alt)] hover:border-[var(--craft-border)]/30'
+      }`}
+    >
+      <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <span className="hidden sm:inline">{label}</span>
+    </button>
   );
 }

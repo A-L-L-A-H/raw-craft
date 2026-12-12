@@ -34,6 +34,7 @@ impl Hooks for App {
             .prefix("/api")
             .add_route(controllers::health::routes())
             .add_route(controllers::meta::routes())
+            .add_route(controllers::auth::routes())
             .add_route(controllers::addons::routes())
             .add_route(controllers::orm::routes())
             .add_route(controllers::workspaces::routes())

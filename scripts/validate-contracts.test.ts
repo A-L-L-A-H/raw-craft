@@ -277,8 +277,127 @@ test('Gate 6: Live HTTP integration contract across Health, Meta, Add-Ons, ORM C
       body: JSON.stringify({ toWorldSlug: 'supply-yard', workspaceId: 'ws-studio-zero' }),
     });
     assert.equal(missingIdRes.status, 404);
+
+    // 4. Live Auth HTTP Contract: Demo Users, Demo Login, Bearer /me, Profile Update, Register, Login, Logout
+    const demoUsersRes = await fetch(`${base}/api/auth/demo-users`);
+    assert.equal(demoUsersRes.status, 200);
+    const demoUsersJson = (await demoUsersRes.json()) as { users: Array<{ id: string }> };
+    assert.ok(demoUsersJson.users.length >= 3);
+
+    const unauthMe = await fetch(`${base}/api/auth/me`);
+    assert.equal(unauthMe.status, 401);
+
+    const demoLoginRes = await fetch(`${base}/api/auth/demo-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: 'usr-mina' }),
+    });
+    assert.equal(demoLoginRes.status, 200);
+    const demoSession = (await demoLoginRes.json()) as { token: string; user: { id: string; name: string } };
+    assert.ok(demoSession.token.length >= 32);
+
+    const authMeRes = await fetch(`${base}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${demoSession.token}` },
+    });
+    assert.equal(authMeRes.status, 200);
+
+    const patchProfileRes = await fetch(`${base}/api/auth/profile`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${demoSession.token}`,
+      },
+      body: JSON.stringify({ bio: 'Updated via Gate 6 HTTP verification' }),
+    });
+    assert.equal(patchProfileRes.status, 200);
+    const patched = (await patchProfileRes.json()) as { user: { bio: string } };
+    assert.equal(patched.user.bio, 'Updated via Gate 6 HTTP verification');
+
+    const regRes = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'gate-test@craft.studio',
+        name: 'Gate Operator',
+        password: 'super-safe-demo-password',
+      }),
+    });
+    assert.equal(regRes.status, 201);
+
+    const badLoginRes = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'gate-test@craft.studio', password: 'wrong-password' }),
+    });
+    assert.equal(badLoginRes.status, 401);
+
+    const goodLoginRes = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'gate-test@craft.studio', password: 'super-safe-demo-password' }),
+    });
+    assert.equal(goodLoginRes.status, 200);
+    const goodSession = (await goodLoginRes.json()) as { token: string };
+
+    const logoutRes = await fetch(`${base}/api/auth/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${goodSession.token}` },
+    });
+    assert.equal(logoutRes.status, 200);
+
+    const afterLogoutMe = await fetch(`${base}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${goodSession.token}` },
+    });
+    assert.equal(afterLogoutMe.status, 401);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();
   }
 });
+
+/* ========================================================================= */
+/* GATE 7: POLYGLOT MONOREPO PACKAGE BOUNDARY & WORKSPACE INTEGRITY          */
+/* ========================================================================= */
+test('Gate 7: Polyglot monorepo packages (@craft/*) and Rust Loco.rs workspace exist and are aliased', () => {
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
+    workspaces?: string[];
+  };
+  assert.ok(
+    Array.isArray(rootPkg.workspaces) && rootPkg.workspaces.includes('packages/*'),
+    'Root package.json must declare npm workspaces for packages/*'
+  );
+
+  const expectedPackages = [
+    { dir: 'ui', name: '@craft/ui' },
+    { dir: 'sfx', name: '@craft/sfx' },
+    { dir: 'theme', name: '@craft/theme' },
+    { dir: 'kernel', name: '@craft/kernel' },
+    { dir: 'addons', name: '@craft/addons' },
+    { dir: 'blocks', name: '@craft/blocks' },
+  ];
+
+  const tsconfigText = fs.readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8');
+  const viteConfigText = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
+
+  for (const pkg of expectedPackages) {
+    const pkgJsonPath = path.join(ROOT, 'packages', pkg.dir, 'package.json');
+    const entryPath = path.join(ROOT, 'packages', pkg.dir, 'src', 'index.ts');
+    assert.ok(fs.existsSync(pkgJsonPath), `Missing ${pkgJsonPath}`);
+    assert.ok(fs.existsSync(entryPath), `Missing ${entryPath}`);
+
+    const parsed = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8')) as { name: string };
+    assert.equal(parsed.name, pkg.name);
+    assert.ok(tsconfigText.includes(`"${pkg.name}"`), `tsconfig.json missing path alias for ${pkg.name}`);
+    assert.ok(viteConfigText.includes(`'${pkg.name}'`), `vite.config.ts missing resolve alias for ${pkg.name}`);
+  }
+
+  assert.ok(
+    fs.existsSync(path.join(ROOT, 'apps/server/Cargo.toml')),
+    'Polyglot Rust Loco.rs server crate must exist at apps/server/Cargo.toml'
+  );
+  assert.ok(
+    fs.existsSync(path.join(ROOT, 'apps/server/src/controllers/auth.rs')),
+    'Rust Loco.rs server must expose matching auth.rs controller'
+  );
+});
+

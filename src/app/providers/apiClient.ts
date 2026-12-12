@@ -1,4 +1,6 @@
 import type {
+  AuthSessionSummary,
+  AuthUserRecord,
   HealthStatus,
   MetaInfo,
   ModelDefinition,
@@ -23,9 +25,27 @@ export interface AddonSummary {
   installed: boolean;
 }
 
+/** In-memory Bearer session token (intentionally never stored in localStorage) */
+let activeBearerToken: string | null = null;
+
+export function setAuthToken(token: string | null): void {
+  activeBearerToken = token;
+}
+
+export function getAuthToken(): string | null {
+  return activeBearerToken;
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const authHeaders: Record<string, string> = activeBearerToken
+    ? { Authorization: `Bearer ${activeBearerToken}` }
+    : {};
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders,
+      ...(init?.headers ?? {}),
+    },
     ...init,
   });
   if (!res.ok) {
@@ -44,6 +64,46 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 export const craftApi = {
   getHealth: () => fetchJson<HealthStatus>('/api/health'),
   getMeta: () => fetchJson<MetaInfo>('/api/meta'),
+
+  /* === DEMO & SESSION AUTH === */
+  listDemoUsers: () => fetchJson<{ users: AuthUserRecord[] }>('/api/auth/demo-users'),
+  demoLogin: (userId: string) =>
+    fetchJson<{ token: string; user: AuthUserRecord }>('/api/auth/demo-login', {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
+    }),
+  register: (payload: {
+    email: string;
+    name: string;
+    password: string;
+    title?: string;
+    department?: string;
+    homeWorldSlug?: string;
+  }) =>
+    fetchJson<{ token: string; user: AuthUserRecord }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  login: (payload: { email: string; password: string }) =>
+    fetchJson<{ token: string; user: AuthUserRecord }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  logout: () => fetchJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+  getAuthMe: () =>
+    fetchJson<{ user: AuthUserRecord; sessions: AuthSessionSummary[] }>('/api/auth/me'),
+  updateAuthProfile: (payload: Partial<{
+    name: string;
+    title: string;
+    department: string;
+    homeWorldSlug: string;
+    bio: string;
+    avatarUrl: string;
+  }>) =>
+    fetchJson<{ user: AuthUserRecord }>('/api/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 
   /* === ADD-ON KERNEL & ODOO-STYLE ORM === */
   listAddons: (workspaceId: string) =>

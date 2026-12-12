@@ -57,8 +57,8 @@ export function DestinationFrame({
     .filter((w): w is UniverseWorldMeta => Boolean(w));
 
   return (
-    <main className="min-h-[100dvh] bg-[#17191E] craft-halftone-dark pt-16 pb-12 px-3 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-3.5">
+    <main className="min-h-[calc(100dvh-3.5rem)] bg-[var(--craft-canvas)] text-[var(--craft-text)] pt-5 pb-12 px-3 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-4">
         {/* L2 Exterior Architectural Arrival Diorama */}
         <WorldHeroBanner
           world={world}
@@ -74,9 +74,9 @@ export function DestinationFrame({
         {/* Continent Sibling Quick-Hopper Strip (01–09 / 10–18 / 19–27) */}
         <nav
           aria-label={`${continent?.name ?? 'Continent'} sibling worlds`}
-          className="bg-[#20232A] border-[1.5px] border-[#343844] px-2 py-1.5 flex items-center gap-1 overflow-x-auto"
+          className="bg-[var(--craft-surface)] border-[1.5px] border-[var(--craft-border)] px-2 py-1.5 flex items-center gap-1 overflow-x-auto"
         >
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#A5A9B3] px-1.5 whitespace-nowrap shrink-0">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--craft-muted)] px-1.5 whitespace-nowrap shrink-0">
             {continent ? `${continent.roman}` : 'Worlds'}
           </span>
           {continentSiblings.map((sib) => {
@@ -92,11 +92,11 @@ export function DestinationFrame({
                   isCurrent
                     ? 'bg-[#FF6A24] text-[#17191E] border-[#17191E] font-extrabold'
                     : isActive
-                      ? 'bg-[#17191E] text-[#FAF8F2] border-[#343844] hover:border-[#D9F04A] hover:text-[#D9F04A]'
-                      : 'bg-[#17191E]/50 text-[#A5A9B3] border-dashed border-[#494E5C] hover:border-[#FAF8F2] hover:text-[#FAF8F2]'
+                      ? 'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[var(--craft-border)]/40 hover:border-[#FF6A24]'
+                      : 'bg-[var(--craft-surface-alt)]/50 text-[var(--craft-muted)] border-dashed border-[var(--craft-border)]/35 hover:border-[#FF6A24]'
                 }`}
               >
-                <span className={isCurrent ? 'text-[#17191E]' : 'text-[#D9F04A]'}>
+                <span className={isCurrent ? 'text-[#17191E]' : 'text-[#C94D2B] dark:text-[#D9F04A]'}>
                   {sib.number}
                 </span>
                 <span>{sib.name.replace(/^The\s+/i, '')}</span>
@@ -105,16 +105,16 @@ export function DestinationFrame({
           })}
         </nav>
 
-        {/* L3 Operational Workspace Card (Bone Paper Zine Sheet) */}
-        <div className="craft-paper-grain text-[#17191E] border-[2px] border-[#17191E] craft-ink-shadow">
+        {/* L3 Operational Workspace Card (Dual-Theme Editorial Sheet) */}
+        <div className="bg-[var(--craft-surface)] text-[var(--craft-text)] border-[2px] border-[var(--craft-border)] craft-ink-shadow">
           <div className="p-5 sm:p-7 space-y-5">
             {/* Spatial Breadcrumb + Key Owned Capabilities */}
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[#20232A]/80">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[var(--craft-muted)]">
               <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={onReturnToUniverse}
-                  className="hover:text-[#FF6A24] underline decoration-[#17191E]/30 cursor-pointer"
+                  className="hover:text-[#FF6A24] underline decoration-current/30 cursor-pointer"
                 >
                   {workspaceName}
                 </button>
@@ -124,18 +124,20 @@ export function DestinationFrame({
                     <button
                       type="button"
                       onClick={() => onReturnToContinent(continent.id)}
-                      className="hover:text-[#FF6A24] underline decoration-[#17191E]/30 cursor-pointer"
+                      className="hover:text-[#FF6A24] underline decoration-current/30 cursor-pointer"
                     >
                       Continent {continent.roman} · {continent.name}
                     </button>
                     <span aria-hidden="true">/</span>
                   </>
                 )}
-                <span className="font-semibold text-[#17191E]">{world.name}</span>
+                <span className="font-semibold text-[var(--craft-text)]">{world.name}</span>
                 {liveDataLabel ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-[#C94D2B]">{liveDataLabel}</span>
+                    <span className="font-semibold text-[#C94D2B] dark:text-[#D9F04A]">
+                      {liveDataLabel}
+                    </span>
                   </>
                 ) : null}
               </div>
@@ -186,8 +188,8 @@ export function DestinationFrame({
           </div>
 
           {/* Connected Cross-Continent & Adjacent World Pathways Footer */}
-          <footer className="px-5 sm:px-7 py-4 bg-[#17191E] text-[#FAF8F2] border-t-[2px] border-[#17191E] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="font-mono text-xs text-[#81858D]">
+          <footer className="px-5 sm:px-7 py-4 bg-[#17191E] text-[#FAF8F2] border-t-[2px] border-[var(--craft-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="font-mono text-xs text-[#A1A7B5]">
               Connected World Paths from {world.name}
             </div>
             <div className="flex flex-wrap items-center gap-2">

@@ -104,11 +104,11 @@ export function ModelCardGridView({
               <div
                 key={rec.id}
                 onClick={() => setInspectingId(rec.id)}
-                className="bg-[#FAF8F2] border-[1.5px] border-[#17191E] p-4 craft-ink-shadow-sm flex flex-col justify-between gap-4 hover:bg-[#FAF8F2] hover:border-[#FF6A24] transition-colors cursor-pointer"
+                className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] p-4 craft-ink-shadow-sm flex flex-col justify-between gap-4 hover:border-[#FF6A24] transition-colors cursor-pointer"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-display font-bold text-base text-[#17191E] leading-snug">
+                    <h3 className="font-display font-bold text-base text-[var(--craft-text)] leading-snug">
                       {title}
                     </h3>
                     {boolField ? (
@@ -119,7 +119,7 @@ export function ModelCardGridView({
                     ) : null}
                   </div>
 
-                  <div className="flex items-center gap-2 flex-wrap font-mono text-xs text-[#20232A]/75 tabular-nums">
+                  <div className="flex items-center gap-2 flex-wrap font-mono text-xs text-[var(--craft-muted)] tabular-nums">
                     {detailKeys.map((k, idx) => {
                       const def = model.fields[k];
                       const raw = rec[k];
@@ -134,8 +134,8 @@ export function ModelCardGridView({
                         <React.Fragment key={k}>
                           {idx > 0 ? <span aria-hidden="true">·</span> : null}
                           <span>
-                            <span className="text-[#81858D]">{def?.label}:</span>{' '}
-                            <strong className="text-[#17191E]">{display}</strong>
+                            <span className="text-[var(--craft-muted)]">{def?.label}:</span>{' '}
+                            <strong className="text-[var(--craft-text)]">{display}</strong>
                           </span>
                         </React.Fragment>
                       );
@@ -145,7 +145,7 @@ export function ModelCardGridView({
 
                 {rowActions.length > 0 ? (
                   <div
-                    className="flex items-center justify-end gap-2 pt-2 border-t border-[#17191E]/15"
+                    className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--craft-border)]/20"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {rowActions.map((act) => (

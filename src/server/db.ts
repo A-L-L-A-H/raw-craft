@@ -19,6 +19,7 @@ import type {
   WorkspaceRecord,
   WorkspaceSettingsRecord,
 } from '../kernel/types.ts';
+import { CraftAuthService } from './authService.ts';
 import { CraftOrmEngine } from './orm/ormEngine.ts';
 import { syncDeclarativeModels, type SyncReport } from './orm/schemaSync.ts';
 
@@ -34,6 +35,7 @@ export type {
 
 export class CraftDatabase {
   public readonly orm: CraftOrmEngine;
+  public readonly auth: CraftAuthService;
   public readonly kernel: AddonKernelRegistry;
   private db: DatabaseSync;
   private dbPath: string;
@@ -55,6 +57,7 @@ export class CraftDatabase {
     this.syncReport = syncDeclarativeModels(this.db, this.kernel);
     this.orm = new CraftOrmEngine(this.db, this.kernel);
     this.orm.seedAll();
+    this.auth = new CraftAuthService(this.db);
   }
 
   public getRawDb(): DatabaseSync {

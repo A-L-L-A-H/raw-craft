@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-ink: #17191E;
@@ -16,11 +17,29 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --craft-canvas: #ECEAE2;
+  --craft-surface: #FAF8F2;
+  --craft-surface-alt: #F1EEE6;
+  --craft-text: #17191E;
+  --craft-muted: #525763;
+  --craft-border: #17191E;
+}
+
+.dark {
+  --craft-canvas: #12141A;
+  --craft-surface: #1B1E26;
+  --craft-surface-alt: #232732;
+  --craft-text: #F1EEE6;
+  --craft-muted: #A1A7B5;
+  --craft-border: #343A48;
+}
+
 @layer base {
   html,
   body {
-    background-color: #17191E;
-    color: #F1EEE6;
+    background-color: var(--craft-canvas);
+    color: var(--craft-text);
     font-family: var(--font-sans);
     overflow-x: hidden;
   }

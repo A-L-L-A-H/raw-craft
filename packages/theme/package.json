@@ -1,0 +1,11 @@
+{
+  "name": "@craft/theme",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "description": "Light, Dark, and System dual-theme state manager and semantic tokens for CRAFT OS."
+}

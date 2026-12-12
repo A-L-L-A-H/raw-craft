@@ -117,13 +117,13 @@ export function WorldOperationsQueue({
         actions={
           <>
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#20232A]/60" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--craft-muted)]" />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search queue…"
-                className="pl-8 pr-3 py-1.5 text-xs bg-[#FAF8F2] text-[#17191E] border-[1.5px] border-[#17191E] rounded-[3px] w-44 focus:outline-none focus:ring-2 focus:ring-[#FF6A24]"
+                className="pl-8 pr-3 py-1.5 text-xs bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] rounded-[3px] w-44 focus:outline-none focus:ring-2 focus:ring-[#FF6A24]"
               />
             </div>
             <CraftButton
@@ -156,8 +156,8 @@ export function WorldOperationsQueue({
             onClick={() => setStatusFilter(val)}
             className={`px-2.5 py-1 border rounded-[3px] cursor-pointer whitespace-nowrap ${
               statusFilter === val
-                ? 'bg-[#17191E] text-[#FAF8F2] border-[#17191E]'
-                : 'bg-[#FAF8F2] text-[#17191E] border-[#17191E]/35 hover:border-[#17191E]'
+                ? 'bg-[#17191E] text-[#FAF8F2] border-[#17191E] dark:bg-[#FF6A24] dark:text-[#17191E] dark:border-[#FF6A24]'
+                : 'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[var(--craft-border)]/45 hover:border-[#FF6A24]'
             }`}
           >
             {label}
@@ -165,9 +165,9 @@ export function WorldOperationsQueue({
         ))}
       </div>
 
-      <div className="border-[1.5px] border-[#17191E] bg-[#FAF8F2] divide-y divide-[#17191E]/15">
+      <div className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] divide-y divide-[var(--craft-border)]/20">
         {worldItems.length === 0 ? (
-          <div className="p-6 text-center text-sm text-[#20232A]/70">
+          <div className="p-6 text-center text-sm text-[var(--craft-muted)]">
             No items in {world.name} match this filter. Create one above to persist in SQLite.
           </div>
         ) : (
@@ -183,7 +183,7 @@ export function WorldOperationsQueue({
             return (
               <div
                 key={item.id}
-                className="p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 hover:bg-[#F1EEE6]/60 transition-colors"
+                className="p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 hover:bg-[var(--craft-surface-alt)] transition-colors"
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <button
@@ -195,36 +195,36 @@ export function WorldOperationsQueue({
                         { onSuccess: () => onNotify(`Status → ${nextStatus.replace('_', ' ')}`) }
                       )
                     }
-                    className="w-5 h-5 mt-0.5 border-[1.5px] border-[#17191E] rounded-[2px] shrink-0 flex items-center justify-center cursor-pointer"
+                    className="w-5 h-5 mt-0.5 border-[1.5px] border-[var(--craft-border)] rounded-[2px] shrink-0 flex items-center justify-center cursor-pointer"
                     style={{
                       backgroundColor:
                         item.status === 'done'
                           ? '#D9F04A'
                           : item.status === 'in_progress'
                             ? '#FF6A24'
-                            : '#FAF8F2',
+                            : 'var(--craft-surface-alt)',
                     }}
                   >
                     {item.status === 'done' ? (
-                      <span className="text-[11px] font-bold">✓</span>
+                      <span className="text-[11px] font-bold text-[#17191E]">✓</span>
                     ) : item.status === 'in_progress' ? (
                       <span className="w-2 h-2 bg-[#17191E] block" />
                     ) : null}
                   </button>
                   <div className="min-w-0">
                     <div
-                      className={`text-sm font-semibold text-[#17191E] ${
+                      className={`text-sm font-semibold text-[var(--craft-text)] ${
                         item.status === 'done' ? 'line-through opacity-60' : ''
                       }`}
                     >
                       {item.title}
                     </div>
-                    <div className="font-mono text-xs text-[#20232A]/70 flex items-center gap-1.5 flex-wrap">
+                    <div className="font-mono text-xs text-[var(--craft-muted)] flex items-center gap-1.5 flex-wrap">
                       <span>{item.id}</span>
                       <span aria-hidden="true">·</span>
                       <span>{item.kind}</span>
                       <span aria-hidden="true">·</span>
-                      <span className={item.priority === 'urgent' || item.priority === 'high' ? 'text-[#C94D2B] font-bold' : ''}>
+                      <span className={item.priority === 'urgent' || item.priority === 'high' ? 'text-[#C94D2B] dark:text-[#FF6A24] font-bold' : ''}>
                         {item.priority}
                       </span>
                       <span aria-hidden="true">·</span>

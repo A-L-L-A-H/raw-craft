@@ -47,25 +47,25 @@ export function RecordInspectorDrawer({
     >
       <div className="space-y-5">
         {/* ORM Record Metadata */}
-        <div className="bg-[#FAF8F2] border-[1.5px] border-[#17191E] p-3.5 font-mono text-xs space-y-1.5 tabular-nums">
+        <div className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] p-3.5 font-mono text-xs space-y-1.5 tabular-nums">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[#81858D]">Record ID</span>
-            <span className="font-bold text-[#17191E]">{record.id}</span>
+            <span className="text-[var(--craft-muted)]">Record ID</span>
+            <span className="font-bold text-[var(--craft-text)]">{record.id}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[#81858D]">ORM Model</span>
-            <span className="text-[#C94D2B] font-semibold">{model.name}</span>
+            <span className="text-[var(--craft-muted)]">ORM Model</span>
+            <span className="text-[#C94D2B] dark:text-[#D9F04A] font-semibold">{model.name}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[#81858D]">Last Synced</span>
-            <span className="text-[#17191E]">{formatTimestamp(record.updated_at)}</span>
+            <span className="text-[var(--craft-muted)]">Last Synced</span>
+            <span className="text-[var(--craft-text)]">{formatTimestamp(record.updated_at)}</span>
           </div>
         </div>
 
         {/* Declarative Model Actions */}
         {actions.length > 0 && onRunAction ? (
           <div className="space-y-2">
-            <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#17191E] flex items-center gap-1.5">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--craft-text)] flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-[#FF6A24]" aria-hidden="true" />
               <span>Live Domain Actions</span>
             </div>
@@ -87,14 +87,14 @@ export function RecordInspectorDrawer({
 
         {/* All Model Fields */}
         <div className="space-y-2">
-          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#17191E]">
+          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--craft-text)]">
             Record Fields
           </div>
-          <dl className="bg-[#FAF8F2] border-[1.5px] border-[#17191E] divide-y divide-[#17191E]/15">
+          <dl className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] divide-y divide-[var(--craft-border)]/20">
             {fieldEntries.map(([key, def]) => (
               <div key={key} className="px-3.5 py-2.5 flex items-baseline justify-between gap-4">
-                <dt className="font-mono text-xs text-[#20232A]/70 shrink-0">{def.label}</dt>
-                <dd className="text-sm font-semibold text-[#17191E] text-right tabular-nums break-words">
+                <dt className="font-mono text-xs text-[var(--craft-muted)] shrink-0">{def.label}</dt>
+                <dd className="text-sm font-semibold text-[var(--craft-text)] text-right tabular-nums break-words">
                   {formatInspectorValue(record[key], def.type)}
                 </dd>
               </div>
@@ -104,7 +104,7 @@ export function RecordInspectorDrawer({
 
         {/* Edit / Delete Controls */}
         {(allowEdit || allowDelete) && (
-          <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#17191E]/20">
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--craft-border)]/25">
             {allowEdit && onEdit ? (
               <CraftButton
                 variant="ink"

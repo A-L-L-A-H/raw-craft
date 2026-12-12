@@ -5,6 +5,12 @@ function defaultWs(val: unknown): string {
   return typeof val === 'string' && val.trim() ? val.trim() : 'ws-studio-zero';
 }
 
+function extractBearer(authHeader: string | undefined): string | undefined {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return undefined;
+  const token = authHeader.slice(7).trim();
+  return token || undefined;
+}
+
 export function createKernelRouter(db: CraftDatabase): Router {
   const router = Router();
 
@@ -15,6 +21,74 @@ export function createKernelRouter(db: CraftDatabase): Router {
 
   router.get('/api/meta', (_req, res) => {
     res.json(db.getMeta());
+  });
+
+  /* === DEMO & SESSION AUTH ROUTES === */
+  router.get('/api/auth/demo-users', (_req, res) => {
+    res.json({ users: db.auth.listDemoUsers() });
+  });
+
+  router.post('/api/auth/demo-login', (req, res) => {
+    try {
+      const userId = String(req.body?.userId ?? 'usr-mina');
+      const result = db.auth.demoLogin(userId);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Demo login failed' });
+    }
+  });
+
+  router.post('/api/auth/register', (req, res) => {
+    try {
+      const { email, name, password, title, department, homeWorldSlug } = req.body ?? {};
+      const result = db.auth.register({
+        email: String(email ?? ''),
+        name: String(name ?? ''),
+        password: String(password ?? ''),
+        title: typeof title === 'string' ? title : undefined,
+        department: typeof department === 'string' ? department : undefined,
+        homeWorldSlug: typeof homeWorldSlug === 'string' ? homeWorldSlug : undefined,
+      });
+      res.status(201).json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Registration failed' });
+    }
+  });
+
+  router.post('/api/auth/login', (req, res) => {
+    try {
+      const { email, password } = req.body ?? {};
+      const result = db.auth.login(String(email ?? ''), String(password ?? ''));
+      res.json(result);
+    } catch (err) {
+      res.status(401).json({ error: err instanceof Error ? err.message : 'Sign-in failed' });
+    }
+  });
+
+  router.post('/api/auth/logout', (req, res) => {
+    const token = extractBearer(req.headers.authorization);
+    db.auth.logout(token);
+    res.json({ ok: true });
+  });
+
+  router.get('/api/auth/me', (req, res) => {
+    const token = extractBearer(req.headers.authorization);
+    const session = db.auth.getSessionUser(token);
+    if (!session) {
+      res.status(401).json({ error: 'Not authenticated.' });
+      return;
+    }
+    res.json(session);
+  });
+
+  router.patch('/api/auth/profile', (req, res) => {
+    const token = extractBearer(req.headers.authorization);
+    const updated = db.auth.updateProfile(token, req.body ?? {});
+    if (!updated) {
+      res.status(401).json({ error: 'Not authenticated.' });
+      return;
+    }
+    res.json({ user: updated });
   });
 
   /* === ADD-ON KERNEL ROUTES === */

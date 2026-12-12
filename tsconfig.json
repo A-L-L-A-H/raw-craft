@@ -18,9 +18,13 @@
     "allowJs": true,
     "jsx": "react-jsx",
     "paths": {
-      "@/*": [
-        "./*"
-      ]
+      "@/*": ["./*"],
+      "@craft/ui": ["./packages/ui/src/index.ts"],
+      "@craft/sfx": ["./packages/sfx/src/index.ts"],
+      "@craft/theme": ["./packages/theme/src/index.ts"],
+      "@craft/kernel": ["./packages/kernel/src/index.ts"],
+      "@craft/addons": ["./packages/addons/src/index.ts"],
+      "@craft/blocks": ["./packages/blocks/src/index.ts"]
     },
     "allowImportingTsExtensions": true,
     "noEmit": true

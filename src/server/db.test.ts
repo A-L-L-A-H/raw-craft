@@ -178,3 +178,38 @@ test('All 27 Worlds own live SQLite ORM models and generic declarative actions p
   }
 });
 
+test('CraftAuthService hashes passwords with salted scrypt, verifies sessions, and updates profiles', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const demos = db.auth.listDemoUsers();
+    assert.equal(demos.length, 3);
+
+    const demoSession = db.auth.demoLogin('usr-taro');
+    assert.equal(demoSession.user.id, 'usr-taro');
+    assert.ok(demoSession.token.length >= 32);
+    assert.equal(db.auth.getSessionUser(demoSession.token)?.user.id, 'usr-taro');
+
+    const updated = db.auth.updateProfile(demoSession.token, { title: 'VP Revenue & Ops' });
+    assert.ok(updated);
+    assert.equal(updated.title, 'VP Revenue & Ops');
+
+    const reg = db.auth.register({
+      email: 'new-op@craft.studio',
+      name: 'Sora Lin',
+      password: 'craft-secure-password',
+      homeWorldSlug: 'cloudworks',
+    });
+    assert.equal(reg.user.email, 'new-op@craft.studio');
+
+    assert.throws(() => db.auth.login('new-op@craft.studio', 'wrong-pass'), /Invalid email or password/);
+    const loggedIn = db.auth.login('new-op@craft.studio', 'craft-secure-password');
+    assert.equal(loggedIn.user.id, reg.user.id);
+
+    db.auth.logout(loggedIn.token);
+    assert.equal(db.auth.getSessionUser(loggedIn.token), null);
+  } finally {
+    db.close();
+  }
+});
+
+

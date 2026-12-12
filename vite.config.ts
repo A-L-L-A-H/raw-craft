@@ -31,6 +31,12 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
+        '@craft/ui': path.resolve(__dirname, 'packages/ui/src/index.ts'),
+        '@craft/sfx': path.resolve(__dirname, 'packages/sfx/src/index.ts'),
+        '@craft/theme': path.resolve(__dirname, 'packages/theme/src/index.ts'),
+        '@craft/kernel': path.resolve(__dirname, 'packages/kernel/src/index.ts'),
+        '@craft/addons': path.resolve(__dirname, 'packages/addons/src/index.ts'),
+        '@craft/blocks': path.resolve(__dirname, 'packages/blocks/src/index.ts'),
       },
     },
     server: {
