@@ -1,0 +1,137 @@
+import crypto from 'node:crypto';
+import type { AllowlistedCheckName } from './toolSandbox.ts';
+
+export interface PolicyGuardConfig {
+  protectedReadOnlyGlobs: string[];
+  adminOnlyWriteGlobs: string[];
+  maxDiffLinesPerPatch: number;
+  allowedApprovalRoles: string[];
+  autoVerifyOnApprove: boolean;
+  autoRollbackOnFail: boolean;
+  autoVerifyChecks: AllowlistedCheckName[];
+  updatedAt: string;
+}
+
+export interface PolicyEvaluationResult {
+  allowed: boolean;
+  requiresAdmin: boolean;
+  diffLineCount: number;
+  violations: string[];
+  warnings: string[];
+  sealHash: string;
+  evaluatedAt: string;
+}
+
+export const DEFAULT_POLICY_GUARD_CONFIG: PolicyGuardConfig = {
+  protectedReadOnlyGlobs: [
+    '.env',
+    '.env.*',
+    '.git/**',
+    'data/*.sqlite*',
+    'contracts/schema-version.json',
+  ],
+  adminOnlyWriteGlobs: [
+    'contracts/**',
+    'apps/server/gateway-ts/**',
+    'tooling/**',
+    'package.json',
+  ],
+  maxDiffLinesPerPatch: 180,
+  allowedApprovalRoles: ['Admin', 'Director', 'Engineer'],
+  autoVerifyOnApprove: true,
+  autoRollbackOnFail: true,
+  autoVerifyChecks: ['boundaries', 'brain_verify'],
+  updatedAt: '2026-12-12T00:00:00.000Z',
+};
+
+/**
+ * Lightweight, safe glob matcher supporting `*`, `**`, and `?` without ReDoS risk.
+ */
+export function matchPolicyGlob(pattern: string, filePath: string): boolean {
+  const normalizedPath = filePath.replace(/\\/g, '/').replace(/^\/+/, '');
+  const normalizedPat = pattern.replace(/\\/g, '/').replace(/^\/+/, '');
+
+  const escaped = normalizedPat
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*\*/g, '__DOUBLE_STAR__')
+    .replace(/\*/g, '[^/]*')
+    .replace(/__DOUBLE_STAR__/g, '.*')
+    .replace(/\?/g, '[^/]');
+
+  const regex = new RegExp(`^${escaped}$`, 'i');
+  return regex.test(normalizedPath);
+}
+
+export function countDiffLines(unifiedDiff: string): number {
+  return unifiedDiff
+    .split('\n')
+    .filter((line) => (line.startsWith('+') || line.startsWith('-')) && !line.startsWith('+++') && !line.startsWith('---'))
+    .length;
+}
+
+/**
+ * Evaluates a proposed file edit or approval against the active local Policy Guard ruleset.
+ */
+export function evaluatePatchPolicy(
+  config: PolicyGuardConfig,
+  input: {
+    filePath: string;
+    unifiedDiff: string;
+    actorRole?: string;
+  }
+): PolicyEvaluationResult {
+  const filePath = input.filePath.replace(/\\/g, '/').replace(/^\/+/, '');
+  const diffLineCount = countDiffLines(input.unifiedDiff);
+  const violations: string[] = [];
+  const warnings: string[] = [];
+  let requiresAdmin = false;
+
+  for (const glob of config.protectedReadOnlyGlobs) {
+    if (matchPolicyGlob(glob, filePath)) {
+      violations.push(`Protected read-only path blocked by rule '${glob}'.`);
+    }
+  }
+
+  for (const glob of config.adminOnlyWriteGlobs) {
+    if (matchPolicyGlob(glob, filePath)) {
+      requiresAdmin = true;
+      warnings.push(`Sensitive governance path matched '${glob}' — Admin or Director approval required.`);
+    }
+  }
+
+  if (diffLineCount > config.maxDiffLinesPerPatch) {
+    violations.push(
+      `Diff size (${diffLineCount} lines) exceeds maxDiffLinesPerPatch limit (${config.maxDiffLinesPerPatch}).`
+    );
+  }
+
+  if (input.actorRole) {
+    if (!config.allowedApprovalRoles.includes(input.actorRole)) {
+      violations.push(
+        `Role '${input.actorRole}' is not permitted to approve patches (allowed: ${config.allowedApprovalRoles.join(', ')}).`
+      );
+    }
+    if (requiresAdmin && !['Admin', 'Director'].includes(input.actorRole)) {
+      violations.push(
+        `Path '${filePath}' requires Admin or Director role; caller has '${input.actorRole}'.`
+      );
+    }
+  }
+
+  const evaluatedAt = new Date().toISOString();
+  const sealHash = crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ filePath, diffLineCount, violations, requiresAdmin, max: config.maxDiffLinesPerPatch }))
+    .digest('hex')
+    .slice(0, 16);
+
+  return {
+    allowed: violations.length === 0,
+    requiresAdmin,
+    diffLineCount,
+    violations,
+    warnings,
+    sealHash,
+    evaluatedAt,
+  };
+}

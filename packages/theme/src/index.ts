@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+export { CRAFT_COLORS, CRAFT_IDENTITY, CRAFT_SEMANTIC_TOKENS } from './tokens';
 
 export type CraftThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';

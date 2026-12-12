@@ -1,0 +1,11 @@
+{
+  "name": "@craft/coding-agent-cli",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "status": "tsx src/index.ts status",
+    "sync": "tsx src/index.ts sync"
+  }
+}

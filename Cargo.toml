@@ -1,0 +1,69 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/craft-contracts",
+    "crates/craft-rbac",
+    "crates/craft-sync-core",
+    "crates/craft-ledger",
+    "crates/craft-workflow",
+    "crates/craft-graph",
+    "crates/craft-audit",
+    "crates/craft-brain-core",
+    "apps/server/compute-rust",
+    "apps/coding-agent/rust-tui",
+    "apps/desktop/src-tauri",
+]
+
+[workspace.package]
+version = "4.0.0"
+edition = "2021"
+rust-version = "1.82"
+license = "PROPRIETARY"
+authors = ["CRAFT Core Engineering"]
+
+[workspace.dependencies]
+axum = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+hex = "0.4"
+hmac = "0.12"
+ratatui = "0.29"
+crossterm = "0.28"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+rust_decimal = { version = "1.36", features = ["serde-with-str"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["trace", "cors"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+# Internal domain crates
+craft-contracts = { path = "crates/craft-contracts" }
+craft-rbac = { path = "crates/craft-rbac" }
+craft-sync-core = { path = "crates/craft-sync-core" }
+craft-ledger = { path = "crates/craft-ledger" }
+craft-workflow = { path = "crates/craft-workflow" }
+craft-graph = { path = "crates/craft-graph" }
+craft-audit = { path = "crates/craft-audit" }
+craft-brain-core = { path = "crates/craft-brain-core" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"

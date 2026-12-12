@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Bot, Check, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { craftApi } from '../../app/providers/apiClient';
-import { CraftButton } from '../../components/primitives/CraftPrimitives';
+import { CraftButton } from '@craft/ui';
 
 interface CrewAgentConsoleProps {
   workspaceId: string;

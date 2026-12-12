@@ -2,17 +2,16 @@ import React, { useState } from 'react';
 import { ArrowRight, GitBranch, Layers, Sparkles } from 'lucide-react';
 import {
   NEXUS_CAPABILITIES,
-  getWorldBySlug,
-  type WorldSlug,
 } from '../universeRegistry';
+import { getAnyBellumWorldBySlug } from '../bellumRegistry';
 import type { NexusEventRecord } from '../../../kernel/types';
-import { CraftDrawer, CraftButton } from '../../../components/primitives/CraftPrimitives';
+import { CraftDrawer, CraftButton } from '@craft/ui';
 
 interface NexusInspectorDrawerProps {
   open: boolean;
   nexusEvents: NexusEventRecord[];
   onClose: () => void;
-  onNavigateWorld: (slug: WorldSlug) => void;
+  onNavigateWorld: (slug: string) => void;
   onTraceWorkflow: (workflowCode: string) => void;
 }
 
@@ -30,7 +29,7 @@ export function NexusInspectorDrawer({
       open={open}
       onClose={onClose}
       title="The Nexus — Shared Platform Foundation"
-      subtitle="10 cross-cutting shared services connecting all 27 Worlds (isWorld: false)"
+      subtitle="10 cross-cutting shared services connecting all 99 Worlds (27 Primary + 72 Expansion)"
     >
       <div className="space-y-4">
         <div className="inline-flex items-center border-[1.5px] border-[#17191E] bg-[#FAF8F2] p-0.5 w-full">
@@ -88,8 +87,8 @@ export function NexusInspectorDrawer({
               </p>
             ) : (
               nexusEvents.map((ev) => {
-                const fromWorld = getWorldBySlug(ev.fromWorldSlug);
-                const toWorld = getWorldBySlug(ev.toWorldSlug);
+                const fromWorld = getAnyBellumWorldBySlug(ev.fromWorldSlug);
+                const toWorld = getAnyBellumWorldBySlug(ev.toWorldSlug);
                 return (
                   <div
                     key={ev.id}

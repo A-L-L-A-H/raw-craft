@@ -6,10 +6,12 @@ import {
   type FunctionDeclaration,
 } from '@google/genai';
 import {
-  getWorldBySlug,
-  isValidWorldSlug,
   UNIVERSE_WORLDS,
 } from '../app/world/universeRegistry.ts';
+import {
+  getAnyBellumWorldBySlug,
+  isValid99WorldSlug,
+} from '../app/world/bellumRegistry.ts';
 import type { CraftDatabase } from './db.ts';
 
 export const GEMINI_SIGNAL_MODEL = 'gemini-4-hydrogen';
@@ -73,7 +75,7 @@ export function validateAgentToolCall(
     case 'create_work_item': {
       const destinationSlug = String(rawArgs.destinationSlug ?? '').trim();
       const title = String(rawArgs.title ?? '').trim();
-      if (!isValidWorldSlug(destinationSlug)) {
+      if (!isValid99WorldSlug(destinationSlug)) {
         throw new Error(`Invalid destinationSlug "${destinationSlug}" for create_work_item.`);
       }
       if (!title || title.length > 180) {
@@ -101,7 +103,7 @@ export function validateAgentToolCall(
       if (!workItemId) {
         throw new Error('handoff_work_item requires workItemId.');
       }
-      if (!isValidWorldSlug(toWorldSlug)) {
+      if (!isValid99WorldSlug(toWorldSlug)) {
         throw new Error(`Invalid toWorldSlug "${toWorldSlug}" for handoff_work_item.`);
       }
       const note =
@@ -120,7 +122,7 @@ export function validateAgentToolCall(
       const fromWorldSlug = String(rawArgs.fromWorldSlug ?? '').trim();
       const toWorldSlug = String(rawArgs.toWorldSlug ?? '').trim();
       const summary = String(rawArgs.summary ?? '').trim();
-      if (!isValidWorldSlug(fromWorldSlug) || !isValidWorldSlug(toWorldSlug)) {
+      if (!isValid99WorldSlug(fromWorldSlug) || !isValid99WorldSlug(toWorldSlug)) {
         throw new Error('emit_nexus_pulse requires valid fromWorldSlug and toWorldSlug.');
       }
       if (!summary || summary.length > 260) {
@@ -138,7 +140,7 @@ export function validateAgentToolCall(
 
     case 'activate_world_addon': {
       const worldSlug = String(rawArgs.worldSlug ?? '').trim();
-      if (!isValidWorldSlug(worldSlug)) {
+      if (!isValid99WorldSlug(worldSlug)) {
         throw new Error(`Invalid worldSlug "${worldSlug}" for activate_world_addon.`);
       }
       return {
@@ -358,8 +360,8 @@ export class CraftAiService {
     const ai = createGeminiClient();
     const raw = this.db.getRawDb();
     const now = new Date().toISOString();
-    const worldSlug = isValidWorldSlug(params.worldSlug) ? params.worldSlug : 'signal-tower';
-    const world = getWorldBySlug(worldSlug);
+    const worldSlug = isValid99WorldSlug(params.worldSlug) ? params.worldSlug : 'signal-tower';
+    const world = getAnyBellumWorldBySlug(worldSlug);
 
     let sessionId = params.sessionId?.trim();
     if (!sessionId) {
@@ -392,20 +394,32 @@ export class CraftAiService {
       )
       .run(`aim-${crypto.randomUUID().slice(0, 8)}`, sessionId, promptText, now);
 
-    // Build compact grounded workspace context from live SQLite tables
+    // Build compact grounded workspace context from live SQLite tables (99 Bellum)
     const workItems = this.db.listWorkItems(params.workspaceId, worldSlug).slice(0, 8);
     const nexusEvents = this.db.listNexusEvents(params.workspaceId, 6);
+    const safeToken = worldSlug.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase();
+    const subModelName = `bellum.${safeToken}`;
+    const subLedgerRows = this.db.kernel.getModel(subModelName)
+      ? this.db.orm.search(subModelName, { workspaceId: params.workspaceId, limit: 6 })
+      : [];
+
     const systemInstruction = [
-      'You are the CRAFT Signal Tower AI Co-Pilot operating inside the 27-World CRAFT Operating Universe.',
+      'You are the CRAFT Signal Tower AI Co-Pilot operating inside the 99-Bellum CRAFT Operating Universe (3 Continents, 27 Primary Worlds, 72 Expansion Worlds, 1 Shared Nexus).',
       `Active World Context: ${world ? `${world.number} ${world.name} (${world.category})` : worldSlug}.`,
+      world && 'parentWorldSlug' in world ? `Parent Primary World: ${world.parentWorldSlug}.` : '',
       world ? `Owned Entities: ${world.ownedEntities.join(', ')}.` : '',
+      subLedgerRows.length > 0
+        ? `Live SQLite Ledger Rows (${subLedgerRows.length}): ${subLedgerRows
+            .map((r) => `[${String(r.stage ?? '')}] ${String(r.ref_code ?? '')} ${String(r.title ?? '')}`)
+            .join('; ')}.`
+        : '',
       `Open SQLite Work Items in this World (${workItems.length}): ${
         workItems.map((w) => `[${w.status}/${w.priority}] ${w.title}`).join('; ') || 'None'
       }.`,
       `Recent Nexus Pulses: ${
         nexusEvents.map((e) => `WF-${e.workflowCode}: ${e.summary}`).join('; ') || 'None'
       }.`,
-      'Respond clearly, concisely, and operationally using markdown bullets or concrete next actions grounded in the CRAFT Universe.',
+      'Respond clearly, concisely, and operationally using markdown bullets or concrete next actions grounded in the 99-Bellum CRAFT Universe.',
     ]
       .filter(Boolean)
       .join('\n');

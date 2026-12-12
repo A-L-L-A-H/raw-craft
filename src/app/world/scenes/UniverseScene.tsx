@@ -12,11 +12,12 @@ import {
   type ContinentId,
   type WorldSlug,
 } from '../universeRegistry';
+import { getBellumStats } from '../bellumRegistry';
 import type { NexusEventRecord, WorkItemRecord } from '../../../kernel/types';
 import { SevenLayerSceneCanvas } from '../engine/SevenLayerSceneCanvas';
 import { resolveDetailTier, type CameraFocusTarget } from '../engine/cameraEngine';
 import { CraftSceneDefs } from '../../../design/illustration/CraftSceneDefs';
-import { CraftCrownMark, DestinationVignette } from '../../../design/illustration/CraftBrandMarks';
+import { CraftCrownMark, DestinationVignette } from '@craft/ui';
 import { UniverseHoverCard } from './UniverseHoverCard';
 import { UniverseWorkflowLayer } from './UniverseWorkflowLayer';
 import { WorkflowSimulatorBar } from './WorkflowSimulatorBar';
@@ -27,13 +28,15 @@ interface UniverseSceneProps {
   enabledWorlds: string[];
   industryPackSlug: string;
   focusMode: boolean;
+  progressiveMode?: 'focused' | 'full-99';
   nexusEvents: NexusEventRecord[];
   workItems: WorkItemRecord[];
   onOpenBroadsheet?: () => void;
   onSelectContinent: (continentId: ContinentId) => void;
-  onSelectWorld: (slug: WorldSlug) => void;
+  onSelectWorld: (slug: string) => void;
   onSelectIndustryPack: (packSlug: string) => void;
   onToggleWorldActive: (slug: WorldSlug) => void;
+  onToggleProgressiveMode?: (mode: 'focused' | 'full-99') => void;
   onOpenAtlas: (workflowCode?: string) => void;
   onOpenNexus: () => void;
 }
@@ -114,12 +117,14 @@ export function UniverseScene({
   enabledWorlds,
   industryPackSlug,
   focusMode,
+  progressiveMode = 'focused',
   nexusEvents,
   workItems,
   onSelectContinent,
   onSelectWorld,
   onSelectIndustryPack,
   onToggleWorldActive,
+  onToggleProgressiveMode,
   onOpenAtlas,
   onOpenNexus,
 }: UniverseSceneProps) {
@@ -137,6 +142,7 @@ export function UniverseScene({
   const activePack = getIndustryPackBySlug(industryPackSlug) ?? INDUSTRY_PACKS[0];
   const latestEvent = nexusEvents[0];
   const featuredPacks = INDUSTRY_PACKS.slice(0, 4);
+  const bellumStats = useMemo(() => getBellumStats(), []);
 
   const itemCountByWorld = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -623,7 +629,7 @@ export function UniverseScene({
                   fontSize="9.5"
                   letterSpacing="2.4"
                 >
-                  MAKE WORK MOVE · {workspaceName.toUpperCase()}
+                  MAKE WORK MOVE · 99 BELLUM · {workspaceName.toUpperCase()}
                 </text>
               </g>
 
@@ -708,7 +714,8 @@ export function UniverseScene({
                           <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                         </div>
                         <div className="font-mono text-[10px] text-[#D9F04A] group-hover:text-[#17191E] font-bold">
-                          {c.worldRange} · {activeCount}/9 Active
+                          {c.worldRange} · {activeCount}/9 Active ·{' '}
+                          {bellumStats.continentTotals.find((ct) => ct.continentId === portal.id)?.total ?? 0} Bellum
                         </div>
                       </div>
                     </button>
@@ -829,6 +836,26 @@ export function UniverseScene({
                   >
                     All 10 →
                   </button>
+                  {onToggleProgressiveMode && (
+                    <div className="ml-1 pl-1.5 border-l border-[#343844] inline-flex items-center">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onToggleProgressiveMode(
+                            progressiveMode === 'full-99' ? 'focused' : 'full-99'
+                          )
+                        }
+                        title="Switch between Focused Industry Pack and Full 99-Bellum Mode"
+                        className={`px-2 py-1 font-mono text-[10px] font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                          progressiveMode === 'full-99'
+                            ? 'bg-[#D9F04A] text-[#17191E]'
+                            : 'bg-[#20232A] text-[#FAF8F2] hover:text-[#D9F04A]'
+                        }`}
+                      >
+                        {progressiveMode === 'full-99' ? 'Full 99' : 'Focused'}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pointer-events-auto flex items-center gap-1 bg-[#17191E]/95 border-[1.5px] border-[#F1EEE6]/45 px-2.5 py-1 shadow-[4px_4px_0_#0B0C10]">
@@ -916,7 +943,7 @@ export function UniverseScene({
                 CRAFT Universe
               </h1>
               <p className="font-mono text-[11px] text-[#FF6A24] font-bold">
-                3 CONTINENTS · 27 WORLDS · THE NEXUS
+                3 CONTINENTS · 99 BELLUM (27+72) · NEXUS
               </p>
             </div>
           </div>
@@ -1016,7 +1043,7 @@ export function UniverseScene({
             className="w-full flex items-center justify-center gap-2 bg-[#D9F04A] text-[#17191E] border-2 border-[#17191E] py-2.5 font-mono text-xs font-extrabold uppercase tracking-wider cursor-pointer"
           >
             <Compass className="w-4 h-4" />
-            Open 27-World Vector Atlas &amp; Workflow Trace
+            Open 99-Bellum Atlas &amp; Workflow Trace
           </button>
         </div>
       </div>

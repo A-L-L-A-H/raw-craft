@@ -1,0 +1,10 @@
+{
+  "name": "@craft/brain-engine",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

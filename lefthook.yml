@@ -1,0 +1,33 @@
+min_version: 1.7.0
+
+pre-commit:
+  parallel: true
+  commands:
+    ts-typecheck:
+      run: npm run lint
+    architecture-boundaries:
+      run: npm run boundaries:check
+    brain-index-verify:
+      run: npm run brain:verify
+
+commit-msg:
+  commands:
+    conventional-commits:
+      run: |
+        MSG=$(head -n1 {1})
+        if ! echo "$MSG" | grep -qE '^(feat|fix|chore|docs|refactor|test|ci|build|perf|sec)(\([a-z0-9/_-]+\))?!?: .+'; then
+          echo "ERROR: Commit message must follow Conventional Commits (e.g. feat(oidc): add PKCE S256 verification)"
+          exit 1
+        fi
+
+pre-push:
+  commands:
+    protect-main-branch:
+      run: |
+        BRANCH=$(git rev-parse --abbrev-ref HEAD)
+        if [ "$BRANCH" = "main" ]; then
+          echo "BLOCKED: Direct push to 'main' is forbidden. Merge via PR from 'dev' -> 'main' only."
+          exit 1
+        fi
+    contract-gate:
+      run: npm run contracts:test

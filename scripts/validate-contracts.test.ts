@@ -31,9 +31,9 @@ function walkSourceFiles(dir: string, exts = /\.(ts|tsx|rs|json|toml)$/): string
 /* ========================================================================= */
 /* GATE 1: ADD-ON KERNEL, CLM LAYOUT & VIEW-TO-MODEL INTEGRITY               */
 /* ========================================================================= */
-test('Gate 1: All 27 Worlds + craft.base register cleanly with valid CLM presets and ORM ViewSpecs', () => {
+test('Gate 1: All 99 Bellum Worlds (27 Primary + 72 Expansion) + craft.base register cleanly with valid CLM presets and ORM ViewSpecs', () => {
   assert.equal(craftKernel.verifyDependencies().length, 0);
-  assert.equal(craftKernel.listAddons().length, 28);
+  assert.equal(craftKernel.listAddons().length, 100);
 
   const models = craftKernel.resolveModels();
   for (const world of UNIVERSE_WORLDS) {
@@ -214,7 +214,8 @@ test('Gate 6: Live HTTP integration contract across Health, Meta, Add-Ons, ORM C
       runtime: { kernelMode: string };
     };
     assert.equal(health.status, 'ok');
-    assert.equal(health.database.addonsLoaded, 28);
+    assert.equal(health.database.addonsLoaded, 100);
+    assert.equal(health.database.modelsSynced, 126);
     assert.equal(health.runtime.kernelMode, 'odoo-style-orm-auto-sync');
 
     const meta = (await (await fetch(`${base}/api/meta`)).json()) as {
@@ -224,13 +225,13 @@ test('Gate 6: Live HTTP integration contract across Health, Meta, Add-Ons, ORM C
     };
     assert.equal(meta.worldsCount, 27);
     assert.equal(meta.nexusCapabilitiesCount, NEXUS_CAPABILITIES.length);
-    assert.equal(meta.addonsCount, 28);
+    assert.equal(meta.addonsCount, 100);
 
     // 2. Add-On list + toggle persistence
     const addonsPayload = (await (
       await fetch(`${base}/api/addons?workspaceId=ws-studio-zero`)
     ).json()) as { addons: Array<{ id: string; worldSlug: string | null; installed: boolean }> };
-    assert.equal(addonsPayload.addons.length, 28);
+    assert.equal(addonsPayload.addons.length, 100);
 
     const toggleRes = await fetch(`${base}/api/addons/commerce-harbor/toggle`, {
       method: 'POST',
@@ -349,6 +350,39 @@ test('Gate 6: Live HTTP integration contract across Health, Meta, Add-Ons, ORM C
       headers: { Authorization: `Bearer ${goodSession.token}` },
     });
     assert.equal(afterLogoutMe.status, 401);
+
+    // 5. Server-side RBAC HTTP enforcement for 99 Bellum sensitive worlds
+    const kadeLoginRes = await fetch(`${base}/api/auth/demo-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: 'usr-kade' }),
+    });
+    assert.equal(kadeLoginRes.status, 200);
+    const kadeSession = (await kadeLoginRes.json()) as { token: string };
+
+    // Engineer cannot read privileged Payroll Mint ledger (403)
+    const payrollBlocked = await fetch(`${base}/api/orm/bellum.payroll_mint?workspaceId=ws-studio-zero`, {
+      headers: { Authorization: `Bearer ${kadeSession.token}` },
+    });
+    assert.equal(payrollBlocked.status, 403);
+
+    // Engineer can read restricted Billing Mint ledger (200) but cannot write (403)
+    const billingRead = await fetch(`${base}/api/orm/bellum.billing_mint?workspaceId=ws-studio-zero`, {
+      headers: { Authorization: `Bearer ${kadeSession.token}` },
+    });
+    assert.equal(billingRead.status, 200);
+    const billingWriteBlocked = await fetch(`${base}/api/orm/bellum.billing_mint`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${kadeSession.token}`,
+      },
+      body: JSON.stringify({
+        workspaceId: 'ws-studio-zero',
+        values: { ref_code: 'INV-RBAC', title: 'Unauthorized Invoice', stage: 'Draft' },
+      }),
+    });
+    assert.equal(billingWriteBlocked.status, 403);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     db.close();
@@ -368,15 +402,22 @@ test('Gate 7: Polyglot monorepo packages (@craft/*) and Rust Loco.rs workspace e
   );
 
   const expectedPackages = [
+    { dir: 'contracts', name: '@craft/contracts' },
+    { dir: 'kernel', name: '@craft/kernel' },
+    { dir: 'addons', name: '@craft/addons' },
+    { dir: 'sync-client', name: '@craft/sync-client' },
+    { dir: 'compute-bridge', name: '@craft/compute-bridge' },
+    { dir: 'brain-engine', name: '@craft/brain-engine' },
     { dir: 'ui', name: '@craft/ui' },
     { dir: 'sfx', name: '@craft/sfx' },
     { dir: 'theme', name: '@craft/theme' },
-    { dir: 'kernel', name: '@craft/kernel' },
-    { dir: 'addons', name: '@craft/addons' },
     { dir: 'blocks', name: '@craft/blocks' },
   ];
 
-  const tsconfigText = fs.readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8');
+  const tsconfigText =
+    fs.readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8') +
+    '\n' +
+    fs.readFileSync(path.join(ROOT, 'tsconfig.base.json'), 'utf8');
   const viteConfigText = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
 
   for (const pkg of expectedPackages) {
@@ -387,7 +428,7 @@ test('Gate 7: Polyglot monorepo packages (@craft/*) and Rust Loco.rs workspace e
 
     const parsed = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8')) as { name: string };
     assert.equal(parsed.name, pkg.name);
-    assert.ok(tsconfigText.includes(`"${pkg.name}"`), `tsconfig.json missing path alias for ${pkg.name}`);
+    assert.ok(tsconfigText.includes(`"${pkg.name}"`), `tsconfig.base.json missing path alias for ${pkg.name}`);
     assert.ok(viteConfigText.includes(`'${pkg.name}'`), `vite.config.ts missing resolve alias for ${pkg.name}`);
   }
 

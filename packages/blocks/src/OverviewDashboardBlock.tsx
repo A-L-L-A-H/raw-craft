@@ -7,18 +7,19 @@ import {
   Radio,
   SlidersHorizontal,
 } from 'lucide-react';
-import { CraftButton, WorldKpiStrip } from '@craft/ui';
+import { CraftButton, DestinationVignette, WorldKpiStrip } from '@craft/ui';
 import { useSfx } from '@craft/sfx';
-import type { AuthUserRecord, NexusEventRecord, WorkItemRecord } from '@craft/kernel';
 import {
+  computeContinentCoverage,
   CONTINENTS,
   getWorldBySlug,
   getWorldsByContinent,
+  type AuthUserRecord,
   type ContinentId,
+  type NexusEventRecord,
+  type WorkItemRecord,
   type WorldSlug,
-} from '../../../src/app/world/universeRegistry';
-import { computeContinentCoverage } from '../../../src/app/shell/layoutEngine';
-import { DestinationVignette } from '../../../src/design/illustration/CraftBrandMarks';
+} from '@craft/kernel';
 
 interface OverviewDashboardBlockProps {
   user: AuthUserRecord | null;

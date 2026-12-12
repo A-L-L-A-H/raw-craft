@@ -2,6 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  getExpansionWorldBySlug,
+  isValid99WorldSlug,
+} from '../app/world/bellumRegistry.ts';
+import {
   getIndustryPackBySlug,
   isValidWorldSlug,
   NEXUS_CAPABILITIES,
@@ -58,6 +62,10 @@ export class CraftDatabase {
     this.orm = new CraftOrmEngine(this.db, this.kernel);
     this.orm.seedAll();
     this.auth = new CraftAuthService(this.db);
+  }
+
+  public get raw(): DatabaseSync {
+    return this.db;
   }
 
   public getRawDb(): DatabaseSync {
@@ -151,11 +159,18 @@ export class CraftDatabase {
 
   public updateWorkspaceSettings(
     workspaceId: string,
-    input: { industryPackSlug?: string; enabledWorlds?: string[]; focusMode?: boolean }
+    input: {
+      industryPackSlug?: string;
+      enabledWorlds?: string[];
+      enabledSubWorlds?: string[];
+      progressiveMode?: 'focused' | 'full-99';
+      focusMode?: boolean;
+    }
   ): WorkspaceSettingsRecord {
     const current = this.getWorkspaceSettings(workspaceId);
     let nextPack = current.industryPackSlug;
     let nextWorlds = current.enabledWorlds;
+    let nextSubWorlds = current.enabledSubWorlds ?? [];
 
     if (input.industryPackSlug !== undefined) {
       const pack = getIndustryPackBySlug(input.industryPackSlug);
@@ -171,12 +186,25 @@ export class CraftDatabase {
       nextWorlds = valid.length > 0 ? valid : ['headquarters', 'mission-yard'];
     }
 
+    if (input.enabledSubWorlds !== undefined) {
+      nextSubWorlds = Array.from(
+        new Set(input.enabledSubWorlds.filter((s) => Boolean(getExpansionWorldBySlug(s))))
+      );
+    }
+
+    const nextMode =
+      input.progressiveMode === 'focused' || input.progressiveMode === 'full-99'
+        ? input.progressiveMode
+        : (current.progressiveMode ?? 'full-99');
+
     const updated = this.orm.write(
       'craft.workspace_setting',
       workspaceId,
       {
         industry_pack_slug: nextPack,
         enabled_worlds_json: JSON.stringify(nextWorlds),
+        enabled_sub_worlds_json: JSON.stringify(nextSubWorlds),
+        progressive_mode: nextMode,
         focus_mode: input.focusMode !== undefined ? input.focusMode : current.focusMode,
       },
       workspaceId
@@ -185,15 +213,36 @@ export class CraftDatabase {
   }
 
   public toggleWorldAddon(workspaceId: string, worldSlug: string): WorkspaceSettingsRecord {
-    if (!isValidWorldSlug(worldSlug)) {
+    if (!isValid99WorldSlug(worldSlug)) {
       throw new Error(`Invalid world slug: ${worldSlug}`);
     }
     const current = this.getWorkspaceSettings(workspaceId);
-    const has = current.enabledWorlds.includes(worldSlug);
-    const nextWorlds = has
-      ? current.enabledWorlds.filter((s) => s !== worldSlug)
-      : [...current.enabledWorlds, worldSlug];
-    return this.updateWorkspaceSettings(workspaceId, { enabledWorlds: nextWorlds });
+    if (isValidWorldSlug(worldSlug)) {
+      const has = current.enabledWorlds.includes(worldSlug);
+      const nextWorlds = has
+        ? current.enabledWorlds.filter((s) => s !== worldSlug)
+        : [...current.enabledWorlds, worldSlug];
+      return this.updateWorkspaceSettings(workspaceId, { enabledWorlds: nextWorlds });
+    }
+    const existingSubs = current.enabledSubWorlds ?? [];
+    const hasSub = existingSubs.includes(worldSlug);
+    const nextSubs = hasSub
+      ? existingSubs.filter((s) => s !== worldSlug)
+      : [...existingSubs, worldSlug];
+    return this.updateWorkspaceSettings(workspaceId, { enabledSubWorlds: nextSubs });
+  }
+
+  public getAll99WorldRecordCounts(workspaceId: string): Record<string, number> {
+    const counts: Record<string, number> = {};
+    for (const addon of this.kernel.listAddons()) {
+      if (!addon.worldSlug || !addon.models?.length) continue;
+      let total = 0;
+      for (const m of addon.models) {
+        total += this.orm.count(m.name, m.workspaceScoped ? workspaceId : undefined);
+      }
+      counts[addon.worldSlug] = total;
+    }
+    return counts;
   }
 
   public listNexusEvents(workspaceId: string, limit = 25): NexusEventRecord[] {
@@ -329,16 +378,26 @@ export class CraftDatabase {
 
 function toSettings(r: OrmRecord): WorkspaceSettingsRecord {
   let parsed: string[] = [];
+  let parsedSubs: string[] = [];
   try {
     const raw = JSON.parse(String(r.enabled_worlds_json ?? '[]'));
     if (Array.isArray(raw)) parsed = raw.map(String);
   } catch {
     parsed = [];
   }
+  try {
+    const rawSub = JSON.parse(String(r.enabled_sub_worlds_json ?? '[]'));
+    if (Array.isArray(rawSub)) parsedSubs = rawSub.map(String);
+  } catch {
+    parsedSubs = [];
+  }
+  const modeRaw = String(r.progressive_mode ?? 'full-99');
   return {
     workspaceId: String(r.workspace_id ?? r.id),
     industryPackSlug: String(r.industry_pack_slug),
     enabledWorlds: parsed,
+    enabledSubWorlds: parsedSubs,
+    progressiveMode: modeRaw === 'focused' ? 'focused' : 'full-99',
     focusMode: Boolean(r.focus_mode),
     updatedAt: r.updated_at,
   };

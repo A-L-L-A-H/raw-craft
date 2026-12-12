@@ -1,0 +1,28 @@
+name = "craft-edge-control-plane"
+main = "src/worker.ts"
+compatibility_date = "2025-11-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+CRAFT_ENV = "production"
+OIDC_ISSUER = "https://auth.craft.bellum.workers.dev"
+
+[[d1_databases]]
+binding = "CONTROL_PLANE_DB"
+database_name = "craft-control-plane"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "OIDC_SESSIONS_KV"
+id = "00000000000000000000000000000000"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+# Required Cloudflare Secrets (configure via `wrangler secret put` or GitHub Actions):
+# - OIDC_SIGNING_KEY
+# - WEBHOOK_SIGNING_SECRET
+# - CRAFT_INGEST_TOKEN

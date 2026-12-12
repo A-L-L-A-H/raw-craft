@@ -2,8 +2,11 @@ import React, { useState } from 'react';
 import { ArrowRight, KeyRound, Lock, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { CraftButton } from '@craft/ui';
 import { useSfx } from '@craft/sfx';
-import type { AuthUserRecord } from '@craft/kernel';
-import { UNIVERSE_WORLDS, type WorldSlug } from '../../../src/app/world/universeRegistry';
+import {
+  UNIVERSE_WORLDS,
+  type AuthUserRecord,
+  type WorldSlug,
+} from '@craft/kernel';
 
 interface AuthBlockProps {
   demoUsers: AuthUserRecord[];

@@ -13,16 +13,17 @@ import {
   CONTINENTS,
   INDUSTRY_PACKS,
   UNIVERSE_WORKFLOWS,
-  UNIVERSE_WORLDS,
   getIndustryPackBySlug,
   getWorkflowByCode,
   getWorldBySlug,
-  searchUniverseWorlds,
   type ContinentId,
   type WorldSlug,
 } from '../universeRegistry';
-import { CraftDialog, CraftButton } from '../../../components/primitives/CraftPrimitives';
-import { DestinationVignette } from '../../../design/illustration/CraftBrandMarks';
+import {
+  getSubWorldsForParent,
+  searchAll99Worlds,
+} from '../bellumRegistry';
+import { CraftDialog, CraftButton, DestinationVignette } from '@craft/ui';
 
 interface WorldAtlasOverlayProps {
   open: boolean;
@@ -32,7 +33,7 @@ interface WorldAtlasOverlayProps {
   industryPackSlug: string;
   initialWorkflowCode?: string | null;
   onClose: () => void;
-  onSelectDestination: (slug: WorldSlug) => void;
+  onSelectDestination: (slug: string) => void;
   onSelectContinent: (continentId: ContinentId) => void;
   onSelectIndustryPack: (packSlug: string) => void;
   onReturnToUniverse: () => void;
@@ -43,31 +44,31 @@ const VECTOR_BLUEPRINT_MAPS = [
     id: 'universe-map',
     label: 'Universe Master',
     src: '/assets/universe-maps/universe-map.svg',
-    caption: 'Complete 3-Continent, 27-World & Nexus spatial schematic.',
+    caption: 'Complete 3-Continent, 99-Bellum (27 Primary + 72 Expansion) & Nexus spatial schematic.',
   },
   {
     id: 'the-core-map',
     label: 'I · The Core',
     src: '/assets/universe-maps/the-core-map.svg',
-    caption: 'Worlds 01–09 subterranean basalt mesa & Central Citadel Axis.',
+    caption: 'Primary Worlds 01–09 + 24 Expansion Worlds on the Central Citadel Axis.',
   },
   {
     id: 'the-business-map',
     label: 'II · The Business',
     src: '/assets/universe-maps/the-business-map.svg',
-    caption: 'Worlds 10–18 mercantile peninsula, Commercial Boulevard & Harbor.',
+    caption: 'Primary Worlds 10–18 + 26 Expansion Worlds along Commercial Boulevard & Harbor.',
   },
   {
     id: 'the-frontier-map',
     label: 'III · The Frontier',
     src: '/assets/universe-maps/the-frontier-map.svg',
-    caption: 'Worlds 19–27 Governance Ridge Walk, Industrial Spine & Outer Gate.',
+    caption: 'Primary Worlds 19–27 + 22 Expansion Worlds across Governance Ridge & Outer Gate.',
   },
   {
     id: 'nexus-architecture',
     label: 'Nexus Foundation',
     src: '/assets/universe-maps/nexus-architecture.svg',
-    caption: '10 shared cross-cutting services operating beneath all 27 Worlds.',
+    caption: '10 shared cross-cutting services operating beneath all 99 Worlds.',
   },
   {
     id: 'transit-network-map',
@@ -79,7 +80,7 @@ const VECTOR_BLUEPRINT_MAPS = [
     id: 'world-relationships',
     label: 'World Relationships',
     src: '/assets/universe-maps/world-relationships.svg',
-    caption: 'Canonical data & workflow ownership graph across 27 Worlds.',
+    caption: 'Canonical data & workflow ownership graph across all 99 Worlds.',
   },
 ] as const;
 
@@ -99,6 +100,7 @@ export function WorldAtlasOverlay({
   onReturnToUniverse,
 }: WorldAtlasOverlayProps) {
   const [viewMode, setViewMode] = useState<'directory' | 'blueprints'>('directory');
+  const [tierFilter, setTierFilter] = useState<'all' | 'primary' | 'expansion'>('all');
   const [continentTab, setContinentTab] = useState<'all' | ContinentId>('all');
   const [traceCode, setTraceCode] = useState<string | null>(initialWorkflowCode ?? null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -141,25 +143,20 @@ export function WorldAtlasOverlay({
   }, [activeWorkflow]);
 
   const visibleWorlds = useMemo(() => {
-    const queryTrimmed = searchQuery.trim();
-    const matched = queryTrimmed
-      ? searchUniverseWorlds(queryTrimmed)
-      : [...UNIVERSE_WORLDS];
+    const matched = searchAll99Worlds(searchQuery, {
+      tier: activeWorkflow ? 'primary' : tierFilter,
+      continent: continentTab,
+    });
 
-    const continentFiltered =
-      continentTab === 'all'
-        ? matched
-        : matched.filter((w) => w.continent === continentTab);
+    if (!activeWorkflow) return matched;
 
-    if (!activeWorkflow) return continentFiltered;
-
-    return [...continentFiltered].sort((a, b) => {
-      const stepA = stepByWorld.get(a.slug) ?? 999;
-      const stepB = stepByWorld.get(b.slug) ?? 999;
+    return [...matched].sort((a, b) => {
+      const stepA = stepByWorld.get(a.slug as WorldSlug) ?? 999;
+      const stepB = stepByWorld.get(b.slug as WorldSlug) ?? 999;
       if (stepA !== stepB) return stepA - stepB;
       return Number(a.number) - Number(b.number);
     });
-  }, [searchQuery, continentTab, activeWorkflow, stepByWorld]);
+  }, [searchQuery, tierFilter, continentTab, activeWorkflow, stepByWorld]);
 
   const activeVectorMap =
     VECTOR_BLUEPRINT_MAPS.find((m) => m.id === selectedMapId) ?? VECTOR_BLUEPRINT_MAPS[0];
@@ -168,12 +165,12 @@ export function WorldAtlasOverlay({
     <CraftDialog
       open={open}
       onClose={onClose}
-      title="CRAFT 27-World Vector Atlas & Workflow Tracer"
-      subtitle="3 Continents · 27 Operating Worlds · 7 Official Vector Blueprints · Workflows A–J"
+      title="CRAFT 99-Bellum Atlas & Workflow Tracer"
+      subtitle="3 Continents · 27 Primary + 72 Expansion = 99 Operating Worlds · Workflows A–J"
       maxWidth="max-w-6xl"
     >
       <div className="space-y-4">
-        {/* Top Row: View Switcher + Continent Filter Tabs + Universe Return */}
+        {/* Top Row: View Switcher + Tier Filter + Continent Filter Tabs + Universe Return */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             {/* Directory vs Vector Blueprint Maps toggle */}
@@ -188,7 +185,7 @@ export function WorldAtlasOverlay({
                     : 'text-[#FAF8F2] hover:text-[#D9F04A]'
                 }`}
               >
-                27-World Directory
+                99-World Directory
               </button>
               <button
                 type="button"
@@ -206,33 +203,61 @@ export function WorldAtlasOverlay({
             </div>
 
             {viewMode === 'directory' && (
-              <div className="inline-flex flex-wrap items-center border-[1.5px] border-[#17191E] bg-[#FAF8F2] p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setContinentTab('all')}
-                  className={`px-2.5 py-1.5 text-xs font-mono font-bold cursor-pointer transition-colors ${
-                    continentTab === 'all'
-                      ? 'bg-[#17191E] text-[#D9F04A]'
-                      : 'text-[#17191E] hover:bg-[#F1EEE6]'
-                  }`}
-                >
-                  All 27
-                </button>
-                {CONTINENTS.map((c) => (
+              <>
+                <div className="inline-flex items-center border-[1.5px] border-[#17191E] bg-[#FAF8F2] p-0.5">
+                  {(
+                    [
+                      { id: 'all', label: 'All 99' },
+                      { id: 'primary', label: '27 Primary' },
+                      { id: 'expansion', label: '72 Expansion' },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setTierFilter(tab.id);
+                        if (tab.id !== 'primary') setTraceCode(null);
+                      }}
+                      className={`px-2 py-1.5 text-xs font-mono font-bold cursor-pointer transition-colors ${
+                        tierFilter === tab.id
+                          ? 'bg-[#FF6A24] text-[#17191E]'
+                          : 'text-[#17191E] hover:bg-[#F1EEE6]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="inline-flex flex-wrap items-center border-[1.5px] border-[#17191E] bg-[#FAF8F2] p-0.5">
                   <button
-                    key={c.id}
                     type="button"
-                    onClick={() => setContinentTab(c.id)}
+                    onClick={() => setContinentTab('all')}
                     className={`px-2.5 py-1.5 text-xs font-mono font-bold cursor-pointer transition-colors ${
-                      continentTab === c.id
+                      continentTab === 'all'
                         ? 'bg-[#17191E] text-[#D9F04A]'
                         : 'text-[#17191E] hover:bg-[#F1EEE6]'
                     }`}
                   >
-                    {c.roman} · {c.name.replace('The ', '')}
+                    All Continents
                   </button>
-                ))}
-              </div>
+                  {CONTINENTS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setContinentTab(c.id)}
+                      className={`px-2.5 py-1.5 text-xs font-mono font-bold cursor-pointer transition-colors ${
+                        continentTab === c.id
+                          ? 'bg-[#17191E] text-[#D9F04A]'
+                          : 'text-[#17191E] hover:bg-[#F1EEE6]'
+                      }`}
+                    >
+                      {c.roman} · {c.name.replace('The ', '')}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
           </div>
 
@@ -404,14 +429,14 @@ export function WorldAtlasOverlay({
                     aria-hidden="true"
                   />
                   <label htmlFor="atlas-world-search" className="sr-only">
-                    Search 27 Worlds by name, number, domain, or capability
+                    Search all 99 Bellum Worlds by name, number, parent domain, or enterprise discipline
                   </label>
                   <input
                     id="atlas-world-search"
-                    type="search"
+                    type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Filter 27 Worlds by name, number (01–27), or OS domain (e.g. Commerce, Finance, AI)…"
+                    placeholder="Filter 99 Worlds by number (01–99), name, parent, or discipline (ERP, PLM, GRC, AIOps, CPQ)…"
                     className="w-full pl-9 pr-9 py-2 bg-[#FAF8F2] text-[#17191E] placeholder:text-[#17191E]/50 border-[1.5px] border-[#17191E] font-mono text-xs focus:outline-2 focus:outline-[#FF6A24]"
                   />
                   {searchQuery ? (
@@ -428,15 +453,19 @@ export function WorldAtlasOverlay({
 
                 {visibleWorlds.length === 0 ? (
                   <div className="p-8 text-center border-[1.5px] border-dashed border-[#17191E]/35 bg-[#FAF8F2] font-mono text-xs text-[#17191E]/70">
-                    No Worlds match &ldquo;{searchQuery}&rdquo;. Try searching a World number (01–27) or OS domain.
+                    No Worlds match &ldquo;{searchQuery}&rdquo;. Try searching a World number (01–99) or discipline.
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-[44vh] overflow-y-auto pr-1">
                     {visibleWorlds.map((world) => {
+                      const isPrimary = world.tier === 'primary';
+                      const parentSlug = (world.parentWorldSlug ?? world.slug) as WorldSlug;
+                      const parentMeta = world.parentWorldSlug ? getWorldBySlug(world.parentWorldSlug) : null;
                       const isCurrent = currentSlug === world.slug;
-                      const isEnabled = enabledSet.has(world.slug);
-                      const traceStep = stepByWorld.get(world.slug);
+                      const isEnabled = enabledSet.has(parentSlug);
+                      const traceStep = isPrimary ? stepByWorld.get(world.slug as WorldSlug) : undefined;
                       const isDimmedByTrace = Boolean(activeWorkflow && !traceStep);
+                      const childCount = isPrimary ? getSubWorldsForParent(world.slug as WorldSlug).length : 0;
 
                       return (
                         <button
@@ -457,21 +486,23 @@ export function WorldAtlasOverlay({
                           } ${isDimmedByTrace ? 'opacity-35' : ''}`}
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <DestinationVignette slug={world.slug} className="w-9 h-9 shrink-0" />
+                            <DestinationVignette slug={parentSlug} className="w-8 h-8 shrink-0" />
                             <div className="flex items-center gap-1">
                               {traceStep && (
                                 <span className="px-1.5 py-0.5 bg-[#17191E] text-[#D9F04A] font-mono text-[10px] font-extrabold">
                                   STEP {traceStep}
                                 </span>
                               )}
-                              <span className="font-mono text-xs font-extrabold">{world.number}</span>
+                              <span className="font-mono text-xs font-extrabold tabular-nums">
+                                {world.number}
+                              </span>
                             </div>
                           </div>
 
                           <div>
                             <div className="font-display font-extrabold text-sm leading-tight flex items-center gap-1">
                               <span className="truncate">{world.name}</span>
-                              {world.isPilotHero && (
+                              {!isPrimary && (
                                 <Sparkles className="w-3 h-3 text-[#C94D2B] shrink-0" aria-hidden="true" />
                               )}
                             </div>
@@ -481,8 +512,12 @@ export function WorldAtlasOverlay({
                           </div>
 
                           <div className="flex items-center justify-between text-[10px] font-mono pt-1 border-t border-[#17191E]/15">
-                            <span>{isEnabled ? 'Active' : 'Blueprint'}</span>
-                            <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                            <span className="truncate">
+                              {isPrimary
+                                ? `${isEnabled ? 'Active' : 'Blueprint'} · +${childCount} sub`
+                                : `↳ ${parentMeta ? `${parentMeta.number} ${parentMeta.name.replace(/^The\s+/i, '')}` : parentSlug}`}
+                            </span>
+                            <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
                           </div>
                         </button>
                       );

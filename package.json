@@ -1,10 +1,13 @@
 {
   "name": "craft",
   "private": true,
-  "version": "3.0.0",
+  "version": "4.0.0",
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*",
+    "apps/server/*",
+    "apps/coding-agent/*"
   ],
   "scripts": {
     "dev": "tsx server.ts",
@@ -13,13 +16,22 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "contracts:sync": "tsx tooling/sync-contracts.ts",
+    "boundaries:check": "tsx tooling/boundary-check.ts",
+    "brain:index": "tsx tooling/brain-index.ts",
+    "brain:verify": "tsx tooling/brain-index.ts --verify",
+    "agent:status": "tsx apps/coding-agent/ts-cli/src/index.ts status",
+    "agent:sync": "tsx apps/coding-agent/ts-cli/src/index.ts sync",
+    "agent:verify": "tsx apps/coding-agent/ts-cli/src/index.ts verify",
+    "agent:pipeline": "tsx apps/coding-agent/ts-cli/src/index.ts pipeline",
+    "doctor": "tsx tooling/craft-doctor.ts",
     "assets:build": "tsx scripts/build-craft-assets.ts",
     "assets:test": "tsx --test scripts/validate-assets.test.ts",
     "universe:build": "tsx scripts/build-craft-universe.ts",
     "universe:test": "tsx --test scripts/validate-universe.test.ts",
-    "contracts:test": "tsx --test scripts/validate-contracts.test.ts",
-    "test": "tsx --test src/app/world/destinations.test.ts src/app/world/engine/cameraEngine.test.ts src/app/world/scenes/worldDioramaRegistry.test.ts src/app/shell/layoutEngine.test.ts src/server/db.test.ts src/server/workflowEngine.test.ts src/server/aiService.test.ts scripts/validate-assets.test.ts scripts/validate-universe.test.ts scripts/validate-contracts.test.ts",
-    "verify": "npm run lint && npm test && npm run build"
+    "contracts:test": "tsx --test scripts/validate-contracts.test.ts tests/contracts/polyglot-foundation.test.ts tests/contracts/coding-agent.test.ts tests/contracts/forge-loom.test.ts tests/contracts/foundation-hardening.test.ts tests/contracts/sprint3-parity.test.ts tests/contracts/sprint4-agent-cartridges.test.ts tests/contracts/sprint5-surface-ui-parity.test.ts",
+    "test": "tsx --test src/kernel/rbac.test.ts src/app/world/ecosystemGraph.test.ts src/app/world/destinations.test.ts src/app/world/bellumRegistry.test.ts src/app/world/engine/cameraEngine.test.ts src/app/world/scenes/worldDioramaRegistry.test.ts src/app/shell/layoutEngine.test.ts src/server/db.test.ts src/server/workflowEngine.test.ts src/server/aiService.test.ts scripts/validate-assets.test.ts scripts/validate-universe.test.ts scripts/validate-contracts.test.ts tests/contracts/polyglot-foundation.test.ts tests/contracts/coding-agent.test.ts tests/contracts/forge-loom.test.ts tests/contracts/foundation-hardening.test.ts tests/contracts/sprint3-parity.test.ts tests/contracts/sprint4-agent-cartridges.test.ts tests/contracts/sprint5-surface-ui-parity.test.ts",
+    "verify": "npm run boundaries:check && npm run brain:verify && npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

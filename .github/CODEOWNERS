@@ -1,0 +1,9 @@
+# CRAFT Enterprise Polyglot Ownership
+/contracts/               @craft-architecture
+/Cargo.toml               @craft-rust-core
+/crates/                  @craft-rust-core
+/apps/edge-cloudflare/    @craft-security @craft-platform
+/apps/server/             @craft-platform
+/apps/coding-agent/       @craft-dx
+/brain/                   @craft-dx
+/.github/                 @craft-platform

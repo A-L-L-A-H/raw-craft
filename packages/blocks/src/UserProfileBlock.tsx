@@ -2,8 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, KeyRound, LogOut, Shield, UserCheck } from 'lucide-react';
 import { CraftButton, SegmentedTabs } from '@craft/ui';
 import { useSfx } from '@craft/sfx';
-import type { AuthSessionSummary, AuthUserRecord, NexusEventRecord, WorkItemRecord } from '@craft/kernel';
-import { getWorldBySlug, UNIVERSE_WORLDS, type WorldSlug } from '../../../src/app/world/universeRegistry';
+import {
+  getWorldBySlug,
+  UNIVERSE_WORLDS,
+  type AuthSessionSummary,
+  type AuthUserRecord,
+  type NexusEventRecord,
+  type WorkItemRecord,
+  type WorldSlug,
+} from '@craft/kernel';
 
 const AVATAR_OPTIONS = [
   { label: 'Rocksoul', path: '/assets/illustrations/characters/rocksoul.svg' },

@@ -1,5 +1,10 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
-import { getWorldBySlug, isValidWorldSlug } from '../../app/world/universeRegistry.ts';
+import { getWorldBySlug } from '../../app/world/universeRegistry.ts';
+import {
+  getAnyBellumWorldBySlug,
+  getExpansionWorldBySlug,
+  isValid99WorldSlug,
+} from '../../app/world/bellumRegistry.ts';
 import { assertSafeIdentifier, type AddonKernelRegistry } from '../../kernel/registry.ts';
 import type { ModelDefinition, OrmRecord } from '../../kernel/types.ts';
 
@@ -233,12 +238,12 @@ export class CraftOrmEngine {
     if (modelName === 'craft.work_item' && (action === 'handoff' || action === 'dispatch_freight')) {
       const targetWorld =
         action === 'dispatch_freight' ? 'supply-yard' : String(params.toWorldSlug ?? '').trim();
-      if (!isValidWorldSlug(targetWorld)) {
+      if (!isValid99WorldSlug(targetWorld)) {
         throw new Error(`Invalid handoff destination world: ${targetWorld}`);
       }
       const fromSlug = String(existing.destination_slug);
-      const fromMeta = getWorldBySlug(fromSlug);
-      const toMeta = getWorldBySlug(targetWorld);
+      const fromMeta = getAnyBellumWorldBySlug(fromSlug) ?? getWorldBySlug(fromSlug);
+      const toMeta = getAnyBellumWorldBySlug(targetWorld) ?? getWorldBySlug(targetWorld);
       const note = typeof params.note === 'string' && params.note.trim() ? ` — ${params.note.trim()}` : '';
       const workflowCode =
         typeof params.workflowCode === 'string' && params.workflowCode.trim()
@@ -347,7 +352,12 @@ export class CraftOrmEngine {
       .listAddons()
       .find((a) => a.models?.some((m) => m.name === modelName));
     const fromWorld = ownerAddon?.worldSlug ?? 'headquarters';
-    const toWorld = getWorldBySlug(fromWorld)?.neighborRelationships[0] ?? 'mission-yard';
+    const expMeta = getExpansionWorldBySlug(fromWorld);
+    const toWorld =
+      expMeta?.neighborSlugs[0] ??
+      expMeta?.parentWorldSlug ??
+      getWorldBySlug(fromWorld)?.neighborRelationships[0] ??
+      'mission-yard';
     const recLabel = String(existing[model.recName] ?? existing.id);
 
     if (action === 'advance_stage') {

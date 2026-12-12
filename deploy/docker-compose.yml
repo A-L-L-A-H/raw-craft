@@ -1,0 +1,30 @@
+services:
+  compute-rust:
+    image: rust:1.82-slim
+    working_dir: /workspace
+    command: cargo run --release -p craft-compute-rust
+    environment:
+      RUST_COMPUTE_PORT: "4000"
+      RUST_LOG: info
+    volumes:
+      - ..:/workspace
+    ports:
+      - "4000:4000"
+
+  gateway-ts:
+    image: node:22-slim
+    working_dir: /workspace
+    command: npm run start
+    depends_on:
+      - compute-rust
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      CRAFT_RUST_ENGINE_URL: http://compute-rust:4000
+      CRAFT_EDGE_URL: ${CRAFT_EDGE_URL:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - ..:/workspace
+    ports:
+      - "3000:3000"

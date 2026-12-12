@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Plus, Radio, Send, Sparkles } from 'lucide-react';
 import { UNIVERSE_WORLDS, type WorldSlug } from '../../app/world/universeRegistry';
 import { craftApi } from '../../app/providers/apiClient';
-import { CraftButton } from '../../components/primitives/CraftPrimitives';
+import { CraftButton } from '@craft/ui';
 
 interface SignalTowerHubProps {
   workspaceId: string;

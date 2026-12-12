@@ -1,0 +1,9 @@
+{
+  "name": "@craft/landing",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy:pages": "wrangler pages deploy . --project-name=craft-landing"
+  }
+}

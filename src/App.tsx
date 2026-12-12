@@ -26,12 +26,17 @@ import {
   type ContinentId,
   type WorldSlug,
 } from './app/world/universeRegistry';
+import {
+  getAnyBellumWorldBySlug,
+  getExpansionWorldBySlug,
+  getParentPrimaryWorld,
+} from './app/world/bellumRegistry';
 import { craftApi, getAuthToken, setAuthToken } from './app/providers/apiClient';
 import { ShellContext, useShell } from './app/shell/ShellContext';
 import { useShellShortcuts } from './app/shell/useShellShortcuts';
 import { UniverseScene } from './app/world/scenes/UniverseScene';
 import { FloatingWorldControls } from './app/world/navigation/FloatingWorldControls';
-import { CraftToast } from './components/primitives/CraftPrimitives';
+import { CraftToast } from '@craft/ui';
 import { craftKernel } from './kernel/addons';
 import type { AuthSessionSummary, AuthUserRecord } from './kernel/types';
 
@@ -39,11 +44,19 @@ import type { AuthSessionSummary, AuthUserRecord } from './kernel/types';
 const ContinentScene = lazy(() =>
   import('./app/world/scenes/ContinentScene').then((m) => ({ default: m.ContinentScene }))
 );
+const EcosystemGraphScene = lazy(() =>
+  import('./app/world/scenes/EcosystemGraphScene').then((m) => ({ default: m.EcosystemGraphScene }))
+);
 const DestinationFrame = lazy(() =>
   import('./features/shared/DestinationFrame').then((m) => ({ default: m.DestinationFrame }))
 );
 const WorldAddonRenderer = lazy(() =>
   import('./features/addons/WorldAddonRenderer').then((m) => ({ default: m.WorldAddonRenderer }))
+);
+const ExpansionWorldWorkspace = lazy(() =>
+  import('./features/bellum/ExpansionWorldWorkspace').then((m) => ({
+    default: m.ExpansionWorldWorkspace,
+  }))
 );
 const CommandPalette = lazy(() =>
   import('./app/world/overlays/CommandPalette').then((m) => ({ default: m.CommandPalette }))
@@ -103,7 +116,10 @@ function CraftShellLayout() {
   const worldMatch = pathname.match(/^\/world\/([^/]+)/);
   const continentMatch = pathname.match(/^\/universe\/([^/]+)/);
 
-  const currentWorld = worldMatch ? getWorldBySlug(worldMatch[1]) ?? null : null;
+  const currentBellumWorld = worldMatch ? (getAnyBellumWorldBySlug(worldMatch[1]) ?? null) : null;
+  const currentWorld = worldMatch
+    ? (getWorldBySlug(worldMatch[1]) ?? getParentPrimaryWorld(worldMatch[1]) ?? null)
+    : null;
   const currentContinentId: ContinentId | null = continentMatch
     ? (getContinentById(continentMatch[1])?.id ?? null)
     : null;
@@ -114,13 +130,15 @@ function CraftShellLayout() {
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [atlasWorkflowCode, setAtlasWorkflowCode] = useState<string | null>(null);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
-  const [quickCreateDest, setQuickCreateDest] = useState<WorldSlug>('mission-yard');
+  const [quickCreateDest, setQuickCreateDest] = useState<string>('mission-yard');
+  const [graphFocusSlug, setGraphFocusSlug] = useState<string | undefined>(undefined);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [systemOpen, setSystemOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // In-memory semi-production demo operator state (Bearer token never stored in localStorage)
   const [currentUser, setCurrentUser] = useState<AuthUserRecord | null>(null);
+  const [authBootstrapping, setAuthBootstrapping] = useState<boolean>(pathname !== '/auth');
   const [authSessions, setAuthSessions] = useState<AuthSessionSummary[]>([]);
   const bootAttemptedRef = useRef(false);
 
@@ -159,16 +177,25 @@ function CraftShellLayout() {
   useEffect(() => {
     if (bootAttemptedRef.current) return;
     bootAttemptedRef.current = true;
-    if (pathname === '/auth') return;
+    if (pathname === '/auth') {
+      setAuthBootstrapping(false);
+      return;
+    }
     void (async () => {
       try {
-        const res = await craftApi.demoLogin('usr-mina');
+        const savedPersona =
+          typeof window !== 'undefined'
+            ? window.sessionStorage.getItem('craft.demo_persona') || 'usr-mina'
+            : 'usr-mina';
+        const res = await craftApi.demoLogin(savedPersona);
         setAuthToken(res.token);
         setCurrentUser(res.user);
         const me = await craftApi.getAuthMe();
         setAuthSessions(me.sessions);
       } catch {
         // Stay unauthenticated gracefully if server is restarting
+      } finally {
+        setAuthBootstrapping(false);
       }
     })();
   }, [pathname]);
@@ -201,7 +228,9 @@ function CraftShellLayout() {
     mutationFn: (payload: {
       industryPackSlug?: string;
       enabledWorlds?: string[];
+      enabledSubWorlds?: string[];
       focusMode?: boolean;
+      progressiveMode?: 'focused' | 'full-99';
     }) => craftApi.updateWorkspaceSettings(activeWorkspaceId, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['settings', activeWorkspaceId] });
@@ -256,13 +285,20 @@ function CraftShellLayout() {
 
   const navigateOverview = useCallback(() => navigate({ to: '/dashboard' }), [navigate]);
   const navigateUniverse = useCallback(() => navigate({ to: '/' }), [navigate]);
+  const navigateGraph = useCallback(
+    (focusSlug?: string) => {
+      setGraphFocusSlug(focusSlug);
+      navigate({ to: '/graph' });
+    },
+    [navigate]
+  );
   const navigateContinent = useCallback(
     (continentId: ContinentId) =>
       navigate({ to: '/universe/$continentId', params: { continentId } }),
     [navigate]
   );
   const navigateWorld = useCallback(
-    (slug: WorldSlug) => navigate({ to: '/world/$slug', params: { slug } }),
+    (slug: string) => navigate({ to: '/world/$slug', params: { slug } }),
     [navigate]
   );
   const navigateProfile = useCallback(() => navigate({ to: '/profile' }), [navigate]);
@@ -272,6 +308,9 @@ function CraftShellLayout() {
   const signInDemo = useCallback(
     async (userId: string) => {
       const res = await craftApi.demoLogin(userId);
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem('craft.demo_persona', userId);
+      }
       setAuthToken(res.token);
       setCurrentUser(res.user);
       await refreshAuthMe();
@@ -337,6 +376,9 @@ function CraftShellLayout() {
     } catch {
       // ignore if token already expired
     }
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem('craft.demo_persona');
+    }
     setAuthToken(null);
     setCurrentUser(null);
     setAuthSessions([]);
@@ -350,17 +392,18 @@ function CraftShellLayout() {
   }, []);
 
   const openQuickCreate = useCallback(
-    (dest?: WorldSlug) => {
-      setQuickCreateDest(dest ?? currentWorld?.slug ?? 'mission-yard');
+    (dest?: string) => {
+      setQuickCreateDest(dest ?? currentBellumWorld?.slug ?? currentWorld?.slug ?? 'mission-yard');
       setQuickCreateOpen(true);
     },
-    [currentWorld]
+    [currentBellumWorld, currentWorld]
   );
 
   const settings = settingsQuery.data?.settings;
   const enabledWorlds = settings?.enabledWorlds ?? [...DEFAULT_ENABLED_WORLDS];
   const industryPackSlug = settings?.industryPackSlug ?? 'software-and-technology';
   const focusMode = settings?.focusMode ?? false;
+  const progressiveMode: 'focused' | 'full-99' = settings?.progressiveMode ?? 'focused';
 
   const selectIndustryPack = useCallback(
     (packSlug: string) => {
@@ -396,6 +439,18 @@ function CraftShellLayout() {
     updateSettingsMutation.mutate({ focusMode: next });
     showToast(next ? 'Focus & Stillness mode enabled.' : 'Ambient world motion resumed.');
   }, [focusMode, showToast, updateSettingsMutation]);
+
+  const setProgressiveMode = useCallback(
+    (mode: 'focused' | 'full-99') => {
+      updateSettingsMutation.mutate({ progressiveMode: mode });
+      showToast(
+        mode === 'full-99'
+          ? 'Full 99-Bellum Ecosystem unlocked across maps and graph.'
+          : 'Focused Industry Pack mode enabled for streamlined navigation.'
+      );
+    },
+    [showToast, updateSettingsMutation]
+  );
 
   const emitNexusEvent = useCallback(
     async (payload: {
@@ -456,6 +511,8 @@ function CraftShellLayout() {
         enabledWorlds,
         industryPackSlug,
         focusMode,
+        progressiveMode,
+        graphFocusSlug,
         nexusEvents: nexusEventsQuery.data?.events ?? [],
         allWorkItems,
         currentUser,
@@ -468,6 +525,7 @@ function CraftShellLayout() {
         openQuickCreate,
         navigateOverview,
         navigateUniverse,
+        navigateGraph,
         navigateContinent,
         navigateWorld,
         navigateProfile,
@@ -476,6 +534,7 @@ function CraftShellLayout() {
         selectIndustryPack,
         toggleWorldActive,
         toggleFocusMode,
+        setProgressiveMode,
         signInDemo,
         signInPassword,
         registerAccount,
@@ -486,11 +545,12 @@ function CraftShellLayout() {
     >
       <FloatingWorldControls
         pathname={pathname}
-        currentWorld={currentWorld}
+        currentWorld={currentBellumWorld ?? currentWorld}
         currentContinentId={currentContinentId}
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspace.id}
         currentUser={currentUser}
+        authBootstrapping={authBootstrapping}
         unreadCount={unreadCount}
         focusMode={focusMode}
         onToggleFocusMode={toggleFocusMode}
@@ -501,6 +561,7 @@ function CraftShellLayout() {
         }}
         onNavigateOverview={navigateOverview}
         onNavigateUniverse={navigateUniverse}
+        onNavigateGraph={() => navigateGraph(currentBellumWorld?.slug ?? currentWorld?.slug)}
         onNavigateProfile={navigateProfile}
         onNavigateSettings={navigateSettings}
         onNavigateAuth={navigateAuth}
@@ -733,6 +794,7 @@ function UniverseHomePage() {
     enabledWorlds,
     industryPackSlug,
     focusMode,
+    progressiveMode,
     nexusEvents,
     allWorkItems,
     navigateOverview,
@@ -740,6 +802,7 @@ function UniverseHomePage() {
     navigateWorld,
     selectIndustryPack,
     toggleWorldActive,
+    setProgressiveMode,
     openAtlas,
     openNexus,
   } = useShell();
@@ -751,6 +814,7 @@ function UniverseHomePage() {
       enabledWorlds={enabledWorlds}
       industryPackSlug={industryPackSlug}
       focusMode={focusMode}
+      progressiveMode={progressiveMode}
       nexusEvents={nexusEvents}
       workItems={allWorkItems}
       onOpenBroadsheet={navigateOverview}
@@ -758,6 +822,7 @@ function UniverseHomePage() {
       onSelectWorld={navigateWorld}
       onSelectIndustryPack={selectIndustryPack}
       onToggleWorldActive={toggleWorldActive}
+      onToggleProgressiveMode={setProgressiveMode}
       onOpenAtlas={openAtlas}
       onOpenNexus={openNexus}
     />
@@ -769,6 +834,7 @@ function ContinentPage() {
   const {
     enabledWorlds,
     focusMode,
+    progressiveMode,
     navigateWorld,
     navigateContinent,
     toggleWorldActive,
@@ -796,6 +862,7 @@ function ContinentPage() {
       continentId={continent.id}
       enabledWorlds={enabledWorlds}
       focusMode={focusMode}
+      progressiveMode={progressiveMode}
       onSelectWorld={navigateWorld}
       onSelectContinent={navigateContinent}
       onToggleWorldActive={toggleWorldActive}
@@ -844,10 +911,13 @@ function DestinationPage() {
     activeWorkspaceName,
     enabledWorlds,
     focusMode,
+    currentUser,
     nexusEvents,
     allWorkItems,
     showToast,
     navigateWorld,
+    navigateGraph,
+    navigateProfile,
     navigateContinent,
     navigateUniverse,
     toggleWorldActive,
@@ -861,9 +931,13 @@ function DestinationPage() {
   const firstWingId =
     world?.slug === 'signal-tower'
       ? 'signal-ai-hub'
-      : world?.slug === 'crew-district'
-        ? 'crew-agent-ops'
-        : (addon?.views?.[0]?.wingId ?? addon?.views?.[0]?.id ?? 'queue');
+      : world?.slug === 'crew-district' || world?.slug === 'observatory'
+        ? 'coding-agent-dx'
+        : world?.slug === 'portal-gate'
+          ? 'webhook-hub'
+          : world?.slug === 'mission-yard'
+            ? 'brain-sync'
+            : (addon?.views?.[0]?.wingId ?? addon?.views?.[0]?.id ?? 'queue');
   const [activeWing, setActiveWing] = useState<string>(firstWingId);
   const [companionOpen, setCompanionOpen] = useState<boolean>(false);
 
@@ -883,6 +957,33 @@ function DestinationPage() {
   });
 
   if (!world) {
+    const expansionWorld = getExpansionWorldBySlug(slug);
+    if (expansionWorld) {
+      return (
+        <Suspense fallback={<RouteLoadingFallback label={`Entering ${expansionWorld.number} ${expansionWorld.name}…`} />}>
+          <ExpansionWorldWorkspace
+            subWorld={expansionWorld}
+            workspaceId={activeWorkspaceId}
+            workspaceName={activeWorkspaceName}
+            isParentActive={enabledWorlds.includes(expansionWorld.parentWorldSlug)}
+            focusMode={focusMode}
+            currentUser={currentUser}
+            allWorkItems={allWorkItems}
+            nexusEvents={nexusEvents}
+            onNavigateAnyWorld={navigateWorld}
+            onNavigateGraph={navigateGraph}
+            onActivateParentWorld={toggleWorldActive}
+            onOpenProfile={navigateProfile}
+            onReturnToContinent={navigateContinent}
+            onReturnToUniverse={navigateUniverse}
+            onTraceWorkflow={(code) => openAtlas(code)}
+            onNotify={showToast}
+            onEmitNexusEvent={emitNexusEvent}
+          />
+        </Suspense>
+      );
+    }
+
     return (
       <main className="min-h-[calc(100dvh-3.5rem)] bg-[var(--craft-canvas)] text-[var(--craft-text)] flex flex-col items-center justify-center p-6 text-center space-y-4">
         <h1 className="font-display text-3xl font-extrabold">World Not Found</h1>
@@ -946,6 +1047,38 @@ function DestinationPage() {
   );
 }
 
+function GraphPage() {
+  const {
+    activeWorkspaceId,
+    activeWorkspaceName,
+    enabledWorlds,
+    progressiveMode,
+    graphFocusSlug,
+    nexusEvents,
+    navigateWorld,
+    navigateContinent,
+    setProgressiveMode,
+    openNexus,
+    navigateUniverse,
+  } = useShell();
+
+  return (
+    <EcosystemGraphScene
+      workspaceId={activeWorkspaceId}
+      workspaceName={activeWorkspaceName}
+      enabledWorlds={enabledWorlds}
+      progressiveMode={progressiveMode}
+      nexusEvents={nexusEvents}
+      initialFocusSlug={graphFocusSlug}
+      onSelectWorld={navigateWorld}
+      onSelectContinent={navigateContinent}
+      onToggleProgressiveMode={setProgressiveMode}
+      onOpenNexus={openNexus}
+      onReturnUniverse={navigateUniverse}
+    />
+  );
+}
+
 const rootRoute = createRootRoute({ component: CraftShellLayout });
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: UniverseHomePage });
 const dashboardRoute = createRoute({
@@ -957,6 +1090,11 @@ const universeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/universe',
   component: UniverseHomePage,
+});
+const graphRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/graph',
+  component: GraphPage,
 });
 const continentRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -989,6 +1127,7 @@ const router = createRouter({
     indexRoute,
     dashboardRoute,
     universeRoute,
+    graphRoute,
     continentRoute,
     destinationRoute,
     authRoute,

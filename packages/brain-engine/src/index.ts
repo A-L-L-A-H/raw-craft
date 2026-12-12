@@ -1,0 +1,459 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export type BrainTaskStatus = 'backlog' | 'ready' | 'in_progress' | 'review' | 'blocked' | 'done';
+export type BrainTaskPriority = 'P0' | 'P1' | 'P2' | 'P3';
+
+export interface BrainTaskRecord {
+  id: string;
+  title: string;
+  status: BrainTaskStatus;
+  priority: BrainTaskPriority;
+  epicId?: string;
+  domain: string;
+  worldSlug: string;
+  owner: string;
+  dependsOn: string[];
+  tags: string[];
+  filesTouched: string[];
+  hlc: string;
+  updatedAt: string;
+  filePath: string;
+  bodySummary: string;
+  contentHash: string;
+}
+
+export interface BrainTaskUpsertInput {
+  id: string;
+  title: string;
+  status: BrainTaskStatus;
+  priority: BrainTaskPriority;
+  domain: string;
+  worldSlug: string;
+  owner: string;
+  dependsOn?: string[];
+  tags?: string[];
+  bodyMarkdown?: string;
+}
+
+export interface BrainDecisionRecord {
+  id: string;
+  title: string;
+  status: string;
+  date: string;
+  filePath: string;
+  contentHash: string;
+}
+
+export interface BrainIndexDocument {
+  version: string;
+  generatedAt: string;
+  checksum: string;
+  stats: {
+    totalTasks: number;
+    byStatus: Record<string, number>;
+    byDomain: Record<string, number>;
+    decisionsCount: number;
+    contextPacksCount: number;
+  };
+  tasks: BrainTaskRecord[];
+  decisions: BrainDecisionRecord[];
+  contextPacks: Array<{ id: string; title: string; filePath: string; contentHash: string }>;
+}
+
+export interface BrainGraphDocument {
+  version: string;
+  nodes: Array<{ id: string; title: string; status: BrainTaskStatus; priority: BrainTaskPriority; domain: string }>;
+  edges: Array<{ from: string; to: string; kind: 'depends_on' }>;
+  cycles: string[][];
+  readyQueue: string[];
+}
+
+const VALID_STATUSES = new Set<BrainTaskStatus>([
+  'backlog',
+  'ready',
+  'in_progress',
+  'review',
+  'blocked',
+  'done',
+]);
+
+const VALID_PRIORITIES = new Set<BrainTaskPriority>(['P0', 'P1', 'P2', 'P3']);
+
+function parseFrontmatter(raw: string): { meta: Record<string, string | string[]>; body: string } {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(raw);
+  if (!match) return { meta: {}, body: raw.trim() };
+  const meta: Record<string, string | string[]> = {};
+  let currentListKey: string | null = null;
+
+  for (const line of match[1].split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+
+    if (trimmed.startsWith('- ') && currentListKey) {
+      const item = trimmed.slice(2).trim().replace(/^['"]|['"]$/g, '');
+      const existing = meta[currentListKey];
+      if (Array.isArray(existing)) {
+        existing.push(item);
+      } else {
+        meta[currentListKey] = [item];
+      }
+      continue;
+    }
+
+    const colon = trimmed.indexOf(':');
+    if (colon === -1) continue;
+    const key = trimmed.slice(0, colon).trim();
+    const val = trimmed.slice(colon + 1).trim();
+    currentListKey = null;
+
+    if (val === '') {
+      meta[key] = [];
+      currentListKey = key;
+    } else if (val.startsWith('[') && val.endsWith(']')) {
+      const inner = val.slice(1, -1).trim();
+      meta[key] = inner
+        ? inner.split(',').map((s) => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean)
+        : [];
+    } else {
+      meta[key] = val.replace(/^['"]|['"]$/g, '');
+    }
+  }
+  return { meta, body: match[2].trim() };
+}
+
+function asString(v: string | string[] | undefined, fallback = ''): string {
+  if (Array.isArray(v)) return v[0] ?? fallback;
+  return v ?? fallback;
+}
+
+function asArray(v: string | string[] | undefined): string[] {
+  if (Array.isArray(v)) return v;
+  if (!v) return [];
+  return [v];
+}
+
+function confinePath(baseDir: string, targetPath: string): string {
+  const normalizedBase = path.resolve(baseDir);
+  const resolved = path.resolve(targetPath);
+  if (resolved !== normalizedBase && !resolved.startsWith(normalizedBase + path.sep)) {
+    throw new Error(`Path escapes brain boundary: ${targetPath}`);
+  }
+  return resolved;
+}
+
+export function detectDependencyCycles(
+  nodes: string[],
+  edges: Array<{ from: string; to: string }>
+): string[][] {
+  const adj = new Map<string, string[]>();
+  for (const n of nodes) adj.set(n, []);
+  for (const e of edges) {
+    adj.get(e.from)?.push(e.to);
+  }
+  const visited = new Set<string>();
+  const stack = new Set<string>();
+  const cycles: string[][] = [];
+
+  const dfs = (u: string, trail: string[]) => {
+    visited.add(u);
+    stack.add(u);
+    for (const v of adj.get(u) ?? []) {
+      if (stack.has(v)) {
+        const idx = trail.indexOf(v);
+        cycles.push(idx >= 0 ? [...trail.slice(idx), v] : [u, v]);
+      } else if (!visited.has(v)) {
+        dfs(v, [...trail, v]);
+      }
+    }
+    stack.delete(u);
+  };
+
+  for (const n of nodes) {
+    if (!visited.has(n)) dfs(n, [n]);
+  }
+  return cycles;
+}
+
+export function buildBrainIndex(brainDir: string): {
+  index: BrainIndexDocument;
+  graph: BrainGraphDocument;
+} {
+  const root = path.resolve(brainDir);
+  const tasksDir = confinePath(root, path.join(root, 'tasks'));
+  const decisionsDir = confinePath(root, path.join(root, 'decisions'));
+  const packsDir = confinePath(root, path.join(root, 'context-packs'));
+
+  const tasks: BrainTaskRecord[] = [];
+  if (fs.existsSync(tasksDir)) {
+    for (const file of fs.readdirSync(tasksDir).filter((f) => f.endsWith('.md')).sort()) {
+      const full = confinePath(tasksDir, path.join(tasksDir, file));
+      const raw = fs.readFileSync(full, 'utf8');
+      const { meta, body } = parseFrontmatter(raw);
+      const statusRaw = asString(meta.status, 'backlog') as BrainTaskStatus;
+      const status: BrainTaskStatus = VALID_STATUSES.has(statusRaw) ? statusRaw : 'backlog';
+      const id = asString(meta.id, path.basename(file, '.md'));
+      tasks.push({
+        id,
+        title: asString(meta.title, id),
+        status,
+        priority: (asString(meta.priority, 'P2') as BrainTaskPriority) || 'P2',
+        epicId: asString(meta.epicId) || undefined,
+        domain: asString(meta.domain, 'platform'),
+        worldSlug: asString(meta.worldSlug, 'mission-yard'),
+        owner: asString(meta.owner, 'coding-agent'),
+        dependsOn: asArray(meta.dependsOn),
+        tags: asArray(meta.tags),
+        filesTouched: asArray(meta.filesTouched),
+        hlc: asString(meta.hlc, '0000000000000#0000@brain'),
+        updatedAt: asString(meta.updatedAt, '2026-12-12T00:00:00Z'),
+        filePath: path.relative(root, full),
+        bodySummary: body.split(/\r?\n/).find((l) => l.trim() && !l.startsWith('#'))?.slice(0, 220) ?? '',
+        contentHash: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16),
+      });
+    }
+  }
+
+  const decisions: BrainDecisionRecord[] = [];
+  if (fs.existsSync(decisionsDir)) {
+    for (const file of fs.readdirSync(decisionsDir).filter((f) => f.endsWith('.md')).sort()) {
+      const full = confinePath(decisionsDir, path.join(decisionsDir, file));
+      const raw = fs.readFileSync(full, 'utf8');
+      const { meta } = parseFrontmatter(raw);
+      decisions.push({
+        id: asString(meta.id, path.basename(file, '.md')),
+        title: asString(meta.title, path.basename(file, '.md')),
+        status: asString(meta.status, 'accepted'),
+        date: asString(meta.date, '2026-12-12'),
+        filePath: path.relative(root, full),
+        contentHash: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16),
+      });
+    }
+  }
+
+  const contextPacks: Array<{ id: string; title: string; filePath: string; contentHash: string }> = [];
+  if (fs.existsSync(packsDir)) {
+    for (const file of fs.readdirSync(packsDir).filter((f) => f.endsWith('.md')).sort()) {
+      const full = confinePath(packsDir, path.join(packsDir, file));
+      const raw = fs.readFileSync(full, 'utf8');
+      const { meta } = parseFrontmatter(raw);
+      contextPacks.push({
+        id: asString(meta.id, path.basename(file, '.md')),
+        title: asString(meta.title, path.basename(file, '.md')),
+        filePath: path.relative(root, full),
+        contentHash: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16),
+      });
+    }
+  }
+
+  const byStatus: Record<string, number> = {};
+  const byDomain: Record<string, number> = {};
+  for (const t of tasks) {
+    byStatus[t.status] = (byStatus[t.status] ?? 0) + 1;
+    byDomain[t.domain] = (byDomain[t.domain] ?? 0) + 1;
+  }
+
+  const hashPayload = JSON.stringify({
+    tasks: tasks.map((t) => [t.id, t.contentHash]),
+    decisions: decisions.map((d) => [d.id, d.contentHash]),
+    contextPacks: contextPacks.map((p) => [p.id, p.contentHash]),
+  });
+  const checksum = crypto.createHash('sha256').update(hashPayload).digest('hex');
+
+  const doneSet = new Set(tasks.filter((t) => t.status === 'done').map((t) => t.id));
+  const edges: BrainGraphDocument['edges'] = [];
+  for (const t of tasks) {
+    for (const dep of t.dependsOn) {
+      edges.push({ from: t.id, to: dep, kind: 'depends_on' });
+    }
+  }
+  const cycles = detectDependencyCycles(
+    tasks.map((t) => t.id),
+    edges
+  );
+  const readyQueue = tasks
+    .filter(
+      (t) =>
+        (t.status === 'ready' || t.status === 'backlog') &&
+        t.dependsOn.every((dep) => doneSet.has(dep))
+    )
+    .sort((a, b) => a.priority.localeCompare(b.priority))
+    .map((t) => t.id);
+
+  const index: BrainIndexDocument = {
+    version: '1.0.0',
+    generatedAt: '2026-12-12T00:00:00Z',
+    checksum,
+    stats: {
+      totalTasks: tasks.length,
+      byStatus,
+      byDomain,
+      decisionsCount: decisions.length,
+      contextPacksCount: contextPacks.length,
+    },
+    tasks,
+    decisions,
+    contextPacks,
+  };
+
+  const graph: BrainGraphDocument = {
+    version: '1.0.0',
+    nodes: tasks.map((t) => ({
+      id: t.id,
+      title: t.title,
+      status: t.status,
+      priority: t.priority,
+      domain: t.domain,
+    })),
+    edges,
+    cycles,
+    readyQueue,
+  };
+
+  return { index, graph };
+}
+
+export function writeBrainCompiledFiles(brainDir: string): {
+  index: BrainIndexDocument;
+  graph: BrainGraphDocument;
+} {
+  const root = path.resolve(brainDir);
+  const { index, graph } = buildBrainIndex(root);
+  fs.writeFileSync(
+    confinePath(root, path.join(root, 'index.json')),
+    `${JSON.stringify(index, null, 2)}\n`,
+    'utf8'
+  );
+  fs.writeFileSync(
+    confinePath(root, path.join(root, 'graph.json')),
+    `${JSON.stringify(graph, null, 2)}\n`,
+    'utf8'
+  );
+  return { index, graph };
+}
+
+function sanitizeTaskId(rawId: string): string {
+  const id = String(rawId || '').trim().toUpperCase();
+  if (!/^TASK-[A-Z0-9-]{1,24}$/.test(id)) {
+    throw new Error(`Invalid Brain task ID '${rawId}'. Expected format like TASK-007.`);
+  }
+  return id;
+}
+
+/**
+ * Creates or updates a Brain Task Markdown file with strict cycle validation and
+ * automatic deterministic recompilation of `brain/index.json` and `brain/graph.json`.
+ */
+export function upsertBrainTaskMarkdown(
+  brainDir: string,
+  input: BrainTaskUpsertInput
+): { task: BrainTaskRecord; index: BrainIndexDocument; graph: BrainGraphDocument } {
+  const root = path.resolve(brainDir);
+  const tasksDir = confinePath(root, path.join(root, 'tasks'));
+  fs.mkdirSync(tasksDir, { recursive: true });
+
+  const id = sanitizeTaskId(input.id);
+  const title = String(input.title || '').trim();
+  if (!title) throw new Error('Brain task title is required.');
+
+  const status: BrainTaskStatus = VALID_STATUSES.has(input.status) ? input.status : 'backlog';
+  const priority: BrainTaskPriority = VALID_PRIORITIES.has(input.priority) ? input.priority : 'P2';
+  const domain = String(input.domain || 'platform').trim() || 'platform';
+  const worldSlug = String(input.worldSlug || 'mission-yard').trim() || 'mission-yard';
+  const owner = String(input.owner || 'coding-agent').trim() || 'coding-agent';
+  const dependsOn = Array.from(
+    new Set(
+      (input.dependsOn ?? [])
+        .map((d) => String(d).trim().toUpperCase())
+        .filter((d) => Boolean(d) && d !== id)
+    )
+  );
+  const tags = Array.from(
+    new Set((input.tags ?? []).map((t) => String(t).trim()).filter(Boolean))
+  );
+
+  // Pre-validate DAG cycle safety before touching disk
+  const current = buildBrainIndex(root);
+  const simulatedNodes = Array.from(new Set([...current.graph.nodes.map((n) => n.id), id]));
+  const simulatedEdges = [
+    ...current.graph.edges.filter((e) => e.from !== id),
+    ...dependsOn.map((dep) => ({ from: id, to: dep })),
+  ];
+  const cycles = detectDependencyCycles(simulatedNodes, simulatedEdges);
+  if (cycles.length > 0) {
+    throw new Error(
+      `Dependency cycle rejected: ${cycles.map((c) => c.join(' -> ')).join('; ')}`
+    );
+  }
+
+  const targetFile = confinePath(tasksDir, path.join(tasksDir, `${id}.md`));
+  const existingBody =
+    !input.bodyMarkdown && fs.existsSync(targetFile)
+      ? parseFrontmatter(fs.readFileSync(targetFile, 'utf8')).body
+      : '';
+  const body = (input.bodyMarkdown?.trim() || existingBody || `# Objective\n${title}`).trim();
+
+  const md = [
+    '---',
+    `id: ${id}`,
+    `title: ${title.replace(/\r?\n/g, ' ')}`,
+    `status: ${status}`,
+    `priority: ${priority}`,
+    `domain: ${domain}`,
+    `worldSlug: ${worldSlug}`,
+    `owner: ${owner}`,
+    `dependsOn: [${dependsOn.join(', ')}]`,
+    `tags: [${tags.join(', ')}]`,
+    `updatedAt: ${new Date().toISOString()}`,
+    '---',
+    '',
+    body,
+    '',
+  ].join('\n');
+
+  fs.writeFileSync(targetFile, md, 'utf8');
+  const compiled = writeBrainCompiledFiles(root);
+  const saved = compiled.index.tasks.find((t) => t.id === id);
+  if (!saved) {
+    throw new Error(`Failed to reload compiled task '${id}'.`);
+  }
+  return { task: saved, index: compiled.index, graph: compiled.graph };
+}
+
+export function deleteBrainTaskMarkdown(
+  brainDir: string,
+  rawId: string
+): { deletedId: string; index: BrainIndexDocument; graph: BrainGraphDocument } {
+  const root = path.resolve(brainDir);
+  const tasksDir = confinePath(root, path.join(root, 'tasks'));
+  const id = sanitizeTaskId(rawId);
+  const targetFile = confinePath(tasksDir, path.join(tasksDir, `${id}.md`));
+  if (!fs.existsSync(targetFile)) {
+    throw new Error(`Brain task '${id}' not found.`);
+  }
+  fs.unlinkSync(targetFile);
+  const compiled = writeBrainCompiledFiles(root);
+  return { deletedId: id, index: compiled.index, graph: compiled.graph };
+}
+
+export function searchBrainTasks(
+  index: BrainIndexDocument,
+  query: { text?: string; status?: string; domain?: string; worldSlug?: string }
+): BrainTaskRecord[] {
+  const q = (query.text ?? '').trim().toLowerCase();
+  return index.tasks.filter((t) => {
+    if (query.status && t.status !== query.status) return false;
+    if (query.domain && t.domain !== query.domain) return false;
+    if (query.worldSlug && t.worldSlug !== query.worldSlug) return false;
+    if (!q) return true;
+    return (
+      t.id.toLowerCase().includes(q) ||
+      t.title.toLowerCase().includes(q) ||
+      t.domain.toLowerCase().includes(q) ||
+      t.worldSlug.toLowerCase().includes(q) ||
+      t.tags.some((tag) => tag.toLowerCase().includes(q)) ||
+      t.bodySummary.toLowerCase().includes(q)
+    );
+  });
+}

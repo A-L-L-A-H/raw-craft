@@ -2,7 +2,7 @@ import React from 'react';
 import { Pencil, Trash2, Zap } from 'lucide-react';
 import { getWorldBySlug } from '../../app/world/universeRegistry';
 import type { ModelDefinition, OrmRecord } from '../../kernel/types';
-import { CraftButton, CraftDrawer } from '../primitives/CraftPrimitives';
+import { CraftButton, CraftDrawer } from '@craft/ui';
 
 type ModelActionItem = NonNullable<ModelDefinition['actions']>[number];
 

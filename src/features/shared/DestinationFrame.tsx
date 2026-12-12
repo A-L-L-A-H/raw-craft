@@ -18,9 +18,10 @@ import {
   type UniverseWorldMeta,
   type WorldSlug,
 } from '../../app/world/universeRegistry';
+import { getSubWorldsForParent } from '../../app/world/bellumRegistry';
 import { resolveDefaultCompanionWorld } from '../../app/shell/layoutEngine';
 import type { NexusEventRecord, WorkItemRecord } from '../../kernel/types';
-import { CraftButton } from '../../components/primitives/CraftPrimitives';
+import { CraftButton } from '@craft/ui';
 import { WorldHeroBanner, type WorldHeroWing } from '../../app/world/scenes/WorldHeroBanner';
 import { CompanionWorldDock } from './CompanionWorldDock';
 
@@ -41,7 +42,7 @@ interface DestinationFrameProps {
   onToggleWorldActive: (slug: WorldSlug) => void;
   onReturnToContinent: (continentId: ContinentId) => void;
   onReturnToUniverse: () => void;
-  onNavigateDestination: (slug: WorldSlug) => void;
+  onNavigateDestination: (slug: string) => void;
   onEmitNexusEvent?: (payload: {
     fromWorldSlug: WorldSlug;
     toWorldSlug: WorldSlug;
@@ -82,6 +83,7 @@ export function DestinationFrame({
 }: DestinationFrameProps) {
   const continent = getContinentById(world.continent);
   const continentSiblings = getWorldsByContinent(world.continent);
+  const subWorlds = getSubWorldsForParent(world.slug);
   const connected = world.neighborRelationships
     .map((slug) => getWorldBySlug(slug))
     .filter((w): w is UniverseWorldMeta => Boolean(w));
@@ -452,6 +454,54 @@ export function DestinationFrame({
             onToggleWorldActive={onToggleWorldActive}
             onSelectContinent={onReturnToContinent}
           />
+        ) : null}
+
+        {/* 99 BELLUM — Specialized Expansion Sub-Worlds belonging to this Parent World */}
+        {subWorlds.length > 0 ? (
+          <section
+            aria-label={`99 Bellum expansion sub-worlds of ${world.name}`}
+            data-testid={`bellum-subworlds-strip-${world.slug}`}
+            className="px-4 sm:px-6 py-3 bg-[var(--craft-surface-alt)] border-b-[2px] border-[var(--craft-border)] space-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-mono text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--craft-muted)]">
+                99 Bellum · Specialized Sub-Worlds of {world.number} {world.name} ({subWorlds.length})
+              </div>
+              <div className="font-mono text-[10px] text-[var(--craft-muted)]">
+                Click any sub-world to open its dedicated operational workspace
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {subWorlds.map((sub) => {
+                const subCount = allWorkItems.filter((i) => i.destinationSlug === sub.slug).length;
+                return (
+                  <button
+                    key={sub.slug}
+                    type="button"
+                    onClick={() => onNavigateDestination(sub.slug)}
+                    className="text-left px-3 py-2 bg-[var(--craft-surface)] hover:bg-[#17191E] text-[var(--craft-text)] hover:text-[#FAF8F2] border-[1.5px] border-[var(--craft-border)] transition-colors cursor-pointer group flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] font-extrabold text-[#FF6A24] group-hover:text-[#D9F04A]">
+                        {sub.number} · {sub.category}
+                      </div>
+                      <div className="font-display text-xs font-extrabold truncate">
+                        {sub.name}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10.5px] tabular-nums">
+                      {subCount > 0 ? (
+                        <span className="px-1.5 py-0.5 bg-[#D9F04A] text-[#17191E] font-extrabold">
+                          {subCount}
+                        </span>
+                      ) : null}
+                      <ArrowRight className="w-3.5 h-3.5 opacity-70 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         ) : null}
 
         {/* Honest Dormant Blueprint Notice (Prompt 03 §15 Progressive Activation) */}

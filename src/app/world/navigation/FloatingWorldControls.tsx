@@ -10,6 +10,7 @@ import {
   LogOut,
   Map,
   Moon,
+  Network,
   Newspaper,
   Plus,
   Search,
@@ -23,23 +24,25 @@ import {
 import { useTheme } from '@craft/theme';
 import { useSfx } from '@craft/sfx';
 import type { AuthUserRecord, WorkspaceRecord } from '../../../kernel/types';
-import type { ContinentId, UniverseWorldMeta } from '../universeRegistry';
+import type { ContinentId } from '../universeRegistry';
 import { resolveSpineSection } from '../../shell/layoutEngine';
-import { CraftCrownMark } from '../../../design/illustration/CraftBrandMarks';
+import { CraftCrownMark } from '@craft/ui';
 
 interface FloatingWorldControlsProps {
   pathname: string;
-  currentWorld: UniverseWorldMeta | null;
+  currentWorld: { number: string; name: string } | null;
   currentContinentId: ContinentId | null;
   workspaces: WorkspaceRecord[];
   activeWorkspaceId: string;
   currentUser: AuthUserRecord | null;
+  authBootstrapping?: boolean;
   unreadCount: number;
   focusMode: boolean;
   onToggleFocusMode: () => void;
   onSelectWorkspace: (id: string) => void;
   onNavigateOverview: () => void;
   onNavigateUniverse: () => void;
+  onNavigateGraph: () => void;
   onNavigateProfile: () => void;
   onNavigateSettings: () => void;
   onNavigateAuth: () => void;
@@ -61,12 +64,14 @@ export function FloatingWorldControls({
   workspaces,
   activeWorkspaceId,
   currentUser,
+  authBootstrapping = false,
   unreadCount,
   focusMode,
   onToggleFocusMode,
   onSelectWorkspace,
   onNavigateOverview,
   onNavigateUniverse,
+  onNavigateGraph,
   onNavigateProfile,
   onNavigateSettings,
   onNavigateAuth,
@@ -136,17 +141,17 @@ export function FloatingWorldControls({
               sfx.play('portal');
               onNavigateUniverse();
             }}
-            aria-current={activeSection === 'universe' ? 'page' : undefined}
+            aria-current={activeSection === 'universe' && pathname !== '/graph' ? 'page' : undefined}
             className={`px-2.5 py-1.5 font-display font-extrabold text-xs tracking-wide inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
-              activeSection === 'universe'
+              activeSection === 'universe' && pathname !== '/graph'
                 ? 'bg-[#FF6A24] text-[#17191E] border-[#17191E]'
                 : 'bg-[#20232A] text-[#FAF8F2] border-[#343A48] hover:border-[#FF6A24]'
             }`}
           >
             <CraftCrownMark
               className="w-4 h-3.5 shrink-0"
-              fill={activeSection === 'universe' ? '#17191E' : '#FF6A24'}
-              stroke={activeSection === 'universe' ? '#FAF8F2' : '#17191E'}
+              fill={activeSection === 'universe' && pathname !== '/graph' ? '#17191E' : '#FF6A24'}
+              stroke={activeSection === 'universe' && pathname !== '/graph' ? '#FAF8F2' : '#17191E'}
             />
             <span>Universe</span>
           </button>
@@ -155,9 +160,30 @@ export function FloatingWorldControls({
             type="button"
             onClick={() => {
               sfx.play('click');
+              onNavigateGraph();
+            }}
+            aria-current={pathname === '/graph' ? 'page' : undefined}
+            title="Open 99-Node Living Constellation Graph"
+            className={`px-2.5 py-1.5 font-mono text-[11px] font-bold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+              pathname === '/graph'
+                ? 'bg-[#FF6A24] text-[#17191E] border-[#17191E]'
+                : 'bg-[#20232A] hover:bg-[#2B303B] text-[#FAF8F2] border-[#343A48] hover:border-[#D9F04A]'
+            }`}
+          >
+            <Network
+              className={`w-3.5 h-3.5 ${pathname === '/graph' ? 'text-[#17191E]' : 'text-[#D9F04A]'}`}
+              aria-hidden="true"
+            />
+            <span>Graph</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              sfx.play('click');
               onOpenAtlas();
             }}
-            title="Open 27-World Vector Atlas (M)"
+            title="Open 99-Bellum Vector Atlas (M)"
             className="px-2.5 py-1.5 bg-[#20232A] hover:bg-[#2B303B] text-[#FAF8F2] border border-[#343A48] hover:border-[#D9F04A] font-mono text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Map className="w-3.5 h-3.5 text-[#D9F04A]" aria-hidden="true" />
@@ -384,6 +410,13 @@ export function FloatingWorldControls({
                   className="w-6 h-6 object-contain"
                 />
               </button>
+            ) : authBootstrapping ? (
+              <div
+                aria-label="Loading operator session"
+                className="w-8 h-8 bg-[#20232A] border border-[#343A48] flex items-center justify-center"
+              >
+                <User className="w-3.5 h-3.5 text-[#81858D]" aria-hidden="true" />
+              </div>
             ) : (
               <button
                 type="button"
@@ -489,14 +522,14 @@ export function FloatingWorldControls({
           <Compass className="w-4 h-4" aria-hidden="true" />
         </MobileDockButton>
         <MobileDockButton
-          active={activeSection === 'broadsheet'}
-          label="Dispatch"
+          active={pathname === '/graph'}
+          label="Graph"
           onClick={() => {
             sfx.play('click');
-            onNavigateOverview();
+            onNavigateGraph();
           }}
         >
-          <Newspaper className="w-4 h-4" aria-hidden="true" />
+          <Network className="w-4 h-4" aria-hidden="true" />
         </MobileDockButton>
         <MobileDockButton
           active={false}

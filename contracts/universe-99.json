@@ -1,0 +1,1854 @@
+{
+  "version": "4.0.0",
+  "invariant": "27_PRIMARY + 72_EXPANSION = 99_WORLDS + 1_NEXUS",
+  "stats": {
+    "name": "99 BELLUM",
+    "version": "3.5.0",
+    "primaryWorlds": 27,
+    "expansionWorlds": 72,
+    "totalWorlds": 99,
+    "continentTotals": [
+      {
+        "continentId": "the-core",
+        "roman": "I",
+        "name": "The Core",
+        "primary": 9,
+        "expansion": 24,
+        "total": 33
+      },
+      {
+        "continentId": "the-business",
+        "roman": "II",
+        "name": "The Business",
+        "primary": 9,
+        "expansion": 26,
+        "total": 35
+      },
+      {
+        "continentId": "the-frontier",
+        "roman": "III",
+        "name": "The Frontier",
+        "primary": 9,
+        "expansion": 22,
+        "total": 31
+      }
+    ]
+  },
+  "continents": [
+    {
+      "id": "the-core",
+      "roman": "I",
+      "name": "The Core",
+      "subtitle": "Operations, Engineering, Agents & Knowledge",
+      "worldRange": "Worlds 01–09"
+    },
+    {
+      "id": "the-business",
+      "roman": "II",
+      "name": "The Business",
+      "subtitle": "Revenue, Finance, People, Commerce & Logistics",
+      "worldRange": "Worlds 10–18"
+    },
+    {
+      "id": "the-frontier",
+      "roman": "III",
+      "name": "The Frontier",
+      "subtitle": "Intelligence, Governance, Cloud, R&D & External Ecosystem",
+      "worldRange": "Worlds 19–27"
+    }
+  ],
+  "primaryWorlds": [
+    {
+      "number": "01",
+      "slug": "headquarters",
+      "name": "The Headquarters",
+      "continent": "the-core",
+      "category": "Company OS",
+      "description": "Central organizational citadel governing company structure, teams, leadership alignment, strategic goals, budgets, and policies."
+    },
+    {
+      "number": "02",
+      "slug": "mission-yard",
+      "name": "The Mission Yard",
+      "continent": "the-core",
+      "category": "Work OS",
+      "description": "Open-air industrial mission control yard orchestrating projects, tasks, issues, cycles, roadmaps, milestones, and team delivery calendars."
+    },
+    {
+      "number": "03",
+      "slug": "garage",
+      "name": "The Garage",
+      "continent": "the-core",
+      "category": "Engineering OS",
+      "description": "Heavy industrial engineering hangar managing Git repositories, branches, pull requests, CI/CD pipelines, artifact builds, and software releases."
+    },
+    {
+      "number": "04",
+      "slug": "crew-district",
+      "name": "The Crew District",
+      "continent": "the-core",
+      "category": "Agent OS",
+      "description": "Vibrant multi-tier residential-industrial quarter where AI agents are organized into crews, assigned tasks, approved, budgeted, and coordinated alongside human operators."
+    },
+    {
+      "number": "05",
+      "slug": "workshop",
+      "name": "The Workshop",
+      "continent": "the-core",
+      "category": "Coding Studio",
+      "description": "Hands-on underground coding studio housing interactive code editors, terminals, file explorers, live pair-programming sessions, and diff reviews."
+    },
+    {
+      "number": "06",
+      "slug": "circuit-lab",
+      "name": "The Circuit Lab",
+      "continent": "the-core",
+      "category": "Automation OS",
+      "description": "Experimental automation laboratory housing the visual workflow builder, event triggers, action pipelines, orchestration logic, and execution audit histories."
+    },
+    {
+      "number": "07",
+      "slug": "signal-tower",
+      "name": "The Signal Tower",
+      "continent": "the-core",
+      "category": "AI Hub",
+      "description": "High-altitude radio and inference spire controlling AI providers, model catalogs, smart routing, fallback chains, inference telemetry, API keys, and AI budgets."
+    },
+    {
+      "number": "08",
+      "slug": "archive",
+      "name": "The Archive",
+      "continent": "the-core",
+      "category": "Knowledge OS",
+      "description": "Luminous golden-domed underground library and knowledge vault storing documents, wikis, SOPs, reusable agent skills, and curated organizational memory."
+    },
+    {
+      "number": "09",
+      "slug": "portal-gate",
+      "name": "The Portal Gate",
+      "continent": "the-core",
+      "category": "Integration OS",
+      "description": "Monumental stone-and-steel gateway arch managing technical integrations, APIs, MCP servers, webhooks, external connectors, and workspace system administration."
+    },
+    {
+      "number": "10",
+      "slug": "exchange",
+      "name": "The Exchange",
+      "continent": "the-business",
+      "category": "CRM & Sales OS",
+      "description": "High-energy commercial exchange hall managing leads, accounts, contacts, opportunities, sales pipelines, quotations, sales orders, forecasting, and renewals."
+    },
+    {
+      "number": "11",
+      "slug": "treasury",
+      "name": "The Treasury",
+      "continent": "the-business",
+      "category": "Finance OS",
+      "description": "Armored industrial financial vault governing general ledger accounting, accounts payable/receivable, invoicing, billing, payments, expenses, tax, cash flow, and financial reporting."
+    },
+    {
+      "number": "12",
+      "slug": "people-commons",
+      "name": "The People Commons",
+      "continent": "the-business",
+      "category": "HR & Workforce OS",
+      "description": "Warm, human-centered neighborhood commons managing HRIS, recruitment, onboarding, payroll computation, attendance, leave, performance reviews, compensation, and workforce planning."
+    },
+    {
+      "number": "13",
+      "slug": "market-square",
+      "name": "The Market Square",
+      "continent": "the-business",
+      "category": "Marketing & Growth OS",
+      "description": "Expressive punk-zine media square driving campaigns, content marketing, social distribution, email automation, SEO, brand events, lead capture, and growth attribution."
+    },
+    {
+      "number": "14",
+      "slug": "commerce-harbor",
+      "name": "The Commerce Harbor",
+      "continent": "the-business",
+      "category": "Commerce OS",
+      "description": "Bustling waterfront trade harbor powering eCommerce storefronts, product catalogs, pricing, carts, checkout, POS terminals, subscriptions, and customer order orchestration."
+    },
+    {
+      "number": "15",
+      "slug": "service-quarter",
+      "name": "The Service Quarter",
+      "continent": "the-business",
+      "category": "Customer Service OS",
+      "description": "Responsive customer operations quarter managing helpdesk queues, support tickets, SLA timers, customer success playbooks, customer onboarding, feedback, and account health."
+    },
+    {
+      "number": "16",
+      "slug": "supply-yard",
+      "name": "The Supply Yard",
+      "continent": "the-business",
+      "category": "Supply Chain OS",
+      "description": "Heavy industrial logistics and procurement yard governing vendors, purchase orders, inventory levels, warehouses, stock movements, freight logistics, and order fulfillment."
+    },
+    {
+      "number": "17",
+      "slug": "product-foundry",
+      "name": "The Product Foundry",
+      "continent": "the-business",
+      "category": "Product OS",
+      "description": "Creative product innovation foundry turning user research, customer feedback, experiments, and product strategy into prioritized roadmaps, specifications, and design handoffs."
+    },
+    {
+      "number": "18",
+      "slug": "town-square",
+      "name": "The Town Square",
+      "continent": "the-business",
+      "category": "Communication OS",
+      "description": "Central internal communication and social plaza uniting team chat channels, unified inbox discussions, company announcements, meetings, async threads, and decision records."
+    },
+    {
+      "number": "19",
+      "slug": "observatory",
+      "name": "The Observatory",
+      "continent": "the-frontier",
+      "category": "Data & Intelligence OS",
+      "description": "High-altitude analytical observatory governing business intelligence, cross-world metrics, reporting, data catalogs, curated datasets, forecasting models, and decision intelligence."
+    },
+    {
+      "number": "20",
+      "slug": "guardian-citadel",
+      "name": "The Guardian Citadel",
+      "continent": "the-frontier",
+      "category": "Security & Governance OS",
+      "description": "Fortified governance bastion managing enterprise identity policies, access controls, SSO, MFA, RBAC permissions, security posture, immutable audit trails, compliance frameworks, and risk."
+    },
+    {
+      "number": "21",
+      "slug": "cloudworks",
+      "name": "The Cloudworks",
+      "continent": "the-frontier",
+      "category": "Cloud & Infrastructure OS",
+      "description": "High-capacity infrastructure city managing cloud resources, hosting environments, container/runtime orchestration, object storage, virtual networking, deployment targets, and infrastructure health."
+    },
+    {
+      "number": "22",
+      "slug": "operations-plant",
+      "name": "The Operations Plant",
+      "continent": "the-frontier",
+      "category": "Physical Operations OS",
+      "description": "Heavy industrial physical operations plant coordinating manufacturing, production planning, shop-floor work orders, preventive maintenance, quality control, facilities, fleet, physical assets, and IoT."
+    },
+    {
+      "number": "23",
+      "slug": "legal-hall",
+      "name": "The Legal Hall",
+      "continent": "the-frontier",
+      "category": "Legal & Contract OS",
+      "description": "Formal civic-industrial records hall governing contract lifecycles, redlines, e-signatures, corporate entity records, intellectual property registries, obligations, and legal matters."
+    },
+    {
+      "number": "24",
+      "slug": "bazaar",
+      "name": "The Bazaar",
+      "continent": "the-frontier",
+      "category": "Marketplace & Extensions OS",
+      "description": "Modular ecosystem marketplace hosting installable plugins, extensions, workspace templates, themes, agent packs, workflow packs, and third-party app listings."
+    },
+    {
+      "number": "25",
+      "slug": "academy",
+      "name": "The Academy",
+      "continent": "the-frontier",
+      "category": "Learning & Enablement OS",
+      "description": "Structured industrial campus managing internal courses, role learning paths, employee enablement programs, interactive assessments, skill certifications, and training cohorts."
+    },
+    {
+      "number": "26",
+      "slug": "research-lab",
+      "name": "The Research Lab",
+      "continent": "the-frontier",
+      "category": "Research & Development OS",
+      "description": "Experimental scientific R&D facility managing frontier research projects, hardware/software prototypes, technical experiments, simulations, lab notebooks, and the innovation pipeline."
+    },
+    {
+      "number": "27",
+      "slug": "network",
+      "name": "The Network",
+      "continent": "the-frontier",
+      "category": "External Ecosystem OS",
+      "description": "Outward-facing ecosystem hub hosting partner portals, developer portals, customer communities, public forums, public API documentation portals, ecosystem events, and external collaboration."
+    }
+  ],
+  "expansionWorlds": [
+    {
+      "number": "28",
+      "slug": "strategy-hall",
+      "name": "The Strategy Hall",
+      "parentWorldSlug": "headquarters",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Enterprise Strategy & Portfolio Governance",
+      "ownedEntities": [
+        "StrategicPillar",
+        "CompanyOKR",
+        "StrategicInitiative",
+        "QuarterlyReview"
+      ],
+      "neighborSlugs": [
+        "headquarters",
+        "boardroom",
+        "portfolio-bridge",
+        "fpa-vault"
+      ],
+      "description": "Multi-year strategic planning chambers aligning company-wide OKRs, strategic bets, and capital allocation across all three continents."
+    },
+    {
+      "number": "29",
+      "slug": "boardroom",
+      "name": "The Boardroom",
+      "parentWorldSlug": "headquarters",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Corporate Governance & Multi-Entity Structure",
+      "ownedEntities": [
+        "LegalEntity",
+        "BoardResolution",
+        "ExecutiveMeeting",
+        "CharterPolicy"
+      ],
+      "neighborSlugs": [
+        "headquarters",
+        "strategy-hall",
+        "capital-desk",
+        "legal-hall"
+      ],
+      "description": "Executive governance chamber managing legal subsidiaries, board resolutions, fiduciary minutes, and multi-entity organizational charts."
+    },
+    {
+      "number": "30",
+      "slug": "capital-desk",
+      "name": "The Capital Desk",
+      "parentWorldSlug": "headquarters",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Corporate Finance & Ownership Governance",
+      "ownedEntities": [
+        "CapTableLedger",
+        "InvestorUpdate",
+        "FundingRound",
+        "DiligenceRoom"
+      ],
+      "neighborSlugs": [
+        "headquarters",
+        "boardroom",
+        "treasury",
+        "legal-hall"
+      ],
+      "description": "Ownership and strategic capital office governing cap tables, investor updates, financing rounds, and M&A integration checklists."
+    },
+    {
+      "number": "31",
+      "slug": "sprint-yard",
+      "name": "The Sprint Yard",
+      "parentWorldSlug": "mission-yard",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Agile Delivery & Iteration Management",
+      "ownedEntities": [
+        "SprintCycle",
+        "BacklogItem",
+        "VelocityMetric",
+        "DeliveryBlocker"
+      ],
+      "neighborSlugs": [
+        "mission-yard",
+        "portfolio-bridge",
+        "garage",
+        "roadmap-loft"
+      ],
+      "description": "High-tempo execution yard managing team backlogs, sprint cycles, story sizing, burndown velocity, and blocker triage."
+    },
+    {
+      "number": "32",
+      "slug": "portfolio-bridge",
+      "name": "The Portfolio Bridge",
+      "parentWorldSlug": "mission-yard",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Project Portfolio Management (PPM)",
+      "ownedEntities": [
+        "ProgramPortfolio",
+        "MilestoneGate",
+        "DependencyLink",
+        "DeliveryRisk"
+      ],
+      "neighborSlugs": [
+        "mission-yard",
+        "sprint-yard",
+        "capacity-dock",
+        "strategy-hall"
+      ],
+      "description": "Cross-program coordination bridge tracking critical paths, milestone dependencies, risk heatmaps, and delivery timelines across teams."
+    },
+    {
+      "number": "33",
+      "slug": "capacity-dock",
+      "name": "The Capacity Dock",
+      "parentWorldSlug": "mission-yard",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Resource Management & Utilization",
+      "ownedEntities": [
+        "CapacityPlan",
+        "ResourceAllocation",
+        "TimeEntry",
+        "UtilizationReport"
+      ],
+      "neighborSlugs": [
+        "mission-yard",
+        "portfolio-bridge",
+        "people-commons",
+        "fpa-vault"
+      ],
+      "description": "Workforce capacity and time ledger balancing human bandwidth, billable hours, project allocations, and delivery commitments."
+    },
+    {
+      "number": "34",
+      "slug": "repo-vault",
+      "name": "The Repo Vault",
+      "parentWorldSlug": "garage",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Software Configuration Management (SCM)",
+      "ownedEntities": [
+        "Repository",
+        "PullRequest",
+        "BranchPolicy",
+        "CodeOwnerRule"
+      ],
+      "neighborSlugs": [
+        "garage",
+        "test-bench",
+        "release-dock",
+        "workshop"
+      ],
+      "description": "Armored engineering vault housing Git repositories, branch protection rules, pull request review gates, and CODEOWNERS policies."
+    },
+    {
+      "number": "35",
+      "slug": "test-bench",
+      "name": "The Test Bench",
+      "parentWorldSlug": "garage",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Software Quality Assurance & Test Automation",
+      "ownedEntities": [
+        "TestSuite",
+        "TestRun",
+        "DefectReport",
+        "CoverageGate"
+      ],
+      "neighborSlugs": [
+        "garage",
+        "repo-vault",
+        "release-dock",
+        "secops-watch"
+      ],
+      "description": "Automated verification hangar running unit, integration, end-to-end, performance, and regression test harnesses prior to release."
+    },
+    {
+      "number": "36",
+      "slug": "release-dock",
+      "name": "The Release Dock",
+      "parentWorldSlug": "garage",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Release Engineering & Continuous Delivery",
+      "ownedEntities": [
+        "BuildArtifact",
+        "ReleaseTrain",
+        "FeatureFlag",
+        "DeploymentRecord"
+      ],
+      "neighborSlugs": [
+        "garage",
+        "test-bench",
+        "compute-grid",
+        "aiops-deck"
+      ],
+      "description": "Industrial deployment dock managing build artifacts, semantic release trains, feature flags, canary promotions, and instant rollbacks."
+    },
+    {
+      "number": "37",
+      "slug": "agent-foundry",
+      "name": "The Agent Foundry",
+      "parentWorldSlug": "crew-district",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Autonomous Agent Engineering",
+      "ownedEntities": [
+        "AgentBlueprint",
+        "ToolContract",
+        "SkillBinding",
+        "PersonaVersion"
+      ],
+      "neighborSlugs": [
+        "crew-district",
+        "orchestration-bay",
+        "model-registry",
+        "guardrail-gate"
+      ],
+      "description": "Fabrication bay where AI agent personas, system instructions, allowlisted tool schemas, and domain memory bindings are versioned."
+    },
+    {
+      "number": "38",
+      "slug": "orchestration-bay",
+      "name": "The Orchestration Bay",
+      "parentWorldSlug": "crew-district",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Agent Runtime Orchestration",
+      "ownedEntities": [
+        "AgentMission",
+        "SwarmGraph",
+        "HandoffStep",
+        "ExecutionTrace"
+      ],
+      "neighborSlugs": [
+        "crew-district",
+        "agent-foundry",
+        "eval-arena",
+        "guardrail-gate"
+      ],
+      "description": "Live dispatch floor coordinating multi-agent handoffs, parallel sub-tasks, context sharing, and human-agent collaboration loops."
+    },
+    {
+      "number": "39",
+      "slug": "eval-arena",
+      "name": "The Eval Arena",
+      "parentWorldSlug": "crew-district",
+      "continent": "the-core",
+      "enterpriseDiscipline": "AI Quality & Agent Evaluation",
+      "ownedEntities": [
+        "EvalDataset",
+        "EvalRun",
+        "RubricScore",
+        "RegressionAlert"
+      ],
+      "neighborSlugs": [
+        "crew-district",
+        "agent-foundry",
+        "orchestration-bay",
+        "model-registry"
+      ],
+      "description": "Testing arena running golden dataset benchmarks, rubric scoring, trajectory verification, and regression checks on agent behavior."
+    },
+    {
+      "number": "40",
+      "slug": "guardrail-gate",
+      "name": "The Guardrail Gate",
+      "parentWorldSlug": "crew-district",
+      "continent": "the-core",
+      "enterpriseDiscipline": "AI Governance & Human-in-the-Loop Safety",
+      "ownedEntities": [
+        "ApprovalProposal",
+        "SpendCap",
+        "SafetyPolicy",
+        "KillSwitchEvent"
+      ],
+      "neighborSlugs": [
+        "crew-district",
+        "orchestration-bay",
+        "guardian-citadel",
+        "risk-bastion"
+      ],
+      "description": "Checkpoint enforcing Human-in-the-Loop approval queues, spend ceilings, mutation allowlists, and emergency agent kill-switches."
+    },
+    {
+      "number": "41",
+      "slug": "sandbox-loft",
+      "name": "The Sandbox Loft",
+      "parentWorldSlug": "workshop",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Developer Experience & Ephemeral Workspaces",
+      "ownedEntities": [
+        "DevContainer",
+        "PreviewEnvironment",
+        "WorkspaceTemplate",
+        "SessionLease"
+      ],
+      "neighborSlugs": [
+        "workshop",
+        "component-mill",
+        "repo-vault",
+        "compute-grid"
+      ],
+      "description": "Isolated studio loft provisioning reproducible browser/cloud dev containers, seeded preview environments, and live pair-coding sessions."
+    },
+    {
+      "number": "42",
+      "slug": "component-mill",
+      "name": "The Component Mill",
+      "parentWorldSlug": "workshop",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Platform Engineering & Internal Developer Kits",
+      "ownedEntities": [
+        "ComponentSpec",
+        "TokenBundle",
+        "ServiceScaffold",
+        "PackageRelease"
+      ],
+      "neighborSlugs": [
+        "workshop",
+        "sandbox-loft",
+        "brand-studio",
+        "product-foundry"
+      ],
+      "description": "Craftsmanship floor maintaining shared UI component libraries, design tokens, internal SDK packages, and golden service scaffolds."
+    },
+    {
+      "number": "43",
+      "slug": "trigger-relay",
+      "name": "The Trigger Relay",
+      "parentWorldSlug": "circuit-lab",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Event-Driven Automation",
+      "ownedEntities": [
+        "TriggerRule",
+        "CronSchedule",
+        "SignalFilter",
+        "RelayExecution"
+      ],
+      "neighborSlugs": [
+        "circuit-lab",
+        "process-weaver",
+        "sync-conduit",
+        "aiops-deck"
+      ],
+      "description": "High-voltage switching relay connecting Nexus domain events, cron schedules, and conditional triggers into instant operational reactions."
+    },
+    {
+      "number": "44",
+      "slug": "process-weaver",
+      "name": "The Process Weaver",
+      "parentWorldSlug": "circuit-lab",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Business Process Management & Saga Orchestration",
+      "ownedEntities": [
+        "WorkflowDefinition",
+        "SagaInstance",
+        "ApprovalTask",
+        "CompensationLog"
+      ],
+      "neighborSlugs": [
+        "circuit-lab",
+        "trigger-relay",
+        "rpa-forge",
+        "mission-yard"
+      ],
+      "description": "Stateful orchestration loom executing long-running, multi-day approval sagas with compensating rollbacks across enterprise domains."
+    },
+    {
+      "number": "45",
+      "slug": "rpa-forge",
+      "name": "The RPA Forge",
+      "parentWorldSlug": "circuit-lab",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Robotic Process Automation & Intelligent Document Processing",
+      "ownedEntities": [
+        "BotRunner",
+        "ExtractionTemplate",
+        "DocumentBatch",
+        "ExceptionQueue"
+      ],
+      "neighborSlugs": [
+        "circuit-lab",
+        "process-weaver",
+        "billing-mint",
+        "procurement-quay"
+      ],
+      "description": "Automated bridge executing unattended bots, PDF/invoice OCR extraction, and legacy system form fills where APIs do not yet exist."
+    },
+    {
+      "number": "46",
+      "slug": "model-registry",
+      "name": "The Model Registry",
+      "parentWorldSlug": "signal-tower",
+      "continent": "the-core",
+      "enterpriseDiscipline": "AI Model Lifecycle & Prompt Management",
+      "ownedEntities": [
+        "ModelProfile",
+        "PromptTemplate",
+        "RoutingPolicy",
+        "ProviderEndpoint"
+      ],
+      "neighborSlugs": [
+        "signal-tower",
+        "inference-meter",
+        "agent-foundry",
+        "research-lab"
+      ],
+      "description": "High-altitude catalog managing foundation model endpoints, capability tiers, prompt templates, and deterministic fallback chains."
+    },
+    {
+      "number": "47",
+      "slug": "inference-meter",
+      "name": "The Inference Meter",
+      "parentWorldSlug": "signal-tower",
+      "continent": "the-core",
+      "enterpriseDiscipline": "AI FinOps & Inference Observability",
+      "ownedEntities": [
+        "InferenceMetric",
+        "TokenBudget",
+        "LatencySLA",
+        "CostAttribution"
+      ],
+      "neighborSlugs": [
+        "signal-tower",
+        "model-registry",
+        "fpa-vault",
+        "aiops-deck"
+      ],
+      "description": "Precision telemetry chamber tracking token throughput, TTFT latency, cache hit ratios, and per-world AI cost attribution."
+    },
+    {
+      "number": "48",
+      "slug": "spec-library",
+      "name": "The Spec Library",
+      "parentWorldSlug": "archive",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Technical Architecture Documentation",
+      "ownedEntities": [
+        "DecisionRecord",
+        "TechnicalRFC",
+        "IncidentRunbook",
+        "PostmortemDoc"
+      ],
+      "neighborSlugs": [
+        "archive",
+        "wiki-commons",
+        "garage",
+        "aiops-deck"
+      ],
+      "description": "Structured vault indexing Architectural Decision Records (ADRs), engineering RFCs, postmortems, and verified incident runbooks."
+    },
+    {
+      "number": "49",
+      "slug": "wiki-commons",
+      "name": "The Wiki Commons",
+      "parentWorldSlug": "archive",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Enterprise Knowledge Management (KM)",
+      "ownedEntities": [
+        "KnowledgeArticle",
+        "SOPDocument",
+        "VerificationCycle",
+        "SemanticIndex"
+      ],
+      "neighborSlugs": [
+        "archive",
+        "spec-library",
+        "service-quarter",
+        "academy"
+      ],
+      "description": "Company-wide living encyclopedia powering verified SOPs, playbooks, semantic retrieval indexes, and knowledge freshness verification."
+    },
+    {
+      "number": "50",
+      "slug": "api-gateway",
+      "name": "The API Gateway",
+      "parentWorldSlug": "portal-gate",
+      "continent": "the-core",
+      "enterpriseDiscipline": "API Management & Traffic Governance",
+      "ownedEntities": [
+        "ApiProduct",
+        "ConsumerKey",
+        "RateLimitPolicy",
+        "OpenApiSpec"
+      ],
+      "neighborSlugs": [
+        "portal-gate",
+        "sync-conduit",
+        "mesh-exchange",
+        "partner-portal"
+      ],
+      "description": "Fortified edge gateway issuing API keys, OAuth 2.0 tokens, OpenAPI contracts, rate limits, and partner developer documentation."
+    },
+    {
+      "number": "51",
+      "slug": "sync-conduit",
+      "name": "The Sync Conduit",
+      "parentWorldSlug": "portal-gate",
+      "continent": "the-core",
+      "enterpriseDiscipline": "Enterprise Application Integration (EAI / iPaaS)",
+      "ownedEntities": [
+        "ConnectorInstance",
+        "WebhookSubscription",
+        "SchemaMap",
+        "DeadLetterEvent"
+      ],
+      "neighborSlugs": [
+        "portal-gate",
+        "api-gateway",
+        "trigger-relay",
+        "data-lakehouse"
+      ],
+      "description": "Bi-directional integration manifold running certified SaaS connectors, schema transformations, webhook retries, and dead-letter queues."
+    },
+    {
+      "number": "52",
+      "slug": "lead-foundry",
+      "name": "The Lead Foundry",
+      "parentWorldSlug": "exchange",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Lead Management & Outbound CRM",
+      "ownedEntities": [
+        "LeadRecord",
+        "TerritoryRule",
+        "OutboundSequence",
+        "QualificationScore"
+      ],
+      "neighborSlugs": [
+        "exchange",
+        "deal-desk",
+        "campaign-stage",
+        "attribution-yard"
+      ],
+      "description": "High-velocity intake yard scoring inbound/outbound leads, enriching accounts, assigning sales territories, and running SDR sequences."
+    },
+    {
+      "number": "53",
+      "slug": "deal-desk",
+      "name": "The Deal Desk",
+      "parentWorldSlug": "exchange",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Configure-Price-Quote (CPQ) & Deal Governance",
+      "ownedEntities": [
+        "QuoteDocument",
+        "PriceBook",
+        "DiscountApproval",
+        "RenewalSchedule"
+      ],
+      "neighborSlugs": [
+        "exchange",
+        "lead-foundry",
+        "revenue-ledger",
+        "contract-chambers",
+        "billing-mint"
+      ],
+      "description": "Commercial structuring desk handling complex product bundling, discount approvals, order forms, and multi-year renewal expansions."
+    },
+    {
+      "number": "54",
+      "slug": "revenue-ledger",
+      "name": "The Revenue Ledger",
+      "parentWorldSlug": "exchange",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Revenue Operations (RevOps) & Incentive Compensation",
+      "ownedEntities": [
+        "ForecastSnapshot",
+        "QuotaPlan",
+        "CommissionStatement",
+        "WinLossRecord"
+      ],
+      "neighborSlugs": [
+        "exchange",
+        "deal-desk",
+        "fpa-vault",
+        "payroll-mint"
+      ],
+      "description": "Commercial telemetry desk consolidating pipeline commit forecasts, quota attainment, win/loss analytics, and sales commission splits."
+    },
+    {
+      "number": "55",
+      "slug": "general-ledger",
+      "name": "The General Ledger",
+      "parentWorldSlug": "treasury",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Financial Accounting (FI / GL)",
+      "ownedEntities": [
+        "AccountCode",
+        "JournalEntry",
+        "ClosePeriod",
+        "TrialBalance"
+      ],
+      "neighborSlugs": [
+        "treasury",
+        "billing-mint",
+        "fpa-vault",
+        "tax-bureau"
+      ],
+      "description": "Immutable double-entry accounting vault governing the chart of accounts, journal postings, intercompany eliminations, and monthly close."
+    },
+    {
+      "number": "56",
+      "slug": "billing-mint",
+      "name": "The Billing Mint",
+      "parentWorldSlug": "treasury",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Order-to-Cash & Procure-to-Pay Settlement",
+      "ownedEntities": [
+        "CustomerInvoice",
+        "VendorBill",
+        "SubscriptionPlan",
+        "PaymentSettlement"
+      ],
+      "neighborSlugs": [
+        "treasury",
+        "general-ledger",
+        "deal-desk",
+        "procurement-quay"
+      ],
+      "description": "High-throughput settlement mint issuing customer invoices, managing recurring subscriptions, automating dunning, and clearing vendor payables."
+    },
+    {
+      "number": "57",
+      "slug": "fpa-vault",
+      "name": "The FP&A Vault",
+      "parentWorldSlug": "treasury",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Financial Planning & Analysis (FP&A)",
+      "ownedEntities": [
+        "OperatingBudget",
+        "CashForecast",
+        "VarianceReport",
+        "CostCenter"
+      ],
+      "neighborSlugs": [
+        "treasury",
+        "general-ledger",
+        "strategy-hall",
+        "forecast-dome"
+      ],
+      "description": "Strategic finance studio building departmental budgets, rolling 13-week cash forecasts, headcount cost models, and variance reviews."
+    },
+    {
+      "number": "58",
+      "slug": "tax-bureau",
+      "name": "The Tax Bureau",
+      "parentWorldSlug": "treasury",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Tax Engine & Fixed Asset Accounting",
+      "ownedEntities": [
+        "TaxJurisdiction",
+        "TaxReturn",
+        "FixedAsset",
+        "DepreciationSchedule"
+      ],
+      "neighborSlugs": [
+        "treasury",
+        "general-ledger",
+        "legal-hall",
+        "commerce-harbor"
+      ],
+      "description": "Regulatory tax office managing multi-jurisdiction VAT/GST/sales tax calculation, depreciation schedules, and statutory filing packets."
+    },
+    {
+      "number": "59",
+      "slug": "talent-harbor",
+      "name": "The Talent Harbor",
+      "parentWorldSlug": "people-commons",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Talent Acquisition (ATS)",
+      "ownedEntities": [
+        "JobRequisition",
+        "CandidateProfile",
+        "InterviewScorecard",
+        "OfferLetter"
+      ],
+      "neighborSlugs": [
+        "people-commons",
+        "onboarding-hall",
+        "fpa-vault",
+        "mission-yard"
+      ],
+      "description": "Hiring dock managing headcount requisitions, candidate pipelines, structured interview scorecards, and offer letter approvals."
+    },
+    {
+      "number": "60",
+      "slug": "onboarding-hall",
+      "name": "The Onboarding Hall",
+      "parentWorldSlug": "people-commons",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Core Human Resource Information System (HRIS)",
+      "ownedEntities": [
+        "WorkerProfile",
+        "LifecycleChecklist",
+        "LeaveRequest",
+        "OrgAssignment"
+      ],
+      "neighborSlugs": [
+        "people-commons",
+        "talent-harbor",
+        "payroll-mint",
+        "identity-keep",
+        "academy"
+      ],
+      "description": "System of record for worker profiles, org reporting lines, Day-1 hardware/SSO provisioning, leave balances, and compliant offboarding."
+    },
+    {
+      "number": "61",
+      "slug": "payroll-mint",
+      "name": "The Payroll Mint",
+      "parentWorldSlug": "people-commons",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Payroll & Total Rewards Administration",
+      "ownedEntities": [
+        "PayrollRun",
+        "CompensationBand",
+        "BenefitEnrollment",
+        "PayslipRecord"
+      ],
+      "neighborSlugs": [
+        "people-commons",
+        "onboarding-hall",
+        "general-ledger",
+        "revenue-ledger"
+      ],
+      "description": "Precision compensation mint running multi-country payroll cycles, statutory withholdings, benefit enrollments, and GL payroll journals."
+    },
+    {
+      "number": "62",
+      "slug": "growth-commons",
+      "name": "The Growth Commons",
+      "parentWorldSlug": "people-commons",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Talent Performance & Organizational Effectiveness",
+      "ownedEntities": [
+        "PerformanceCycle",
+        "FeedbackRecord",
+        "CompetencyLadder",
+        "EngagementPulse"
+      ],
+      "neighborSlugs": [
+        "people-commons",
+        "onboarding-hall",
+        "academy",
+        "headquarters"
+      ],
+      "description": "Development commons running performance calibration cycles, 360 feedback, competency matrices, and pulse engagement surveys."
+    },
+    {
+      "number": "63",
+      "slug": "campaign-stage",
+      "name": "The Campaign Stage",
+      "parentWorldSlug": "market-square",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Marketing Automation & Demand Generation",
+      "ownedEntities": [
+        "CampaignPlan",
+        "JourneyFlow",
+        "EventRegistration",
+        "AudienceSegment"
+      ],
+      "neighborSlugs": [
+        "market-square",
+        "brand-studio",
+        "attribution-yard",
+        "lead-foundry"
+      ],
+      "description": "High-energy campaign floor orchestrating product launches, email/SMS journeys, field events, and automated lead nurture programs."
+    },
+    {
+      "number": "64",
+      "slug": "brand-studio",
+      "name": "The Brand Studio",
+      "parentWorldSlug": "market-square",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Digital Asset Management (DAM) & Brand Systems",
+      "ownedEntities": [
+        "BrandAsset",
+        "CreativeBrief",
+        "MediaLicense",
+        "StyleGuide"
+      ],
+      "neighborSlugs": [
+        "market-square",
+        "campaign-stage",
+        "component-mill",
+        "storefront-pier"
+      ],
+      "description": "Zine-press creative studio storing approved brand guidelines, media kits, campaign artwork, and creative review workflows."
+    },
+    {
+      "number": "65",
+      "slug": "attribution-yard",
+      "name": "The Attribution Yard",
+      "parentWorldSlug": "market-square",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Marketing Attribution & Conversion Optimization",
+      "ownedEntities": [
+        "AttributionModel",
+        "GrowthExperiment",
+        "ChannelSpend",
+        "FunnelCohort"
+      ],
+      "neighborSlugs": [
+        "market-square",
+        "campaign-stage",
+        "metric-atlas",
+        "lead-foundry"
+      ],
+      "description": "Measurement yard analyzing multi-touch funnel attribution, CAC/LTV cohorts, A/B landing experiments, and paid media efficiency."
+    },
+    {
+      "number": "66",
+      "slug": "storefront-pier",
+      "name": "The Storefront Pier",
+      "parentWorldSlug": "commerce-harbor",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Digital Commerce & Merchandising",
+      "ownedEntities": [
+        "CatalogListing",
+        "MerchCollection",
+        "PromoRule",
+        "CheckoutSession"
+      ],
+      "neighborSlugs": [
+        "commerce-harbor",
+        "order-wharf",
+        "point-of-sale",
+        "brand-studio"
+      ],
+      "description": "Waterfront retail showcase managing product catalogs, visual merchandising, promotional pricing rules, and checkout conversion."
+    },
+    {
+      "number": "67",
+      "slug": "order-wharf",
+      "name": "The Order Wharf",
+      "parentWorldSlug": "commerce-harbor",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Order Management & Reverse Logistics",
+      "ownedEntities": [
+        "FulfillmentOrder",
+        "AllocationSplit",
+        "ReturnAuthorization",
+        "ShipmentPromise"
+      ],
+      "neighborSlugs": [
+        "commerce-harbor",
+        "storefront-pier",
+        "warehouse-grid",
+        "freight-yard",
+        "ticket-desk"
+      ],
+      "description": "Fulfillment brokerage routing omnichannel orders to optimal warehouses, orchestrating split shipments, exchanges, and RMA returns."
+    },
+    {
+      "number": "68",
+      "slug": "point-of-sale",
+      "name": "The Point of Sale",
+      "parentWorldSlug": "commerce-harbor",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Omnichannel Retail Point of Sale",
+      "ownedEntities": [
+        "PosTerminal",
+        "StoreShift",
+        "RetailReceipt",
+        "LoyaltyAccount"
+      ],
+      "neighborSlugs": [
+        "commerce-harbor",
+        "storefront-pier",
+        "billing-mint",
+        "warehouse-grid"
+      ],
+      "description": "In-store register network syncing brick-and-mortar terminals, cash drawers, BOPIS pickup counters, and loyalty wallets."
+    },
+    {
+      "number": "69",
+      "slug": "ticket-desk",
+      "name": "The Ticket Desk",
+      "parentWorldSlug": "service-quarter",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Customer Service Management (CSM / ITSM)",
+      "ownedEntities": [
+        "SupportCase",
+        "SlaTimer",
+        "EscalationRule",
+        "CsatSurvey"
+      ],
+      "neighborSlugs": [
+        "service-quarter",
+        "field-dispatch",
+        "success-lounge",
+        "wiki-commons",
+        "order-wharf"
+      ],
+      "description": "Frontline support desk triaging omnichannel customer cases, enforcing response SLAs, and escalating engineering defects."
+    },
+    {
+      "number": "70",
+      "slug": "field-dispatch",
+      "name": "The Field Dispatch",
+      "parentWorldSlug": "service-quarter",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Field Service Management (FSM)",
+      "ownedEntities": [
+        "FieldWorkOrder",
+        "TechnicianRoute",
+        "VanStockPart",
+        "SiteSignOff"
+      ],
+      "neighborSlugs": [
+        "service-quarter",
+        "ticket-desk",
+        "warehouse-grid",
+        "maintenance-bay"
+      ],
+      "description": "Dispatch center scheduling certified technicians, truck-stock spare parts, mobile work orders, and on-site customer installations."
+    },
+    {
+      "number": "71",
+      "slug": "success-lounge",
+      "name": "The Success Lounge",
+      "parentWorldSlug": "service-quarter",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Customer Success Management",
+      "ownedEntities": [
+        "AccountHealth",
+        "SuccessPlaybook",
+        "QbrPacket",
+        "ChurnRisk"
+      ],
+      "neighborSlugs": [
+        "service-quarter",
+        "ticket-desk",
+        "deal-desk",
+        "academy"
+      ],
+      "description": "Proactive account stewardship lounge monitoring customer health scores, adoption milestones, executive QBRs, and expansion signals."
+    },
+    {
+      "number": "72",
+      "slug": "procurement-quay",
+      "name": "The Procurement Quay",
+      "parentWorldSlug": "supply-yard",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Strategic Procurement (Source-to-Pay)",
+      "ownedEntities": [
+        "PurchaseOrder",
+        "VendorRfq",
+        "SupplierScorecard",
+        "GoodsReceipt"
+      ],
+      "neighborSlugs": [
+        "supply-yard",
+        "warehouse-grid",
+        "billing-mint",
+        "partner-portal"
+      ],
+      "description": "Purchasing quay running vendor RFQs, blanket purchase agreements, supplier scorecards, and automated purchase-order approvals."
+    },
+    {
+      "number": "73",
+      "slug": "warehouse-grid",
+      "name": "The Warehouse Grid",
+      "parentWorldSlug": "supply-yard",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Warehouse & Inventory Control (WMS)",
+      "ownedEntities": [
+        "WarehouseBin",
+        "PickWave",
+        "StockQuant",
+        "LotTrace"
+      ],
+      "neighborSlugs": [
+        "supply-yard",
+        "procurement-quay",
+        "freight-yard",
+        "order-wharf",
+        "production-floor"
+      ],
+      "description": "High-density logistics grid controlling aisle/bin topology, barcode pick-pack-ship waves, lot/serial traceability, and cycle counting."
+    },
+    {
+      "number": "74",
+      "slug": "freight-yard",
+      "name": "The Freight Yard",
+      "parentWorldSlug": "supply-yard",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Transportation Management & Global Freight",
+      "ownedEntities": [
+        "FreightLoad",
+        "CarrierContract",
+        "CustomsManifest",
+        "TransitException"
+      ],
+      "neighborSlugs": [
+        "supply-yard",
+        "warehouse-grid",
+        "order-wharf",
+        "tax-bureau"
+      ],
+      "description": "Intermodal freight hub managing carrier rate shopping, container manifests, customs brokerage docs, and live shipment telemetry."
+    },
+    {
+      "number": "75",
+      "slug": "roadmap-loft",
+      "name": "The Roadmap Loft",
+      "parentWorldSlug": "product-foundry",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Product Management & Discovery",
+      "ownedEntities": [
+        "ProductInsight",
+        "ProductSpec",
+        "RoadmapTheme",
+        "LaunchReadiness"
+      ],
+      "neighborSlugs": [
+        "product-foundry",
+        "plm-forge",
+        "sprint-yard",
+        "campaign-stage"
+      ],
+      "description": "Product strategy loft synthesizing customer insights, opportunity trees, PRDs, and outcome-driven release roadmaps."
+    },
+    {
+      "number": "76",
+      "slug": "plm-forge",
+      "name": "The PLM Forge",
+      "parentWorldSlug": "product-foundry",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Product Lifecycle Management (PLM)",
+      "ownedEntities": [
+        "EngineeringBom",
+        "ChangeOrderEco",
+        "SpecRevision",
+        "ComplianceSheet"
+      ],
+      "neighborSlugs": [
+        "product-foundry",
+        "roadmap-loft",
+        "production-floor",
+        "quality-foundry"
+      ],
+      "description": "Precision engineering-change forge governing master product specifications, Engineering Bills of Materials (eBOM), and formal ECO sign-offs."
+    },
+    {
+      "number": "77",
+      "slug": "broadcast-hall",
+      "name": "The Broadcast Hall",
+      "parentWorldSlug": "town-square",
+      "continent": "the-business",
+      "enterpriseDiscipline": "Enterprise Internal Communications",
+      "ownedEntities": [
+        "BroadcastPost",
+        "TownhallSession",
+        "ReadReceipt",
+        "ChannelDigest"
+      ],
+      "neighborSlugs": [
+        "town-square",
+        "headquarters",
+        "people-commons",
+        "wiki-commons"
+      ],
+      "description": "Public square amphitheater orchestrating company-wide announcements, all-hands recordings, read-receipt broadcasts, and cross-world digests."
+    },
+    {
+      "number": "78",
+      "slug": "data-lakehouse",
+      "name": "The Data Lakehouse",
+      "parentWorldSlug": "observatory",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Data Platform & Analytics Engineering",
+      "ownedEntities": [
+        "DataPipeline",
+        "WarehouseTable",
+        "TransformationJob",
+        "IngestionStream"
+      ],
+      "neighborSlugs": [
+        "observatory",
+        "metric-atlas",
+        "lineage-lens",
+        "sync-conduit"
+      ],
+      "description": "High-capacity analytical reservoir running bronze/silver/gold transformations, streaming ingestion, and unified warehouse tables."
+    },
+    {
+      "number": "79",
+      "slug": "metric-atlas",
+      "name": "The Metric Atlas",
+      "parentWorldSlug": "observatory",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Business Intelligence (BI) & Semantic Layer",
+      "ownedEntities": [
+        "SemanticMetric",
+        "BiDashboard",
+        "QueryExplore",
+        "ScheduledReport"
+      ],
+      "neighborSlugs": [
+        "observatory",
+        "data-lakehouse",
+        "forecast-dome",
+        "attribution-yard"
+      ],
+      "description": "Governed semantic layer certifying canonical KPI definitions, executive dashboards, and self-serve cross-continent analytics."
+    },
+    {
+      "number": "80",
+      "slug": "forecast-dome",
+      "name": "The Forecast Dome",
+      "parentWorldSlug": "observatory",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Decision Intelligence & Applied Data Science",
+      "ownedEntities": [
+        "ForecastModel",
+        "ScenarioRun",
+        "PropensityScore",
+        "AccuracyBenchmark"
+      ],
+      "neighborSlugs": [
+        "observatory",
+        "metric-atlas",
+        "fpa-vault",
+        "supply-yard"
+      ],
+      "description": "Simulation observatory running demand forecasting, churn propensity models, inventory optimization, and what-if scenario stress tests."
+    },
+    {
+      "number": "81",
+      "slug": "lineage-lens",
+      "name": "The Lineage Lens",
+      "parentWorldSlug": "observatory",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Data Governance & Observability",
+      "ownedEntities": [
+        "DataAsset",
+        "LineageEdge",
+        "QualityContract",
+        "FreshnessAlert"
+      ],
+      "neighborSlugs": [
+        "observatory",
+        "data-lakehouse",
+        "risk-bastion",
+        "privacy-court"
+      ],
+      "description": "Optical catalog tracing column-level lineage, PII classification tags, freshness SLAs, and schema breaking-change alerts."
+    },
+    {
+      "number": "82",
+      "slug": "identity-keep",
+      "name": "The Identity Keep",
+      "parentWorldSlug": "guardian-citadel",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Identity & Access Management (IAM / PAM)",
+      "ownedEntities": [
+        "IdentityPolicy",
+        "RoleBinding",
+        "JitElevation",
+        "AccessReview"
+      ],
+      "neighborSlugs": [
+        "guardian-citadel",
+        "risk-bastion",
+        "onboarding-hall",
+        "api-gateway"
+      ],
+      "description": "Inner citadel controlling enterprise SSO, SCIM provisioning, RBAC/ABAC policy bundles, just-in-time elevation, and quarterly access reviews."
+    },
+    {
+      "number": "83",
+      "slug": "risk-bastion",
+      "name": "The Risk Bastion",
+      "parentWorldSlug": "guardian-citadel",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Governance, Risk & Compliance (GRC / IRM)",
+      "ownedEntities": [
+        "RiskRegisterItem",
+        "ComplianceControl",
+        "AuditEvidence",
+        "VendorAssessment"
+      ],
+      "neighborSlugs": [
+        "guardian-citadel",
+        "identity-keep",
+        "secops-watch",
+        "legal-hall"
+      ],
+      "description": "Fortified compliance bastion maintaining enterprise risk registers, continuous control monitoring, SOC2/ISO-27001 evidence, and vendor risk reviews."
+    },
+    {
+      "number": "84",
+      "slug": "secops-watch",
+      "name": "The SecOps Watch",
+      "parentWorldSlug": "guardian-citadel",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Security Operations (SecOps)",
+      "ownedEntities": [
+        "SecurityAlert",
+        "VulnerabilityTicket",
+        "ContainmentPlaybook",
+        "ForensicCase"
+      ],
+      "neighborSlugs": [
+        "guardian-citadel",
+        "risk-bastion",
+        "aiops-deck",
+        "test-bench"
+      ],
+      "description": "24/7 watchtower correlating security telemetry, CVE vulnerability scans, secret leaks, and rapid containment playbooks."
+    },
+    {
+      "number": "85",
+      "slug": "compute-grid",
+      "name": "The Compute Grid",
+      "parentWorldSlug": "cloudworks",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Cloud Compute & Workload Orchestration",
+      "ownedEntities": [
+        "ComputeCluster",
+        "WorkloadService",
+        "GpuNodePool",
+        "AutoscalePolicy"
+      ],
+      "neighborSlugs": [
+        "cloudworks",
+        "storage-vault",
+        "mesh-exchange",
+        "aiops-deck",
+        "release-dock"
+      ],
+      "description": "High-voltage compute deck managing Kubernetes clusters, serverless runtimes, GPU node pools, autoscaling policies, and capacity reservations."
+    },
+    {
+      "number": "86",
+      "slug": "storage-vault",
+      "name": "The Storage Vault",
+      "parentWorldSlug": "cloudworks",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Cloud Persistence & Disaster Recovery",
+      "ownedEntities": [
+        "DatabaseInstance",
+        "ObjectBucket",
+        "BackupSnapshot",
+        "FailoverDrill"
+      ],
+      "neighborSlugs": [
+        "cloudworks",
+        "compute-grid",
+        "data-lakehouse",
+        "risk-bastion"
+      ],
+      "description": "Subterranean persistence vault governing managed relational databases, object buckets, encryption keys, point-in-time backups, and DR failover drills."
+    },
+    {
+      "number": "87",
+      "slug": "mesh-exchange",
+      "name": "The Mesh Exchange",
+      "parentWorldSlug": "cloudworks",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Cloud Networking & Edge Delivery",
+      "ownedEntities": [
+        "VpcNetwork",
+        "DnsZone",
+        "MeshPolicy",
+        "EdgeRoute"
+      ],
+      "neighborSlugs": [
+        "cloudworks",
+        "compute-grid",
+        "api-gateway",
+        "secops-watch"
+      ],
+      "description": "Interconnect tower controlling VPC peering, mTLS service meshes, global CDN edge caching, DNS zones, and WAF traffic rules."
+    },
+    {
+      "number": "88",
+      "slug": "aiops-deck",
+      "name": "The AIOps Deck",
+      "parentWorldSlug": "cloudworks",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "IT Operations Management (ITOM / AIOps)",
+      "ownedEntities": [
+        "CmdbServiceNode",
+        "CorrelatedIncident",
+        "SloBurnAlert",
+        "AutoRemediation"
+      ],
+      "neighborSlugs": [
+        "cloudworks",
+        "compute-grid",
+        "secops-watch",
+        "spec-library",
+        "inference-meter"
+      ],
+      "description": "Telemetry command deck deduplicating infrastructure alerts, mapping CMDB service dependencies, and triggering automated self-healing runbooks."
+    },
+    {
+      "number": "89",
+      "slug": "production-floor",
+      "name": "The Production Floor",
+      "parentWorldSlug": "operations-plant",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Manufacturing Execution & Material Planning",
+      "ownedEntities": [
+        "ManufacturingOrder",
+        "ManufacturingBom",
+        "WorkCenter",
+        "ProductionYield"
+      ],
+      "neighborSlugs": [
+        "operations-plant",
+        "maintenance-bay",
+        "quality-foundry",
+        "plm-forge",
+        "warehouse-grid"
+      ],
+      "description": "Heavy industrial assembly floor converting PLM engineering revisions into Manufacturing BOMs (mBOM), work-center schedules, and production runs."
+    },
+    {
+      "number": "90",
+      "slug": "maintenance-bay",
+      "name": "The Maintenance Bay",
+      "parentWorldSlug": "operations-plant",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Asset Lifecycle & Predictive Maintenance",
+      "ownedEntities": [
+        "PlantAsset",
+        "MaintenancePlan",
+        "SensorThreshold",
+        "DowntimeLog"
+      ],
+      "neighborSlugs": [
+        "operations-plant",
+        "production-floor",
+        "field-dispatch",
+        "tax-bureau"
+      ],
+      "description": "Industrial reliability bay monitoring plant equipment telemetry, preventive maintenance calendars, spare parts, and downtime MTBF."
+    },
+    {
+      "number": "91",
+      "slug": "quality-foundry",
+      "name": "The Quality Foundry",
+      "parentWorldSlug": "operations-plant",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Quality Management System (QMS / CAPA)",
+      "ownedEntities": [
+        "QualityCheck",
+        "NonConformanceReport",
+        "CapaAction",
+        "BatchCertificate"
+      ],
+      "neighborSlugs": [
+        "operations-plant",
+        "production-floor",
+        "plm-forge",
+        "warehouse-grid"
+      ],
+      "description": "Inspection foundry conducting incoming/in-process batch inspections, Non-Conformance Reports (NCR), and formal CAPA root-cause closures."
+    },
+    {
+      "number": "92",
+      "slug": "contract-chambers",
+      "name": "The Contract Chambers",
+      "parentWorldSlug": "legal-hall",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Contract Lifecycle Management",
+      "ownedEntities": [
+        "ContractAgreement",
+        "ClausePlaybook",
+        "RedlineTurn",
+        "ObligationReminder"
+      ],
+      "neighborSlugs": [
+        "legal-hall",
+        "privacy-court",
+        "deal-desk",
+        "procurement-quay"
+      ],
+      "description": "Legal drafting chambers managing MSA/DPA templates, clause fallback libraries, counterparty redlines, e-signatures, and renewal obligations."
+    },
+    {
+      "number": "93",
+      "slug": "privacy-court",
+      "name": "The Privacy Court",
+      "parentWorldSlug": "legal-hall",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Data Privacy & Regulatory Legal Operations",
+      "ownedEntities": [
+        "PrivacyRequest",
+        "SubprocessorRecord",
+        "LegalHold",
+        "IpFiling"
+      ],
+      "neighborSlugs": [
+        "legal-hall",
+        "contract-chambers",
+        "lineage-lens",
+        "risk-bastion",
+        "patent-forge"
+      ],
+      "description": "Regulatory compliance court handling GDPR/CCPA data subject requests (DSAR), sub-processor registers, legal holds, and trademark/IP filings."
+    },
+    {
+      "number": "94",
+      "slug": "extension-exchange",
+      "name": "The Extension Exchange",
+      "parentWorldSlug": "bazaar",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Ecosystem Marketplace & Extension Distribution",
+      "ownedEntities": [
+        "MarketplaceApp",
+        "AppSubmission",
+        "WorkspaceInstall",
+        "PublisherPayout"
+      ],
+      "neighborSlugs": [
+        "bazaar",
+        "template-market",
+        "api-gateway",
+        "partner-portal"
+      ],
+      "description": "Curated marketplace where partner developers publish signed CRAFT add-ons, security-reviewed connectors, and metered extensions."
+    },
+    {
+      "number": "95",
+      "slug": "template-market",
+      "name": "The Template Market",
+      "parentWorldSlug": "bazaar",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Solution Blueprints & Vertical Accelerators",
+      "ownedEntities": [
+        "IndustryBlueprint",
+        "WorkflowTemplate",
+        "SchemaPack",
+        "BlueprintInstall"
+      ],
+      "neighborSlugs": [
+        "bazaar",
+        "extension-exchange",
+        "process-weaver",
+        "academy"
+      ],
+      "description": "Blueprint bazaar distributing turnkey vertical Industry Packs, pre-wired Workflow A–J templates, and starter ORM schema bundles."
+    },
+    {
+      "number": "96",
+      "slug": "certification-hall",
+      "name": "The Certification Hall",
+      "parentWorldSlug": "academy",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Learning Management System (LMS) & Enablement",
+      "ownedEntities": [
+        "LearningTrack",
+        "CourseEnrollment",
+        "LabAssessment",
+        "OperatorCredential"
+      ],
+      "neighborSlugs": [
+        "academy",
+        "onboarding-hall",
+        "growth-commons",
+        "partner-portal"
+      ],
+      "description": "Interactive training hall delivering role-based learning paths, hands-on sandbox labs, compliance training, and verifiable skill credentials."
+    },
+    {
+      "number": "97",
+      "slug": "experiment-chamber",
+      "name": "The Experiment Chamber",
+      "parentWorldSlug": "research-lab",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Research & Development Execution",
+      "ownedEntities": [
+        "ResearchHypothesis",
+        "LabNotebook",
+        "PrototypeBenchmark",
+        "GraduationBrief"
+      ],
+      "neighborSlugs": [
+        "research-lab",
+        "patent-forge",
+        "product-foundry",
+        "model-registry"
+      ],
+      "description": "Frontier laboratory recording technical hypotheses, reproducible experiment notebooks, prototype benchmarks, and breakthrough discoveries."
+    },
+    {
+      "number": "98",
+      "slug": "patent-forge",
+      "name": "The Patent Forge",
+      "parentWorldSlug": "research-lab",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "R&D Portfolio & Intellectual Property Pipeline",
+      "ownedEntities": [
+        "InventionDisclosure",
+        "PriorArtReview",
+        "ResearchGrant",
+        "TechTransferPlan"
+      ],
+      "neighborSlugs": [
+        "research-lab",
+        "experiment-chamber",
+        "privacy-court",
+        "strategy-hall"
+      ],
+      "description": "Innovation transfer studio capturing invention disclosures, prior-art reviews, research grant milestones, and commercialization pipelines."
+    },
+    {
+      "number": "99",
+      "slug": "partner-portal",
+      "name": "The Partner Portal",
+      "parentWorldSlug": "network",
+      "continent": "the-frontier",
+      "enterpriseDiscipline": "Partner Relationship Management (PRM) & External Portals",
+      "ownedEntities": [
+        "PartnerAccount",
+        "DealRegistration",
+        "FederationScope",
+        "MdfAllocation"
+      ],
+      "neighborSlugs": [
+        "network",
+        "api-gateway",
+        "extension-exchange",
+        "deal-desk",
+        "procurement-quay"
+      ],
+      "description": "Outer federation gateway enabling resellers, agencies, suppliers, and strategic allies to register deals, collaborate on orders, and access scoped views."
+    }
+  ],
+  "nexusCapabilities": [
+    {
+      "id": "nexus-identity-core",
+      "name": "Identity Core",
+      "summary": "Single unified user, organization, multi-tenant workspace, role, and identity lifecycle substrate shared by all 27 Worlds."
+    },
+    {
+      "id": "nexus-universal-search",
+      "name": "Universal Search",
+      "summary": "Cross-world instant entity, document, command, and semantic knowledge index powering Command Palette (⌘K) and global discovery."
+    },
+    {
+      "id": "nexus-event-system",
+      "name": "Event System",
+      "summary": "Authoritative pub/sub domain event bus, immutable activity stream, and reliable cross-world event delivery backbone."
+    },
+    {
+      "id": "nexus-workflow-foundation",
+      "name": "Workflow Foundation",
+      "summary": "Durable state-machine execution substrate supporting cross-world triggers, human approvals, retries, and compensating actions."
+    },
+    {
+      "id": "nexus-agent-runtime",
+      "name": "Agent Runtime",
+      "summary": "Sandboxed AI agent execution layer managing tool invocation, permission checks, context assembly, and deterministic execution policies."
+    },
+    {
+      "id": "nexus-memory-layer",
+      "name": "Memory Layer",
+      "summary": "Shared organizational memory graph connecting decisions, SOPs, entity context, and verified agent recall across all Worlds."
+    },
+    {
+      "id": "nexus-data-foundation",
+      "name": "Data Foundation",
+      "summary": "Canonical shared entity IDs, foreign-key URI references, schema contracts, and federated data access layer."
+    },
+    {
+      "id": "nexus-audit-observability",
+      "name": "Audit & Observability",
+      "summary": "Tamper-evident audit ledger, distributed tracing, structured logs, and real-time platform health telemetry."
+    },
+    {
+      "id": "nexus-billing-foundation",
+      "name": "Billing Foundation",
+      "summary": "Shared metering, plan entitlements, usage quotas, and resource consumption primitives for workspaces, AI tokens, and extensions."
+    },
+    {
+      "id": "nexus-notification-foundation",
+      "name": "Notification Foundation",
+      "summary": "Unified inbox router, priority alerts, digest batching, user channel preferences, and cross-world mention delivery."
+    }
+  ]
+}

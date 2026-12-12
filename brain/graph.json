@@ -1,0 +1,93 @@
+{
+  "version": "1.0.0",
+  "nodes": [
+    {
+      "id": "TASK-001",
+      "title": "Deploy Centralized OIDC Auth Provider (PKCE S256 & JWKS) on Cloudflare Workers",
+      "status": "done",
+      "priority": "P0",
+      "domain": "oidc-auth"
+    },
+    {
+      "id": "TASK-002",
+      "title": "Implement SSRF-Guarded HMAC-SHA256 Webhook Hub & Replay Protection",
+      "status": "done",
+      "priority": "P0",
+      "domain": "webhooks"
+    },
+    {
+      "id": "TASK-003",
+      "title": "Connect Coding Agent TUI OTel Telemetry & Brain Task Sync to Cloudflare Edge",
+      "status": "done",
+      "priority": "P0",
+      "domain": "coding-agent"
+    },
+    {
+      "id": "TASK-004",
+      "title": "Build Rust Heavy-Compute Cargo Workspace & TS Parity Compute Bridge",
+      "status": "done",
+      "priority": "P1",
+      "domain": "rust-compute"
+    },
+    {
+      "id": "TASK-005",
+      "title": "Provision Tauri v2 Local-First Desktop & Mobile Sync Architecture",
+      "status": "ready",
+      "priority": "P1",
+      "domain": "local-first-sync"
+    },
+    {
+      "id": "TASK-006",
+      "title": "Mature Coding Agent Sub-Agents & Live Control Plane UI in CRAFT Web OS",
+      "status": "done",
+      "priority": "P0",
+      "domain": "control-plane"
+    }
+  ],
+  "edges": [
+    {
+      "from": "TASK-002",
+      "to": "TASK-001",
+      "kind": "depends_on"
+    },
+    {
+      "from": "TASK-003",
+      "to": "TASK-001",
+      "kind": "depends_on"
+    },
+    {
+      "from": "TASK-003",
+      "to": "TASK-002",
+      "kind": "depends_on"
+    },
+    {
+      "from": "TASK-004",
+      "to": "TASK-001",
+      "kind": "depends_on"
+    },
+    {
+      "from": "TASK-005",
+      "to": "TASK-001",
+      "kind": "depends_on"
+    },
+    {
+      "from": "TASK-005",
+      "to": "TASK-004",
+      "kind": "depends_on"
+    },
+    {
+      "from": "TASK-006",
+      "to": "TASK-004",
+      "kind": "depends_on"
+    },
+    {
+      "from": "TASK-006",
+      "to": "TASK-005",
+      "kind": "depends_on"
+    }
+  ],
+  "cycles": [],
+  "readyQueue": [
+    "TASK-005"
+  ]
+}

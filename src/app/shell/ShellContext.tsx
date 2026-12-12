@@ -13,6 +13,8 @@ export interface ShellActionsContextValue {
   enabledWorlds: string[];
   industryPackSlug: string;
   focusMode: boolean;
+  progressiveMode: 'focused' | 'full-99';
+  graphFocusSlug?: string;
   nexusEvents: NexusEventRecord[];
   allWorkItems: WorkItemRecord[];
   currentUser: AuthUserRecord | null;
@@ -22,17 +24,19 @@ export interface ShellActionsContextValue {
   openCommand: () => void;
   openNexus: () => void;
   openAtlas: (workflowCode?: string) => void;
-  openQuickCreate: (defaultSlug?: WorldSlug) => void;
+  openQuickCreate: (defaultSlug?: string) => void;
   navigateOverview: () => void;
   navigateUniverse: () => void;
+  navigateGraph: (focusSlug?: string) => void;
   navigateContinent: (continentId: ContinentId) => void;
-  navigateWorld: (slug: WorldSlug) => void;
+  navigateWorld: (slug: string) => void;
   navigateProfile: () => void;
   navigateSettings: () => void;
   navigateAuth: () => void;
   selectIndustryPack: (packSlug: string) => void;
   toggleWorldActive: (slug: WorldSlug) => void;
   toggleFocusMode: () => void;
+  setProgressiveMode: (mode: 'focused' | 'full-99') => void;
   signInDemo: (userId: string) => Promise<void>;
   signInPassword: (email: string, password: string) => Promise<void>;
   registerAccount: (payload: {

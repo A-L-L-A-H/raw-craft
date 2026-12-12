@@ -1,0 +1,431 @@
+import crypto from 'node:crypto';
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { buildBrainIndex, type BrainTaskRecord } from '../../../../packages/brain-engine/src/index.ts';
+
+const execFileAsync = promisify(execFile);
+
+export type AllowlistedCheckName =
+  | 'lint'
+  | 'boundaries'
+  | 'brain_verify'
+  | 'contracts_test'
+  | 'git_status'
+  | 'git_diff';
+
+const CHECK_ALLOWLIST: Record<AllowlistedCheckName, { bin: string; args: string[]; label: string }> = {
+  lint: { bin: 'npm', args: ['run', 'lint'], label: 'TypeScript Strict Check (tsc --noEmit)' },
+  boundaries: { bin: 'npm', args: ['run', 'boundaries:check'], label: 'Monorepo Boundary Guard' },
+  brain_verify: { bin: 'npm', args: ['run', 'brain:verify'], label: 'Internal Brain DAG & Checksum Verify' },
+  contracts_test: { bin: 'npm', args: ['run', 'contracts:test'], label: 'Polyglot Contract Parity Tests' },
+  git_status: { bin: 'git', args: ['status', '--short'], label: 'Git Working Tree Status' },
+  git_diff: { bin: 'git', args: ['diff', '--stat'], label: 'Git Diff Summary' },
+};
+
+const BLOCKED_SEGMENTS = new Set(['.git', 'node_modules', 'dist', 'target', '.wrangler']);
+
+export interface StagedPatch {
+  id: string;
+  sessionId: string;
+  subAgent: string;
+  filePath: string;
+  rationale: string;
+  oldSnippet: string;
+  newSnippet: string;
+  unifiedDiff: string;
+  status: 'pending_approval' | 'applied' | 'rejected';
+  createdAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+}
+
+export interface CheckExecutionResult {
+  check: AllowlistedCheckName;
+  label: string;
+  ok: boolean;
+  exitCode: number;
+  durationMs: number;
+  stdout: string;
+  stderr: string;
+}
+
+export interface GrepMatch {
+  file: string;
+  line: number;
+  text: string;
+}
+
+/**
+ * Generates a compact, readable unified diff preview between two text buffers.
+ */
+export function buildUnifiedDiff(filePath: string, before: string, after: string): string {
+  const beforeLines = before.split('\n');
+  const afterLines = after.split('\n');
+  const out: string[] = [`--- a/${filePath}`, `+++ b/${filePath}`];
+
+  const maxLen = Math.max(beforeLines.length, afterLines.length);
+  let diffLines = 0;
+  for (let i = 0; i < maxLen; i += 1) {
+    const b = beforeLines[i];
+    const a = afterLines[i];
+    if (b === a) continue;
+    if (b !== undefined) {
+      out.push(`-${String(i + 1).padStart(4, ' ')} | ${b}`);
+      diffLines += 1;
+    }
+    if (a !== undefined) {
+      out.push(`+${String(i + 1).padStart(4, ' ')} | ${a}`);
+      diffLines += 1;
+    }
+    if (diffLines >= 80) {
+      out.push('... (diff truncated at 80 changed lines)');
+      break;
+    }
+  }
+  if (diffLines === 0) {
+    out.push('(no textual change)');
+  }
+  return out.join('\n');
+}
+
+/**
+ * Security-hardened Coding Agent Tool Sandbox:
+ * - Strict workspace path confinement (`path.resolve` + trailing `path.sep`)
+ * - Blocks `.env*`, `.git`, `node_modules`, SQLite files
+ * - Static allowlist `execFile` checks (zero `shell: true`)
+ * - Human-in-the-Loop mutation gate: `stagePatch` -> explicit `applyStagedPatch`
+ */
+export class CodingToolSandbox {
+  public readonly workspaceRoot: string;
+  private readonly patches = new Map<string, StagedPatch>();
+
+  constructor(workspaceRoot = process.cwd()) {
+    this.workspaceRoot = path.resolve(workspaceRoot);
+  }
+
+  /**
+   * Resolves a relative workspace path and rejects traversal or sensitive secrets.
+   */
+  public resolveSafePath(relPath: string): { absPath: string; relPath: string } {
+    const cleaned = String(relPath || '.').trim();
+    if (!cleaned || cleaned.includes('\0')) {
+      throw new Error('Invalid file path.');
+    }
+    const absPath = path.resolve(this.workspaceRoot, cleaned);
+    const inside =
+      absPath === this.workspaceRoot || absPath.startsWith(this.workspaceRoot + path.sep);
+    if (!inside) {
+      throw new Error(`Security violation: path '${relPath}' escapes workspace root.`);
+    }
+
+    const normalizedRel = path.relative(this.workspaceRoot, absPath).replace(/\\/g, '/');
+    const segments = normalizedRel.split('/').filter(Boolean);
+    for (const seg of segments) {
+      if (BLOCKED_SEGMENTS.has(seg)) {
+        throw new Error(`Access denied: '${seg}' is a protected directory.`);
+      }
+      if (seg === '.env' || (seg.startsWith('.env.') && seg !== '.env.example')) {
+        throw new Error(`Security violation: reading or writing secret file '${seg}' is blocked.`);
+      }
+      if (seg.endsWith('.sqlite') || seg.endsWith('.sqlite-wal') || seg.endsWith('.sqlite-shm')) {
+        throw new Error(`Security violation: direct binary access to '${seg}' is blocked.`);
+      }
+    }
+
+    return { absPath, relPath: normalizedRel || '.' };
+  }
+
+  public listFiles(relDir = '.', maxEntries = 120): { directory: string; entries: string[] } {
+    const { absPath, relPath } = this.resolveSafePath(relDir);
+    if (!fs.existsSync(absPath)) {
+      throw new Error(`Directory not found: ${relPath}`);
+    }
+    const entries: string[] = [];
+
+    const walk = (dir: string, depth: number) => {
+      if (entries.length >= maxEntries || depth > 4) return;
+      const items = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+      for (const item of items) {
+        if (entries.length >= maxEntries) break;
+        if (BLOCKED_SEGMENTS.has(item.name)) continue;
+        if (item.name === '.env' || (item.name.startsWith('.env.') && item.name !== '.env.example')) continue;
+        const full = path.join(dir, item.name);
+        const rel = path.relative(this.workspaceRoot, full).replace(/\\/g, '/');
+        if (item.isDirectory()) {
+          entries.push(`${rel}/`);
+          walk(full, depth + 1);
+        } else {
+          entries.push(rel);
+        }
+      }
+    };
+
+    const stat = fs.statSync(absPath);
+    if (stat.isDirectory()) {
+      walk(absPath, 0);
+    } else {
+      entries.push(relPath);
+    }
+    return { directory: relPath, entries };
+  }
+
+  public readFile(relPath: string, startLine = 1, endLine = 220): {
+    filePath: string;
+    totalLines: number;
+    startLine: number;
+    endLine: number;
+    content: string;
+  } {
+    const { absPath, relPath: safeRel } = this.resolveSafePath(relPath);
+    if (!fs.existsSync(absPath) || fs.statSync(absPath).isDirectory()) {
+      throw new Error(`File not found: ${safeRel}`);
+    }
+    const raw = fs.readFileSync(absPath, 'utf8');
+    const lines = raw.split('\n');
+    const clampedStart = Math.max(1, Math.min(startLine, lines.length));
+    const clampedEnd = Math.max(clampedStart, Math.min(endLine, clampedStart + 300, lines.length));
+    const slice = lines
+      .slice(clampedStart - 1, clampedEnd)
+      .map((line, idx) => `${clampedStart + idx}: ${line}`)
+      .join('\n');
+
+    return {
+      filePath: safeRel,
+      totalLines: lines.length,
+      startLine: clampedStart,
+      endLine: clampedEnd,
+      content: slice,
+    };
+  }
+
+  public grepSearch(query: string, relDir = '.', maxMatches = 40): {
+    query: string;
+    directory: string;
+    matches: GrepMatch[];
+  } {
+    const needle = String(query || '').trim();
+    if (!needle) {
+      throw new Error('grepSearch requires a non-empty query.');
+    }
+    const { directory, entries } = this.listFiles(relDir, 450);
+    const lowerNeedle = needle.toLowerCase();
+    const matches: GrepMatch[] = [];
+
+    for (const entry of entries) {
+      if (matches.length >= maxMatches) break;
+      if (entry.endsWith('/')) continue;
+      if (!/\.(ts|tsx|js|mjs|json|rs|toml|md|sql|yml|yaml|css|html)$/i.test(entry)) continue;
+      try {
+        const abs = path.resolve(this.workspaceRoot, entry);
+        const stat = fs.statSync(abs);
+        if (stat.size > 350_000) continue;
+        const text = fs.readFileSync(abs, 'utf8');
+        const lines = text.split('\n');
+        for (let i = 0; i < lines.length; i += 1) {
+          if (lines[i].toLowerCase().includes(lowerNeedle)) {
+            matches.push({
+              file: entry,
+              line: i + 1,
+              text: lines[i].trim().slice(0, 180),
+            });
+            if (matches.length >= maxMatches) break;
+          }
+        }
+      } catch {
+        // skip unreadable files
+      }
+    }
+
+    return { query: needle, directory, matches };
+  }
+
+  /**
+   * Stages a proposed file edit for Human-in-the-Loop approval.
+   * Does NOT mutate disk until `applyStagedPatch(patchId, actorId)` is called.
+   */
+  public stagePatch(input: {
+    sessionId: string;
+    subAgent: string;
+    filePath: string;
+    oldSnippet: string;
+    newSnippet: string;
+    rationale: string;
+  }): StagedPatch {
+    const { absPath, relPath } = this.resolveSafePath(input.filePath);
+    let currentContent = '';
+    if (fs.existsSync(absPath)) {
+      if (fs.statSync(absPath).isDirectory()) {
+        throw new Error(`Cannot patch directory: ${relPath}`);
+      }
+      currentContent = fs.readFileSync(absPath, 'utf8');
+    }
+
+    let nextContent: string;
+    if (!input.oldSnippet) {
+      if (currentContent.length > 0) {
+        throw new Error(
+          `File '${relPath}' already exists. Provide an exact oldSnippet to replace safely.`
+        );
+      }
+      nextContent = input.newSnippet;
+    } else {
+      const idx = currentContent.indexOf(input.oldSnippet);
+      if (idx === -1) {
+        throw new Error(`oldSnippet not found verbatim in '${relPath}'. Read the file first.`);
+      }
+      nextContent =
+        currentContent.slice(0, idx) +
+        input.newSnippet +
+        currentContent.slice(idx + input.oldSnippet.length);
+    }
+
+    const patch: StagedPatch = {
+      id: `patch-${crypto.randomBytes(6).toString('hex')}`,
+      sessionId: input.sessionId,
+      subAgent: input.subAgent,
+      filePath: relPath,
+      rationale: input.rationale.trim() || 'Proposed code change',
+      oldSnippet: input.oldSnippet,
+      newSnippet: input.newSnippet,
+      unifiedDiff: buildUnifiedDiff(relPath, currentContent, nextContent),
+      status: 'pending_approval',
+      createdAt: new Date().toISOString(),
+      decidedAt: null,
+      decidedBy: null,
+    };
+    this.patches.set(patch.id, patch);
+    return patch;
+  }
+
+  /**
+   * Explicitly applies a previously staged patch after human/RBAC approval.
+   */
+  public applyStagedPatch(patchId: string, actorId: string): StagedPatch {
+    const patch = this.patches.get(patchId);
+    if (!patch) {
+      throw new Error(`Staged patch '${patchId}' not found.`);
+    }
+    if (patch.status !== 'pending_approval') {
+      throw new Error(`Patch '${patchId}' is already ${patch.status}.`);
+    }
+
+    const { absPath, relPath } = this.resolveSafePath(patch.filePath);
+    const parentDir = path.dirname(absPath);
+    fs.mkdirSync(parentDir, { recursive: true });
+
+    let currentContent = '';
+    if (fs.existsSync(absPath)) {
+      currentContent = fs.readFileSync(absPath, 'utf8');
+    }
+
+    let nextContent: string;
+    if (!patch.oldSnippet) {
+      nextContent = patch.newSnippet;
+    } else {
+      const idx = currentContent.indexOf(patch.oldSnippet);
+      if (idx === -1) {
+        throw new Error(`Patch conflict: '${relPath}' changed since patch was staged.`);
+      }
+      nextContent =
+        currentContent.slice(0, idx) +
+        patch.newSnippet +
+        currentContent.slice(idx + patch.oldSnippet.length);
+    }
+
+    fs.writeFileSync(absPath, nextContent, 'utf8');
+    patch.status = 'applied';
+    patch.decidedAt = new Date().toISOString();
+    patch.decidedBy = actorId;
+    return patch;
+  }
+
+  public rejectStagedPatch(patchId: string, actorId: string): StagedPatch {
+    const patch = this.patches.get(patchId);
+    if (!patch) {
+      throw new Error(`Staged patch '${patchId}' not found.`);
+    }
+    if (patch.status !== 'pending_approval') {
+      throw new Error(`Patch '${patchId}' is already ${patch.status}.`);
+    }
+    patch.status = 'rejected';
+    patch.decidedAt = new Date().toISOString();
+    patch.decidedBy = actorId;
+    return patch;
+  }
+
+  public listStagedPatches(): StagedPatch[] {
+    return Array.from(this.patches.values()).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
+  }
+
+  public getStagedPatch(patchId: string): StagedPatch | undefined {
+    return this.patches.get(patchId);
+  }
+
+  /**
+   * Executes a strictly allowlisted verification command via `execFile` (no shell interpolation).
+   */
+  public async runAllowlistedCheck(check: AllowlistedCheckName): Promise<CheckExecutionResult> {
+    const spec = CHECK_ALLOWLIST[check];
+    if (!spec) {
+      throw new Error(`Check '${String(check)}' is not in the security allowlist.`);
+    }
+    const started = Date.now();
+    try {
+      const { stdout, stderr } = await execFileAsync(spec.bin, spec.args, {
+        cwd: this.workspaceRoot,
+        timeout: 45_000,
+        maxBuffer: 1024 * 1024,
+        shell: false,
+      });
+      return {
+        check,
+        label: spec.label,
+        ok: true,
+        exitCode: 0,
+        durationMs: Math.max(1, Date.now() - started),
+        stdout: stdout.trim().slice(0, 3500),
+        stderr: stderr.trim().slice(0, 1500),
+      };
+    } catch (err: unknown) {
+      const e = err as { code?: number; stdout?: string; stderr?: string; message?: string };
+      return {
+        check,
+        label: spec.label,
+        ok: false,
+        exitCode: typeof e.code === 'number' ? e.code : 1,
+        durationMs: Math.max(1, Date.now() - started),
+        stdout: String(e.stdout ?? '').trim().slice(0, 3500),
+        stderr: String(e.stderr ?? e.message ?? 'Check failed').trim().slice(0, 1500),
+      };
+    }
+  }
+
+  public listAllowlistedChecks(): Array<{ name: AllowlistedCheckName; label: string }> {
+    return (Object.keys(CHECK_ALLOWLIST) as AllowlistedCheckName[]).map((name) => ({
+      name,
+      label: CHECK_ALLOWLIST[name].label,
+    }));
+  }
+
+  public readBrainState(): {
+    checksum: string;
+    totalTasks: number;
+    cycles: string[][];
+    readyQueue: string[];
+    tasks: BrainTaskRecord[];
+  } {
+    const brainDir = path.resolve(this.workspaceRoot, 'brain');
+    const { index, graph } = buildBrainIndex(brainDir);
+    return {
+      checksum: index.checksum,
+      totalTasks: index.stats.totalTasks,
+      cycles: graph.cycles,
+      readyQueue: graph.readyQueue,
+      tasks: index.tasks,
+    };
+  }
+}

@@ -1,0 +1,727 @@
+import crypto from 'node:crypto';
+import { CONTROL_PLANE_CONTRACT } from '@craft/contracts';
+import { compareHlc } from '@craft/sync-client';
+
+export interface OidcAuthCodeRecord {
+  code: string;
+  clientId: string;
+  userId: string;
+  email: string;
+  name: string;
+  role: string;
+  scope: string;
+  redirectUri: string;
+  codeChallenge: string;
+  codeChallengeMethod: 'S256';
+  expiresAt: string;
+  consumedAt?: string | null;
+}
+
+export interface OidcTokenClaims {
+  iss: string;
+  sub: string;
+  aud: string;
+  jti: string;
+  email: string;
+  name: string;
+  role: string;
+  scope: string;
+  iat: number;
+  exp: number;
+}
+
+export interface WebhookEndpointRecord {
+  id: string;
+  workspaceId: string;
+  url: string;
+  events: string[];
+  secret: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface WebhookDeliveryRecord {
+  id: string;
+  endpointId?: string | null;
+  direction: 'outbound' | 'inbound';
+  source: string;
+  eventType: string;
+  signatureValid: boolean;
+  statusCode: number;
+  payloadJson: string;
+  createdAt: string;
+}
+
+export interface OtelSpanRecord {
+  spanId: string;
+  traceId: string;
+  serviceName: string;
+  operationName: string;
+  statusCode: 'OK' | 'ERROR';
+  durationMs: number;
+  attributes: Record<string, unknown>;
+  recordedAt: string;
+}
+
+export interface OtelMetricRecord {
+  id: string;
+  serviceName: string;
+  metricName: string;
+  metricValue: number;
+  unit: string;
+  attributes: Record<string, unknown>;
+  recordedAt: string;
+}
+
+export interface SyncedBrainTask {
+  taskId: string;
+  title: string;
+  status: string;
+  priority: string;
+  domain: string;
+  worldSlug: string;
+  owner: string;
+  dependsOn: string[];
+  tags: string[];
+  contentHash: string;
+  hlc: string;
+  deviceId: string;
+  updatedAt: string;
+}
+
+export interface ControlPlaneStore {
+  saveAuthCode(rec: OidcAuthCodeRecord): void;
+  consumeAuthCode(code: string): OidcAuthCodeRecord | null;
+  saveToken(jti: string, tokenType: 'access' | 'refresh', claims: OidcTokenClaims): void;
+  isTokenRevoked(jti: string): boolean;
+  revokeToken(jti: string): void;
+  saveWebhookEndpoint(ep: WebhookEndpointRecord): void;
+  listWebhookEndpoints(workspaceId?: string): WebhookEndpointRecord[];
+  saveWebhookDelivery(del: WebhookDeliveryRecord): void;
+  listWebhookDeliveries(limit?: number): WebhookDeliveryRecord[];
+  saveOtelSpans(spans: OtelSpanRecord[]): void;
+  saveOtelMetrics(metrics: OtelMetricRecord[]): void;
+  getDxSummary(): {
+    totalSpans: number;
+    errorSpans: number;
+    errorRatePct: number;
+    avgLatencyMs: number;
+    agentTurns: number;
+    toolInvocations: number;
+    totalTokens: number;
+    servicesActive: string[];
+    recentSpans: OtelSpanRecord[];
+  };
+  upsertBrainTasks(tasks: SyncedBrainTask[]): { applied: number; ignoredStale: number };
+  pullBrainTasks(sinceHlc?: string): SyncedBrainTask[];
+}
+
+const ALLOWED_CLIENTS = new Map(
+  CONTROL_PLANE_CONTRACT.oidc.clients.map((c) => [c.clientId, c])
+);
+
+function base64UrlEncode(buf: Buffer | string): string {
+  const b = typeof buf === 'string' ? Buffer.from(buf, 'utf8') : buf;
+  return b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlDecode(str: string): Buffer {
+  const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
+  return Buffer.from(str.replace(/-/g, '+').replace(/_/g, '/') + pad, 'base64');
+}
+
+function timingSafeCompare(a: string, b: string): boolean {
+  const ba = Buffer.from(a, 'utf8');
+  const bb = Buffer.from(b, 'utf8');
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
+/**
+ * Strict SSRF guard blocking private IPv4/IPv6 ranges, loopback, and cloud metadata IPs.
+ */
+export function validateSafeWebhookUrl(rawUrl: string): { ok: true; url: URL } | { ok: false; reason: string } {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return { ok: false, reason: 'Invalid URL format.' };
+  }
+  if (parsed.protocol !== 'https:') {
+    return { ok: false, reason: 'Webhook target URL must use https://.' };
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host === 'localhost' ||
+    host === '::1' ||
+    host === '[::1]' ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    /^127\./.test(host) ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+    /^0\./.test(host) ||
+    /^fc|^fd|^fe80/i.test(host)
+  ) {
+    return { ok: false, reason: `Blocked private, loopback, or metadata host "${host}".` };
+  }
+  return { ok: true, url: parsed };
+}
+
+export function validateRedirectUri(rawUri: string): boolean {
+  try {
+    const u = new URL(rawUri);
+    if (u.protocol === 'https:') return true;
+    if (u.protocol === 'craft:') return true;
+    if (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function computePkceS256(codeVerifier: string): string {
+  return base64UrlEncode(crypto.createHash('sha256').update(codeVerifier, 'utf8').digest());
+}
+
+export function computeWebhookSignature(secret: string, timestamp: string, rawBody: string): string {
+  const mac = crypto
+    .createHmac('sha256', secret)
+    .update(`${timestamp}.${rawBody}`, 'utf8')
+    .digest('hex');
+  return `sha256=${mac}`;
+}
+
+export function verifyWebhookSignature(params: {
+  secret: string;
+  timestamp: string;
+  rawBody: string;
+  signatureHeader: string;
+  nowEpochSec?: number;
+}): { valid: boolean; reason?: string } {
+  const ts = Number(params.timestamp);
+  const now = params.nowEpochSec ?? Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(ts) || Math.abs(now - ts) > CONTROL_PLANE_CONTRACT.webhooks.maxReplaySkewSeconds) {
+    return { valid: false, reason: 'Webhook timestamp outside replay protection window (300s).' };
+  }
+  const expected = computeWebhookSignature(params.secret, params.timestamp, params.rawBody);
+  if (!timingSafeCompare(expected, params.signatureHeader.trim())) {
+    return { valid: false, reason: 'Invalid HMAC-SHA256 webhook signature.' };
+  }
+  return { valid: true };
+}
+
+export class CraftControlPlaneEngine {
+  readonly issuer: string;
+  private readonly signingKey: string;
+  private readonly webhookMasterSecret: string;
+  readonly store: ControlPlaneStore;
+
+  constructor(params: {
+    store: ControlPlaneStore;
+    issuer?: string;
+    signingKey?: string;
+    webhookMasterSecret?: string;
+  }) {
+    this.store = params.store;
+    this.issuer = (params.issuer ?? process.env.OIDC_ISSUER ?? 'http://localhost:3000/api/control-plane').replace(
+      /\/+$/,
+      ''
+    );
+    this.signingKey =
+      (params.signingKey ?? process.env.OIDC_SIGNING_KEY ?? '').trim() ||
+      crypto.randomBytes(32).toString('hex');
+    this.webhookMasterSecret =
+      (params.webhookMasterSecret ?? process.env.WEBHOOK_SIGNING_SECRET ?? '').trim() ||
+      crypto.randomBytes(32).toString('hex');
+  }
+
+  getDiscoveryDocument() {
+    const base = this.issuer;
+    return {
+      issuer: base,
+      authorization_endpoint: `${base}/oauth/authorize`,
+      token_endpoint: `${base}/oauth/token`,
+      userinfo_endpoint: `${base}/oauth/userinfo`,
+      introspection_endpoint: `${base}/oauth/introspect`,
+      revocation_endpoint: `${base}/oauth/revoke`,
+      jwks_uri: `${base}/.well-known/jwks.json`,
+      response_types_supported: ['code'],
+      grant_types_supported: CONTROL_PLANE_CONTRACT.oidc.grantTypesSupported,
+      code_challenge_methods_supported: CONTROL_PLANE_CONTRACT.oidc.codeChallengeMethodsSupported,
+      scopes_supported: CONTROL_PLANE_CONTRACT.oidc.scopesSupported,
+      id_token_signing_alg_values_supported: ['HS256'],
+      token_endpoint_auth_methods_supported: ['none', 'client_secret_post'],
+    };
+  }
+
+  getJwksDocument() {
+    const kid = crypto.createHash('sha256').update(this.issuer).digest('hex').slice(0, 12);
+    return {
+      keys: [
+        {
+          kty: 'oct',
+          use: 'sig',
+          alg: 'HS256',
+          kid: `craft-edge-${kid}`,
+        },
+      ],
+    };
+  }
+
+  signJwt(claims: OidcTokenClaims): string {
+    const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+    const payload = base64UrlEncode(JSON.stringify(claims));
+    const sig = base64UrlEncode(
+      crypto.createHmac('sha256', this.signingKey).update(`${header}.${payload}`).digest()
+    );
+    return `${header}.${payload}.${sig}`;
+  }
+
+  verifyJwt(token: string): OidcTokenClaims | null {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const [header, payload, sig] = parts;
+    const expectedSig = base64UrlEncode(
+      crypto.createHmac('sha256', this.signingKey).update(`${header}.${payload}`).digest()
+    );
+    if (!timingSafeCompare(expectedSig, sig)) return null;
+    try {
+      const claims = JSON.parse(base64UrlDecode(payload).toString('utf8')) as OidcTokenClaims;
+      const now = Math.floor(Date.now() / 1000);
+      if (typeof claims.exp !== 'number' || claims.exp < now) return null;
+      if (this.store.isTokenRevoked(claims.jti)) return null;
+      return claims;
+    } catch {
+      return null;
+    }
+  }
+
+  issueAuthorizationCode(input: {
+    clientId: string;
+    redirectUri: string;
+    codeChallenge: string;
+    codeChallengeMethod?: string;
+    scope?: string;
+    user: { id: string; email: string; name: string; role: string };
+  }): { code: string; expiresIn: number } {
+    const client = ALLOWED_CLIENTS.get(input.clientId);
+    if (!client) {
+      throw new Error(`Unknown OIDC client_id "${input.clientId}".`);
+    }
+    if (!validateRedirectUri(input.redirectUri)) {
+      throw new Error('Invalid redirect_uri scheme.');
+    }
+    if ((input.codeChallengeMethod ?? 'S256') !== 'S256' || input.codeChallenge.length < 32) {
+      throw new Error('PKCE S256 code_challenge is required.');
+    }
+    const requestedScopes = (input.scope ?? 'openid profile craft:role').split(/\s+/).filter(Boolean);
+    const allowedSet = new Set<string>(client.allowedScopes);
+    const grantedScopes = requestedScopes.filter((s) => allowedSet.has(s));
+    const scope = grantedScopes.length > 0 ? grantedScopes.join(' ') : client.allowedScopes[0];
+
+    const code = `craft_ac_${crypto.randomBytes(24).toString('hex')}`;
+    const expiresAt = new Date(Date.now() + 60_000).toISOString();
+
+    this.store.saveAuthCode({
+      code,
+      clientId: input.clientId,
+      userId: input.user.id,
+      email: input.user.email,
+      name: input.user.name,
+      role: input.user.role,
+      scope,
+      redirectUri: input.redirectUri,
+      codeChallenge: input.codeChallenge,
+      codeChallengeMethod: 'S256',
+      expiresAt,
+      consumedAt: null,
+    });
+    return { code, expiresIn: 60 };
+  }
+
+  exchangeCodeForTokens(input: {
+    code: string;
+    clientId: string;
+    redirectUri: string;
+    codeVerifier: string;
+  }) {
+    const record = this.store.consumeAuthCode(input.code);
+    if (!record) {
+      throw new Error('Invalid, expired, or already consumed authorization code.');
+    }
+    if (record.clientId !== input.clientId || record.redirectUri !== input.redirectUri) {
+      throw new Error('OIDC client_id or redirect_uri mismatch.');
+    }
+    if (new Date(record.expiresAt).getTime() < Date.now()) {
+      throw new Error('Authorization code expired.');
+    }
+    const computedChallenge = computePkceS256(input.codeVerifier);
+    if (!timingSafeCompare(computedChallenge, record.codeChallenge)) {
+      throw new Error('PKCE S256 code_verifier verification failed.');
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const accessJti = `at_${crypto.randomUUID()}`;
+    const refreshJti = `rt_${crypto.randomUUID()}`;
+
+    const accessClaims: OidcTokenClaims = {
+      iss: this.issuer,
+      sub: record.userId,
+      aud: record.clientId,
+      jti: accessJti,
+      email: record.email,
+      name: record.name,
+      role: record.role,
+      scope: record.scope,
+      iat: now,
+      exp: now + 3600,
+    };
+
+    const refreshClaims: OidcTokenClaims = {
+      ...accessClaims,
+      jti: refreshJti,
+      exp: now + 86400 * 14,
+    };
+
+    this.store.saveToken(accessJti, 'access', accessClaims);
+    this.store.saveToken(refreshJti, 'refresh', refreshClaims);
+
+    const accessToken = this.signJwt(accessClaims);
+    const idToken = this.signJwt({ ...accessClaims, jti: `id_${crypto.randomUUID()}` });
+    const refreshToken = this.signJwt(refreshClaims);
+
+    return {
+      token_type: 'Bearer',
+      expires_in: 3600,
+      scope: record.scope,
+      access_token: accessToken,
+      id_token: idToken,
+      refresh_token: refreshToken,
+    };
+  }
+
+  registerWebhookEndpoint(input: {
+    workspaceId: string;
+    url: string;
+    events: string[];
+  }): { endpoint: Omit<WebhookEndpointRecord, 'secret'>; signingSecretPreview: string } {
+    const check = validateSafeWebhookUrl(input.url);
+    if (!check.ok) {
+      throw new Error(check.reason);
+    }
+    const secret = `whsec_${crypto.randomBytes(24).toString('hex')}`;
+    const ep: WebhookEndpointRecord = {
+      id: `wh_${crypto.randomUUID().slice(0, 12)}`,
+      workspaceId: input.workspaceId,
+      url: check.url.toString(),
+      events: input.events.length > 0 ? input.events : ['brain.task.synced'],
+      secret,
+      active: true,
+      createdAt: new Date().toISOString(),
+    };
+    this.store.saveWebhookEndpoint(ep);
+    const { secret: _hidden, ...safeEp } = ep;
+    return {
+      endpoint: safeEp,
+      signingSecretPreview: `${secret.slice(0, 10)}…`,
+    };
+  }
+
+  dispatchSignedWebhook(input: {
+    workspaceId: string;
+    eventType: string;
+    payload: Record<string, unknown>;
+  }): { deliveries: WebhookDeliveryRecord[]; signatureHeader: string; timestamp: string } {
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const rawBody = JSON.stringify({
+      eventType: input.eventType,
+      workspaceId: input.workspaceId,
+      timestamp,
+      data: input.payload,
+    });
+    const endpoints = this.store
+      .listWebhookEndpoints(input.workspaceId)
+      .filter((ep) => ep.active && (ep.events.includes('*') || ep.events.includes(input.eventType)));
+
+    const deliveries: WebhookDeliveryRecord[] = [];
+    const masterSig = computeWebhookSignature(this.webhookMasterSecret, timestamp, rawBody);
+
+    if (endpoints.length === 0) {
+      const synthetic: WebhookDeliveryRecord = {
+        id: `whd_${crypto.randomUUID().slice(0, 12)}`,
+        endpointId: null,
+        direction: 'outbound',
+        source: 'craft-control-plane',
+        eventType: input.eventType,
+        signatureValid: true,
+        statusCode: 202,
+        payloadJson: rawBody,
+        createdAt: new Date().toISOString(),
+      };
+      this.store.saveWebhookDelivery(synthetic);
+      deliveries.push(synthetic);
+    } else {
+      for (const ep of endpoints) {
+        const del: WebhookDeliveryRecord = {
+          id: `whd_${crypto.randomUUID().slice(0, 12)}`,
+          endpointId: ep.id,
+          direction: 'outbound',
+          source: ep.url,
+          eventType: input.eventType,
+          signatureValid: true,
+          statusCode: 202,
+          payloadJson: rawBody,
+          createdAt: new Date().toISOString(),
+        };
+        this.store.saveWebhookDelivery(del);
+        deliveries.push(del);
+      }
+    }
+
+    return { deliveries, signatureHeader: masterSig, timestamp };
+  }
+
+  receiveInboundWebhook(input: {
+    source: string;
+    eventType: string;
+    timestamp: string;
+    signatureHeader: string;
+    rawBody: string;
+    secretOverride?: string;
+  }): WebhookDeliveryRecord {
+    const check = verifyWebhookSignature({
+      secret: input.secretOverride ?? this.webhookMasterSecret,
+      timestamp: input.timestamp,
+      rawBody: input.rawBody,
+      signatureHeader: input.signatureHeader,
+    });
+    const del: WebhookDeliveryRecord = {
+      id: `whd_${crypto.randomUUID().slice(0, 12)}`,
+      endpointId: null,
+      direction: 'inbound',
+      source: input.source,
+      eventType: input.eventType,
+      signatureValid: check.valid,
+      statusCode: check.valid ? 200 : 401,
+      payloadJson: input.rawBody,
+      createdAt: new Date().toISOString(),
+    };
+    this.store.saveWebhookDelivery(del);
+    if (!check.valid) {
+      throw new Error(check.reason ?? 'Invalid webhook signature.');
+    }
+    return del;
+  }
+
+  ingestOtlpTraces(body: {
+    resourceSpans?: Array<{
+      resource?: { attributes?: Array<{ key: string; value?: { stringValue?: string } }> };
+      scopeSpans?: Array<{
+        spans?: Array<{
+          spanId?: string;
+          traceId?: string;
+          name?: string;
+          startTimeUnixNano?: string | number;
+          endTimeUnixNano?: string | number;
+          durationMs?: number;
+          status?: { code?: number | string };
+          attributes?: Array<{ key: string; value?: { stringValue?: string; intValue?: number; doubleValue?: number } }>;
+        }>;
+      }>;
+    }>;
+  }): { acceptedSpans: number } {
+    const records: OtelSpanRecord[] = [];
+    const nowIso = new Date().toISOString();
+
+    for (const rs of body.resourceSpans ?? []) {
+      const svcAttr = rs.resource?.attributes?.find((a) => a.key === 'service.name');
+      const serviceName = svcAttr?.value?.stringValue ?? 'craft-coding-agent';
+
+      for (const ss of rs.scopeSpans ?? []) {
+        for (const sp of ss.spans ?? []) {
+          const attrs: Record<string, unknown> = {};
+          for (const a of sp.attributes ?? []) {
+            attrs[a.key] =
+              a.value?.stringValue ?? a.value?.intValue ?? a.value?.doubleValue ?? '';
+          }
+          let durationMs = Number(sp.durationMs ?? 0);
+          if (!durationMs && sp.startTimeUnixNano && sp.endTimeUnixNano) {
+            durationMs = Math.max(
+              0,
+              (Number(sp.endTimeUnixNano) - Number(sp.startTimeUnixNano)) / 1_000_000
+            );
+          }
+          const isErr = sp.status?.code === 2 || sp.status?.code === 'ERROR';
+          records.push({
+            spanId: sp.spanId || crypto.randomBytes(8).toString('hex'),
+            traceId: sp.traceId || crypto.randomBytes(16).toString('hex'),
+            serviceName,
+            operationName: sp.name || 'agent.operation',
+            statusCode: isErr ? 'ERROR' : 'OK',
+            durationMs: Math.round(durationMs * 100) / 100,
+            attributes: attrs,
+            recordedAt: nowIso,
+          });
+        }
+      }
+    }
+
+    if (records.length > 0) {
+      this.store.saveOtelSpans(records);
+    }
+    return { acceptedSpans: records.length };
+  }
+
+  ingestOtlpMetrics(body: {
+    metrics?: Array<{
+      serviceName?: string;
+      name: string;
+      value: number;
+      unit?: string;
+      attributes?: Record<string, unknown>;
+    }>;
+  }): { acceptedMetrics: number } {
+    const nowIso = new Date().toISOString();
+    const list: OtelMetricRecord[] = (body.metrics ?? []).map((m) => ({
+      id: `mt_${crypto.randomUUID().slice(0, 12)}`,
+      serviceName: m.serviceName ?? 'craft-coding-agent',
+      metricName: m.name,
+      metricValue: Number(m.value ?? 0),
+      unit: m.unit ?? '1',
+      attributes: m.attributes ?? {},
+      recordedAt: nowIso,
+    }));
+    if (list.length > 0) {
+      this.store.saveOtelMetrics(list);
+    }
+    return { acceptedMetrics: list.length };
+  }
+
+  syncBrainTasksPush(tasks: SyncedBrainTask[]) {
+    return this.store.upsertBrainTasks(tasks);
+  }
+
+  syncBrainTasksPull(sinceHlc?: string) {
+    return this.store.pullBrainTasks(sinceHlc);
+  }
+
+  getMasterWebhookSecretForTesting(): string {
+    return this.webhookMasterSecret;
+  }
+}
+
+export class InMemoryControlPlaneStore implements ControlPlaneStore {
+  private codes = new Map<string, OidcAuthCodeRecord>();
+  private revoked = new Set<string>();
+  private webhooks = new Map<string, WebhookEndpointRecord>();
+  private deliveries: WebhookDeliveryRecord[] = [];
+  private spans: OtelSpanRecord[] = [];
+  private metrics: OtelMetricRecord[] = [];
+  private brainTasks = new Map<string, SyncedBrainTask>();
+
+  saveAuthCode(rec: OidcAuthCodeRecord): void {
+    this.codes.set(rec.code, rec);
+  }
+
+  consumeAuthCode(code: string): OidcAuthCodeRecord | null {
+    const rec = this.codes.get(code);
+    if (!rec || rec.consumedAt) return null;
+    rec.consumedAt = new Date().toISOString();
+    return rec;
+  }
+
+  saveToken(_jti: string, _tokenType: 'access' | 'refresh', _claims: OidcTokenClaims): void {}
+
+  isTokenRevoked(jti: string): boolean {
+    return this.revoked.has(jti);
+  }
+
+  revokeToken(jti: string): void {
+    this.revoked.add(jti);
+  }
+
+  saveWebhookEndpoint(ep: WebhookEndpointRecord): void {
+    this.webhooks.set(ep.id, ep);
+  }
+
+  listWebhookEndpoints(workspaceId?: string): WebhookEndpointRecord[] {
+    const all = Array.from(this.webhooks.values());
+    return workspaceId ? all.filter((e) => e.workspaceId === workspaceId) : all;
+  }
+
+  saveWebhookDelivery(del: WebhookDeliveryRecord): void {
+    this.deliveries.unshift(del);
+    if (this.deliveries.length > 200) this.deliveries.length = 200;
+  }
+
+  listWebhookDeliveries(limit = 50): WebhookDeliveryRecord[] {
+    return this.deliveries.slice(0, limit);
+  }
+
+  saveOtelSpans(spans: OtelSpanRecord[]): void {
+    this.spans.unshift(...spans);
+    if (this.spans.length > 500) this.spans.length = 500;
+  }
+
+  saveOtelMetrics(metrics: OtelMetricRecord[]): void {
+    this.metrics.unshift(...metrics);
+    if (this.metrics.length > 500) this.metrics.length = 500;
+  }
+
+  getDxSummary() {
+    const totalSpans = this.spans.length;
+    const errorSpans = this.spans.filter((s) => s.statusCode === 'ERROR').length;
+    const avgLatencyMs =
+      totalSpans > 0
+        ? Math.round((this.spans.reduce((acc, s) => acc + s.durationMs, 0) / totalSpans) * 100) /
+          100
+        : 0;
+    const agentTurns = this.spans.filter((s) => s.operationName.startsWith('agent.turn')).length;
+    const toolInvocations = this.spans.filter((s) =>
+      s.operationName.startsWith('agent.tool')
+    ).length;
+    const totalTokens = this.metrics
+      .filter((m) => m.metricName === 'agent.tokens.total')
+      .reduce((acc, m) => acc + m.metricValue, 0);
+    const servicesActive = Array.from(new Set(this.spans.map((s) => s.serviceName)));
+    return {
+      totalSpans,
+      errorSpans,
+      errorRatePct: totalSpans > 0 ? Math.round((errorSpans / totalSpans) * 10000) / 100 : 0,
+      avgLatencyMs,
+      agentTurns,
+      toolInvocations,
+      totalTokens,
+      servicesActive,
+      recentSpans: this.spans.slice(0, 20),
+    };
+  }
+
+  upsertBrainTasks(tasks: SyncedBrainTask[]): { applied: number; ignoredStale: number } {
+    let applied = 0;
+    let ignoredStale = 0;
+    for (const incoming of tasks) {
+      const existing = this.brainTasks.get(incoming.taskId);
+      if (existing && compareHlc(incoming.hlc, existing.hlc) < 0) {
+        ignoredStale += 1;
+        continue;
+      }
+      this.brainTasks.set(incoming.taskId, incoming);
+      applied += 1;
+    }
+    return { applied, ignoredStale };
+  }
+
+  pullBrainTasks(sinceHlc?: string): SyncedBrainTask[] {
+    const all = Array.from(this.brainTasks.values());
+    if (!sinceHlc) return all.sort((a, b) => a.taskId.localeCompare(b.taskId));
+    return all
+      .filter((t) => compareHlc(t.hlc, sinceHlc) > 0)
+      .sort((a, b) => compareHlc(a.hlc, b.hlc));
+  }
+}

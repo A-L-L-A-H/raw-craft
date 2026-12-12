@@ -1,9 +1,6 @@
 import crypto from 'node:crypto';
-import {
-  getWorkflowByCode,
-  getWorldBySlug,
-  type WorldSlug,
-} from '../app/world/universeRegistry.ts';
+import { getAnyBellumWorldBySlug } from '../app/world/bellumRegistry.ts';
+import { getSubWorldWorkflowByCode } from '../app/world/ecosystemGraph.ts';
 import type { CraftDatabase } from './db.ts';
 
 export type WorkflowRunMode = 'preview' | 'live';
@@ -12,7 +9,7 @@ export type WorkflowStepStatus = 'pending' | 'active' | 'completed';
 
 export interface WorkflowStepPlanItem {
   stepOrder: number;
-  worldSlug: WorldSlug;
+  worldSlug: string;
   worldName: string;
   action: string;
 }
@@ -21,7 +18,7 @@ export interface WorkflowRunStepRecord {
   id: string;
   runId: string;
   stepOrder: number;
-  worldSlug: WorldSlug;
+  worldSlug: string;
   worldName: string;
   action: string;
   status: WorkflowStepStatus;
@@ -43,7 +40,8 @@ export interface WorkflowRunRecord {
 }
 
 /**
- * Pure helper that validates a CRAFT Workflow code (A–J) and returns its ordered step plan.
+ * Pure helper that validates a CRAFT Workflow code (A–J) and returns its ordered
+ * 99-Bellum Sub-World operational step plan.
  */
 export function buildWorkflowStepPlan(workflowCode: string): {
   code: string;
@@ -51,19 +49,19 @@ export function buildWorkflowStepPlan(workflowCode: string): {
   steps: WorkflowStepPlanItem[];
 } {
   const normalized = workflowCode.trim().toUpperCase();
-  const wf = getWorkflowByCode(normalized);
-  if (!wf) {
+  const chain = getSubWorldWorkflowByCode(normalized);
+  if (!chain) {
     throw new Error(`Unknown workflow code "${workflowCode}". Expected A through J.`);
   }
   return {
-    code: wf.code,
-    name: wf.name,
-    steps: wf.steps.map((step) => {
-      const world = getWorldBySlug(step.worldSlug);
+    code: chain.code,
+    name: chain.name,
+    steps: chain.steps.map((step, idx) => {
+      const world = getAnyBellumWorldBySlug(step.worldSlug);
       return {
-        stepOrder: step.order,
+        stepOrder: idx + 1,
         worldSlug: step.worldSlug,
-        worldName: world?.name ?? step.worldSlug,
+        worldName: world ? `${world.number} ${world.name}` : step.worldSlug,
         action: step.action,
       };
     }),
@@ -269,6 +267,37 @@ export class WorkflowRunEngine {
           });
         }
       }
+
+      // Also commit a real operational ledger transaction in the target Expansion World's SQLite table
+      const safeToken = currentStep.worldSlug
+        .replace(/[^a-z0-9]+/gi, '_')
+        .replace(/^_+|_+$/g, '')
+        .toLowerCase();
+      const subModelName = `bellum.${safeToken}`;
+      const subModelDef = this.db.kernel.getModel(subModelName);
+      if (subModelDef) {
+        const defaultStage = subModelDef.fields.stage?.options?.[1]?.value
+          ?? subModelDef.fields.stage?.options?.[0]?.value
+          ?? 'Active';
+        const isCurrency = subModelDef.fields.metric?.type === 'currency';
+        try {
+          this.db.orm.create(
+            subModelName,
+            {
+              ref_code: `WF${run.workflowCode}-S${currentStep.stepOrder}`,
+              title: `[WF-${run.workflowCode}] ${currentStep.action}`,
+              owner: 'Workflow Engine',
+              metric: isCurrency ? '$24,000' : 100,
+              stage: defaultStage,
+              linked_world: run.steps[idx + 1]?.worldSlug ?? currentStep.worldSlug,
+              notes: `Auto-committed by live Workflow ${run.workflowCode} run ${run.id}.`,
+            },
+            { workspaceId: run.workspaceId }
+          );
+        } catch {
+          // ignore if model constraints differ
+        }
+      }
     }
 
     // Mark current step completed
@@ -363,7 +392,7 @@ export class WorkflowRunEngine {
       id: string;
       run_id: string;
       step_order: number;
-      world_slug: WorldSlug;
+      world_slug: string;
       world_name: string;
       action: string;
       status: WorkflowStepStatus;

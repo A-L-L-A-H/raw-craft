@@ -1,12 +1,13 @@
 import { ArrowRight, Plus } from 'lucide-react';
 import type { UniverseWorldMeta, WorldSlug } from '../universeRegistry';
+import { getSubWorldsForParent } from '../bellumRegistry';
 
 interface UniverseHoverCardProps {
   world: UniverseWorldMeta;
   pos: { x: number; y: number };
   isActive: boolean;
   openItemCount: number;
-  onEnter: (slug: WorldSlug) => void;
+  onEnter: (slug: string) => void;
   onActivate: (slug: WorldSlug) => void;
   onKeepOpen: () => void;
   onLeave: () => void;
@@ -14,7 +15,7 @@ interface UniverseHoverCardProps {
 
 /**
  * Diegetic Punk-Zine Floating World Preview Card on the Universe Panorama.
- * Smartly flips anchor above/below and left/right so it never clips off-stage.
+ * Shows live status plus clickable 99 Bellum Expansion Sub-Worlds belonging to this Parent World.
  */
 export function UniverseHoverCard({
   world,
@@ -26,6 +27,7 @@ export function UniverseHoverCard({
   onKeepOpen,
   onLeave,
 }: UniverseHoverCardProps) {
+  const subWorlds = getSubWorldsForParent(world.slug);
   const leftPct = (pos.x / 1600) * 100;
   const topPct = (pos.y / 960) * 100;
   const flipBelow = topPct < 30;
@@ -46,7 +48,7 @@ export function UniverseHoverCard({
         top: `${topPct}%`,
         transform: `translate(${translateX}, ${translateY})`,
       }}
-      className="pointer-events-auto absolute z-30 w-64 bg-[#F1EEE6] text-[#17191E] border-[2px] border-[#17191E] p-3 shadow-[5px_5px_0_#17191E] transition-opacity"
+      className="pointer-events-auto absolute z-30 w-72 bg-[#F1EEE6] text-[#17191E] border-[2px] border-[#17191E] p-3 shadow-[5px_5px_0_#17191E] transition-opacity"
     >
       <div className="flex items-start gap-2.5">
         <img
@@ -74,6 +76,29 @@ export function UniverseHoverCard({
       <p className="text-[11px] text-[#20232A]/85 leading-snug mt-2 line-clamp-2">
         {world.description}
       </p>
+
+      {subWorlds.length > 0 && (
+        <div className="mt-2 pt-2 border-t border-[#17191E]/15 space-y-1">
+          <div className="font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[#C94D2B]">
+            99 Bellum Sub-Worlds ({subWorlds.length})
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {subWorlds.map((sub) => (
+              <button
+                key={sub.slug}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEnter(sub.slug);
+                }}
+                className="px-1.5 py-0.5 bg-[#FAF8F2] hover:bg-[#17191E] text-[#17191E] hover:text-[#D9F04A] border border-[#17191E]/40 font-mono text-[9.5px] font-bold cursor-pointer transition-colors"
+              >
+                {sub.number} {sub.name.replace(/^The\s+/i, '')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-[#17191E]/15">
         {!isActive ? (

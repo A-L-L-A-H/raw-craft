@@ -14,13 +14,17 @@ import type {
   ViewSpec,
   WorkItemRecord,
 } from '../../kernel/types';
-import { SegmentedTabs, type SegmentedTabItem } from '../../components/clm/SegmentedTabs';
-import { SplitWorkspaceLayout } from '../../components/clm/SplitWorkspaceLayout';
-import { WorldKpiStrip, type WorldKpiMetric } from '../../components/clm/WorldKpiStrip';
+import {
+  CraftButton,
+  SegmentedTabs,
+  SplitWorkspaceLayout,
+  WorldKpiStrip,
+  type SegmentedTabItem,
+  type WorldKpiMetric,
+} from '@craft/ui';
 import { ModelCardGridView } from '../../components/model-views/ModelCardGridView';
 import { ModelListView } from '../../components/model-views/ModelListView';
 import { WorldOperationsQueue } from '../../components/model-views/WorldOperationsQueue';
-import { CraftButton } from '../../components/primitives/CraftPrimitives';
 import { WorldWidgetRenderer } from './WorldWidgets';
 import {
   WorldAnalyticsMatrix,
@@ -33,6 +37,15 @@ const SignalTowerHub = lazy(() =>
 );
 const CrewAgentConsole = lazy(() =>
   import('../ai/CrewAgentConsole').then((m) => ({ default: m.CrewAgentConsole }))
+);
+const WebhookHubPanel = lazy(() =>
+  import('../control-plane/ControlPlanePanels').then((m) => ({ default: m.WebhookHubPanel }))
+);
+const CodingAgentDxPanel = lazy(() =>
+  import('../control-plane/ControlPlanePanels').then((m) => ({ default: m.CodingAgentDxPanel }))
+);
+const BrainTaskSyncPanel = lazy(() =>
+  import('../control-plane/ControlPlanePanels').then((m) => ({ default: m.BrainTaskSyncPanel }))
 );
 
 interface WorldAddonRendererProps {
@@ -113,8 +126,14 @@ export function WorldAddonRenderer({
     world.slug === 'signal-tower'
       ? 'signal-ai-hub'
       : world.slug === 'crew-district'
-        ? 'crew-agent-ops'
-        : (views[0]?.wingId ?? views[0]?.id ?? queueTabId);
+        ? 'coding-agent-dx'
+        : world.slug === 'observatory'
+          ? 'coding-agent-dx'
+          : world.slug === 'portal-gate'
+            ? 'webhook-hub'
+            : world.slug === 'mission-yard'
+              ? 'brain-sync'
+              : (views[0]?.wingId ?? views[0]?.id ?? queueTabId);
   const [localTab, setLocalTab] = useState<string>(activeWing ?? defaultTabId);
   const [emittingPulse, setEmittingPulse] = useState(false);
 
@@ -135,7 +154,17 @@ export function WorldAddonRenderer({
       mapped.push({ id: 'signal-ai-hub', label: 'Gemini AI Hub' });
     }
     if (world.slug === 'crew-district') {
+      mapped.push({ id: 'coding-agent-dx', label: 'Coding Agent & OTel DX' });
       mapped.push({ id: 'crew-agent-ops', label: 'Agent Ops & Approvals' });
+    }
+    if (world.slug === 'observatory') {
+      mapped.push({ id: 'coding-agent-dx', label: 'OTel DX & Coding Agent' });
+    }
+    if (world.slug === 'portal-gate') {
+      mapped.push({ id: 'webhook-hub', label: 'Webhook Hub (HMAC)' });
+    }
+    if (world.slug === 'mission-yard') {
+      mapped.push({ id: 'brain-sync', label: 'Brain Task DAG & Sync' });
     }
     for (const v of views) {
       mapped.push({
@@ -290,6 +319,36 @@ export function WorldAddonRenderer({
           }
         >
           <CrewAgentConsole workspaceId={workspaceId} onNotify={onNotify} />
+        </Suspense>
+      ) : localTab === 'coding-agent-dx' ? (
+        <Suspense
+          fallback={
+            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
+              Loading Coding Agent Orchestrator &amp; OTel DX Tracker…
+            </div>
+          }
+        >
+          <CodingAgentDxPanel onNotify={onNotify} />
+        </Suspense>
+      ) : localTab === 'webhook-hub' ? (
+        <Suspense
+          fallback={
+            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
+              Loading Centralized HMAC-SHA256 Webhook Hub…
+            </div>
+          }
+        >
+          <WebhookHubPanel workspaceId={workspaceId} onNotify={onNotify} />
+        </Suspense>
+      ) : localTab === 'brain-sync' ? (
+        <Suspense
+          fallback={
+            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
+              Loading Synced Internal Brain Task DAG…
+            </div>
+          }
+        >
+          <BrainTaskSyncPanel onNotify={onNotify} />
         </Suspense>
       ) : localTab === 'fulfillment' || localTab === 'queue' ? (
         <WorldOperationsQueue

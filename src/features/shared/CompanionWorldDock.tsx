@@ -10,8 +10,7 @@ import {
   listCompanionCandidates,
 } from '../../app/shell/layoutEngine';
 import type { NexusEventRecord, WorkItemRecord } from '../../kernel/types';
-import { DestinationVignette } from '../../design/illustration/CraftBrandMarks';
-import { CraftButton } from '../../components/primitives/CraftPrimitives';
+import { CraftButton, DestinationVignette } from '@craft/ui';
 
 interface CompanionWorldDockProps {
   primaryWorld: UniverseWorldMeta;

@@ -8,16 +8,18 @@ import {
   type ContinentId,
   type WorldSlug,
 } from '../universeRegistry';
+import { getSubWorldsForParent } from '../bellumRegistry';
 import { SevenLayerSceneCanvas } from '../engine/SevenLayerSceneCanvas';
 import { CraftSceneDefs } from '../../../design/illustration/CraftSceneDefs';
-import { DestinationVignette } from '../../../design/illustration/CraftBrandMarks';
+import { DestinationVignette } from '@craft/ui';
 import { ContinentForegroundProps } from './ContinentForegroundProps';
 
 interface ContinentSceneProps {
   continentId: ContinentId;
   enabledWorlds: string[];
   focusMode: boolean;
-  onSelectWorld: (slug: WorldSlug) => void;
+  progressiveMode?: 'focused' | 'full-99';
+  onSelectWorld: (slug: string) => void;
   onSelectContinent: (continentId: ContinentId) => void;
   onToggleWorldActive: (slug: WorldSlug) => void;
   onReturnUniverse: () => void;
@@ -45,6 +47,7 @@ export function ContinentScene({
   continentId,
   enabledWorlds,
   focusMode,
+  progressiveMode = 'focused',
   onSelectWorld,
   onSelectContinent,
   onToggleWorldActive,
@@ -411,13 +414,35 @@ export function ContinentScene({
                     {/* Crisp OS subtitle ribbon */}
                     <span
                       className={`mt-0.5 px-2 py-0.5 font-mono text-[9.5px] font-bold tracking-wider uppercase ${
-                        isActive
+                        isActive || progressiveMode === 'full-99'
                           ? 'bg-[#FF6A24]/95 text-[#17191E]'
                           : 'bg-[#17191E]/80 text-[#81858D]'
                       }`}
                     >
                       {w.category}
                     </span>
+
+                    {/* 99-Bellum Satellite Sub-World Cluster */}
+                    <div
+                      data-testid={`continent-satellites-${w.slug}`}
+                      className="mt-1 flex flex-wrap justify-center gap-1 max-w-[235px]"
+                    >
+                      {getSubWorldsForParent(w.slug).map((sub) => (
+                        <button
+                          key={sub.slug}
+                          type="button"
+                          title={`Enter ${sub.number} ${sub.name} (${sub.enterpriseDiscipline})`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectWorld(sub.slug);
+                          }}
+                          className="px-1.5 py-0.5 bg-[#101217]/92 hover:bg-[#D9F04A] text-[#FAF8F2] hover:text-[#101217] border border-[#FAF8F2]/30 hover:border-[#101217] font-mono text-[9px] font-bold tracking-tight transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <span className="text-[#FF6A24] mr-0.5">{sub.number}</span>
+                          <span>{sub.name.replace(/^The\s+/i, '').split(' ')[0]}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 );
               })}
@@ -506,43 +531,61 @@ export function ContinentScene({
         <div className="space-y-2.5">
           {worlds.map((w) => {
             const isActive = enabledSet.has(w.slug);
+            const subWorlds = getSubWorldsForParent(w.slug);
             return (
               <div
                 key={w.slug}
-                className={`flex items-center gap-3 p-3 border-2 ${
+                className={`p-3 border-2 space-y-2.5 ${
                   isActive
                     ? 'bg-[#20232A] border-[#3B404E]'
-                    : 'bg-[#17191E] border-[#292D36] opacity-80'
+                    : 'bg-[#17191E] border-[#292D36] opacity-85'
                 }`}
               >
-                <DestinationVignette slug={w.slug} className="w-11 h-11" />
-                <button
-                  type="button"
-                  onClick={() => onSelectWorld(w.slug)}
-                  className="flex-1 text-left min-w-0 cursor-pointer"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-[11px] font-extrabold text-[#FF6A24]">
-                      {w.number}
-                    </span>
-                    <span className="font-display text-sm font-extrabold text-[#FAF8F2] truncate">
-                      {w.name}
-                    </span>
+                <div className="flex items-center gap-3">
+                  <DestinationVignette slug={w.slug} className="w-11 h-11" />
+                  <button
+                    type="button"
+                    onClick={() => onSelectWorld(w.slug)}
+                    className="flex-1 text-left min-w-0 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-[11px] font-extrabold text-[#FF6A24]">
+                        {w.number}
+                      </span>
+                      <span className="font-display text-sm font-extrabold text-[#FAF8F2] truncate">
+                        {w.name}
+                      </span>
+                    </div>
+                    <div className="font-mono text-[10px] text-[#A5A9B3]">{w.category}</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onToggleWorldActive(w.slug)}
+                    aria-label={isActive ? `Deactivate ${w.name}` : `Activate ${w.name}`}
+                    className={`shrink-0 px-2.5 py-1.5 font-mono text-[10px] font-extrabold border cursor-pointer ${
+                      isActive
+                        ? 'bg-[#17191E] text-[#D9F04A] border-[#3B404E]'
+                        : 'bg-[#D9F04A] text-[#17191E] border-[#17191E]'
+                    }`}
+                  >
+                    {isActive ? <Check className="w-3.5 h-3.5" /> : 'Activate'}
+                  </button>
+                </div>
+                {subWorlds.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-2 border-t border-[#343844]">
+                    {subWorlds.map((sub) => (
+                      <button
+                        key={sub.slug}
+                        type="button"
+                        onClick={() => onSelectWorld(sub.slug)}
+                        className="px-2 py-1 bg-[#14171E] hover:bg-[#FF6A24] text-[#FAF8F2] hover:text-[#101217] border border-[#343844] font-mono text-[10px] font-bold cursor-pointer"
+                      >
+                        <span className="text-[#D9F04A] mr-1">{sub.number}</span>
+                        {sub.name.replace(/^The\s+/i, '')}
+                      </button>
+                    ))}
                   </div>
-                  <div className="font-mono text-[10px] text-[#A5A9B3]">{w.category}</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onToggleWorldActive(w.slug)}
-                  aria-label={isActive ? `Deactivate ${w.name}` : `Activate ${w.name}`}
-                  className={`shrink-0 px-2.5 py-1.5 font-mono text-[10px] font-extrabold border cursor-pointer ${
-                    isActive
-                      ? 'bg-[#17191E] text-[#D9F04A] border-[#3B404E]'
-                      : 'bg-[#D9F04A] text-[#17191E] border-[#17191E]'
-                  }`}
-                >
-                  {isActive ? <Check className="w-3.5 h-3.5" /> : 'Activate'}
-                </button>
+                )}
               </div>
             );
           })}

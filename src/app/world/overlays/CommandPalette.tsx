@@ -6,8 +6,8 @@ import {
   getWorldBySlug,
   type ContinentId,
   type UniverseCommandEntry,
-  type WorldSlug,
 } from '../universeRegistry';
+import { BELLUM_EXPANSION_WORLDS, getAnyBellumWorldBySlug } from '../bellumRegistry';
 import type { WorkItemRecord } from '../../../kernel/types';
 
 interface CommandPaletteProps {
@@ -16,7 +16,7 @@ interface CommandPaletteProps {
   onClose: () => void;
   onNavigateUniverse: () => void;
   onNavigateContinent: (continentId: ContinentId) => void;
-  onNavigateWorld: (slug: WorldSlug) => void;
+  onNavigateWorld: (slug: string) => void;
   onTraceWorkflow: (workflowCode: string) => void;
   onOpenNexus: () => void;
   onOpenAtlas: () => void;
@@ -26,10 +26,18 @@ interface CommandPaletteProps {
   onToggleFocus: () => void;
 }
 
-const GROUPS: ReadonlyArray<UniverseCommandEntry['group']> = [
+type CommandGroupName = UniverseCommandEntry['group'] | '99 Bellum Expansion Worlds';
+
+interface ExtendedCommandEntry extends Omit<UniverseCommandEntry, 'group' | 'worldSlug'> {
+  group: CommandGroupName;
+  worldSlug?: string;
+}
+
+const GROUPS: ReadonlyArray<CommandGroupName> = [
   'Live Work Items (SQLite)',
   'Continents',
   'Worlds',
+  '99 Bellum Expansion Worlds',
   'Workflows (A–J)',
   'Universe & Actions',
 ];
@@ -53,11 +61,38 @@ export function CommandPalette({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const staticEntries = useMemo(() => buildUniverseCommandEntries(), []);
-  const workItemEntries = useMemo<UniverseCommandEntry[]>(
+  const staticEntries = useMemo<ExtendedCommandEntry[]>(() => {
+    const base = buildUniverseCommandEntries() as ExtendedCommandEntry[];
+    const expansionEntries: ExtendedCommandEntry[] = BELLUM_EXPANSION_WORLDS.map((sub) => {
+      const parent = getWorldBySlug(sub.parentWorldSlug);
+      return {
+        id: `bellum-${sub.slug}`,
+        group: '99 Bellum Expansion Worlds',
+        label: `${sub.number} ${sub.name}`,
+        subtitle: `${sub.category} · Parent: ${parent ? `${parent.number} ${parent.name}` : sub.parentWorldSlug}`,
+        keywords: [
+          sub.number,
+          sub.name,
+          sub.slug,
+          sub.category,
+          sub.enterpriseDiscipline,
+          parent?.name ?? '',
+          ...sub.ownedEntities,
+          ...sub.referenceEcosystems,
+        ]
+          .join(' ')
+          .toLowerCase(),
+        actionType: 'navigate-world',
+        worldSlug: sub.slug,
+      };
+    });
+    return [...base, ...expansionEntries];
+  }, []);
+
+  const workItemEntries = useMemo<ExtendedCommandEntry[]>(
     () =>
       workItems.map((item) => {
-        const ownerWorld = getWorldBySlug(item.destinationSlug);
+        const ownerWorld = getAnyBellumWorldBySlug(item.destinationSlug);
         const worldLabel = ownerWorld
           ? `${ownerWorld.number} ${ownerWorld.name}`
           : item.destinationSlug;
@@ -78,17 +113,22 @@ export function CommandPalette({
             .join(' ')
             .toLowerCase(),
           actionType: 'navigate-world',
-          worldSlug: (ownerWorld?.slug ?? 'mission-yard') as WorldSlug,
+          worldSlug: ownerWorld?.slug ?? 'mission-yard',
         };
       }),
     [workItems]
   );
 
-  const filtered = useMemo(() => {
+  const filtered = useMemo<ExtendedCommandEntry[]>(() => {
     const trimmed = query.trim();
-    const matchedStatic = filterUniverseCommandEntries(staticEntries, trimmed);
+    const matchedStatic = trimmed
+      ? (filterUniverseCommandEntries(staticEntries as UniverseCommandEntry[], trimmed) as ExtendedCommandEntry[])
+      : [
+          ...staticEntries.filter((e) => e.group !== '99 Bellum Expansion Worlds'),
+          ...staticEntries.filter((e) => e.group === '99 Bellum Expansion Worlds').slice(0, 8),
+        ];
     const matchedWorkItems = trimmed
-      ? filterUniverseCommandEntries(workItemEntries, trimmed)
+      ? (filterUniverseCommandEntries(workItemEntries as UniverseCommandEntry[], trimmed) as ExtendedCommandEntry[])
       : workItemEntries.slice(0, 4);
     return [...matchedWorkItems, ...matchedStatic];
   }, [query, staticEntries, workItemEntries]);
@@ -104,7 +144,7 @@ export function CommandPalette({
     setSelectedIndex(0);
   }, [query]);
 
-  const executeEntry = (entry: UniverseCommandEntry) => {
+  const executeEntry = (entry: ExtendedCommandEntry) => {
     onClose();
     switch (entry.actionType) {
       case 'navigate-universe':
@@ -184,7 +224,7 @@ export function CommandPalette({
                 executeEntry(filtered[selectedIndex]);
               }
             }}
-            placeholder="Search live work items, 27 Worlds, 3 Continents, Workflows A–J, or actions…"
+            placeholder="Search all 99 Bellum Worlds (01–99), live work items, ERP/GRC/AIOps domains, Workflows A–J…"
             className="w-full bg-transparent text-sm text-[#FAF8F2] placeholder:text-[#81858D] focus:outline-none"
           />
           <kbd className="font-mono text-[11px] text-[#81858D] border border-[#81858D]/40 px-1.5 py-0.5 shrink-0">
@@ -260,7 +300,7 @@ export function CommandPalette({
 
         <div className="px-4 py-2 bg-[#FAF8F2] border-t border-[#17191E]/15 flex items-center justify-between text-[11px] font-mono text-[#20232A]/70">
           <span>↑↓ Navigate · Enter Open</span>
-          <span>CRAFT Universe Command · 27 Worlds</span>
+          <span>CRAFT 99-Bellum Command · 27 Primary + 72 Expansion = 99 Worlds</span>
         </div>
       </div>
     </div>

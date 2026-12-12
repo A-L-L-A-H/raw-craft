@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { craftApi } from '../../app/providers/apiClient';
-import { SegmentedTabs } from '../../components/clm/SegmentedTabs';
-import { SectionHeader } from '../../components/clm/SectionHeader';
-import { CraftButton } from '../../components/primitives/CraftPrimitives';
+import { CraftButton, SectionHeader, SegmentedTabs } from '@craft/ui';
 
 export function AddonRegistryManager({
   workspaceId,

@@ -61,11 +61,15 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
+        '@craft/contracts': path.resolve(import.meta.dirname, 'packages/contracts/src/index.ts'),
+        '@craft/kernel': path.resolve(import.meta.dirname, 'packages/kernel/src/index.ts'),
+        '@craft/addons': path.resolve(import.meta.dirname, 'packages/addons/src/index.ts'),
+        '@craft/sync-client': path.resolve(import.meta.dirname, 'packages/sync-client/src/index.ts'),
+        '@craft/compute-bridge': path.resolve(import.meta.dirname, 'packages/compute-bridge/src/index.ts'),
+        '@craft/brain-engine': path.resolve(import.meta.dirname, 'packages/brain-engine/src/index.ts'),
         '@craft/ui': path.resolve(import.meta.dirname, 'packages/ui/src/index.ts'),
         '@craft/sfx': path.resolve(import.meta.dirname, 'packages/sfx/src/index.ts'),
         '@craft/theme': path.resolve(import.meta.dirname, 'packages/theme/src/index.ts'),
-        '@craft/kernel': path.resolve(import.meta.dirname, 'packages/kernel/src/index.ts'),
-        '@craft/addons': path.resolve(import.meta.dirname, 'packages/addons/src/index.ts'),
         '@craft/blocks': path.resolve(import.meta.dirname, 'packages/blocks/src/index.ts'),
       },
     },

@@ -1,0 +1,227 @@
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-12-12T00:00:00Z",
+  "checksum": "60976d4958c0c81dbaa05f2e74039e0cc4366d000c3a745f2bd849bafa4797bd",
+  "stats": {
+    "totalTasks": 6,
+    "byStatus": {
+      "done": 5,
+      "ready": 1
+    },
+    "byDomain": {
+      "oidc-auth": 1,
+      "webhooks": 1,
+      "coding-agent": 1,
+      "rust-compute": 1,
+      "local-first-sync": 1,
+      "control-plane": 1
+    },
+    "decisionsCount": 2,
+    "contextPacksCount": 1
+  },
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Deploy Centralized OIDC Auth Provider (PKCE S256 & JWKS) on Cloudflare Workers",
+      "status": "done",
+      "priority": "P0",
+      "epicId": "EPIC-01",
+      "domain": "oidc-auth",
+      "worldSlug": "identity-keep",
+      "owner": "coding-agent",
+      "dependsOn": [],
+      "tags": [
+        "cloudflare",
+        "oidc",
+        "pkce",
+        "auth",
+        "control-plane"
+      ],
+      "filesTouched": [
+        "contracts/control-plane.json",
+        "apps/edge-cloudflare/src/controlPlaneCore.ts",
+        "apps/edge-cloudflare/src/worker.ts"
+      ],
+      "hlc": "1797063000000#0001@coding-agent",
+      "updatedAt": "2026-12-12T00:20:00Z",
+      "filePath": "tasks/TASK-001.md",
+      "bodySummary": "Centralized OIDC discovery, JWKS, PKCE S256 authorization code flow, JWT verification, and UserInfo endpoints running on Cloudflare Workers with local SQLite parity mirror.",
+      "contentHash": "54fd6a35173186fe"
+    },
+    {
+      "id": "TASK-002",
+      "title": "Implement SSRF-Guarded HMAC-SHA256 Webhook Hub & Replay Protection",
+      "status": "done",
+      "priority": "P0",
+      "epicId": "EPIC-01",
+      "domain": "webhooks",
+      "worldSlug": "portal-gate",
+      "owner": "coding-agent",
+      "dependsOn": [
+        "TASK-001"
+      ],
+      "tags": [
+        "webhooks",
+        "hmac",
+        "ssrf",
+        "cloudflare",
+        "security"
+      ],
+      "filesTouched": [
+        "apps/edge-cloudflare/src/controlPlaneCore.ts",
+        "apps/server/gateway-ts/src/controlPlaneRouter.ts"
+      ],
+      "hlc": "1797063001000#0001@coding-agent",
+      "updatedAt": "2026-12-12T00:21:00Z",
+      "filePath": "tasks/TASK-002.md",
+      "bodySummary": "Inbound & outbound webhook hub with strict HTTPS + private-IP SSRF protection, 300s timestamp replay guard, and constant-time HMAC-SHA256 verification.",
+      "contentHash": "7f5ec9fb4ade1b34"
+    },
+    {
+      "id": "TASK-003",
+      "title": "Connect Coding Agent TUI OTel Telemetry & Brain Task Sync to Cloudflare Edge",
+      "status": "done",
+      "priority": "P0",
+      "epicId": "EPIC-01",
+      "domain": "coding-agent",
+      "worldSlug": "crew-district",
+      "owner": "coding-agent",
+      "dependsOn": [
+        "TASK-001",
+        "TASK-002"
+      ],
+      "tags": [
+        "tui",
+        "ratatui",
+        "otel",
+        "dx-tracker",
+        "brain-sync"
+      ],
+      "filesTouched": [
+        "apps/coding-agent/rust-tui/src/main.rs",
+        "apps/coding-agent/ts-cli/src/index.ts",
+        "packages/brain-engine/src/index.ts"
+      ],
+      "hlc": "1797063002000#0001@coding-agent",
+      "updatedAt": "2026-12-12T00:22:00Z",
+      "filePath": "tasks/TASK-003.md",
+      "bodySummary": "Coding Agent TUI authenticates via OIDC PKCE, reads brain/index.json, emits OTLP/HTTP traces & metrics to Cloudflare DX Tracker, and syncs task state via HLC delta push.",
+      "contentHash": "48d59fcd4908f7b4"
+    },
+    {
+      "id": "TASK-004",
+      "title": "Build Rust Heavy-Compute Cargo Workspace & TS Parity Compute Bridge",
+      "status": "done",
+      "priority": "P1",
+      "epicId": "EPIC-02",
+      "domain": "rust-compute",
+      "worldSlug": "garage",
+      "owner": "coding-agent",
+      "dependsOn": [
+        "TASK-001"
+      ],
+      "tags": [
+        "rust",
+        "cargo-workspace",
+        "axum",
+        "decimal-ledger",
+        "audit-chain"
+      ],
+      "filesTouched": [
+        "Cargo.toml",
+        "crates/craft-ledger/src/lib.rs",
+        "apps/server/compute-rust/src/main.rs",
+        "packages/compute-bridge/src/index.ts"
+      ],
+      "hlc": "1797063003000#0001@coding-agent",
+      "updatedAt": "2026-12-12T00:23:00Z",
+      "filePath": "tasks/TASK-004.md",
+      "bodySummary": "Pure Rust domain crates for exact decimal double-entry reconciliation, RBAC, HLC sync merge, DAG workflow planning, 99-node bottleneck radar, and SHA-256 hash-chained audit logs.",
+      "contentHash": "3a6ceca24e5c6119"
+    },
+    {
+      "id": "TASK-005",
+      "title": "Provision Tauri v2 Local-First Desktop & Mobile Sync Architecture",
+      "status": "ready",
+      "priority": "P1",
+      "epicId": "EPIC-02",
+      "domain": "local-first-sync",
+      "worldSlug": "cloudworks",
+      "owner": "platform-team",
+      "dependsOn": [
+        "TASK-001",
+        "TASK-004"
+      ],
+      "tags": [
+        "tauri-v2",
+        "desktop",
+        "mobile",
+        "sqlite",
+        "hlc-sync"
+      ],
+      "filesTouched": [
+        "apps/desktop/src-tauri/Cargo.toml",
+        "apps/desktop/src-tauri/src/lib.rs",
+        "apps/mobile/README.md",
+        "packages/sync-client/src/index.ts"
+      ],
+      "hlc": "1797063004000#0001@coding-agent",
+      "updatedAt": "2026-12-12T00:24:00Z",
+      "filePath": "tasks/TASK-005.md",
+      "bodySummary": "Unified Tauri v2 shell sharing local SQLite + craft-sync-core HLC outbox for offline-first Desktop & Mobile syncing to apps/server and Cloudflare Edge OIDC.",
+      "contentHash": "52c2c1536bf78a74"
+    },
+    {
+      "id": "TASK-006",
+      "title": "Mature Coding Agent Sub-Agents & Live Control Plane UI in CRAFT Web OS",
+      "status": "done",
+      "priority": "P0",
+      "domain": "control-plane",
+      "worldSlug": "crew-district",
+      "owner": "mina@craft.studio",
+      "dependsOn": [
+        "TASK-004",
+        "TASK-005"
+      ],
+      "tags": [
+        "coding-agent",
+        "sub-agents",
+        "oidc",
+        "webhooks",
+        "otel-dx"
+      ],
+      "filesTouched": [],
+      "hlc": "0000000000000#0000@brain",
+      "updatedAt": "2026-12-12T07:00:00.000Z",
+      "filePath": "tasks/TASK-006.md",
+      "bodySummary": "Deliver a real workspace-confined Coding Agent tool sandbox (`list_files`, `read_file`, `grep_search`, `propose_edit`, `apply_edit`, allowlisted `run_check`), 4 specialized Sub-Agents (`architect`, `coder`, `reviewer`, `",
+      "contentHash": "3422d63b481f49fb"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "ADR-001",
+      "title": "Enterprise Polyglot Monorepo (TypeScript Data Layer + Rust Heavy Compute Workspace)",
+      "status": "accepted",
+      "date": "2026-12-12",
+      "filePath": "decisions/ADR-001-polyglot-monorepo.md",
+      "contentHash": "b0c31d4713cdc146"
+    },
+    {
+      "id": "ADR-002",
+      "title": "Centralized Cloudflare Edge Control Plane (OIDC Auth, Webhooks, OTel DX Tracker & Brain Sync)",
+      "status": "accepted",
+      "date": "2026-12-12",
+      "filePath": "decisions/ADR-002-cloudflare-edge-control-plane.md",
+      "contentHash": "e241e1006c0ffded"
+    }
+  ],
+  "contextPacks": [
+    {
+      "id": "PACK-00",
+      "title": "CRAFT 99 Bellum Platform Foundation Context Pack",
+      "filePath": "context-packs/00-platform-foundation.md",
+      "contentHash": "b982192e5bfb8395"
+    }
+  ]
+}

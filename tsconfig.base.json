@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "paths": {
+      "@/*": ["./*"],
+      "@craft/contracts": ["./packages/contracts/src/index.ts"],
+      "@craft/kernel": ["./packages/kernel/src/index.ts"],
+      "@craft/addons": ["./packages/addons/src/index.ts"],
+      "@craft/sync-client": ["./packages/sync-client/src/index.ts"],
+      "@craft/compute-bridge": ["./packages/compute-bridge/src/index.ts"],
+      "@craft/brain-engine": ["./packages/brain-engine/src/index.ts"],
+      "@craft/ui": ["./packages/ui/src/index.ts"],
+      "@craft/sfx": ["./packages/sfx/src/index.ts"],
+      "@craft/theme": ["./packages/theme/src/index.ts"],
+      "@craft/blocks": ["./packages/blocks/src/index.ts"]
+    }
+  }
+}

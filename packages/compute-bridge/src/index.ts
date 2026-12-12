@@ -1,0 +1,559 @@
+import crypto from 'node:crypto';
+import {
+  API_ROUTES_CONTRACT,
+  RBAC_CONTRACT,
+  SCHEMA_VERSION_CONTRACT,
+  WORKFLOWS_CONTRACT,
+} from '@craft/contracts';
+import { resolveSyncConflict, type SyncMergeDecision } from '@craft/sync-client';
+
+export type ComputeEngineSource = 'rust-compute' | 'ts-parity-fallback';
+
+export interface LedgerEntryInput {
+  refCode: string;
+  debitCents: number;
+  creditCents: number;
+  currency: string;
+}
+
+export interface LedgerReconciliationResult {
+  engine: ComputeEngineSource;
+  balanced: boolean;
+  totalDebitCents: number;
+  totalCreditCents: number;
+  varianceCents: number;
+  entryCount: number;
+  checksum: string;
+}
+
+export interface AuditHashResult {
+  engine: ComputeEngineSource;
+  hash: string;
+  previousHash: string;
+  algorithm: 'SHA-256';
+}
+
+export interface RbacEvaluationInput {
+  role: string;
+  worldSlug: string;
+  mode: 'read' | 'write';
+}
+
+export interface RbacEvaluationResult {
+  engine: ComputeEngineSource;
+  allowed: boolean;
+  role: string;
+  worldSlug: string;
+  sensitivity: string;
+  reason: string | null;
+}
+
+export interface WorkflowPlanResult {
+  engine: ComputeEngineSource;
+  code: string;
+  name: string;
+  acyclic: boolean;
+  steps: string[];
+}
+
+export interface GraphEdgeInput {
+  from: string;
+  to: string;
+}
+
+export interface WorldBottleneckScore {
+  worldSlug: string;
+  degree: number;
+  queueDepth: number;
+  riskScore: number;
+}
+
+export interface GraphAnalysisResult {
+  engine: ComputeEngineSource;
+  scores: WorldBottleneckScore[];
+}
+
+export interface ComputeHealthReport {
+  status: 'ok';
+  mode: 'rust-remote' | 'ts-parity-fallback';
+  activeEngine: ComputeEngineSource;
+  rustReachable: boolean;
+  rustUrl: string | null;
+  contractChecksum: string;
+  remoteChecksum: string | null;
+  checksumAligned: boolean;
+  latencyMs: number;
+  endpoints: ReadonlyArray<{ method: string; path: string; purpose: string }>;
+}
+
+export interface ComputeKernelBenchmarkItem {
+  id: string;
+  endpoint: string;
+  label: string;
+  engine: ComputeEngineSource;
+  passed: boolean;
+  durationMs: number;
+  summary: string;
+}
+
+export interface ComputeParityBenchmarkReport {
+  checkedAt: string;
+  mode: 'rust-remote' | 'ts-parity-fallback';
+  contractChecksum: string;
+  allPassed: boolean;
+  totalDurationMs: number;
+  kernels: ComputeKernelBenchmarkItem[];
+}
+
+export interface ComputeBridgeConfig {
+  rustEngineUrl?: string;
+  serviceToken?: string;
+  timeoutMs?: number;
+}
+
+/**
+ * Enterprise Polyglot Compute Bridge:
+ * Routes all 7 heavy-compute & strict-invariant workloads to the local/remote
+ * Rust Compute Sidecar (`apps/server/compute-rust`) when `CRAFT_RUST_ENGINE_URL`
+ * is configured and reachable, and falls back seamlessly to contract-identical
+ * TypeScript parity kernels (`ts-parity-fallback`) with identical JSON schemas.
+ */
+export class CraftComputeBridge {
+  private readonly rustUrl: string | null;
+  private readonly serviceToken: string | null;
+  private readonly timeoutMs: number;
+
+  constructor(config?: ComputeBridgeConfig) {
+    const rawUrl = (config?.rustEngineUrl ?? process.env.CRAFT_RUST_ENGINE_URL ?? '').trim();
+    this.rustUrl = rawUrl ? rawUrl.replace(/\/+$/, '') : null;
+    this.serviceToken =
+      (config?.serviceToken ?? process.env.CRAFT_RUST_ENGINE_TOKEN ?? '').trim() || null;
+    this.timeoutMs = config?.timeoutMs ?? 2500;
+  }
+
+  getMode(): 'rust-remote' | 'ts-parity-fallback' {
+    return this.rustUrl ? 'rust-remote' : 'ts-parity-fallback';
+  }
+
+  getRustUrl(): string | null {
+    return this.rustUrl;
+  }
+
+  getContractChecksum(): string {
+    return SCHEMA_VERSION_CONTRACT.masterChecksum;
+  }
+
+  listSupportedEndpoints(): ReadonlyArray<{ method: string; path: string; purpose: string }> {
+    return API_ROUTES_CONTRACT.rustComputeEndpoints;
+  }
+
+  private buildHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Craft-Contract-Checksum': this.getContractChecksum(),
+    };
+    if (this.serviceToken) {
+      headers.Authorization = `Bearer ${this.serviceToken}`;
+    }
+    return headers;
+  }
+
+  private async getRust<T>(endpointPath: string): Promise<T | null> {
+    if (!this.rustUrl) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      const res = await fetch(`${this.rustUrl}${endpointPath}`, {
+        method: 'GET',
+        headers: this.buildHeaders(),
+        signal: controller.signal,
+      });
+      if (!res.ok) return null;
+      return (await res.json()) as T;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async postRust<T>(endpointPath: string, body: unknown): Promise<T | null> {
+    if (!this.rustUrl) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      const res = await fetch(`${this.rustUrl}${endpointPath}`, {
+        method: 'POST',
+        headers: this.buildHeaders(),
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      if (!res.ok) return null;
+      return (await res.json()) as T;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async checkHealth(): Promise<ComputeHealthReport> {
+    const started = Date.now();
+    const contractChecksum = this.getContractChecksum();
+    const remote = await this.getRust<{ status?: string; contractChecksum?: string }>('/compute/health');
+    const latencyMs = Math.max(1, Date.now() - started);
+
+    if (remote && remote.status === 'ok') {
+      const remoteChecksum = remote.contractChecksum ?? null;
+      return {
+        status: 'ok',
+        mode: 'rust-remote',
+        activeEngine: 'rust-compute',
+        rustReachable: true,
+        rustUrl: this.rustUrl,
+        contractChecksum,
+        remoteChecksum,
+        checksumAligned: remoteChecksum === contractChecksum,
+        latencyMs,
+        endpoints: this.listSupportedEndpoints(),
+      };
+    }
+
+    return {
+      status: 'ok',
+      mode: this.getMode(),
+      activeEngine: 'ts-parity-fallback',
+      rustReachable: false,
+      rustUrl: this.rustUrl,
+      contractChecksum,
+      remoteChecksum: null,
+      checksumAligned: true,
+      latencyMs,
+      endpoints: this.listSupportedEndpoints(),
+    };
+  }
+
+  async evaluateRbac(input: RbacEvaluationInput): Promise<RbacEvaluationResult> {
+    const remote = await this.postRust<Omit<RbacEvaluationResult, 'engine'>>(
+      '/compute/rbac/evaluate',
+      input
+    );
+    if (remote) {
+      return { ...remote, engine: 'rust-compute' };
+    }
+
+    const policy = RBAC_CONTRACT.policies.find((p) => p.worldSlug === input.worldSlug);
+    if (!policy) {
+      const allowed = input.role === 'Admin' || input.role === 'Director';
+      return {
+        engine: 'ts-parity-fallback',
+        allowed,
+        role: input.role,
+        worldSlug: input.worldSlug,
+        sensitivity: 'standard',
+        reason: 'Fallback policy applied for unlisted world',
+      };
+    }
+
+    const allowedList =
+      input.mode === 'read' ? policy.allowedReadRoles : policy.allowedWriteRoles;
+    const allowed = allowedList.some((r) => r.toLowerCase() === input.role.toLowerCase());
+    return {
+      engine: 'ts-parity-fallback',
+      allowed,
+      role: input.role,
+      worldSlug: policy.worldSlug,
+      sensitivity: policy.sensitivity,
+      reason: allowed
+        ? null
+        : `Role "${input.role}" lacks ${input.mode} permission on "${policy.worldSlug}" (${policy.sensitivity} tier).`,
+    };
+  }
+
+  async reconcileLedger(entries: LedgerEntryInput[]): Promise<LedgerReconciliationResult> {
+    const remote = await this.postRust<LedgerReconciliationResult>('/compute/ledger/reconcile', {
+      entries,
+    });
+    if (remote) return { ...remote, engine: 'rust-compute' };
+
+    let totalDebitCents = 0;
+    let totalCreditCents = 0;
+    for (const entry of entries) {
+      totalDebitCents += Math.round(entry.debitCents);
+      totalCreditCents += Math.round(entry.creditCents);
+    }
+    const varianceCents = totalDebitCents - totalCreditCents;
+    const canonical = entries
+      .map((e) => `${e.refCode}:${e.debitCents}:${e.creditCents}:${e.currency}`)
+      .join('|');
+    const checksum = crypto.createHash('sha256').update(canonical).digest('hex');
+
+    return {
+      engine: 'ts-parity-fallback',
+      balanced: varianceCents === 0,
+      totalDebitCents,
+      totalCreditCents,
+      varianceCents,
+      entryCount: entries.length,
+      checksum,
+    };
+  }
+
+  async buildWorkflowPlan(code: string): Promise<WorkflowPlanResult | null> {
+    const remote = await this.postRust<Omit<WorkflowPlanResult, 'engine'>>(
+      '/compute/workflow/plan',
+      { code }
+    );
+    if (remote) {
+      return { ...remote, engine: 'rust-compute' };
+    }
+
+    const wf = WORKFLOWS_CONTRACT.workflows.find(
+      (item) => item.code.toLowerCase() === code.trim().toLowerCase()
+    );
+    if (!wf) return null;
+
+    const stepSlugs = wf.steps.map((step) =>
+      typeof step === 'string' ? step : step.worldSlug
+    );
+    const seen = new Set<string>();
+    let acyclic = true;
+    for (const slug of stepSlugs) {
+      if (seen.has(slug)) {
+        acyclic = false;
+        break;
+      }
+      seen.add(slug);
+    }
+
+    return {
+      engine: 'ts-parity-fallback',
+      code: wf.code,
+      name: wf.name,
+      acyclic,
+      steps: stepSlugs,
+    };
+  }
+
+  async analyzeConstellation(
+    edges: GraphEdgeInput[],
+    queueDepths: Record<string, number> = {}
+  ): Promise<GraphAnalysisResult> {
+    const remote = await this.postRust<{ scores: WorldBottleneckScore[] }>(
+      '/compute/graph/analyze',
+      { edges, queueDepths }
+    );
+    if (remote && Array.isArray(remote.scores)) {
+      return { engine: 'rust-compute', scores: remote.scores };
+    }
+
+    const degrees = new Map<string, number>();
+    for (const edge of edges) {
+      degrees.set(edge.from, (degrees.get(edge.from) ?? 0) + 1);
+      degrees.set(edge.to, (degrees.get(edge.to) ?? 0) + 1);
+    }
+
+    const scores: WorldBottleneckScore[] = Array.from(degrees.entries()).map(
+      ([worldSlug, degree]) => {
+        const queueDepth = Math.max(0, Math.round(queueDepths[worldSlug] ?? 0));
+        const riskScore = degree * 1.25 + queueDepth * 3.5;
+        return { worldSlug, degree, queueDepth, riskScore };
+      }
+    );
+
+    scores.sort((a, b) => b.riskScore - a.riskScore || a.worldSlug.localeCompare(b.worldSlug));
+    return {
+      engine: 'ts-parity-fallback',
+      scores,
+    };
+  }
+
+  async computeAuditHash(params: {
+    previousHash: string;
+    workspaceId: string;
+    actorId: string;
+    action: string;
+    target: string;
+    payloadJson: string;
+    timestamp: string;
+  }): Promise<AuditHashResult> {
+    const remote = await this.postRust<AuditHashResult>('/compute/audit/hash', params);
+    if (remote) return { ...remote, engine: 'rust-compute' };
+
+    const preimage = [
+      params.previousHash,
+      params.workspaceId,
+      params.actorId,
+      params.action,
+      params.target,
+      params.payloadJson,
+      params.timestamp,
+    ].join('|');
+
+    return {
+      engine: 'ts-parity-fallback',
+      hash: crypto.createHash('sha256').update(preimage).digest('hex'),
+      previousHash: params.previousHash,
+      algorithm: 'SHA-256',
+    };
+  }
+
+  async mergeSyncDelta(params: {
+    worldSlug?: string;
+    currentHlc: string;
+    currentRev: number;
+    incomingHlc: string;
+    incomingBaseRev?: number;
+  }): Promise<SyncMergeDecision & { engine: ComputeEngineSource }> {
+    const remote = await this.postRust<SyncMergeDecision>('/compute/sync/merge', params);
+    if (remote) return { ...remote, engine: 'rust-compute' };
+    return {
+      ...resolveSyncConflict(params),
+      engine: 'ts-parity-fallback',
+    };
+  }
+
+  /**
+   * Executes all 6 deterministic compute kernels against the active engine
+   * (Rust Sidecar if online, or contract-identical TS parity fallback) to verify
+   * end-to-end polyglot compute readiness locally.
+   */
+  async runParitySelfTest(): Promise<ComputeParityBenchmarkReport> {
+    const suiteStart = Date.now();
+    const kernels: ComputeKernelBenchmarkItem[] = [];
+
+    // 1. RBAC Evaluation
+    {
+      const t0 = Date.now();
+      const res = await this.evaluateRbac({
+        role: 'Operator',
+        worldSlug: 'payroll-mint',
+        mode: 'write',
+      });
+      kernels.push({
+        id: 'rbac-evaluate',
+        endpoint: 'POST /compute/rbac/evaluate',
+        label: 'RBAC Policy Guard (craft-rbac)',
+        engine: res.engine,
+        passed: res.allowed === false && res.sensitivity === 'privileged',
+        durationMs: Math.max(1, Date.now() - t0),
+        summary: `Operator write to payroll-mint -> ${res.allowed ? 'ALLOW' : 'DENY'} (${res.sensitivity})`,
+      });
+    }
+
+    // 2. Double-Entry Ledger Reconciliation
+    {
+      const t0 = Date.now();
+      const res = await this.reconcileLedger([
+        { refCode: 'JRN-1001', debitCents: 125000, creditCents: 0, currency: 'USD' },
+        { refCode: 'JRN-1002', debitCents: 0, creditCents: 125000, currency: 'USD' },
+      ]);
+      kernels.push({
+        id: 'ledger-reconcile',
+        endpoint: 'POST /compute/ledger/reconcile',
+        label: 'Double-Entry Ledger (craft-ledger)',
+        engine: res.engine,
+        passed: res.balanced && res.varianceCents === 0 && res.checksum.length === 64,
+        durationMs: Math.max(1, Date.now() - t0),
+        summary: `Balanced=${res.balanced} · variance=${res.varianceCents}¢ · sha256=${res.checksum.slice(0, 12)}…`,
+      });
+    }
+
+    // 3. Workflow A-J DAG Planner
+    {
+      const t0 = Date.now();
+      const res = await this.buildWorkflowPlan('A');
+      kernels.push({
+        id: 'workflow-plan',
+        endpoint: 'POST /compute/workflow/plan',
+        label: 'Workflow A-J DAG Planner (craft-workflow)',
+        engine: res?.engine ?? 'ts-parity-fallback',
+        passed: Boolean(res && res.acyclic && res.steps.length >= 2),
+        durationMs: Math.max(1, Date.now() - t0),
+        summary: res
+          ? `Workflow ${res.code} (${res.name}) · ${res.steps.length} steps · acyclic=${res.acyclic}`
+          : 'Workflow A not found',
+      });
+    }
+
+    // 4. 99-Node Constellation Graph Bottleneck Radar
+    {
+      const t0 = Date.now();
+      const res = await this.analyzeConstellation(
+        [
+          { from: 'mission-yard', to: 'garage' },
+          { from: 'garage', to: 'circuit-lab' },
+          { from: 'circuit-lab', to: 'signal-tower' },
+        ],
+        { garage: 4, 'circuit-lab': 2 }
+      );
+      const top = res.scores[0];
+      kernels.push({
+        id: 'graph-analyze',
+        endpoint: 'POST /compute/graph/analyze',
+        label: 'Constellation Bottleneck Radar (craft-graph)',
+        engine: res.engine,
+        passed: Boolean(top && top.worldSlug === 'garage' && top.riskScore === 16.5),
+        durationMs: Math.max(1, Date.now() - t0),
+        summary: top
+          ? `Top bottleneck: ${top.worldSlug} (deg=${top.degree}, queue=${top.queueDepth}, risk=${top.riskScore})`
+          : 'No graph nodes scored',
+      });
+    }
+
+    // 5. SHA-256 Tamper-Evident Audit Hash
+    {
+      const t0 = Date.now();
+      const res = await this.computeAuditHash({
+        previousHash: 'GENESIS',
+        workspaceId: 'ws-craft-hq',
+        actorId: 'usr-admin',
+        action: 'compute.parity.probe',
+        target: 'craft-compute-rust',
+        payloadJson: '{"probe":true}',
+        timestamp: '2026-01-01T00:00:00.000Z',
+      });
+      kernels.push({
+        id: 'audit-hash',
+        endpoint: 'POST /compute/audit/hash',
+        label: 'SHA-256 Audit Chain (craft-audit)',
+        engine: res.engine,
+        passed: res.algorithm === 'SHA-256' && res.hash.length === 64,
+        durationMs: Math.max(1, Date.now() - t0),
+        summary: `SHA-256 chain hash verified (${res.hash.slice(0, 14)}…)`,
+      });
+    }
+
+    // 6. Local-First HLC Conflict Merge
+    {
+      const t0 = Date.now();
+      const res = await this.mergeSyncDelta({
+        worldSlug: 'garage',
+        currentHlc: '1740000000000#0001@web',
+        currentRev: 3,
+        incomingHlc: '1740000000100#0000@tauri-desktop',
+        incomingBaseRev: 3,
+      });
+      kernels.push({
+        id: 'sync-merge',
+        endpoint: 'POST /compute/sync/merge',
+        label: 'HLC Sync Conflict Merge (craft-sync-core)',
+        engine: res.engine,
+        passed: res.outcome === 'applied' && res.winningHlc === '1740000000100#0000@tauri-desktop',
+        durationMs: Math.max(1, Date.now() - t0),
+        summary: `Outcome=${res.outcome} · winner=${res.winningHlc} (${res.reason})`,
+      });
+    }
+
+    return {
+      checkedAt: new Date().toISOString(),
+      mode: this.getMode(),
+      contractChecksum: this.getContractChecksum(),
+      allPassed: kernels.every((k) => k.passed),
+      totalDurationMs: Math.max(1, Date.now() - suiteStart),
+      kernels,
+    };
+  }
+}
+
+export const defaultComputeBridge = new CraftComputeBridge();

@@ -60,5 +60,20 @@ describe('WorkflowRunEngine & Step Planning (Workflows A–J)', () => {
     assert.ok(latest.workItemId, 'Live mode should track the created work item ID');
     assert.equal(db.listWorkItems('ws-studio-zero').length, beforeItems + 1);
     assert.ok(db.listNexusEvents('ws-studio-zero', 100).length > beforeEvents);
+
+    // Verify WF-B executed across operational 99-Bellum Sub-Worlds and committed a live SQLite ledger row in Billing Mint
+    const slugs = latest.steps.map((s) => s.worldSlug);
+    assert.deepEqual(slugs, [
+      'lead-foundry',
+      'deal-desk',
+      'billing-mint',
+      'order-wharf',
+      'warehouse-grid',
+    ]);
+    const billingRows = db.orm.search('bellum.billing_mint', { workspaceId: 'ws-studio-zero' });
+    assert.ok(
+      billingRows.some((r) => String(r.ref_code) === 'WFB-S3'),
+      'WF-B live run must commit a real operational ledger row in bellum.billing_mint'
+    );
   });
 });

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "4.0.0",
+  "masterChecksum": "6de3e014e19920d275479da5ebee10011c4bcd57c429bd2bf583c65758a3fe2f",
+  "files": {
+    "universe-99.json": "72cd4e88c94c65db2537e4d9c2aa69ab069d85f8dcbb7807aae7f5dc173ebfbd",
+    "rbac-policies.json": "4c116b9eff0f174ce9c76539a4591bad765308bb0c40786e7ac62ef5cd6efdc4",
+    "workflows-a-j.json": "ebdc491c1a3f5346f34c0965cdd181aa9b71b5185ed419ebee4d96530194cbb2",
+    "sync-protocol.json": "d2231ea1bfeb42cd371c8b578bbd71e4cea7f9702b91d16f4e6affbf58938dbe",
+    "control-plane.json": "7be1edc39e24fbf1b626cf4082270297038045433c2a5809ad118d1a47adbdc9",
+    "api-routes.json": "2ef72e6cd7c506f80a3ddff5a54c68f3e5e3ce643988c632415b0cf90f6a4d02",
+    "brain-task.schema.json": "2b5afc80b6ffd2c03fc920acdb24928eff02f59b7eeded21f66a2876a070e34a",
+    "forge-loom.schema.json": "c3b44dc88a85b41570377d1256a36d861bfbaa7d20701f8f1b705e2b95f2ccf4"
+  }
+}

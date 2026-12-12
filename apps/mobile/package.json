@@ -1,0 +1,12 @@
+{
+  "name": "@craft/mobile",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "android:dev": "tauri android dev --config ./tauri.mobile.conf.json",
+    "ios:dev": "tauri ios dev --config ./tauri.mobile.conf.json",
+    "android:build": "tauri android build --config ./tauri.mobile.conf.json",
+    "ios:build": "tauri ios build --config ./tauri.mobile.conf.json"
+  }
+}

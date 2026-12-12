@@ -5,8 +5,7 @@ import { craftApi } from '../../app/providers/apiClient';
 import { getWorldBySlug, UNIVERSE_WORLDS, type UniverseWorldMeta } from '../../app/world/universeRegistry';
 import { craftKernel } from '../../kernel/addons';
 import type { OrmRecord, WorkItemRecord } from '../../kernel/types';
-import { SectionHeader } from '../clm/SectionHeader';
-import { CraftButton } from '../primitives/CraftPrimitives';
+import { CraftButton, SectionHeader } from '@craft/ui';
 import { ModelFormDialog } from './ModelFormDialog';
 
 interface WorldOperationsQueueProps {

@@ -12,13 +12,13 @@ test('Odoo-style Auto-Sync ORM boots without SQL migrations and seeds all core m
     assert.equal(health.status, 'ok');
     assert.equal(health.database.engine, 'sqlite');
     assert.equal(health.database.connected, true);
-    assert.ok(health.database.modelsSynced >= 13);
-    assert.equal(health.database.addonsLoaded, 28);
+    assert.ok(health.database.modelsSynced >= 126);
+    assert.equal(health.database.addonsLoaded, 100);
     assert.equal(health.runtime.kernelMode, 'odoo-style-orm-auto-sync');
 
     const meta = db.getMeta();
     assert.equal(meta.worldsCount, 27);
-    assert.equal(meta.addonsCount, 28);
+    assert.equal(meta.addonsCount, 100);
     assert.ok(meta.workspacesCount >= 2);
     assert.ok(meta.workItemsCount >= 10);
   } finally {
@@ -140,7 +140,7 @@ test('All 27 Worlds own live SQLite ORM models and generic declarative actions p
   const db = new CraftDatabase(':memory:');
   try {
     const health = db.getHealth();
-    assert.equal(health.database.modelsSynced, 54);
+    assert.equal(health.database.modelsSynced, 126);
 
     // Business World 10: Exchange advance_stage
     const deals = db.orm.search('exchange.deal', { workspaceId: 'ws-studio-zero' });
@@ -207,6 +207,80 @@ test('CraftAuthService hashes passwords with salted scrypt, verifies sessions, a
 
     db.auth.logout(loggedIn.token);
     assert.equal(db.auth.getSessionUser(loggedIn.token), null);
+  } finally {
+    db.close();
+  }
+});
+
+test('99 Bellum Expansion Worlds persist SQLite work items and hand off atomically to Parent Primary Worlds', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const created = db.createWorkItem({
+      workspaceId: 'ws-studio-zero',
+      destinationSlug: 'billing-mint',
+      title: 'Reconcile Q4 AR batch',
+      priority: 'high',
+    });
+    assert.equal(created.destinationSlug, 'billing-mint');
+
+    const handoff = db.handoffWorkItem(created.id, 'treasury', {
+      workspaceId: 'ws-studio-zero',
+      workflowCode: 'B',
+      note: 'Escalated to parent Treasury ledger',
+    });
+    assert.ok(handoff);
+    assert.equal(handoff.item.destinationSlug, 'treasury');
+    assert.equal(handoff.nexusEvent.fromWorldSlug, 'billing-mint');
+    assert.equal(handoff.nexusEvent.toWorldSlug, 'treasury');
+    assert.ok(handoff.nexusEvent.summary.includes('The Billing Mint'));
+  } finally {
+    db.close();
+  }
+});
+
+test('All 72 Expansion Worlds own dedicated SQLite ORM models with real CRUD, stage actions, and progressiveMode settings', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const counts = db.getAll99WorldRecordCounts('ws-studio-zero');
+    assert.equal(Object.keys(counts).length, 99);
+    assert.ok(counts['billing-mint'] >= 3, 'Billing Mint must seed >= 3 real SQLite rows');
+    assert.ok(counts['payroll-mint'] >= 3, 'Payroll Mint must seed >= 3 real SQLite rows');
+    assert.ok(counts['aiops-deck'] >= 3, 'AIOps Deck must seed >= 3 real SQLite rows');
+
+    const created = db.orm.create(
+      'bellum.billing_mint',
+      {
+        ref_code: 'INV-9901',
+        title: 'Northwind Q1 Usage Billing',
+        stage: 'Draft',
+        owner: 'Mina R.',
+        metric: '$28,400',
+      },
+      { workspaceId: 'ws-studio-zero' }
+    );
+    assert.equal(created.ref_code, 'INV-9901');
+    assert.equal(created.stage, 'Draft');
+
+    const advanced = db.orm.executeAction(
+      'bellum.billing_mint',
+      created.id,
+      'advance_stage',
+      {},
+      'ws-studio-zero'
+    );
+    assert.ok(advanced);
+    assert.equal(advanced.record.stage, 'Audited');
+    assert.ok(advanced.nexusEvent, 'Advancing Expansion World stage must emit a Nexus pulse');
+
+    const deleted = db.orm.unlink('bellum.billing_mint', created.id, 'ws-studio-zero');
+    assert.equal(deleted, true);
+
+    const updatedSettings = db.updateWorkspaceSettings('ws-studio-zero', {
+      progressiveMode: 'full-99',
+      enabledSubWorlds: ['billing-mint', 'deal-desk'],
+    });
+    assert.equal(updatedSettings.progressiveMode, 'full-99');
+    assert.deepEqual(updatedSettings.enabledSubWorlds, ['billing-mint', 'deal-desk']);
   } finally {
     db.close();
   }

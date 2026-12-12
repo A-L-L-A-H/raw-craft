@@ -1,0 +1,21 @@
+name: Branch Guard (dev -> main ONLY)
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  enforce-dev-to-main:
+    name: Enforce Promotion From dev Branch Only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify PR head branch is dev
+        run: |
+          HEAD_REF="${{ github.head_ref }}"
+          echo "Incoming PR to main from branch: ${HEAD_REF}"
+          if [ "${HEAD_REF}" != "dev" ]; then
+            echo "::error::BLOCKED — Pull Requests targeting 'main' MUST come exclusively from 'dev' (received '${HEAD_REF}'). Open your PR against 'dev' first."
+            exit 1
+          fi
+          echo "OK: Promotion PR from 'dev' -> 'main' authorized."

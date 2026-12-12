@@ -3,24 +3,24 @@ import { ArrowRight, CheckCheck, RefreshCw } from 'lucide-react';
 import {
   CONTINENTS,
   getWorldsByContinent,
-  type WorldSlug,
 } from '../universeRegistry';
+import { getSubWorldsForParent } from '../bellumRegistry';
 import type { HealthStatus, MetaInfo, NotificationRecord, WorkItemRecord } from '../../../kernel/types';
 import {
   CraftButton,
   CraftDialog,
   CraftDrawer,
   StatusIndicator,
-} from '../../../components/primitives/CraftPrimitives';
+} from '@craft/ui';
 
 interface QuickCreateDialogProps {
   open: boolean;
   workspaceId: string;
-  defaultDestination: WorldSlug;
+  defaultDestination: string;
   onClose: () => void;
   onCreate: (payload: {
     workspaceId: string;
-    destinationSlug: WorldSlug;
+    destinationSlug: string;
     title: string;
     kind: WorkItemRecord['kind'];
     priority: WorkItemRecord['priority'];
@@ -36,7 +36,7 @@ export function QuickCreateDialog({
   onCreate,
 }: QuickCreateDialogProps) {
   const [title, setTitle] = useState('');
-  const [destinationSlug, setDestinationSlug] = useState<WorldSlug>(defaultDestination);
+  const [destinationSlug, setDestinationSlug] = useState<string>(defaultDestination);
   const [kind, setKind] = useState<WorkItemRecord['kind']>('task');
   const [priority, setPriority] = useState<WorkItemRecord['priority']>('normal');
   const [assignee, setAssignee] = useState('Mina K.');
@@ -74,8 +74,8 @@ export function QuickCreateDialog({
     <CraftDialog
       open={open}
       onClose={onClose}
-      title="Quick Create (27 Worlds)"
-      subtitle="Dispatch a work item directly into SQLite and emit a live Nexus event"
+      title="Quick Create (99 Worlds)"
+      subtitle="Dispatch an operational item to any Primary (01–27) or Expansion (28–99) World in SQLite"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
@@ -90,7 +90,7 @@ export function QuickCreateDialog({
               setTitle(e.target.value);
               if (error) setError(null);
             }}
-            placeholder="e.g. Ship Commerce Harbor freight sync to Supply Yard"
+            placeholder="e.g. Reconcile Billing Mint invoice batch with General Ledger"
             className="w-full px-3 py-2 bg-[#FAF8F2] text-[#17191E] border-[1.5px] border-[#17191E] text-sm"
           />
           {error ? <p className="text-xs font-semibold text-[#C94D2B]">{error}</p> : null}
@@ -99,24 +99,29 @@ export function QuickCreateDialog({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label htmlFor="qc-dest" className="block text-xs font-mono font-semibold text-[#17191E]">
-              Target World (01–27)
+              Target World (01–99)
             </label>
             <select
               id="qc-dest"
               value={destinationSlug}
-              onChange={(e) => setDestinationSlug(e.target.value as WorldSlug)}
+              onChange={(e) => setDestinationSlug(e.target.value)}
               className="w-full px-3 py-2 bg-[#FAF8F2] text-[#17191E] border-[1.5px] border-[#17191E] text-sm"
             >
               {CONTINENTS.map((continent) => (
                 <optgroup
                   key={continent.id}
-                  label={`Continent ${continent.roman} — ${continent.name} (${continent.worldRange})`}
+                  label={`Continent ${continent.roman} — ${continent.name}`}
                 >
-                  {getWorldsByContinent(continent.id).map((w) => (
+                  {getWorldsByContinent(continent.id).flatMap((w) => [
                     <option key={w.slug} value={w.slug}>
                       {w.number} {w.name} ({w.category})
-                    </option>
-                  ))}
+                    </option>,
+                    ...getSubWorldsForParent(w.slug).map((sub) => (
+                      <option key={sub.slug} value={sub.slug}>
+                        &nbsp;&nbsp;↳ {sub.number} {sub.name}
+                      </option>
+                    )),
+                  ])}
                 </optgroup>
               ))}
             </select>
@@ -191,7 +196,7 @@ interface InboxDrawerProps {
   onClose: () => void;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
-  onJumpToDestination: (slug: WorldSlug) => void;
+  onJumpToDestination: (slug: string) => void;
 }
 
 export function InboxDrawer({
@@ -258,7 +263,7 @@ export function InboxDrawer({
                     onClick={() => {
                       if (!n.isRead) onMarkRead(n.id);
                       onClose();
-                      onJumpToDestination(n.destinationSlug as WorldSlug);
+                      onJumpToDestination(n.destinationSlug);
                     }}
                     className="inline-flex items-center gap-1 text-[#17191E] font-semibold hover:text-[#FF6A24] cursor-pointer"
                   >
@@ -382,7 +387,7 @@ export function SystemProfileDrawer({
               <div className="px-3 py-2 flex justify-between gap-2">
                 <dt className="text-[#20232A]/75">Universe Topology</dt>
                 <dd className="font-mono font-semibold text-[#C94D2B]">
-                  {meta.continentsCount} Continents · {meta.worldsCount} Worlds · {meta.nexusCapabilitiesCount} Nexus
+                  {meta.continentsCount} Continents · 99 Bellum (27+72) · {meta.nexusCapabilitiesCount} Nexus
                 </dd>
               </div>
               <div className="px-3 py-2 flex justify-between gap-2">

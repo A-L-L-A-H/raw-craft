@@ -1,0 +1,562 @@
+import crypto from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import {
+  CraftControlPlaneEngine,
+  type ControlPlaneStore,
+  type OidcAuthCodeRecord,
+  type OidcTokenClaims,
+  type OtelMetricRecord,
+  type OtelSpanRecord,
+  type SyncedBrainTask,
+  type WebhookDeliveryRecord,
+  type WebhookEndpointRecord,
+} from '../../../edge-cloudflare/src/controlPlaneCore.ts';
+import { compareHlc, HybridLogicalClock, type SyncMutation } from '@craft/sync-client';
+import { defaultComputeBridge } from '@craft/compute-bridge';
+
+/**
+ * SQLite-backed implementation of Cloudflare Edge Control Plane Store + Local-First Sync Outbox +
+ * SHA-256 Hash-Chained Audit Ledger so the entire platform runs live locally on port 3000
+ * with 100% contract parity to Cloudflare D1 Workers.
+ */
+export class SqliteControlPlaneStore implements ControlPlaneStore {
+  private readonly db: DatabaseSync;
+  private readonly hlc = new HybridLogicalClock('gateway-ts');
+
+  constructor(db: DatabaseSync) {
+    this.db = db;
+    this.ensureSchema();
+  }
+
+  private ensureSchema(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS cp_oidc_codes (
+        code TEXT PRIMARY KEY,
+        payload_json TEXT NOT NULL,
+        consumed_at TEXT
+      );
+      CREATE TABLE IF NOT EXISTS cp_oidc_revoked (
+        jti TEXT PRIMARY KEY,
+        revoked_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cp_webhook_endpoints (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        url TEXT NOT NULL,
+        events_json TEXT NOT NULL,
+        secret TEXT NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cp_webhook_deliveries (
+        id TEXT PRIMARY KEY,
+        endpoint_id TEXT,
+        direction TEXT NOT NULL,
+        source TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        signature_valid INTEGER NOT NULL DEFAULT 1,
+        status_code INTEGER NOT NULL DEFAULT 200,
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cp_otel_spans (
+        span_id TEXT PRIMARY KEY,
+        trace_id TEXT NOT NULL,
+        service_name TEXT NOT NULL,
+        operation_name TEXT NOT NULL,
+        status_code TEXT NOT NULL,
+        duration_ms REAL NOT NULL,
+        attributes_json TEXT NOT NULL,
+        recorded_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cp_otel_metrics (
+        id TEXT PRIMARY KEY,
+        service_name TEXT NOT NULL,
+        metric_name TEXT NOT NULL,
+        metric_value REAL NOT NULL,
+        unit TEXT NOT NULL,
+        attributes_json TEXT NOT NULL,
+        recorded_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cp_brain_tasks (
+        task_id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        status TEXT NOT NULL,
+        priority TEXT NOT NULL,
+        domain TEXT NOT NULL,
+        world_slug TEXT NOT NULL,
+        owner TEXT NOT NULL,
+        depends_on_json TEXT NOT NULL,
+        tags_json TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
+        hlc TEXT NOT NULL,
+        device_id TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS local_first_sync_log (
+        mutation_id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        model TEXT NOT NULL,
+        record_id TEXT NOT NULL,
+        op TEXT NOT NULL,
+        values_json TEXT,
+        hlc TEXT NOT NULL,
+        rev INTEGER NOT NULL DEFAULT 1,
+        device_id TEXT NOT NULL,
+        outcome TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS audit_hash_chain (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        workspace_id TEXT NOT NULL,
+        actor_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        target TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        previous_hash TEXT NOT NULL,
+        entry_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `);
+  }
+
+  saveAuthCode(rec: OidcAuthCodeRecord): void {
+    this.db
+      .prepare('INSERT OR REPLACE INTO cp_oidc_codes (code, payload_json, consumed_at) VALUES (?, ?, ?)')
+      .run(rec.code, JSON.stringify(rec), rec.consumedAt ?? null);
+  }
+
+  consumeAuthCode(code: string): OidcAuthCodeRecord | null {
+    const row = this.db
+      .prepare('SELECT payload_json, consumed_at FROM cp_oidc_codes WHERE code = ?')
+      .get(code) as { payload_json: string; consumed_at: string | null } | undefined;
+    if (!row || row.consumed_at) return null;
+    this.db
+      .prepare('UPDATE cp_oidc_codes SET consumed_at = ? WHERE code = ?')
+      .run(new Date().toISOString(), code);
+    return JSON.parse(row.payload_json) as OidcAuthCodeRecord;
+  }
+
+  saveToken(_jti: string, _tokenType: 'access' | 'refresh', _claims: OidcTokenClaims): void {}
+
+  isTokenRevoked(jti: string): boolean {
+    const row = this.db.prepare('SELECT jti FROM cp_oidc_revoked WHERE jti = ?').get(jti);
+    return Boolean(row);
+  }
+
+  revokeToken(jti: string): void {
+    this.db
+      .prepare('INSERT OR REPLACE INTO cp_oidc_revoked (jti, revoked_at) VALUES (?, ?)')
+      .run(jti, new Date().toISOString());
+  }
+
+  saveWebhookEndpoint(ep: WebhookEndpointRecord): void {
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO cp_webhook_endpoints
+         (id, workspace_id, url, events_json, secret, active, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        ep.id,
+        ep.workspaceId,
+        ep.url,
+        JSON.stringify(ep.events),
+        ep.secret,
+        ep.active ? 1 : 0,
+        ep.createdAt
+      );
+  }
+
+  listWebhookEndpoints(workspaceId?: string): WebhookEndpointRecord[] {
+    const rows = (
+      workspaceId
+        ? this.db
+            .prepare('SELECT * FROM cp_webhook_endpoints WHERE workspace_id = ? ORDER BY created_at DESC')
+            .all(workspaceId)
+        : this.db.prepare('SELECT * FROM cp_webhook_endpoints ORDER BY created_at DESC').all()
+    ) as Array<{
+      id: string;
+      workspace_id: string;
+      url: string;
+      events_json: string;
+      secret: string;
+      active: number;
+      created_at: string;
+    }>;
+    return rows.map((r) => ({
+      id: r.id,
+      workspaceId: r.workspace_id,
+      url: r.url,
+      events: JSON.parse(r.events_json) as string[],
+      secret: r.secret,
+      active: r.active === 1,
+      createdAt: r.created_at,
+    }));
+  }
+
+  saveWebhookDelivery(del: WebhookDeliveryRecord): void {
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO cp_webhook_deliveries
+         (id, endpoint_id, direction, source, event_type, signature_valid, status_code, payload_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        del.id,
+        del.endpointId ?? null,
+        del.direction,
+        del.source,
+        del.eventType,
+        del.signatureValid ? 1 : 0,
+        del.statusCode,
+        del.payloadJson,
+        del.createdAt
+      );
+  }
+
+  listWebhookDeliveries(limit = 50): WebhookDeliveryRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM cp_webhook_deliveries ORDER BY created_at DESC LIMIT ?')
+      .all(limit) as Array<{
+      id: string;
+      endpoint_id: string | null;
+      direction: 'outbound' | 'inbound';
+      source: string;
+      event_type: string;
+      signature_valid: number;
+      status_code: number;
+      payload_json: string;
+      created_at: string;
+    }>;
+    return rows.map((r) => ({
+      id: r.id,
+      endpointId: r.endpoint_id,
+      direction: r.direction,
+      source: r.source,
+      eventType: r.event_type,
+      signatureValid: r.signature_valid === 1,
+      statusCode: r.status_code,
+      payloadJson: r.payload_json,
+      createdAt: r.created_at,
+    }));
+  }
+
+  saveOtelSpans(spans: OtelSpanRecord[]): void {
+    const stmt = this.db.prepare(
+      `INSERT OR REPLACE INTO cp_otel_spans
+       (span_id, trace_id, service_name, operation_name, status_code, duration_ms, attributes_json, recorded_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+    for (const s of spans) {
+      stmt.run(
+        s.spanId,
+        s.traceId,
+        s.serviceName,
+        s.operationName,
+        s.statusCode,
+        s.durationMs,
+        JSON.stringify(s.attributes),
+        s.recordedAt
+      );
+    }
+  }
+
+  saveOtelMetrics(metrics: OtelMetricRecord[]): void {
+    const stmt = this.db.prepare(
+      `INSERT OR REPLACE INTO cp_otel_metrics
+       (id, service_name, metric_name, metric_value, unit, attributes_json, recorded_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    );
+    for (const m of metrics) {
+      stmt.run(
+        m.id,
+        m.serviceName,
+        m.metricName,
+        m.metricValue,
+        m.unit,
+        JSON.stringify(m.attributes),
+        m.recordedAt
+      );
+    }
+  }
+
+  getDxSummary() {
+    const spanRows = this.db
+      .prepare('SELECT * FROM cp_otel_spans ORDER BY recorded_at DESC LIMIT 200')
+      .all() as Array<{
+      span_id: string;
+      trace_id: string;
+      service_name: string;
+      operation_name: string;
+      status_code: 'OK' | 'ERROR';
+      duration_ms: number;
+      attributes_json: string;
+      recorded_at: string;
+    }>;
+    const totalSpans = spanRows.length;
+    const errorSpans = spanRows.filter((s) => s.status_code === 'ERROR').length;
+    const avgLatencyMs =
+      totalSpans > 0
+        ? Math.round((spanRows.reduce((a, s) => a + s.duration_ms, 0) / totalSpans) * 100) / 100
+        : 0;
+    const agentTurns = spanRows.filter((s) => s.operation_name.startsWith('agent.turn')).length;
+    const toolInvocations = spanRows.filter((s) =>
+      s.operation_name.startsWith('agent.tool')
+    ).length;
+    const tokenRow = this.db
+      .prepare("SELECT COALESCE(SUM(metric_value), 0) AS total FROM cp_otel_metrics WHERE metric_name = 'agent.tokens.total'")
+      .get() as { total: number };
+    const servicesActive = Array.from(new Set(spanRows.map((s) => s.service_name)));
+    return {
+      totalSpans,
+      errorSpans,
+      errorRatePct: totalSpans > 0 ? Math.round((errorSpans / totalSpans) * 10000) / 100 : 0,
+      avgLatencyMs,
+      agentTurns,
+      toolInvocations,
+      totalTokens: Number(tokenRow?.total ?? 0),
+      servicesActive,
+      recentSpans: spanRows.slice(0, 20).map((r) => ({
+        spanId: r.span_id,
+        traceId: r.trace_id,
+        serviceName: r.service_name,
+        operationName: r.operation_name,
+        statusCode: r.status_code,
+        durationMs: r.duration_ms,
+        attributes: JSON.parse(r.attributes_json) as Record<string, unknown>,
+        recordedAt: r.recorded_at,
+      })),
+    };
+  }
+
+  upsertBrainTasks(tasks: SyncedBrainTask[]): { applied: number; ignoredStale: number } {
+    let applied = 0;
+    let ignoredStale = 0;
+    const getStmt = this.db.prepare('SELECT hlc FROM cp_brain_tasks WHERE task_id = ?');
+    const upsertStmt = this.db.prepare(
+      `INSERT OR REPLACE INTO cp_brain_tasks
+       (task_id, title, status, priority, domain, world_slug, owner, depends_on_json, tags_json, content_hash, hlc, device_id, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+    for (const t of tasks) {
+      const existing = getStmt.get(t.taskId) as { hlc: string } | undefined;
+      if (existing && compareHlc(t.hlc, existing.hlc) < 0) {
+        ignoredStale += 1;
+        continue;
+      }
+      upsertStmt.run(
+        t.taskId,
+        t.title,
+        t.status,
+        t.priority,
+        t.domain,
+        t.worldSlug,
+        t.owner,
+        JSON.stringify(t.dependsOn),
+        JSON.stringify(t.tags),
+        t.contentHash,
+        t.hlc,
+        t.deviceId,
+        t.updatedAt
+      );
+      applied += 1;
+    }
+    return { applied, ignoredStale };
+  }
+
+  pullBrainTasks(sinceHlc?: string): SyncedBrainTask[] {
+    const rows = this.db
+      .prepare('SELECT * FROM cp_brain_tasks ORDER BY hlc ASC')
+      .all() as Array<{
+      task_id: string;
+      title: string;
+      status: string;
+      priority: string;
+      domain: string;
+      world_slug: string;
+      owner: string;
+      depends_on_json: string;
+      tags_json: string;
+      content_hash: string;
+      hlc: string;
+      device_id: string;
+      updated_at: string;
+    }>;
+    const mapped: SyncedBrainTask[] = rows.map((r) => ({
+      taskId: r.task_id,
+      title: r.title,
+      status: r.status,
+      priority: r.priority,
+      domain: r.domain,
+      worldSlug: r.world_slug,
+      owner: r.owner,
+      dependsOn: JSON.parse(r.depends_on_json) as string[],
+      tags: JSON.parse(r.tags_json) as string[],
+      contentHash: r.content_hash,
+      hlc: r.hlc,
+      deviceId: r.device_id,
+      updatedAt: r.updated_at,
+    }));
+    if (!sinceHlc) return mapped;
+    return mapped.filter((t) => compareHlc(t.hlc, sinceHlc) > 0);
+  }
+
+  async applyLocalFirstMutations(mutations: SyncMutation[]) {
+    const results: Array<{
+      mutationId: string;
+      outcome: string;
+      serverHlc: string;
+      reason: string;
+    }> = [];
+
+    for (const mut of mutations) {
+      const existing = this.db
+        .prepare(
+          'SELECT hlc, rev FROM local_first_sync_log WHERE workspace_id = ? AND model = ? AND record_id = ? ORDER BY hlc DESC LIMIT 1'
+        )
+        .get(mut.workspaceId, mut.model, mut.recordId) as { hlc: string; rev: number } | undefined;
+
+      const worldSlug = mut.model.startsWith('bellum.')
+        ? mut.model.slice('bellum.'.length).replace(/_/g, '-')
+        : undefined;
+
+      const decision = await defaultComputeBridge.mergeSyncDelta({
+        worldSlug,
+        currentHlc: existing?.hlc ?? '',
+        currentRev: existing?.rev ?? 0,
+        incomingHlc: mut.hlc,
+        incomingBaseRev: mut.baseRev,
+      });
+
+      const serverHlc = this.hlc.receive(mut.hlc);
+      const nextRev = (existing?.rev ?? 0) + (decision.outcome === 'applied' ? 1 : 0);
+
+      this.db
+        .prepare(
+          `INSERT OR IGNORE INTO local_first_sync_log
+           (mutation_id, workspace_id, model, record_id, op, values_json, hlc, rev, device_id, outcome, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          mut.mutationId || `mut_${crypto.randomUUID()}`,
+          mut.workspaceId,
+          mut.model,
+          mut.recordId,
+          mut.op,
+          JSON.stringify(mut.values ?? {}),
+          decision.outcome === 'applied' ? serverHlc : existing?.hlc ?? serverHlc,
+          nextRev,
+          mut.deviceId,
+          decision.outcome,
+          new Date().toISOString()
+        );
+
+      results.push({
+        mutationId: mut.mutationId,
+        outcome: decision.outcome,
+        serverHlc,
+        reason: decision.reason,
+      });
+    }
+
+    return { results, cursorHlc: this.hlc.tick() };
+  }
+
+  pullLocalFirstDeltas(workspaceId: string, sinceHlc?: string, limit = 100) {
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM local_first_sync_log
+         WHERE workspace_id = ? AND outcome = 'applied'
+         ORDER BY hlc ASC LIMIT ?`
+      )
+      .all(workspaceId, Math.min(500, Math.max(1, limit))) as Array<{
+      mutation_id: string;
+      workspace_id: string;
+      model: string;
+      record_id: string;
+      op: string;
+      values_json: string;
+      hlc: string;
+      rev: number;
+      device_id: string;
+      created_at: string;
+    }>;
+
+    const deltas = sinceHlc
+      ? rows.filter((r) => compareHlc(r.hlc, sinceHlc) > 0)
+      : rows;
+
+    return {
+      deltas: deltas.map((d) => ({
+        mutationId: d.mutation_id,
+        workspaceId: d.workspace_id,
+        model: d.model,
+        recordId: d.record_id,
+        op: d.op,
+        values: JSON.parse(d.values_json || '{}') as Record<string, unknown>,
+        hlc: d.hlc,
+        rev: d.rev,
+        deviceId: d.device_id,
+        createdAt: d.created_at,
+      })),
+      cursorHlc: deltas.length > 0 ? deltas[deltas.length - 1].hlc : sinceHlc ?? this.hlc.tick(),
+    };
+  }
+
+  async appendAuditEntry(params: {
+    workspaceId: string;
+    actorId: string;
+    action: string;
+    target: string;
+    payload: Record<string, unknown>;
+  }) {
+    const last = this.db
+      .prepare('SELECT entry_hash FROM audit_hash_chain ORDER BY seq DESC LIMIT 1')
+      .get() as { entry_hash: string } | undefined;
+    const previousHash = last?.entry_hash ?? '0'.repeat(64);
+    const timestamp = new Date().toISOString();
+    const payloadJson = JSON.stringify(params.payload);
+
+    const hashed = await defaultComputeBridge.computeAuditHash({
+      previousHash,
+      workspaceId: params.workspaceId,
+      actorId: params.actorId,
+      action: params.action,
+      target: params.target,
+      payloadJson,
+      timestamp,
+    });
+
+    this.db
+      .prepare(
+        `INSERT INTO audit_hash_chain
+         (workspace_id, actor_id, action, target, payload_json, previous_hash, entry_hash, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        params.workspaceId,
+        params.actorId,
+        params.action,
+        params.target,
+        payloadJson,
+        previousHash,
+        hashed.hash,
+        timestamp
+      );
+
+    return hashed;
+  }
+
+  listAuditEntries(limit = 50) {
+    return this.db
+      .prepare('SELECT * FROM audit_hash_chain ORDER BY seq DESC LIMIT ?')
+      .all(Math.min(200, Math.max(1, limit)));
+  }
+}
+
+export function createSqliteControlPlaneEngine(db: DatabaseSync) {
+  const store = new SqliteControlPlaneStore(db);
+  const engine = new CraftControlPlaneEngine({ store });
+  return { store, engine };
+}

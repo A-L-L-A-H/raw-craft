@@ -1,7 +1,13 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import type { CraftDatabase } from './db.ts';
 import { WorkflowRunEngine } from './workflowEngine.ts';
 import { CraftAiService, GEMINI_SIGNAL_MODEL } from './aiService.ts';
+import { ALL_99_WORLDS, getBellumStats } from '../app/world/bellumRegistry.ts';
+import {
+  canRoleAccessWorld,
+  listSensitiveWorldSlugs,
+  type AuthRole,
+} from '../kernel/rbac.ts';
 
 function defaultWs(val: unknown): string {
   return typeof val === 'string' && val.trim() ? val.trim() : 'ws-studio-zero';
@@ -17,6 +23,49 @@ export function createKernelRouter(db: CraftDatabase): Router {
   const router = Router();
   const workflowEngine = new WorkflowRunEngine(db);
   const aiService = new CraftAiService(db);
+
+  function resolveRequestRole(req: Request): AuthRole {
+    const token = extractBearer(req.headers.authorization);
+    const session = db.auth.getSessionUser(token);
+    return session?.user.role ?? 'Operator';
+  }
+
+  function enforceWorldRbac(
+    req: Request,
+    res: Response,
+    worldSlug: string | undefined,
+    mode: 'read' | 'write',
+    workspaceId = 'ws-studio-zero'
+  ): boolean {
+    if (!worldSlug) return true;
+    const role = resolveRequestRole(req);
+    const check = canRoleAccessWorld(role, worldSlug, mode);
+    if (check.allowed) {
+      return true;
+    }
+    const reasonText = check.reason ?? check.policy.rationale;
+    try {
+      db.emitNexusEvent({
+        workspaceId,
+        fromWorldSlug: 'guardian-citadel',
+        toWorldSlug: worldSlug,
+        workflowCode: 'I',
+        eventType: 'rbac.access_denied',
+        summary: `RBAC blocked ${role} (${mode}) on ${worldSlug}: ${reasonText}`,
+      });
+    } catch {
+      // ignore audit logging failure
+    }
+    res.status(403).json({
+      error: reasonText,
+      code: 'RBAC_FORBIDDEN',
+      role,
+      mode,
+      worldSlug,
+      policy: check.policy,
+    });
+    return false;
+  }
 
   router.get('/api/health', (_req, res) => {
     const health = db.getHealth();
@@ -136,6 +185,10 @@ export function createKernelRouter(db: CraftDatabase): Router {
         typeof req.query.workspaceId === 'string' && req.query.workspaceId.trim()
           ? req.query.workspaceId.trim()
           : undefined;
+      const worldSlug = db.kernel.getWorldSlugForModel(req.params.model);
+      if (!enforceWorldRbac(req, res, worldSlug, 'read', workspaceId ?? 'ws-studio-zero')) {
+        return;
+      }
       const search = typeof req.query.search === 'string' ? req.query.search : undefined;
       const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
       const filters: Record<string, string> = {};
@@ -164,6 +217,10 @@ export function createKernelRouter(db: CraftDatabase): Router {
           : typeof body.workspace_id === 'string'
             ? body.workspace_id
             : 'ws-studio-zero';
+      const worldSlug = db.kernel.getWorldSlugForModel(req.params.model);
+      if (!enforceWorldRbac(req, res, worldSlug, 'write', workspaceId)) {
+        return;
+      }
       const data =
         body.values && typeof body.values === 'object'
           ? (body.values as Record<string, unknown>)
@@ -180,6 +237,10 @@ export function createKernelRouter(db: CraftDatabase): Router {
       const body = (req.body ?? {}) as Record<string, unknown>;
       const workspaceId =
         typeof body.workspaceId === 'string' ? body.workspaceId : undefined;
+      const worldSlug = db.kernel.getWorldSlugForModel(req.params.model);
+      if (!enforceWorldRbac(req, res, worldSlug, 'write', workspaceId ?? 'ws-studio-zero')) {
+        return;
+      }
       const data =
         body.values && typeof body.values === 'object'
           ? (body.values as Record<string, unknown>)
@@ -199,6 +260,10 @@ export function createKernelRouter(db: CraftDatabase): Router {
     try {
       const workspaceId =
         typeof req.query.workspaceId === 'string' ? req.query.workspaceId : undefined;
+      const worldSlug = db.kernel.getWorldSlugForModel(req.params.model);
+      if (!enforceWorldRbac(req, res, worldSlug, 'write', workspaceId ?? 'ws-studio-zero')) {
+        return;
+      }
       const ok = db.orm.unlink(req.params.model, req.params.id, workspaceId);
       if (!ok) {
         res.status(404).json({ error: 'Record not found.' });
@@ -215,6 +280,10 @@ export function createKernelRouter(db: CraftDatabase): Router {
       const body = (req.body ?? {}) as Record<string, unknown>;
       const workspaceId =
         typeof body.workspaceId === 'string' ? body.workspaceId : undefined;
+      const worldSlug = db.kernel.getWorldSlugForModel(req.params.model);
+      if (!enforceWorldRbac(req, res, worldSlug, 'write', workspaceId ?? 'ws-studio-zero')) {
+        return;
+      }
       const result = db.orm.executeAction(
         req.params.model,
         req.params.id,
@@ -243,11 +312,17 @@ export function createKernelRouter(db: CraftDatabase): Router {
 
   router.patch('/api/workspaces/:id/settings', (req, res) => {
     try {
-      const { industryPackSlug, enabledWorlds, focusMode } = req.body ?? {};
+      const { industryPackSlug, enabledWorlds, enabledSubWorlds, focusMode, progressiveMode } =
+        req.body ?? {};
       const settings = db.updateWorkspaceSettings(req.params.id, {
         industryPackSlug: typeof industryPackSlug === 'string' ? industryPackSlug : undefined,
         enabledWorlds: Array.isArray(enabledWorlds) ? enabledWorlds : undefined,
+        enabledSubWorlds: Array.isArray(enabledSubWorlds) ? enabledSubWorlds : undefined,
         focusMode: typeof focusMode === 'boolean' ? focusMode : undefined,
+        progressiveMode:
+          progressiveMode === 'focused' || progressiveMode === 'full-99'
+            ? progressiveMode
+            : undefined,
       });
       res.json({ settings });
     } catch (err) {
@@ -259,15 +334,23 @@ export function createKernelRouter(db: CraftDatabase): Router {
     const workspaceId = defaultWs(req.query.workspaceId);
     const destinationSlug =
       typeof req.query.destinationSlug === 'string' ? req.query.destinationSlug : undefined;
+    if (destinationSlug && !enforceWorldRbac(req, res, destinationSlug, 'read', workspaceId)) {
+      return;
+    }
     res.json({ items: db.listWorkItems(workspaceId, destinationSlug) });
   });
 
   router.post('/api/work-items', (req, res) => {
     try {
       const { workspaceId, destinationSlug, title, kind, priority, assignee } = req.body ?? {};
+      const wsId = defaultWs(workspaceId);
+      const targetSlug = String(destinationSlug ?? '');
+      if (!enforceWorldRbac(req, res, targetSlug, 'write', wsId)) {
+        return;
+      }
       const item = db.createWorkItem({
-        workspaceId: defaultWs(workspaceId),
-        destinationSlug: String(destinationSlug ?? ''),
+        workspaceId: wsId,
+        destinationSlug: targetSlug,
         title: String(title ?? ''),
         kind,
         priority,
@@ -282,6 +365,17 @@ export function createKernelRouter(db: CraftDatabase): Router {
   router.patch('/api/work-items/:id', (req, res) => {
     try {
       const { title, status, priority, kind, assignee, destinationSlug, workspaceId } = req.body ?? {};
+      const wsId = typeof workspaceId === 'string' ? workspaceId : 'ws-studio-zero';
+      const existing = db.orm.read('craft.work_item', req.params.id, workspaceId);
+      const checkSlug =
+        typeof destinationSlug === 'string'
+          ? destinationSlug
+          : typeof existing?.destination_slug === 'string'
+            ? existing.destination_slug
+            : undefined;
+      if (!enforceWorldRbac(req, res, checkSlug, 'write', wsId)) {
+        return;
+      }
       const updated = db.updateWorkItem(
         req.params.id,
         { title, status, priority, kind, assignee, destinationSlug },
@@ -300,6 +394,12 @@ export function createKernelRouter(db: CraftDatabase): Router {
   router.delete('/api/work-items/:id', (req, res) => {
     const workspaceId =
       typeof req.query.workspaceId === 'string' ? req.query.workspaceId : undefined;
+    const existing = db.orm.read('craft.work_item', req.params.id, workspaceId);
+    const checkSlug =
+      typeof existing?.destination_slug === 'string' ? existing.destination_slug : undefined;
+    if (!enforceWorldRbac(req, res, checkSlug, 'write', workspaceId ?? 'ws-studio-zero')) {
+      return;
+    }
     const ok = db.deleteWorkItem(req.params.id, workspaceId);
     if (!ok) {
       res.status(404).json({ error: 'Work item not found.' });
@@ -311,6 +411,10 @@ export function createKernelRouter(db: CraftDatabase): Router {
   router.post('/api/work-items/:id/handoff', (req, res) => {
     try {
       const { toWorldSlug, workspaceId, note, workflowCode } = req.body ?? {};
+      const wsId = typeof workspaceId === 'string' ? workspaceId : 'ws-studio-zero';
+      if (!enforceWorldRbac(req, res, String(toWorldSlug ?? ''), 'write', wsId)) {
+        return;
+      }
       const result = db.handoffWorkItem(req.params.id, String(toWorldSlug ?? ''), {
         workspaceId: typeof workspaceId === 'string' ? workspaceId : undefined,
         note: typeof note === 'string' ? note : undefined,
@@ -324,6 +428,22 @@ export function createKernelRouter(db: CraftDatabase): Router {
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Handoff failed' });
     }
+  });
+
+  router.get('/api/bellum', (req, res) => {
+    const workspaceId = defaultWs(req.query.workspaceId);
+    const items = db.listWorkItems(workspaceId);
+    const itemCounts: Record<string, number> = {};
+    for (const item of items) {
+      itemCounts[item.destinationSlug] = (itemCounts[item.destinationSlug] ?? 0) + 1;
+    }
+    res.json({
+      stats: getBellumStats(),
+      totalWorlds: ALL_99_WORLDS.length,
+      itemCounts,
+      recordCounts: db.getAll99WorldRecordCounts(workspaceId),
+      sensitiveWorlds: listSensitiveWorldSlugs(),
+    });
   });
 
   router.get('/api/nexus/events', (req, res) => {
@@ -480,6 +600,24 @@ export function createKernelRouter(db: CraftDatabase): Router {
 
   router.post('/api/ai/proposals/:id/approve', (req, res) => {
     try {
+      const propRow = db
+        .getRawDb()
+        .prepare(`SELECT workspace_id, tool_args_json FROM agent_proposals WHERE id = ?`)
+        .get(req.params.id) as { workspace_id: string; tool_args_json: string } | undefined;
+      if (propRow) {
+        const parsedArgs = JSON.parse(propRow.tool_args_json) as Record<string, unknown>;
+        const targetSlug =
+          typeof parsedArgs.destinationSlug === 'string'
+            ? parsedArgs.destinationSlug
+            : typeof parsedArgs.toWorldSlug === 'string'
+              ? parsedArgs.toWorldSlug
+              : typeof parsedArgs.worldSlug === 'string'
+                ? parsedArgs.worldSlug
+                : undefined;
+        if (!enforceWorldRbac(req, res, targetSlug, 'write', propRow.workspace_id)) {
+          return;
+        }
+      }
       const proposal = aiService.approveProposal(req.params.id);
       res.json({ proposal });
     } catch (err) {

@@ -1,0 +1,21 @@
+[package]
+name = "craft-desktop-tauri"
+version.workspace = true
+edition.workspace = true
+description = "CRAFT 99 Bellum Local-First Desktop & Mobile Core (Tauri v2 + SQLite + HLC Sync)"
+
+[lib]
+name = "craft_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+craft-contracts.workspace = true
+craft-sync-core.workspace = true
+reqwest.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

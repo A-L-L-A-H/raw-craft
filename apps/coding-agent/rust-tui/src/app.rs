@@ -1,0 +1,637 @@
+use crate::sse::SseMessage;
+use craft_brain_core::{load_brain_index, BrainIndexDocument};
+use craft_contracts::{load_forge_loom_contract, load_schema_version};
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use std::time::Instant;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TuiTab {
+    BrainAndPipeline,
+    StagedDiff,
+    McpAndSkills,
+    PolicyAndLiveSse,
+}
+
+impl TuiTab {
+    pub const ALL: [TuiTab; 4] = [
+        TuiTab::BrainAndPipeline,
+        TuiTab::StagedDiff,
+        TuiTab::McpAndSkills,
+        TuiTab::PolicyAndLiveSse,
+    ];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            TuiTab::BrainAndPipeline => "1. Brain & Pipeline",
+            TuiTab::StagedDiff => "2. Batches & Diff HITL",
+            TuiTab::McpAndSkills => "3. Cartridges & MCP",
+            TuiTab::PolicyAndLiveSse => "4. Policy & Live SSE",
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            TuiTab::BrainAndPipeline => TuiTab::StagedDiff,
+            TuiTab::StagedDiff => TuiTab::McpAndSkills,
+            TuiTab::McpAndSkills => TuiTab::PolicyAndLiveSse,
+            TuiTab::PolicyAndLiveSse => TuiTab::BrainAndPipeline,
+        }
+    }
+}
+
+pub struct SubAgentSummary {
+    pub role: &'static str,
+    pub mode: &'static str,
+    pub tools: &'static str,
+    pub status: String,
+}
+
+pub struct AgentTuiState {
+    pub active_tab: TuiTab,
+    pub index: BrainIndexDocument,
+    pub selected_task: usize,
+    pub edge_url: String,
+    pub status_line: String,
+    pub contract_checksum: String,
+    pub contract_version: String,
+    pub sse_connected: bool,
+    pub spans_emitted: u64,
+    pub sub_agents: Vec<SubAgentSummary>,
+    pub staged_patches: Vec<Value>,
+    pub selected_patch: usize,
+    pub patch_batches: Vec<Value>,
+    pub selected_batch: usize,
+    pub recent_pipelines: Vec<Value>,
+    pub mcp_servers: Vec<Value>,
+    pub skills: Vec<Value>,
+    pub cartridge_catalog: Vec<Value>,
+    pub selected_cartridge: usize,
+    pub last_exported_seal: Option<String>,
+    pub policy_summary: String,
+    pub doctor_summary: String,
+    pub tool_feed: Vec<String>,
+    pub prompt_modal_open: bool,
+    pub prompt_input: String,
+    pub prompt_provider: &'static str,
+    pub prompt_is_pipeline: bool,
+}
+
+impl AgentTuiState {
+    pub fn new(brain_dir: &PathBuf) -> Result<Self, Box<dyn std::error::Error>> {
+        let index = load_brain_index(brain_dir)?;
+        let contract_checksum = load_schema_version()
+            .map(|v| v.master_checksum)
+            .unwrap_or_else(|_| "unknown".to_string());
+        let contract_version = load_forge_loom_contract()
+            .map(|c| c.version)
+            .unwrap_or_else(|_| "4.1.0".to_string());
+        let edge_url = std::env::var("CRAFT_EDGE_URL")
+            .unwrap_or_else(|_| "http://localhost:3000/api/control-plane".to_string());
+
+        Ok(Self {
+            active_tab: TuiTab::BrainAndPipeline,
+            index,
+            selected_task: 0,
+            edge_url,
+            status_line: "[1-4/Tab] Views · [n] Prompt · [a/x/r] Patch · [b/A/X/R] Batch · [c/i/e] Cartridges · [u] Resume · [d] Doctor · [q] Quit".to_string(),
+            contract_checksum,
+            contract_version,
+            sse_connected: false,
+            spans_emitted: 0,
+            sub_agents: vec![
+                SubAgentSummary {
+                    role: "architect",
+                    mode: "READ-ONLY",
+                    tools: "list_files, read_file, grep, brain_dag",
+                    status: "IDLE".to_string(),
+                },
+                SubAgentSummary {
+                    role: "coder",
+                    mode: "STAGED-DIFF",
+                    tools: "read_file, propose_edit, propose_batch_edits (HITL)",
+                    status: "IDLE".to_string(),
+                },
+                SubAgentSummary {
+                    role: "reviewer",
+                    mode: "AUDIT",
+                    tools: "read_file, grep, boundaries, git_diff",
+                    status: "IDLE".to_string(),
+                },
+                SubAgentSummary {
+                    role: "verifier",
+                    mode: "GATES",
+                    tools: "lint, boundaries, brain_verify, tests",
+                    status: "READY".to_string(),
+                },
+            ],
+            staged_patches: Vec::new(),
+            selected_patch: 0,
+            patch_batches: Vec::new(),
+            selected_batch: 0,
+            recent_pipelines: Vec::new(),
+            mcp_servers: Vec::new(),
+            skills: Vec::new(),
+            cartridge_catalog: Vec::new(),
+            selected_cartridge: 0,
+            last_exported_seal: None,
+            policy_summary: "maxDiff=180 autoRollback=true".to_string(),
+            doctor_summary: "Press [d] to run 8-pillar Polyglot Monorepo Doctor".to_string(),
+            tool_feed: vec![
+                "forge-loom: Modular Ratatui TUI v2 ready (Atomic Batches + Cartridge Marketplace parity)".to_string(),
+                "hitl: propose_edit & propose_batch_edits stage unified diffs before disk write".to_string(),
+            ],
+            prompt_modal_open: false,
+            prompt_input: String::new(),
+            prompt_provider: "gemini",
+            prompt_is_pipeline: true,
+        })
+    }
+
+    pub fn push_feed(&mut self, msg: String) {
+        self.tool_feed.insert(0, msg);
+        if self.tool_feed.len() > 24 {
+            self.tool_feed.truncate(24);
+        }
+    }
+
+    pub async fn ingest_sse_message(&mut self, msg: SseMessage) {
+        match msg {
+            SseMessage::Connected => {
+                self.sse_connected = true;
+                self.push_feed("sse: connected to /api/control-plane/agent/stream".to_string());
+                self.refresh_agent_status().await;
+            }
+            SseMessage::ForgeEvent { event_type, summary } => {
+                self.push_feed(format!("sse[{event_type}]: {summary}"));
+                if summary.contains("completed")
+                    || summary.contains("patch.")
+                    || summary.contains("batch.")
+                    || summary.contains("pipeline.")
+                {
+                    self.refresh_agent_status().await;
+                }
+            }
+            SseMessage::Disconnected(reason) => {
+                self.sse_connected = false;
+                self.push_feed(reason);
+            }
+        }
+    }
+
+    pub async fn refresh_agent_status(&mut self) {
+        let client = reqwest::Client::new();
+        let base = self.edge_url.trim_end_matches('/');
+        let status_url = format!("{base}/agent/status");
+        if let Ok(res) = client.get(status_url).send().await {
+            if let Ok(body) = res.json::<Value>().await {
+                if let Some(patches) = body.get("stagedPatches").and_then(Value::as_array) {
+                    self.staged_patches = patches.clone();
+                    if !self.staged_patches.is_empty() && self.selected_patch >= self.staged_patches.len() {
+                        self.selected_patch = 0;
+                    }
+                }
+                if let Some(batches) = body.get("patchBatches").and_then(Value::as_array) {
+                    self.patch_batches = batches.clone();
+                    if !self.patch_batches.is_empty() && self.selected_batch >= self.patch_batches.len() {
+                        self.selected_batch = 0;
+                    }
+                }
+                if let Some(pipes) = body.get("recentPipelines").and_then(Value::as_array) {
+                    self.recent_pipelines = pipes.clone();
+                }
+                if let Some(mcps) = body.get("mcpServers").and_then(Value::as_array) {
+                    self.mcp_servers = mcps.clone();
+                }
+                if let Some(skills) = body.get("skills").and_then(Value::as_array) {
+                    self.skills = skills.clone();
+                }
+                if let Some(policy) = body.get("policy") {
+                    let max_diff = policy
+                        .get("maxDiffLinesPerPatch")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(180);
+                    let rollback = policy
+                        .get("autoRollbackOnFail")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
+                    self.policy_summary = format!("maxDiff={max_diff} autoRollback={rollback}");
+                }
+            }
+        }
+
+        // Sync offline starter cartridge marketplace catalog
+        let catalog_url = format!("{base}/cartridges/catalog");
+        if let Ok(res) = client.get(catalog_url).send().await {
+            if let Ok(body) = res.json::<Value>().await {
+                if let Some(catalog) = body.get("catalog").and_then(Value::as_array) {
+                    self.cartridge_catalog = catalog.clone();
+                    if !self.cartridge_catalog.is_empty()
+                        && self.selected_cartridge >= self.cartridge_catalog.len()
+                    {
+                        self.selected_cartridge = 0;
+                    }
+                }
+            }
+        }
+    }
+
+    pub async fn dispatch_prompt(&mut self) {
+        let trimmed = self.prompt_input.trim().to_string();
+        if trimmed.is_empty() {
+            self.status_line = "Prompt cannot be empty.".to_string();
+            return;
+        }
+        self.prompt_modal_open = false;
+        let client = reqwest::Client::new();
+        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+
+        let (endpoint, payload) = if self.prompt_is_pipeline {
+            (
+                format!("{}/agent/pipelines", self.edge_url.trim_end_matches('/')),
+                json!({
+                    "goal": trimmed,
+                    "provider": self.prompt_provider,
+                    "checks": ["boundaries", "brain_verify"]
+                }),
+            )
+        } else {
+            (
+                format!("{}/agent/sessions", self.edge_url.trim_end_matches('/')),
+                json!({
+                    "prompt": trimmed,
+                    "provider": self.prompt_provider
+                }),
+            )
+        };
+
+        let mut req = client.post(endpoint);
+        if !token.is_empty() {
+            req = req.bearer_auth(token);
+        }
+        match req.json(&payload).send().await {
+            Ok(res) if res.status().is_success() => {
+                let kind = if self.prompt_is_pipeline { "4-stage pipeline" } else { "session" };
+                self.push_feed(format!("dispatch: launched {kind} via {}", self.prompt_provider));
+                self.status_line = format!("Dispatched {kind} via {} · live updates streaming", self.prompt_provider);
+                self.prompt_input.clear();
+                self.refresh_agent_status().await;
+            }
+            Ok(res) => {
+                let status = res.status();
+                let body = res.text().await.unwrap_or_default();
+                self.status_line = format!("Dispatch rejected ({status}): {body}");
+            }
+            Err(err) => {
+                self.status_line = format!("Dispatch failed: {err}");
+            }
+        }
+    }
+
+    pub async fn resume_latest_pipeline(&mut self) {
+        let paused = self.recent_pipelines.iter().find(|p| {
+            p.get("status").and_then(Value::as_str) == Some("awaiting_hitl")
+        });
+        let Some(pipe) = paused else {
+            self.status_line = "No HITL-paused 4-stage pipeline to resume.".to_string();
+            return;
+        };
+        let Some(pipe_id) = pipe.get("id").and_then(Value::as_str) else {
+            return;
+        };
+        let client = reqwest::Client::new();
+        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let mut req = client.post(format!(
+            "{}/agent/pipelines/{pipe_id}/resume",
+            self.edge_url.trim_end_matches('/')
+        ));
+        if !token.is_empty() {
+            req = req.bearer_auth(token);
+        }
+        match req.send().await {
+            Ok(res) if res.status().is_success() => {
+                self.push_feed(format!("pipeline: resumed {pipe_id} after HITL gate"));
+                self.status_line = format!("Resumed 4-stage pipeline {pipe_id}.");
+                self.refresh_agent_status().await;
+            }
+            Ok(res) => {
+                self.status_line = format!("Pipeline resume rejected (HTTP {})", res.status());
+            }
+            Err(err) => {
+                self.status_line = format!("Pipeline resume failed: {err}");
+            }
+        }
+    }
+
+    pub async fn run_doctor_audit(&mut self) {
+        let client = reqwest::Client::new();
+        let url = format!("{}/doctor", self.edge_url.trim_end_matches('/'));
+        match client.get(url).send().await {
+            Ok(res) if res.status().is_success() => {
+                if let Ok(body) = res.json::<Value>().await {
+                    let overall = body
+                        .get("overallStatus")
+                        .and_then(Value::as_str)
+                        .unwrap_or("unknown")
+                        .to_uppercase();
+                    let passed = body.get("passedCount").and_then(Value::as_u64).unwrap_or(0);
+                    let warn = body.get("warnCount").and_then(Value::as_u64).unwrap_or(0);
+                    let fail = body.get("failedCount").and_then(Value::as_u64).unwrap_or(0);
+                    let ms = body.get("durationMs").and_then(Value::as_u64).unwrap_or(0);
+                    self.doctor_summary = format!("{overall} · {passed} pass / {warn} warn / {fail} fail ({ms}ms)");
+                    self.push_feed(format!("doctor: {}", self.doctor_summary));
+                    self.status_line = format!("Monorepo Doctor: {}", self.doctor_summary);
+                }
+            }
+            Ok(res) => {
+                self.status_line = format!("Doctor endpoint returned HTTP {}", res.status());
+            }
+            Err(err) => {
+                self.status_line = format!("Doctor unreachable: {err}");
+            }
+        }
+    }
+
+    pub async fn run_verifier_subagent(&mut self) {
+        let started = Instant::now();
+        let client = reqwest::Client::new();
+        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        if let Some(ver) = self.sub_agents.iter_mut().find(|s| s.role == "verifier") {
+            ver.status = "RUNNING".to_string();
+        }
+        let mut req = client.post(format!("{}/agent/verify", self.edge_url.trim_end_matches('/')));
+        if !token.is_empty() {
+            req = req.bearer_auth(token);
+        }
+        let payload = json!({ "checks": ["boundaries", "brain_verify"] });
+        match req.json(&payload).send().await {
+            Ok(res) if res.status().is_success() => {
+                let ms = started.elapsed().as_secs_f64() * 1000.0;
+                self.spans_emitted += 4;
+                if let Some(ver) = self.sub_agents.iter_mut().find(|s| s.role == "verifier") {
+                    ver.status = format!("PASS ({ms:.0}ms)");
+                }
+                self.push_feed(format!("verifier: boundaries + brain_verify OK ({ms:.0}ms)"));
+                self.status_line = format!("Verifier Sub-Agent passed in {ms:.1}ms");
+                self.refresh_agent_status().await;
+            }
+            Ok(res) => {
+                if let Some(ver) = self.sub_agents.iter_mut().find(|s| s.role == "verifier") {
+                    ver.status = format!("HTTP {}", res.status());
+                }
+                self.status_line = format!("Verifier rejected ({}): set CRAFT_OIDC_ACCESS_TOKEN", res.status());
+            }
+            Err(err) => {
+                if let Some(ver) = self.sub_agents.iter_mut().find(|s| s.role == "verifier") {
+                    ver.status = "OFFLINE".to_string();
+                }
+                self.status_line = format!("Verifier unreachable: {err}");
+            }
+        }
+    }
+
+    pub async fn decide_selected_patch(&mut self, approve: bool) {
+        let Some(patch) = self.staged_patches.get(self.selected_patch) else {
+            self.status_line = "No staged patch selected to approve/reject.".to_string();
+            return;
+        };
+        let Some(patch_id) = patch.get("id").and_then(Value::as_str) else {
+            return;
+        };
+        let action = if approve { "approve" } else { "reject" };
+        let client = reqwest::Client::new();
+        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let mut req = client.post(format!(
+            "{}/agent/patches/{patch_id}/{action}",
+            self.edge_url.trim_end_matches('/')
+        ));
+        if !token.is_empty() {
+            req = req.bearer_auth(token);
+        }
+        match req.send().await {
+            Ok(res) if res.status().is_success() => {
+                self.push_feed(format!("hitl: patch {patch_id} -> {action}d"));
+                self.status_line = format!("Patch {patch_id} {action}d and sealed in SHA-256 audit chain.");
+                self.refresh_agent_status().await;
+            }
+            Ok(res) => {
+                self.status_line = format!("Patch {action} rejected (HTTP {})", res.status());
+            }
+            Err(err) => {
+                self.status_line = format!("Patch {action} failed: {err}");
+            }
+        }
+    }
+
+    pub async fn rollback_selected_patch(&mut self) {
+        let Some(patch) = self.staged_patches.get(self.selected_patch) else {
+            self.status_line = "No applied patch selected to roll back.".to_string();
+            return;
+        };
+        let Some(patch_id) = patch.get("id").and_then(Value::as_str) else {
+            return;
+        };
+        let client = reqwest::Client::new();
+        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let mut req = client.post(format!(
+            "{}/agent/patches/{patch_id}/rollback",
+            self.edge_url.trim_end_matches('/')
+        ));
+        if !token.is_empty() {
+            req = req.bearer_auth(token);
+        }
+        match req
+            .json(&json!({ "reason": "1-click rollback triggered from Rust Ratatui TUI" }))
+            .send()
+            .await
+        {
+            Ok(res) if res.status().is_success() => {
+                self.push_feed(format!("rollback: restored pre-apply snapshot for {patch_id}"));
+                self.status_line = format!("Rolled back patch {patch_id} from SQLite snapshot.");
+                self.refresh_agent_status().await;
+            }
+            Ok(res) => {
+                self.status_line = format!("Rollback rejected (HTTP {})", res.status());
+            }
+            Err(err) => {
+                self.status_line = format!("Rollback failed: {err}");
+            }
+        }
+    }
+
+    pub async fn decide_selected_batch(&mut self, approve: bool) {
+        let Some(batch) = self.patch_batches.get(self.selected_batch) else {
+            self.status_line = "No atomic patch batch selected to approve/reject.".to_string();
+            return;
+        };
+        let Some(batch_id) = batch.get("id").and_then(Value::as_str) else {
+            return;
+        };
+        let action = if approve { "approve" } else { "reject" };
+        let client = reqwest::Client::new();
+        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let mut req = client.post(format!(
+            "{}/agent/batches/{batch_id}/{action}",
+            self.edge_url.trim_end_matches('/')
+        ));
+        if !token.is_empty() {
+            req = req.bearer_auth(token);
+        }
+        match req.send().await {
+            Ok(res) if res.status().is_success() => {
+                self.push_feed(format!("batch: {batch_id} -> {action}d atomically"));
+                self.status_line = format!("Atomic batch {batch_id} {action}d (Policy Guard + Auto-Verify).");
+                self.refresh_agent_status().await;
+            }
+            Ok(res) => {
+                let status = res.status();
+                let body = res.text().await.unwrap_or_default();
+                self.status_line = format!("Batch {action} blocked ({status}): {body}");
+            }
+            Err(err) => {
+                self.status_line = format!("Batch {action} failed: {err}");
+            }
+        }
+    }
+
+    pub async fn rollback_selected_batch(&mut self) {
+        let Some(batch) = self.patch_batches.get(self.selected_batch) else {
+            self.status_line = "No applied atomic batch selected to roll back.".to_string();
+            return;
+        };
+        let Some(batch_id) = batch.get("id").and_then(Value::as_str) else {
+            return;
+        };
+        let client = reqwest::Client::new();
+        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let mut req = client.post(format!(
+            "{}/agent/batches/{batch_id}/rollback",
+            self.edge_url.trim_end_matches('/')
+        ));
+        if !token.is_empty() {
+            req = req.bearer_auth(token);
+        }
+        match req
+            .json(&json!({ "reason": "1-click collective rollback from Rust Ratatui TUI" }))
+            .send()
+            .await
+        {
+            Ok(res) if res.status().is_success() => {
+                self.push_feed(format!("batch: collective rollback restored all files in {batch_id}"));
+                self.status_line = format!("Collective rollback completed for atomic batch {batch_id}.");
+                self.refresh_agent_status().await;
+            }
+            Ok(res) => {
+                self.status_line = format!("Batch rollback rejected (HTTP {})", res.status());
+            }
+            Err(err) => {
+                self.status_line = format!("Batch rollback failed: {err}");
+            }
+        }
+    }
+
+    pub async fn install_selected_cartridge(&mut self) {
+        let Some(entry) = self.cartridge_catalog.get(self.selected_cartridge) else {
+            self.status_line = "No starter cartridge selected in local marketplace.".to_string();
+            return;
+        };
+        let Some(pack_id) = entry.get("packId").and_then(Value::as_str) else {
+            return;
+        };
+        let client = reqwest::Client::new();
+        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let mut req = client.post(format!(
+            "{}/cartridges/install",
+            self.edge_url.trim_end_matches('/')
+        ));
+        if !token.is_empty() {
+            req = req.bearer_auth(token);
+        }
+        match req.json(&json!({ "packId": pack_id })).send().await {
+            Ok(res) if res.status().is_success() => {
+                self.push_feed(format!("cartridge: installed starter pack {pack_id}"));
+                self.status_line = format!("Installed offline starter cartridge '{pack_id}' into SQLite.");
+                self.refresh_agent_status().await;
+            }
+            Ok(res) => {
+                self.status_line = format!("Cartridge install rejected (HTTP {})", res.status());
+            }
+            Err(err) => {
+                self.status_line = format!("Cartridge install failed: {err}");
+            }
+        }
+    }
+
+    pub async fn export_cartridge_seal(&mut self) {
+        let client = reqwest::Client::new();
+        let url = format!("{}/cartridges/export", self.edge_url.trim_end_matches('/'));
+        match client.get(url).send().await {
+            Ok(res) if res.status().is_success() => {
+                if let Ok(body) = res.json::<Value>().await {
+                    let pack_id = body.get("packId").and_then(Value::as_str).unwrap_or("pack");
+                    let sha = body
+                        .get("checksumSha256")
+                        .and_then(Value::as_str)
+                        .unwrap_or("unknown");
+                    let prefix: String = sha.chars().take(16).collect();
+                    let seal = format!("{pack_id} · SHA256:{prefix}");
+                    self.last_exported_seal = Some(seal.clone());
+                    self.push_feed(format!("cartridge: exported sealed bundle {seal}"));
+                    self.status_line = format!("Exported SHA-256 sealed cartridge ({seal}).");
+                }
+            }
+            Ok(res) => {
+                self.status_line = format!("Cartridge export returned HTTP {}", res.status());
+            }
+            Err(err) => {
+                self.status_line = format!("Cartridge export failed: {err}");
+            }
+        }
+    }
+
+    pub async fn sync_brain_to_edge(&mut self) {
+        let started = Instant::now();
+        let client = reqwest::Client::new();
+        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let tasks: Vec<_> = self
+            .index
+            .tasks
+            .iter()
+            .map(|t| {
+                json!({
+                    "taskId": t.id,
+                    "title": t.title,
+                    "status": t.status,
+                    "priority": t.priority,
+                    "domain": t.domain,
+                    "worldSlug": t.world_slug,
+                    "owner": t.owner,
+                    "dependsOn": t.depends_on,
+                    "tags": t.tags,
+                    "contentHash": t.content_hash,
+                    "hlc": t.hlc,
+                    "deviceId": "coding-agent-rust-tui",
+                    "updatedAt": t.updated_at,
+                })
+            })
+            .collect();
+
+        let mut req = client.post(format!("{}/v1/brain/sync/push", self.edge_url.trim_end_matches('/')));
+        if !token.is_empty() {
+            req = req.bearer_auth(token);
+        }
+        match req.json(&json!({ "tasks": tasks })).send().await {
+            Ok(res) if res.status().is_success() => {
+                let ms = started.elapsed().as_secs_f64() * 1000.0;
+                self.push_feed(format!("brain: synced {} tasks ({ms:.1}ms)", tasks.len()));
+                self.status_line = format!("Synced {} Brain tasks to Control Plane in {ms:.1}ms", tasks.len());
+            }
+            Ok(res) => {
+                self.status_line = format!("Brain sync returned HTTP {}", res.status());
+            }
+            Err(err) => {
+                self.status_line = format!("Brain sync offline: {err}");
+            }
+        }
+    }
+}

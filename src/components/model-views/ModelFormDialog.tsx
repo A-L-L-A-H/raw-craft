@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UNIVERSE_WORLDS } from '../../app/world/universeRegistry';
 import type { FieldDefinition, ModelDefinition, OrmRecord } from '../../kernel/types';
-import { CraftButton, CraftDialog } from '../primitives/CraftPrimitives';
+import { CraftButton, CraftDialog } from '@craft/ui';
 
 interface ModelFormDialogProps {
   open: boolean;

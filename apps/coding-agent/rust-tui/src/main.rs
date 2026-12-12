@@ -1,0 +1,139 @@
+mod app;
+mod sse;
+mod ui;
+
+use crate::app::{AgentTuiState, TuiTab};
+use crossterm::{
+    event::{self, Event, KeyCode, KeyModifiers},
+    execute,
+    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+};
+use ratatui::{backend::CrosstermBackend, widgets::ListState, Terminal};
+use std::io;
+use std::path::PathBuf;
+use std::time::Duration;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let brain_dir = std::env::var("CRAFT_BRAIN_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("brain"));
+
+    let mut state = AgentTuiState::new(&brain_dir)?;
+    state.refresh_agent_status().await;
+
+    let mut sse_rx = sse::spawn_sse_listener(state.edge_url.clone());
+
+    enable_raw_mode()?;
+    let mut stdout = io::stdout();
+    execute!(stdout, EnterAlternateScreen)?;
+    let backend = CrosstermBackend::new(stdout);
+    let mut terminal = Terminal::new(backend)?;
+
+    let mut list_state = ListState::default();
+    list_state.select(Some(0));
+
+    loop {
+        // Non-blocking drain of live SSE messages from background Tokio task
+        while let Ok(msg) = sse_rx.try_recv() {
+            state.ingest_sse_message(msg).await;
+        }
+
+        terminal.draw(|frame| ui::render_tui(frame, &state, &mut list_state))?;
+
+        if event::poll(Duration::from_millis(80))? {
+            if let Event::Key(key) = event::read()? {
+                if state.prompt_modal_open {
+                    match key.code {
+                        KeyCode::Esc => {
+                            state.prompt_modal_open = false;
+                        }
+                        KeyCode::Enter => {
+                            state.dispatch_prompt().await;
+                        }
+                        KeyCode::Tab => {
+                            state.prompt_is_pipeline = !state.prompt_is_pipeline;
+                        }
+                        KeyCode::Char('p') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                            state.prompt_provider = if state.prompt_provider == "gemini" {
+                                "openai-compatible"
+                            } else {
+                                "gemini"
+                            };
+                        }
+                        KeyCode::Backspace => {
+                            state.prompt_input.pop();
+                        }
+                        KeyCode::Char(c) => {
+                            state.prompt_input.push(c);
+                        }
+                        _ => {}
+                    }
+                    continue;
+                }
+
+                match key.code {
+                    KeyCode::Char('q') => break,
+                    KeyCode::Char('1') => state.active_tab = TuiTab::BrainAndPipeline,
+                    KeyCode::Char('2') => state.active_tab = TuiTab::StagedDiff,
+                    KeyCode::Char('3') => state.active_tab = TuiTab::McpAndSkills,
+                    KeyCode::Char('4') => state.active_tab = TuiTab::PolicyAndLiveSse,
+                    KeyCode::Tab => state.active_tab = state.active_tab.next(),
+                    KeyCode::Char('n') => {
+                        state.prompt_modal_open = true;
+                    }
+                    KeyCode::Down | KeyCode::Char('j') => {
+                        if !state.index.tasks.is_empty() {
+                            state.selected_task = (state.selected_task + 1) % state.index.tasks.len();
+                            list_state.select(Some(state.selected_task));
+                        }
+                    }
+                    KeyCode::Up | KeyCode::Char('k') => {
+                        if !state.index.tasks.is_empty() {
+                            state.selected_task = if state.selected_task == 0 {
+                                state.index.tasks.len() - 1
+                            } else {
+                                state.selected_task - 1
+                            };
+                            list_state.select(Some(state.selected_task));
+                        }
+                    }
+                    KeyCode::Char('v') => state.run_verifier_subagent().await,
+                    KeyCode::Char('d') => state.run_doctor_audit().await,
+                    KeyCode::Char('p') => {
+                        if !state.staged_patches.is_empty() {
+                            state.selected_patch = (state.selected_patch + 1) % state.staged_patches.len();
+                        }
+                    }
+                    KeyCode::Char('b') => {
+                        if !state.patch_batches.is_empty() {
+                            state.selected_batch = (state.selected_batch + 1) % state.patch_batches.len();
+                        }
+                    }
+                    KeyCode::Char('c') => {
+                        if !state.cartridge_catalog.is_empty() {
+                            state.selected_cartridge =
+                                (state.selected_cartridge + 1) % state.cartridge_catalog.len();
+                        }
+                    }
+                    KeyCode::Char('a') => state.decide_selected_patch(true).await,
+                    KeyCode::Char('x') => state.decide_selected_patch(false).await,
+                    KeyCode::Char('r') => state.rollback_selected_patch().await,
+                    KeyCode::Char('A') => state.decide_selected_batch(true).await,
+                    KeyCode::Char('X') => state.decide_selected_batch(false).await,
+                    KeyCode::Char('R') => state.rollback_selected_batch().await,
+                    KeyCode::Char('i') => state.install_selected_cartridge().await,
+                    KeyCode::Char('e') => state.export_cartridge_seal().await,
+                    KeyCode::Char('u') => state.resume_latest_pipeline().await,
+                    KeyCode::Char('s') => state.sync_brain_to_edge().await,
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    disable_raw_mode()?;
+    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+    terminal.show_cursor()?;
+    Ok(())
+}

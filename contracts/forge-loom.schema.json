@@ -1,0 +1,29 @@
+{
+  "version": "4.1.0",
+  "snapshotFormatVersion": "craft-forge-snapshot-v1",
+  "providers": ["gemini", "openai-compatible"],
+  "subAgentRoles": ["architect", "coder", "reviewer", "verifier"],
+  "pipelineStageOrder": ["architect", "coder", "reviewer", "verifier"],
+  "pipelineStatuses": ["running", "awaiting_hitl", "completed", "failed", "aborted"],
+  "starterMcpServerIds": [
+    "mcp-craft-brain",
+    "mcp-craft-contracts",
+    "mcp-craft-sqlite",
+    "mcp-craft-git",
+    "mcp-craft-quality"
+  ],
+  "defaultPolicy": {
+    "maxDiffLinesPerPatch": 180,
+    "autoVerifyOnApprove": true,
+    "autoRollbackOnFail": true
+  },
+  "doctorPillars": [
+    "workspace-aliases",
+    "layer-boundaries",
+    "contract-parity",
+    "rust-workspace",
+    "brain-dag",
+    "sqlite-integrity",
+    "dual-ai-readiness"
+  ]
+}

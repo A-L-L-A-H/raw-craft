@@ -10,7 +10,7 @@ import {
 import { craftApi } from '../../app/providers/apiClient';
 import { craftKernel } from '../../kernel/addons';
 import type { NexusEventRecord, WorkItemRecord } from '../../kernel/types';
-import { CraftButton } from '../../components/primitives/CraftPrimitives';
+import { CraftButton } from '@craft/ui';
 
 const KANBAN_COLUMNS: Array<{
   status: WorkItemRecord['status'];

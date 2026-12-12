@@ -1,33 +1,8 @@
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "experimentalDecorators": true,
-    "useDefineForClassFields": false,
-    "module": "ESNext",
     "types": ["vite/client"],
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "skipLibCheck": true,
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "moduleDetection": "force",
-    "allowJs": true,
-    "jsx": "react-jsx",
-    "paths": {
-      "@/*": ["./*"],
-      "@craft/ui": ["./packages/ui/src/index.ts"],
-      "@craft/sfx": ["./packages/sfx/src/index.ts"],
-      "@craft/theme": ["./packages/theme/src/index.ts"],
-      "@craft/kernel": ["./packages/kernel/src/index.ts"],
-      "@craft/addons": ["./packages/addons/src/index.ts"],
-      "@craft/blocks": ["./packages/blocks/src/index.ts"]
-    },
-    "allowImportingTsExtensions": true,
-    "noEmit": true
+    "allowJs": true
   },
-  "exclude": ["dist"]
+  "exclude": ["dist", "target", "apps/desktop/src-tauri", "apps/server/compute-rust", "apps/coding-agent/rust-tui", "crates"]
 }

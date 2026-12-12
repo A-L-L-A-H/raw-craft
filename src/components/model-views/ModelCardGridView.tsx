@@ -10,8 +10,7 @@ import {
 } from '../../app/providers/useOrm';
 import { craftKernel } from '../../kernel/addons';
 import type { OrmRecord, ViewSpec } from '../../kernel/types';
-import { SectionHeader } from '../clm/SectionHeader';
-import { CraftButton, StatusIndicator } from '../primitives/CraftPrimitives';
+import { CraftButton, SectionHeader, StatusIndicator } from '@craft/ui';
 import { ModelFormDialog } from './ModelFormDialog';
 import { RecordInspectorDrawer } from './RecordInspectorDrawer';
 

@@ -8,9 +8,7 @@ import {
 } from '../../app/world/universeRegistry';
 import { craftKernel } from '../../kernel/addons';
 import type { HealthStatus, MetaInfo, ViewSpec } from '../../kernel/types';
-import { SegmentedTabs } from '../../components/clm/SegmentedTabs';
-import { SectionHeader } from '../../components/clm/SectionHeader';
-import { CraftButton, StatusIndicator } from '../../components/primitives/CraftPrimitives';
+import { CraftButton, SectionHeader, SegmentedTabs, StatusIndicator } from '@craft/ui';
 import { AddonRegistryManager } from './AddonRegistryManager';
 
 export interface WorldWidgetProps {

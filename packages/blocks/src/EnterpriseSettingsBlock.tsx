@@ -13,12 +13,13 @@ import {
 import { CraftButton, SegmentedTabs } from '@craft/ui';
 import { useTheme, type CraftThemeMode } from '@craft/theme';
 import { useSfx, type SfxKind } from '@craft/sfx';
-import type { HealthStatus, MetaInfo } from '@craft/kernel';
 import {
   INDUSTRY_PACKS,
   UNIVERSE_WORLDS,
+  type HealthStatus,
+  type MetaInfo,
   type WorldSlug,
-} from '../../../src/app/world/universeRegistry';
+} from '@craft/kernel';
 
 interface EnterpriseSettingsBlockProps {
   workspaceName: string;
