@@ -113,7 +113,7 @@ jobs:
         run: |
           set -euo pipefail
           if node .github/scripts/release-await-ci.mjs --sha "$EXPECTED_SHA" --repo "$GH_REPO" \
-              --checks '["commitlint","verify","rust-workspace","security"]' \
+              --checks '["commitlint","verify","rust-workspace","security","branch-guard"]' \
               --timeout-seconds 2400 --interval-seconds 30; then
             echo 'pass=true' >> "$GITHUB_OUTPUT"
           else
