@@ -58,21 +58,56 @@ jobs:
             echo 'stale=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          ahead="$(git rev-list --count "${base_sha}..${head_sha}")"
           behind="$(git rev-list --count "${head_sha}..${base_sha}")"
-          if [[ "$ahead" == "0" ]]; then
-            echo 'stale=true' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           echo 'stale=false' >> "$GITHUB_OUTPUT"
           echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
           echo "behind=$behind" >> "$GITHUB_OUTPUT"
 
-      - name: Block promotion while dev is behind main
+      - name: Sync dev with main before judging the promotion
         if: steps.stale.outputs.stale != 'true' && steps.stale.outputs.behind != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_MAIN_SHA: ${{ github.sha }}
         run: |
-          echo "dev is behind main by ${{ steps.stale.outputs.behind }} commit(s); promotion blocked until main is merged into dev." >> "$GITHUB_STEP_SUMMARY"
-          exit 1
+          set -euo pipefail
+          # dev must contain every commit that is on main. Merge main back into
+          # dev first so a promotion never has to be blocked on a stale branch.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://github-actions[bot]:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main refs/heads/dev:refs/remotes/origin/dev
+          dev_sha="$(git rev-parse refs/remotes/origin/dev)"
+          git checkout -B dev refs/remotes/origin/dev
+          git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+          git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha" || {
+            echo "::error::Could not merge main into dev; the branch moved while syncing."
+            exit 1
+          }
+          echo "dev merged main $EXPECTED_MAIN_SHA; re-running the promotion judgement." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Block promotion while dev is behind main
+        if: steps.stale.outputs.stale != 'true'
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Re-read the refs: the sync step above may have just moved dev.
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main refs/heads/dev:refs/remotes/origin/dev
+          base_sha="$(git rev-parse refs/remotes/origin/main)"
+          head_sha="$(git rev-parse refs/remotes/origin/dev)"
+          behind="$(git rev-list --count "${head_sha}..${base_sha}")"
+          ahead="$(git rev-list --count "${base_sha}..${head_sha}")"
+          if [[ "$behind" != "0" ]]; then
+            echo "dev is behind main by ${behind} commit(s); promotion blocked until main is merged into dev." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [[ "$ahead" == "0" ]]; then
+            echo "dev holds nothing new for main; nothing to promote." >> "$GITHUB_STEP_SUMMARY"
+            echo 'stale=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "dev is ${ahead} commit(s) ahead of main; promoting."
 
       - name: Create or update the promotion pull request
         id: pr
@@ -109,9 +144,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
-          EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          EXPECTED_SHA="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json headRefOid --jq .headRefOid)"
+          echo "Waiting for the gates on the pull request head ${EXPECTED_SHA}"
           if node .github/scripts/release-await-ci.mjs --sha "$EXPECTED_SHA" --repo "$GH_REPO" \
               --checks '["commitlint","verify","rust-workspace","security","branch-guard"]' \
               --timeout-seconds 2400 --interval-seconds 30; then
@@ -127,9 +163,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
-          EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          EXPECTED_SHA="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json headRefOid --jq .headRefOid)"
           labels="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json labels --jq '[.labels[].name]')"
           if printf '%s\n' "$labels" | grep -Fxq "approval-required"; then
             gh pr edit "$PR_NUMBER" --repo "$GH_REPO" --remove-label approval-required
@@ -202,11 +238,28 @@ jobs:
           fi
           git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main refs/heads/dev:refs/remotes/origin/dev
           if git merge-base --is-ancestor "$dev_sha" "$EXPECTED_MAIN_SHA"; then
-            git push origin "$EXPECTED_MAIN_SHA:refs/heads/dev"
+            # Fast-forward dev onto main. The lease pins the ref we observed so
+            # a concurrent push to dev is reported instead of silently
+            # overwritten.
+            git push origin "$EXPECTED_MAIN_SHA:refs/heads/dev" \
+              --force-with-lease="refs/heads/dev:$dev_sha" || {
+              echo "dev moved while syncing; re-checking."
+              now_dev="$(git ls-remote origin refs/heads/dev | cut -f1)"
+              if git merge-base --is-ancestor "$now_dev" "$EXPECTED_MAIN_SHA"; then
+                echo "dev is already contained in main $EXPECTED_MAIN_SHA; nothing to do."
+                exit 0
+              fi
+              echo "::error::Could not fast-forward dev to $EXPECTED_MAIN_SHA."
+              exit 1
+            }
             echo "dev fast-forwarded to main $EXPECTED_MAIN_SHA."
           else
             git checkout -B dev origin/dev
             git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
-            git push origin dev:refs/heads/dev
+            git push origin dev:refs/heads/dev \
+              --force-with-lease="refs/heads/dev:$dev_sha" || {
+              echo "::error::Could not merge main into dev; the branch moved while syncing."
+              exit 1
+            }
             echo "dev merged main $EXPECTED_MAIN_SHA."
           fi
