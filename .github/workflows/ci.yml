@@ -47,12 +47,16 @@ jobs:
           # by the release bot from commits already merged through dev -> main,
           # so it is authorized separately from human-driven promotion PRs.
           if [[ "${HEAD_REF}" == release-please--* ]]; then
-            if [[ "${PR_AUTHOR}" != "release-please[bot]" && "${PR_AUTHOR}" != "github-actions[bot]" && "${PR_AUTHOR}" != "dependabot[bot]" ]]; then
-              echo "::error::BLOCKED — A 'release-please--*' branch may only be pushed by the release bot."
-              exit 1
-            fi
-            echo "OK: release-please release PR authorized."
-            exit 0
+            case "${PR_AUTHOR}" in
+              "release-please[bot]"|"release-please"|"github-actions[bot]"|"github-actions"|"dependabot[bot]"|"dependabot")
+                echo "OK: release-please release PR authorized."
+                exit 0
+                ;;
+              *)
+                echo "::error::BLOCKED — A 'release-please--*' branch may only be pushed by the release bot (author: ${PR_AUTHOR})."
+                exit 1
+                ;;
+            esac
           fi
 
           if [ "${HEAD_REF}" != "dev" ]; then
