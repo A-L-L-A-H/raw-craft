@@ -275,13 +275,27 @@ async function main(): Promise<void> {
     previewPngDataUris.set(`app-icon-${size}`, `data:image/png;base64,${pngBuf.toString('base64')}`);
   }
 
-  // Assemble multi-size favicon.ico via ImageMagick convert
+  // Assemble multi-size favicon.ico via ImageMagick convert.
+  //
+  // ImageMagick is not part of the base toolchain, and the multi-size favicon
+  // is already committed to the repository. When `convert` is unavailable the
+  // committed favicon is reused rather than failing the whole asset pipeline.
   const icoSources = [16, 32, 64].map((s) => path.join(ROOT, `public/assets/branding/app-icon-${s}.png`));
   const faviconBrandAbs = path.join(ROOT, 'public/assets/branding/favicon.ico');
   const faviconRootAbs = path.join(ROOT, 'public/favicon.ico');
   ensureDirForFile(faviconBrandAbs);
-  execFileSync('convert', [...icoSources, faviconBrandAbs]);
-  fs.copyFileSync(faviconBrandAbs, faviconRootAbs);
+  let faviconBuilt = false;
+  try {
+    execFileSync('convert', [...icoSources, faviconBrandAbs]);
+    faviconBuilt = true;
+  } catch (err) {
+    console.warn(
+      `[craft:assets] ImageMagick 'convert' is unavailable — reusing the committed favicon.ico. (${String(err)})`
+    );
+  }
+  if (faviconBuilt || fs.existsSync(faviconBrandAbs)) {
+    fs.copyFileSync(faviconBrandAbs, faviconRootAbs);
+  }
 
   for (const [id, relPath] of [
     ['brand-favicon-ico', 'public/assets/branding/favicon.ico'],

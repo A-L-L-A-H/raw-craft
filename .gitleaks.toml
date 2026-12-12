@@ -11,3 +11,19 @@ paths = [
   "^tests/contracts/.*",
   "^scripts/validate-.*\\.test\\.ts$",
 ]
+
+# The contract checksum manifest stores SHA-256 digests of every canonical
+# contract file. Those digests are 64-hex strings and trip the generic
+# api-key rule, but they are content hashes, not credentials.
+[[allowlists]]
+paths = [
+  "^contracts/schema-version\\.json$",
+  "^apps/control-plane/internal/contracts/bundle/schema-version\\.json$",
+]
+
+# `key: I18nTranslationKey | string` is a TypeScript parameter named "key" whose
+# value is a type annotation, not a credential.
+[[allowlists]]
+stopwords = [
+  "I18nTranslationKey",
+]

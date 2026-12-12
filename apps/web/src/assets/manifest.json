@@ -45,7 +45,7 @@
       "height": 640,
       "intendedUse": "Primary horizontal brand lockup for hero headers, splash screens, and dark surfaces (transparent PNG export)",
       "themeCompatibility": "dark",
-      "provenance": "Rendered from src/assets/branding/logos/craft-logo-primary.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/logos/craft-logo-primary.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -72,7 +72,7 @@
       "height": 483,
       "intendedUse": "Compact floating controls, navigation stamps, and constrained headers (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/logos/craft-logo-compact.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/logos/craft-logo-compact.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -99,7 +99,7 @@
       "height": 1024,
       "intendedUse": "Standalone brand mark for avatars, badges, watermarks, and square placements (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/logos/craft-logo-symbol.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/logos/craft-logo-symbol.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -126,7 +126,7 @@
       "height": 552,
       "intendedUse": "Editorial wordmark lockup where symbol appears separately (transparent PNG export)",
       "themeCompatibility": "dark",
-      "provenance": "Rendered from src/assets/branding/logos/craft-logo-wordmark.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/logos/craft-logo-wordmark.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -153,7 +153,7 @@
       "height": 1033,
       "intendedUse": "Centered posters, splash panels, vertical cards, and print zine covers (transparent PNG export)",
       "themeCompatibility": "dark",
-      "provenance": "Rendered from src/assets/branding/logos/craft-logo-stacked.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/logos/craft-logo-stacked.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -180,7 +180,7 @@
       "height": 699,
       "intendedUse": "Ready-to-place dark Graphite Ink brand lockup with Acid Yellow accent mark (transparent PNG export)",
       "themeCompatibility": "dark",
-      "provenance": "Rendered from src/assets/branding/logos/craft-logo-dark.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/logos/craft-logo-dark.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -207,7 +207,7 @@
       "height": 699,
       "intendedUse": "Bone Paper, Warm White, print documentation, and light UI surfaces (transparent PNG export)",
       "themeCompatibility": "light",
-      "provenance": "Rendered from src/assets/branding/logos/craft-logo-light.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/logos/craft-logo-light.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -234,7 +234,7 @@
       "height": 483,
       "intendedUse": "Single-ink print, embossing, stamps, and light monochrome contexts (transparent PNG export)",
       "themeCompatibility": "light",
-      "provenance": "Rendered from src/assets/branding/logos/craft-logo-mono-black.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/logos/craft-logo-mono-black.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -261,7 +261,7 @@
       "height": 483,
       "intendedUse": "Single-color Warm White logo for dark photography or high-contrast overlays (transparent PNG export)",
       "themeCompatibility": "dark",
-      "provenance": "Rendered from src/assets/branding/logos/craft-logo-mono-white.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/logos/craft-logo-mono-white.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -288,7 +288,7 @@
       "height": 512,
       "intendedUse": "High-legibility small application mark tuned for 16px-48px UI slots (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/logos/craft-logo-app-small.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/logos/craft-logo-app-small.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -315,7 +315,7 @@
       "height": 800,
       "intendedUse": "Core jagged crown symbol for flags, apparel patches, and UI badges (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/symbols/craft-crown-mark.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/symbols/craft-crown-mark.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -342,7 +342,7 @@
       "height": 1024,
       "intendedUse": "Orange square tile brand emblem for launcher icons and stickers (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/symbols/craft-crown-framed.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/symbols/craft-crown-framed.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -369,7 +369,7 @@
       "height": 1024,
       "intendedUse": "Secondary CRAFT gateway emblem representing connected humans, agents, and external systems (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/symbols/craft-portal-ring.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/symbols/craft-portal-ring.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -396,7 +396,7 @@
       "height": 1024,
       "intendedUse": "Master application icon for desktop (Tauri 2), web favicon, PWA manifest, and OS docks (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -423,7 +423,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Headquarters (Company OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/headquarters.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/headquarters.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -478,7 +478,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Mission Yard (Work OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/mission-yard.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/mission-yard.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -533,7 +533,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Garage (Engineering OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/garage.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/garage.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -588,7 +588,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Crew District (Agent OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/crew-district.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/crew-district.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -643,7 +643,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Workshop (Coding Studio) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/workshop.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/workshop.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -698,7 +698,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Circuit Lab (Automation OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/circuit-lab.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/circuit-lab.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -753,7 +753,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Signal Tower (AI Hub) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/signal-tower.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/signal-tower.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -808,7 +808,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Archive (Knowledge OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/archive.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/archive.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -863,7 +863,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Portal Gate (Integration OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/portal-gate.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/portal-gate.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -918,7 +918,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Exchange (CRM & Sales OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/exchange.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/exchange.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -973,7 +973,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Treasury (Finance OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/treasury.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/treasury.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1028,7 +1028,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The People Commons (HR & Workforce OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/people-commons.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/people-commons.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1083,7 +1083,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Market Square (Marketing & Growth OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/market-square.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/market-square.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1138,7 +1138,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Commerce Harbor (Commerce OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/commerce-harbor.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/commerce-harbor.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1193,7 +1193,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Service Quarter (Customer Service OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/service-quarter.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/service-quarter.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1248,7 +1248,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Supply Yard (Supply Chain OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/supply-yard.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/supply-yard.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1303,7 +1303,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Product Foundry (Product OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/product-foundry.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/product-foundry.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1358,7 +1358,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Town Square (Communication OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/town-square.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/town-square.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1413,7 +1413,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Observatory (Data & Intelligence OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/observatory.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/observatory.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1468,7 +1468,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Guardian Citadel (Security & Governance OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/guardian-citadel.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/guardian-citadel.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1523,7 +1523,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Cloudworks (Cloud & Infrastructure OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/cloudworks.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/cloudworks.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1578,7 +1578,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Operations Plant (Physical Operations OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/operations-plant.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/operations-plant.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1633,7 +1633,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Legal Hall (Legal & Contract OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/legal-hall.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/legal-hall.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1688,7 +1688,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Bazaar (Marketplace & Extensions OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/bazaar.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/bazaar.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1743,7 +1743,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Academy (Learning & Enablement OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/academy.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/academy.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1798,7 +1798,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Research Lab (Research & Development OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/research-lab.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/research-lab.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -1853,7 +1853,7 @@
       "height": 256,
       "intendedUse": "Primary destination badge icon for The Network (External Ecosystem OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/icons/destinations/network.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/icons/destinations/network.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -2804,7 +2804,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 01 The Headquarters (Company OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/headquarters/headquarters.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/headquarters/headquarters.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -2831,7 +2831,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 02 The Mission Yard (Work OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/mission-yard/mission-yard.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/mission-yard/mission-yard.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -2858,7 +2858,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 03 The Garage (Engineering OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/garage/garage.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/garage/garage.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -2885,7 +2885,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 04 The Crew District (Agent OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/crew-district/crew-district.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/crew-district/crew-district.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -2912,7 +2912,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 05 The Workshop (Coding Studio) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/workshop/workshop.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/workshop/workshop.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -2939,7 +2939,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 06 The Circuit Lab (Automation OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/circuit-lab/circuit-lab.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/circuit-lab/circuit-lab.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -2966,7 +2966,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 07 The Signal Tower (AI Hub) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/signal-tower/signal-tower.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/signal-tower/signal-tower.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -2993,7 +2993,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 08 The Archive (Knowledge OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/archive/archive.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/archive/archive.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3020,7 +3020,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 09 The Portal Gate (Integration OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/portal-gate/portal-gate.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/portal-gate/portal-gate.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3047,7 +3047,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 10 The Exchange (CRM & Sales OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/exchange/exchange.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/exchange/exchange.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3074,7 +3074,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 11 The Treasury (Finance OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/treasury/treasury.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/treasury/treasury.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3101,7 +3101,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 12 The People Commons (HR & Workforce OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/people-commons/people-commons.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/people-commons/people-commons.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3128,7 +3128,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 13 The Market Square (Marketing & Growth OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/market-square/market-square.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/market-square/market-square.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3155,7 +3155,7 @@
       "height": 1600,
       "intendedUse": "Hero standalone architectural illustration for Pilot #2 — 14 The Commerce Harbor (Commerce OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/commerce-harbor/commerce-harbor.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/commerce-harbor/commerce-harbor.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3182,7 +3182,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 15 The Service Quarter (Customer Service OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/service-quarter/service-quarter.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/service-quarter/service-quarter.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3209,7 +3209,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 16 The Supply Yard (Supply Chain OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/supply-yard/supply-yard.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/supply-yard/supply-yard.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3236,7 +3236,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 17 The Product Foundry (Product OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/product-foundry/product-foundry.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/product-foundry/product-foundry.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3263,7 +3263,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 18 The Town Square (Communication OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/town-square/town-square.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/town-square/town-square.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3290,7 +3290,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 19 The Observatory (Data & Intelligence OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/observatory/observatory.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/observatory/observatory.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3317,7 +3317,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 20 The Guardian Citadel (Security & Governance OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/guardian-citadel/guardian-citadel.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/guardian-citadel/guardian-citadel.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3344,7 +3344,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 21 The Cloudworks (Cloud & Infrastructure OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/cloudworks/cloudworks.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/cloudworks/cloudworks.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3371,7 +3371,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 22 The Operations Plant (Physical Operations OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/operations-plant/operations-plant.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/operations-plant/operations-plant.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3398,7 +3398,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 23 The Legal Hall (Legal & Contract OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/legal-hall/legal-hall.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/legal-hall/legal-hall.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3425,7 +3425,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 24 The Bazaar (Marketplace & Extensions OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/bazaar/bazaar.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/bazaar/bazaar.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3452,7 +3452,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 25 The Academy (Learning & Enablement OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/academy/academy.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/academy/academy.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3479,7 +3479,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 26 The Research Lab (Research & Development OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/research-lab/research-lab.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/research-lab/research-lab.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3506,7 +3506,7 @@
       "height": 1600,
       "intendedUse": "Standalone architectural illustration for 27 The Network (External Ecosystem OS) (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/districts/network/network.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/districts/network/network.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3533,7 +3533,7 @@
       "height": 1024,
       "intendedUse": "CRAFT lead operator mascot character with brass goggles and crown sleeve patch (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/characters/rocksoul.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/characters/rocksoul.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3560,7 +3560,7 @@
       "height": 1024,
       "intendedUse": "CRAFT veteran engineering mentor character with goggles and white beard (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/characters/muthenroshi.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/characters/muthenroshi.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3587,7 +3587,7 @@
       "height": 1024,
       "intendedUse": "CRAFT AI agent mascot with CRT visor, Acid Yellow expression, and orange crown (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/characters/craft-bot.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/characters/craft-bot.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3614,7 +3614,7 @@
       "height": 1024,
       "intendedUse": "CRAFT black cat observer mascot found across roofs, archives, and portal gates (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/characters/craft-cat.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/characters/craft-cat.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3641,7 +3641,7 @@
       "height": 1024,
       "intendedUse": "Energetic CRAFT builder mascot for onboarding, empty states, and zine stickers (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/characters/rocks-mascot.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/characters/rocks-mascot.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3668,7 +3668,7 @@
       "height": 1024,
       "intendedUse": "Modular arched stone viaduct connecting CRAFT districts across gorges. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/bridge-arch.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/bridge-arch.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3695,7 +3695,7 @@
       "height": 1024,
       "intendedUse": "Elevated steel-and-stone walkway segment with dashed Acid Yellow centerline. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/road-segment.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/road-segment.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3722,7 +3722,7 @@
       "height": 1024,
       "intendedUse": "Modular ascending staircase with Signal Orange handrail. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/stone-stairs.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/stone-stairs.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3749,7 +3749,7 @@
       "height": 1024,
       "intendedUse": "Riveted industrial metal platform deck with diagonal truss supports. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/platform-deck.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/platform-deck.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3776,7 +3776,7 @@
       "height": 1024,
       "intendedUse": "Modular industrial safety barricade with yellow-black caution bar. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/industrial-railing.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/industrial-railing.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3803,7 +3803,7 @@
       "height": 1024,
       "intendedUse": "Iron post street lamp glowing with Acid Yellow glass. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/street-lamp.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/street-lamp.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3830,7 +3830,7 @@
       "height": 1024,
       "intendedUse": "Three-lamp industrial traffic and status signal light. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/signal-light.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/signal-light.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3857,7 +3857,7 @@
       "height": 1024,
       "intendedUse": "Modular industrial bent conduit pipe with bolted flange couplings. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/conduit-pipe.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/conduit-pipe.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3884,7 +3884,7 @@
       "height": 1024,
       "intendedUse": "Industrial utility pole carrying catenary power and signal cables. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/overhead-cable.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/overhead-cable.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3911,7 +3911,7 @@
       "height": 1024,
       "intendedUse": "Standalone ground-mounted satellite relay dish. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/dish-antenna.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/dish-antenna.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3938,7 +3938,7 @@
       "height": 1024,
       "intendedUse": "Industrial wall-mounted exhaust turbine fan housing. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/gear-machine.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/gear-machine.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3965,7 +3965,7 @@
       "height": 1024,
       "intendedUse": "Vertical Signal Orange notched tapestry banner carrying the Warm White crown. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/crown-banner.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/crown-banner.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -3992,7 +3992,7 @@
       "height": 1024,
       "intendedUse": "Wind-swept rooftop Signal Orange flag with crown emblem. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/crown-flag.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/crown-flag.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4019,7 +4019,7 @@
       "height": 1024,
       "intendedUse": "Heavy riveted industrial steel entry door with glowing status window. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/vault-door.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/vault-door.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4046,7 +4046,7 @@
       "height": 1024,
       "intendedUse": "Warm glowing arched industrial mullion window. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/arched-window.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/arched-window.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4073,7 +4073,7 @@
       "height": 1024,
       "intendedUse": "Wood-and-steel cargo crate paired with Signal Orange industrial oil drum. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/illustrations/environmental/crate-stack.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/illustrations/environmental/crate-stack.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4100,7 +4100,7 @@
       "height": 1024,
       "intendedUse": "Seamless tactile Bone Paper fiber texture for zine workspace sheets. (transparent PNG export)",
       "themeCompatibility": "light",
-      "provenance": "Rendered from src/assets/textures/paper/rough-paper.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/textures/paper/rough-paper.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4127,7 +4127,7 @@
       "height": 1024,
       "intendedUse": "Rough torn Warm White paper edge strip for zine tape dividers and banners. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/textures/paper/torn-paper.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/textures/paper/torn-paper.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4154,7 +4154,7 @@
       "height": 1024,
       "intendedUse": "Seamless fine comic print halftone screen on Graphite Ink. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/textures/halftone/halftone-fine.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/textures/halftone/halftone-fine.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4181,7 +4181,7 @@
       "height": 1024,
       "intendedUse": "Bold punk-zine coarse halftone dot print in Signal Orange and Graphite Ink. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/textures/halftone/halftone-coarse.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/textures/halftone/halftone-coarse.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4208,7 +4208,7 @@
       "height": 1024,
       "intendedUse": "Controlled underground photocopy toner noise grain on Deep Charcoal. (transparent PNG export)",
       "themeCompatibility": "dark",
-      "provenance": "Rendered from src/assets/textures/grain/photocopy-grain.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/textures/grain/photocopy-grain.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4235,7 +4235,7 @@
       "height": 1024,
       "intendedUse": "Organic black ink micro-speckle texture on Warm White. (transparent PNG export)",
       "themeCompatibility": "light",
-      "provenance": "Rendered from src/assets/textures/grain/ink-noise.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/textures/grain/ink-noise.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4262,7 +4262,7 @@
       "height": 1024,
       "intendedUse": "Matte Steel Grey architectural concrete texture with subtle aggregate pitting. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/textures/industrial/concrete-surface.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/textures/industrial/concrete-surface.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4289,7 +4289,7 @@
       "height": 1024,
       "intendedUse": "Seamed dark workshop metal panel with corner rivet grid. (transparent PNG export)",
       "themeCompatibility": "dark",
-      "provenance": "Rendered from src/assets/textures/industrial/industrial-plate.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/textures/industrial/industrial-plate.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4316,7 +4316,7 @@
       "height": 1024,
       "intendedUse": "Delicate distressed workshop print lines on Graphite Ink. (transparent PNG export)",
       "themeCompatibility": "dark",
-      "provenance": "Rendered from src/assets/textures/industrial/subtle-scratches.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/textures/industrial/subtle-scratches.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4343,7 +4343,7 @@
       "height": 1024,
       "intendedUse": "Offset risograph registration grid and corner crop marks on Bone Paper. (transparent PNG export)",
       "themeCompatibility": "light",
-      "provenance": "Rendered from src/assets/textures/industrial/print-registration.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/textures/industrial/print-registration.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4370,7 +4370,7 @@
       "height": 1024,
       "intendedUse": "45-degree industrial Signal Orange and Graphite Ink stripe pattern. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/patterns/diagonal-stripes.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/patterns/diagonal-stripes.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4397,7 +4397,7 @@
       "height": 1024,
       "intendedUse": "High-visibility workshop hazard diagonal band pattern. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/patterns/warning-hazard.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/patterns/warning-hazard.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4424,7 +4424,7 @@
       "height": 1024,
       "intendedUse": "Repeating concentric broadcast arcs in Acid Yellow on Deep Charcoal. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/patterns/signal-waves.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/patterns/signal-waves.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4451,7 +4451,7 @@
       "height": 1024,
       "intendedUse": "Precision architectural drafting grid on Graphite Ink. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/patterns/mechanical-grid.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/patterns/mechanical-grid.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4478,7 +4478,7 @@
       "height": 1024,
       "intendedUse": "Subtle architectural zigzag repeat derived from the CRAFT crown geometry. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/patterns/geometric-repeat.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/patterns/geometric-repeat.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4505,7 +4505,7 @@
       "height": 1024,
       "intendedUse": "Clean technical crosshair matrix for coding and telemetry backgrounds. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/patterns/dotted-matrix.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/patterns/dotted-matrix.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4532,7 +4532,7 @@
       "height": 1024,
       "intendedUse": "Ink comic diagonal structural linework on Bone Paper. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/patterns/structural-lines.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/patterns/structural-lines.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4559,7 +4559,7 @@
       "height": 1024,
       "intendedUse": "Automation schematic trace lines and nodes in Acid Yellow on Graphite Ink. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/patterns/circuit-trace.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/patterns/circuit-trace.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4586,7 +4586,7 @@
       "height": 293,
       "intendedUse": "Ripped punk-zine Signal Orange ribbon for headings and callouts. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/orange-banner.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/orange-banner.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4613,7 +4613,7 @@
       "height": 512,
       "intendedUse": "Bold stepped industrial navigation arrow in Signal Orange. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/directional-arrow.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/directional-arrow.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4640,7 +4640,7 @@
       "height": 597,
       "intendedUse": "Expressive curved hand-inked callout arrow for annotations. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/hand-drawn-arrow.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/hand-drawn-arrow.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4667,7 +4667,7 @@
       "height": 284,
       "intendedUse": "Tilted Warm White tape strip with Graphite Ink border. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/zine-label.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/zine-label.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4694,7 +4694,7 @@
       "height": 1024,
       "intendedUse": "Square ink-offset district index stamp. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/number-badge.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/number-badge.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4721,7 +4721,7 @@
       "height": 85,
       "intendedUse": "Horizontal ink rule with Signal Orange notch and Acid Yellow accent. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/section-divider.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/section-divider.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4748,7 +4748,7 @@
       "height": 137,
       "intendedUse": "Horizontal industrial caution border strip. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/warning-strip.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/warning-strip.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4775,7 +4775,7 @@
       "height": 427,
       "intendedUse": "Die-cut white-bordered CRAFT sticker mark for posters and workspaces. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/industrial-sticker.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/industrial-sticker.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4802,7 +4802,7 @@
       "height": 832,
       "intendedUse": "Standalone graphic crown sticker in Acid Yellow and Graphite Ink. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/crown-stamp.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/crown-stamp.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4829,7 +4829,7 @@
       "height": 1024,
       "intendedUse": "Concentric dashed portal ring mark for transitions and loading emblems. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/portal-ring-emblem.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/portal-ring-emblem.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4856,7 +4856,7 @@
       "height": 398,
       "intendedUse": "Two-tier Graphite Ink and Signal Orange cut-paper destination signpost frame. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/destination-plate.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/destination-plate.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4883,7 +4883,7 @@
       "height": 384,
       "intendedUse": "Small lightning bolt, registration cross, and infinity glyph accents. (transparent PNG export)",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/signage/decorative-marks.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/signage/decorative-marks.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4896,7 +4896,7 @@
       "height": 512,
       "intendedUse": "CRAFT launcher / favicon raster icon at 512×512px",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4909,7 +4909,7 @@
       "height": 256,
       "intendedUse": "CRAFT launcher / favicon raster icon at 256×256px",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4922,7 +4922,7 @@
       "height": 128,
       "intendedUse": "CRAFT launcher / favicon raster icon at 128×128px",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4935,7 +4935,7 @@
       "height": 64,
       "intendedUse": "CRAFT launcher / favicon raster icon at 64×64px",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4948,7 +4948,7 @@
       "height": 32,
       "intendedUse": "CRAFT launcher / favicon raster icon at 32×32px",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
@@ -4961,7 +4961,7 @@
       "height": 16,
       "intendedUse": "CRAFT launcher / favicon raster icon at 16×16px",
       "themeCompatibility": "both",
-      "provenance": "Rendered from src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
+      "provenance": "Rendered from apps/web/src/assets/branding/app-icons/craft-app-icon-master.svg via @resvg/resvg-js",
       "license": "Proprietary — CRAFT Standalone Brand"
     },
     {
