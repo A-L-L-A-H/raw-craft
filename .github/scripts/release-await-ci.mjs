@@ -97,7 +97,12 @@ for (;;) {
     for (const line of res.stdout.split('\n')) {
       if (!line.trim()) continue;
       const [name, status, conclusion] = line.split('\t');
-      byName.set(name, { status, conclusion });
+      const existing = byName.get(name);
+      // A superseded run can leave a cancelled check behind. Prefer a check
+      // that actually ran, so a cancelled duplicate never masks the real one.
+      if (!existing || (existing.conclusion === 'cancelled' && conclusion !== 'cancelled')) {
+        byName.set(name, { status, conclusion });
+      }
     }
 
     const missing = [];
@@ -114,7 +119,15 @@ for (;;) {
       }
       everSawChecks = true;
       if (found.status === 'completed') {
-        if (found.conclusion !== 'success' && found.conclusion !== 'neutral' && found.conclusion !== 'skipped') {
+        if (found.conclusion === 'cancelled') {
+          // Another run on this SHA superseded it; keep waiting for the one
+          // that is still going.
+          pending.push(required);
+        } else if (
+          found.conclusion !== 'success' &&
+          found.conclusion !== 'neutral' &&
+          found.conclusion !== 'skipped'
+        ) {
           failed.push(`${required} (${found.conclusion})`);
         }
       } else {

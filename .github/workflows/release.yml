@@ -68,8 +68,7 @@ jobs:
           # exact SHA produces the check-runs branch protection looks for, while
           # keeping every gate in force.
           echo "Dispatching the CI gates against ${head_sha}"
-          gh workflow run ci.yml --repo "$GH_REPO" --ref "$head_branch" || true
-          gh workflow run branch-guard-main.yml --repo "$GH_REPO" --ref "$head_branch" \
+          gh workflow run ci.yml --repo "$GH_REPO" --ref "$head_branch" \
             -f head_ref="$head_branch" -f pr_author="$pr_author" || true
 
           if ! node .github/scripts/release-await-ci.mjs --sha "$head_sha" --repo "$GH_REPO" \
