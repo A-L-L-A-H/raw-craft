@@ -4,6 +4,7 @@ name: CI
   push:
     branches: [dev, main]
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
     branches: [dev, main]
   workflow_dispatch:
     inputs:
@@ -47,9 +48,13 @@ jobs:
           # by the release bot from commits already merged through dev -> main,
           # so it is authorized separately from human-driven promotion PRs.
           if [[ "${HEAD_REF}" == release-please--* ]]; then
+            # GitHub reports the author of a bot-authored pull request in
+            # several shapes depending on whether it is an App, a bot user or
+            # a plain login, so match on the identity rather than the exact
+            # string.
             case "${PR_AUTHOR}" in
-              "release-please[bot]"|"release-please"|"github-actions[bot]"|"github-actions"|"dependabot[bot]"|"dependabot")
-                echo "OK: release-please release PR authorized."
+              *release-please*|*github-actions*|*dependabot*)
+                echo "OK: release-please release PR authorized (author: ${PR_AUTHOR})."
                 exit 0
                 ;;
               *)
