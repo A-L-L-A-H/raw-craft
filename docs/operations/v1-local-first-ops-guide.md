@@ -36,7 +36,7 @@ by itself.
 | Promosi | push ke `dev` | Menyinkronkan `dev` dengan `main`, membuka PR `dev` → `main`, menunggu kelima check wajib pada SHA head yang sama, lalu menyalakan auto-merge |
 | Sinkronisasi | push ke `main` | Mempatahkan `dev` kembali ke `main` sehingga kedua branch selalu sinkron |
 | Rilis | push ke `main` | Menghitung versi berikutnya dari conventional commit di `main`, menunggu CI `main` hijau, lalu menandai tag dan membuat GitHub Release |
-| Edge | push yang menyentuh jalur edge/landing/kontrak | Deploy Worker Cloudflare + Landing Pages, dan dilewati dengan rapi bila kredensial Cloudflare belum dikonfigurasi |
+| Edge | dispatch manual saja | Deploy Worker Cloudflare + Landing Pages atas permintaan; tidak ada yang ter-deploy otomatis dari push, dan workflow dilewati dengan rapi bila kredensial Cloudflare belum dikonfigurasi |
 
 `main` dilindungi branch protection: kelima check wajib (`commitlint`, `verify`,
 `rust-workspace`, `security`, `branch-guard`) harus lolos, force-push dan
