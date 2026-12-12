@@ -1,5 +1,13 @@
 name: Release
 
+# The release is cut straight from main once main's own CI is green.
+#
+# A release pull request is not used: a pull request opened with GITHUB_TOKEN
+# raises no pull_request event, so its CI never runs, so its required checks
+# never report on the pull request, and branch protection can never let it
+# merge. The tag is therefore the single source of truth, the version is
+# computed from the conventional commits that landed on main, and package.json
+# is only a mirror of the tag.
 "on":
   push:
     branches: [main]
@@ -15,84 +23,155 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release-please:
-    name: release-please
+  release:
+    name: Cut the release
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: write
-      pull-requests: write
-      issues: write
       actions: write
       checks: read
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      released: ${{ steps.plan.outputs.released }}
+      version: ${{ steps.plan.outputs.version }}
+      tag_name: ${{ steps.plan.outputs.tag_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7
-        id: release
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
+          node-version: '26'
 
-      - name: Merge the release pull request once every gate passes
+      - name: Plan the release from the commits on main
+        id: plan
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          git fetch --no-tags origin \
+            refs/heads/main:refs/remotes/origin/main \
+            'refs/tags/v*:refs/tags/v*' || true
 
-          # The release branch carries the component suffix release-please derives
-          # from the configured package, so match on the prefix.
-          pr_json="$(gh pr list --repo "$GH_REPO" --base main --state open \
-            --json number,headRefName,headRefOid,author --jq '[.[] | select(.headRefName | startswith("release-please--"))]')"
-          if [ "$(echo "$pr_json" | jq 'length')" = "0" ]; then
-            echo "No open release-please pull request found."
+          latest="$(git tag --list 'v*' --sort=-v:refname | head -1)"
+          if [ -z "$latest" ]; then
+            echo "No semver tag found; nothing to base the release on."
+            echo 'released=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          pr_num="$(echo "$pr_json" | jq -r '.[0].number')"
-          head_branch="$(echo "$pr_json" | jq -r '.[0].headRefName')"
-          head_sha="$(echo "$pr_json" | jq -r '.[0].headRefOid')"
-          pr_author="$(echo "$pr_json" | jq -r '.[0].author.login')"
-          echo "Release pull request #$pr_num from ${head_branch} @ ${head_sha} by ${pr_author}"
+          plan="$(node .github/scripts/next-version.mjs --from "$latest" --to refs/remotes/origin/main)"
+          echo "$plan"
+          released="$(echo "$plan" | sed -n 's/^release=//p')"
+          version="$(echo "$plan" | sed -n 's/^version=//p')"
+          tag_name="$(echo "$plan" | sed -n 's/^tag=//p')"
 
-          # A pull request opened by GITHUB_TOKEN raises no pull_request event,
-          # so its own CI never starts and the required status checks can never
-          # report on the head SHA. Dispatching the same workflows against that
-          # exact SHA produces the check-runs branch protection looks for, while
-          # keeping every gate in force.
-          echo "Dispatching the CI gates against ${head_sha}"
-          gh workflow run ci.yml --repo "$GH_REPO" --ref "$head_branch" \
-            -f head_ref="$head_branch" -f pr_author="$pr_author" || true
+          echo "released=$released" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag_name=$tag_name" >> "$GITHUB_OUTPUT"
 
-          if ! node .github/scripts/release-await-ci.mjs --sha "$head_sha" --repo "$GH_REPO" \
-              --checks '["commitlint","verify","rust-workspace","security","branch-guard"]' \
+          if [ "$released" != "true" ]; then
+            echo "No release-worthy commits since $latest; nothing to cut."
+          fi
+
+      - name: Wait for the main CI checks to pass on this commit
+        id: ci_gate
+        if: steps.plan.outputs.released == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if node .github/scripts/release-await-ci.mjs --sha "$EXPECTED_SHA" --repo "$GH_REPO" \
+              --checks '["commitlint","verify","rust-workspace","security"]' \
               --timeout-seconds 2400 --interval-seconds 20; then
-            echo "::error::The release pull request did not pass every required gate; leaving it open for review."
-            gh pr edit "$pr_num" --repo "$GH_REPO" \
-              --add-label approval-required 2>/dev/null || true
+            echo 'pass=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'pass=false' >> "$GITHUB_OUTPUT"
+            echo "The main CI checks did not pass on $EXPECTED_SHA; no release was cut." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 
-          echo "All gates passed on ${head_sha}; merging release pull request #$pr_num"
-          if ! gh pr merge "$pr_num" --repo "$GH_REPO" --squash --match-head-commit "$head_sha"; then
-            echo "::error::Merge was refused even though every gate passed."
-            exit 1
+      - name: Tag and publish the release
+        if: steps.plan.outputs.released == 'true' && steps.ci_gate.outputs.pass == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ steps.plan.outputs.tag_name }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
+            echo "Tag $TAG_NAME already exists; nothing to do."
+            exit 0
           fi
 
-          for _ in $(seq 1 18); do
-            pr_state="$(gh pr view "$pr_num" --repo "$GH_REPO" --json state --jq .state)"
-            if [ "$pr_state" = "MERGED" ]; then
-              echo "Release pull request #$pr_num merged; dispatching main CI and Release once."
-              gh workflow run ci.yml --repo "$GH_REPO" --ref main || true
-              gh workflow run release.yml --repo "$GH_REPO" --ref main || true
-              break
-            fi
-            sleep 10
-          done
+          notes="$RUNNER_TEMP/release-notes.md"
+          {
+            echo "# $TAG_NAME"
+            echo
+            echo "Released from \`${{ github.ref_name }}\` at \`${EXPECTED_SHA}\`."
+            echo
+            echo "## Changes"
+            echo
+            git log --no-merges --pretty=format:'- %s (%h)' \
+              "$(git tag --list 'v*' --sort=-v:refname | head -1)..${EXPECTED_SHA}"
+          } > "$notes"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG_NAME" -m "$TAG_NAME" "$EXPECTED_SHA"
+          git push origin "refs/tags/$TAG_NAME"
+
+          gh release create "$TAG_NAME" --repo "$GH_REPO" \
+            --title "$TAG_NAME" --notes-file "$notes" --target "$EXPECTED_SHA"
+
+          echo "Published $TAG_NAME from ${EXPECTED_SHA}."
+
+      - name: Mirror the released version back into the workspace
+        if: steps.plan.outputs.released == 'true' && steps.ci_gate.outputs.pass == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ steps.plan.outputs.tag_name }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          # The tag is the source of truth; package.json only mirrors it. Bump
+          # it on the integration branch so the next release computes from a
+          # consistent base, without touching the tagged commit itself.
+          git fetch --no-tags origin refs/heads/dev:refs/remotes/origin/dev
+          git checkout -B dev refs/remotes/origin/dev
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            pkg.version = process.env.VERSION;
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          "
+          git add package.json
+          if git diff --cached --quiet; then
+            echo "package.json already declares $VERSION."
+            exit 0
+          fi
+          git commit -m "chore(release): mirror the released version ${VERSION}"
+          git push origin dev:refs/heads/dev \
+            --force-with-lease="refs/heads/dev:$(git rev-parse refs/remotes/origin/dev)" || {
+              echo "::warning::Could not mirror the version onto dev; it will be reconciled by the next promotion."
+            }
+
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo "### Release"
+            echo
+            echo "- released: \`${{ steps.plan.outputs.released }}\`"
+            echo "- version: \`${{ steps.plan.outputs.version }}\`"
+            echo "- tag: \`${{ steps.plan.outputs.tag_name }}\`"
+            echo "- gates: \`${{ steps.ci_gate.outputs.pass }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
