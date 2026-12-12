@@ -1,0 +1,199 @@
+{
+  "$schema": "https://craft.local/schemas/engine-parity-vectors-v1.json",
+  "version": "1.0.0",
+  "description": "Golden vectors shared by the TypeScript engines and the Rust crates. Both sides must produce identical decisions for identical inputs. A divergence here is a contract break, not an implementation detail.",
+  "rbac": {
+    "note": "The TypeScript side short-circuits standard-tier worlds to allowed; the Rust side applied strict membership. Both now follow the same rule: a standard-tier world is open to every role.",
+    "cases": [
+      {
+        "name": "standard tier allows every role",
+        "role": "SecOps",
+        "worldSlug": "headquarters",
+        "mode": "read",
+        "allowed": true,
+        "sensitivity": "standard"
+      },
+      {
+        "name": "standard tier allows an unknown role",
+        "role": "Guest",
+        "worldSlug": "headquarters",
+        "mode": "write",
+        "allowed": true,
+        "sensitivity": "standard"
+      },
+      {
+        "name": "privileged tier denies a role that is not listed",
+        "role": "SecOps",
+        "worldSlug": "payroll-mint",
+        "mode": "read",
+        "allowed": false,
+        "sensitivity": "privileged"
+      },
+      {
+        "name": "privileged tier denies an unknown role",
+        "role": "Guest",
+        "worldSlug": "payroll-mint",
+        "mode": "write",
+        "allowed": false,
+        "sensitivity": "privileged"
+      },
+      {
+        "name": "leadership may write a privileged world",
+        "role": "Director",
+        "worldSlug": "payroll-mint",
+        "mode": "write",
+        "allowed": true,
+        "sensitivity": "privileged"
+      },
+      {
+        "name": "an unlisted world is an open standard workspace",
+        "role": "Engineer",
+        "worldSlug": "not-a-world",
+        "mode": "read",
+        "allowed": true,
+        "sensitivity": "standard"
+      },
+      {
+        "name": "an unlisted world is an open standard workspace",
+        "role": "Admin",
+        "worldSlug": "not-a-world",
+        "mode": "read",
+        "allowed": true,
+        "sensitivity": "standard"
+      }
+    ]
+  },
+  "ledger": {
+    "note": "Amounts are integer cents. The totals must survive beyond the range of a 64-bit integer, which the previous Rust conversion silently truncated to zero.",
+    "cases": [
+      {
+        "name": "a balanced ledger",
+        "entries": [
+          {
+            "refCode": "A",
+            "debitCents": "1200",
+            "creditCents": "0",
+            "currency": "USD"
+          },
+          {
+            "refCode": "B",
+            "debitCents": "0",
+            "creditCents": "1200",
+            "currency": "USD"
+          }
+        ],
+        "balanced": true,
+        "totalDebitCents": "1200",
+        "totalCreditCents": "1200",
+        "varianceCents": "0",
+        "entryCount": 2
+      },
+      {
+        "name": "an unbalanced ledger",
+        "entries": [
+          {
+            "refCode": "A",
+            "debitCents": "1200",
+            "creditCents": "0",
+            "currency": "USD"
+          },
+          {
+            "refCode": "B",
+            "debitCents": "0",
+            "creditCents": "999",
+            "currency": "USD"
+          }
+        ],
+        "balanced": false,
+        "totalDebitCents": "1200",
+        "totalCreditCents": "999",
+        "varianceCents": "201",
+        "entryCount": 2
+      },
+      {
+        "name": "an empty ledger",
+        "entries": [],
+        "balanced": true,
+        "totalDebitCents": "0",
+        "totalCreditCents": "0",
+        "varianceCents": "0",
+        "entryCount": 0
+      },
+      {
+        "name": "totals beyond the 64-bit range",
+        "entries": [
+          {
+            "refCode": "A",
+            "debitCents": "9000000000000000000",
+            "creditCents": "0",
+            "currency": "USD"
+          },
+          {
+            "refCode": "B",
+            "debitCents": "9000000000000000000",
+            "creditCents": "0",
+            "currency": "USD"
+          },
+          {
+            "refCode": "C",
+            "debitCents": "0",
+            "creditCents": "18000000000000000000",
+            "currency": "USD"
+          }
+        ],
+        "balanced": true,
+        "totalDebitCents": "18000000000000000000",
+        "totalCreditCents": "18000000000000000000",
+        "varianceCents": "0",
+        "entryCount": 3
+      }
+    ]
+  },
+  "hlcMerge": {
+    "note": "The two engines parsed an HLC differently, so a malformed value was accepted by one and rejected by the other. Both now use the same strict format, and the same decision table.",
+    "cases": [
+      {
+        "name": "a newer incoming HLC wins",
+        "currentHlc": "1740000000000#0001@server",
+        "incomingHlc": "1740000000001#0001@web",
+        "outcome": "applied",
+        "winningHlc": "1740000000001#0001@web"
+      },
+      {
+        "name": "a stale incoming HLC is ignored",
+        "currentHlc": "1740000000002#0001@server",
+        "incomingHlc": "1740000000001#0001@web",
+        "outcome": "ignored_stale",
+        "winningHlc": "1740000000002#0001@server"
+      },
+      {
+        "name": "an equal HLC is accepted as the incoming value",
+        "currentHlc": "1740000000001#0001@server",
+        "incomingHlc": "1740000000001#0001@web",
+        "outcome": "applied",
+        "winningHlc": "1740000000001#0001@web"
+      },
+      {
+        "name": "a malformed incoming HLC is ignored",
+        "currentHlc": "1740000000001#0001@server",
+        "incomingHlc": "not-an-hlc",
+        "outcome": "ignored_stale",
+        "winningHlc": "1740000000001#0001@server"
+      },
+      {
+        "name": "a malformed current HLC is treated as absent",
+        "currentHlc": "not-an-hlc",
+        "incomingHlc": "1740000000001#0001@web",
+        "outcome": "applied",
+        "winningHlc": "1740000000001#0001@web"
+      },
+      {
+        "name": "both malformed keeps the current value",
+        "currentHlc": "not-an-hlc",
+        "incomingHlc": "also-not-an-hlc",
+        "outcome": "ignored_stale",
+        "winningHlc": "not-an-hlc"
+      }
+    ]
+  }
+}

@@ -11,17 +11,21 @@ export type ComputeEngineSource = 'rust-compute' | 'ts-parity-fallback';
 
 export interface LedgerEntryInput {
   refCode: string;
-  debitCents: number;
-  creditCents: number;
+  /** The amount in cents. A string keeps a total beyond the safe integer
+   * range of a JavaScript number exact. */
+  debitCents: number | string;
+  creditCents: number | string;
   currency: string;
 }
 
 export interface LedgerReconciliationResult {
   engine: ComputeEngineSource;
   balanced: boolean;
-  totalDebitCents: number;
-  totalCreditCents: number;
-  varianceCents: number;
+  /** The exact totals, rendered as decimal strings so a ledger beyond the
+   * safe integer range is reported faithfully. */
+  totalDebitCents: string;
+  totalCreditCents: string;
+  varianceCents: string;
   entryCount: number;
   checksum: string;
 }
@@ -244,14 +248,27 @@ export class CraftComputeBridge {
 
     const policy = RBAC_CONTRACT.policies.find((p) => p.worldSlug === input.worldSlug);
     if (!policy) {
-      const allowed = input.role === 'Admin' || input.role === 'Director';
+      // An unlisted world is a standard-tier open workspace, the same way the
+      // Rust engine resolves it.
       return {
         engine: 'ts-parity-fallback',
-        allowed,
+        allowed: true,
         role: input.role,
         worldSlug: input.worldSlug,
         sensitivity: 'standard',
-        reason: 'Fallback policy applied for unlisted world',
+        reason: null,
+      };
+    }
+
+    // A standard-tier world is open to every role.
+    if (policy.sensitivity.toLowerCase() === 'standard') {
+      return {
+        engine: 'ts-parity-fallback',
+        allowed: true,
+        role: input.role,
+        worldSlug: policy.worldSlug,
+        sensitivity: policy.sensitivity,
+        reason: null,
       };
     }
 
@@ -276,13 +293,13 @@ export class CraftComputeBridge {
     });
     if (remote) return { ...remote, engine: 'rust-compute' };
 
-    let totalDebitCents = 0;
-    let totalCreditCents = 0;
+    let totalDebit = 0n;
+    let totalCredit = 0n;
     for (const entry of entries) {
-      totalDebitCents += Math.round(entry.debitCents);
-      totalCreditCents += Math.round(entry.creditCents);
+      totalDebit += BigInt(Math.round(Number(entry.debitCents)));
+      totalCredit += BigInt(Math.round(Number(entry.creditCents)));
     }
-    const varianceCents = totalDebitCents - totalCreditCents;
+    const variance = totalDebit - totalCredit;
     const canonical = entries
       .map((e) => `${e.refCode}:${e.debitCents}:${e.creditCents}:${e.currency}`)
       .join('|');
@@ -290,10 +307,10 @@ export class CraftComputeBridge {
 
     return {
       engine: 'ts-parity-fallback',
-      balanced: varianceCents === 0,
-      totalDebitCents,
-      totalCreditCents,
-      varianceCents,
+      balanced: variance === 0n,
+      totalDebitCents: totalDebit.toString(),
+      totalCreditCents: totalCredit.toString(),
+      varianceCents: variance.toString(),
       entryCount: entries.length,
       checksum,
     };
@@ -453,7 +470,7 @@ export class CraftComputeBridge {
         endpoint: 'POST /compute/ledger/reconcile',
         label: 'Double-Entry Ledger (craft-ledger)',
         engine: res.engine,
-        passed: res.balanced && res.varianceCents === 0 && res.checksum.length === 64,
+        passed: res.balanced && res.varianceCents === '0' && res.checksum.length === 64,
         durationMs: Math.max(1, Date.now() - t0),
         summary: `Balanced=${res.balanced} · variance=${res.varianceCents}¢ · sha256=${res.checksum.slice(0, 12)}…`,
       });

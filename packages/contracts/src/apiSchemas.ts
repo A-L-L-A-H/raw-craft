@@ -1009,15 +1009,21 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       entries: z.array(
         z.looseObject({
           refCode: z.string(),
-          debitCents: z.number(),
-          creditCents: z.number(),
+          // An amount may arrive as a number or as an exact decimal string.
+          debitCents: z.union([z.number(), z.string()]),
+          creditCents: z.union([z.number(), z.string()]),
           currency: z.string(),
         })
       ),
     }),
     response: z.looseObject({
       balanced: z.boolean(),
-      varianceCents: z.number(),
+      // The totals are exact decimal strings so a ledger beyond the safe
+      // integer range is reported faithfully.
+      totalDebitCents: z.string(),
+      totalCreditCents: z.string(),
+      varianceCents: z.string(),
+      entryCount: z.number(),
     }),
   },
   'POST /api/compute/workflow/plan': {

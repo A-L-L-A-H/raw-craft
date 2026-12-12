@@ -328,6 +328,7 @@ dependencies = [
 name = "craft-ledger"
 version = "4.0.0"
 dependencies = [
+ "craft-contracts",
  "hex",
  "rust_decimal",
  "serde",
@@ -346,6 +347,7 @@ dependencies = [
 name = "craft-sync-core"
 version = "4.0.0"
 dependencies = [
+ "craft-contracts",
  "serde",
 ]
 
