@@ -125,6 +125,9 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The checkout drops the persisted credentials, so push with an
+          # explicit token in the remote URL.
+          git remote set-url origin "https://github-actions[bot]:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git tag -a "$TAG_NAME" -m "$TAG_NAME" "$EXPECTED_SHA"
           git push origin "refs/tags/$TAG_NAME"
 
@@ -158,7 +161,10 @@ jobs:
             echo "package.json already declares $VERSION."
             exit 0
           fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(release): mirror the released version ${VERSION}"
+          git remote set-url origin "https://github-actions[bot]:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git push origin dev:refs/heads/dev \
             --force-with-lease="refs/heads/dev:$(git rev-parse refs/remotes/origin/dev)" || {
               echo "::warning::Could not mirror the version onto dev; it will be reconciled by the next promotion."
