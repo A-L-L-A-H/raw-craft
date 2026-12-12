@@ -2,7 +2,7 @@
 name = "craft-server"
 version = "0.1.0"
 edition = "2021"
-description = "CRAFT Modular Monolith API (Loco.rs + SeaORM + SQLite/PostgreSQL)"
+description = "CRAFT Modular Monolith API (Loco.rs + Odoo-Style Declarative Auto-Sync ORM)"
 
 [dependencies]
 loco-rs = { version = "0.14", default-features = false, features = ["bg_sqlt", "with-db"] }
@@ -14,7 +14,6 @@ tokio = { version = "1", features = ["full"] }
 chrono = { version = "0.4", features = ["serde"] }
 tracing = "0.1"
 async-trait = "0.1"
-migration = { path = "migration" }
 
 [[bin]]
 name = "craft-cli"

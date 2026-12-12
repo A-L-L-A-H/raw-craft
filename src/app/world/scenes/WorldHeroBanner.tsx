@@ -34,6 +34,7 @@ interface WorldHeroBannerProps {
   isWorldActive: boolean;
   focusMode: boolean;
   activeWing?: string;
+  dynamicWings?: readonly WorldHeroWing[];
   onSelectWing?: (wingId: string) => void;
   onToggleWorldActive?: (slug: WorldSlug) => void;
   onSelectContinent: (continentId: ContinentId) => void;
@@ -44,6 +45,7 @@ export function WorldHeroBanner({
   isWorldActive,
   focusMode,
   activeWing,
+  dynamicWings,
   onSelectWing,
   onToggleWorldActive,
   onSelectContinent,
@@ -63,7 +65,7 @@ export function WorldHeroBanner({
       ? HEADQUARTERS_WINGS
       : world.slug === 'commerce-harbor'
         ? COMMERCE_HARBOR_WINGS
-        : [];
+        : dynamicWings ?? [];
 
   return (
     <section
@@ -289,43 +291,33 @@ export function WorldHeroBanner({
             />
           </g>
 
-          {/* LAYER 06: Diegetic Character Presence (Rocksoul on HQ, Craft-Bot on Crew, Muthenroshi on Archive & Academy) */}
-          {world.slug === 'headquarters' && (
-            <g data-layer="06-foreground">
-              <image
-                href="/assets/illustrations/characters/rocksoul.svg"
-                x="28"
-                y="314"
-                width="148"
-                height="164"
-                preserveAspectRatio="xMidYMax meet"
-              />
-            </g>
-          )}
-          {world.slug === 'crew-district' && (
-            <g data-layer="06-foreground">
-              <image
-                href="/assets/illustrations/characters/craft-bot.svg"
-                x="42"
-                y="322"
-                width="138"
-                height="156"
-                preserveAspectRatio="xMidYMax meet"
-              />
-            </g>
-          )}
-          {(world.slug === 'archive' || world.slug === 'academy') && (
-            <g data-layer="06-foreground">
-              <image
-                href="/assets/illustrations/characters/muthenroshi.svg"
-                x="38"
-                y="318"
-                width="144"
-                height="160"
-                preserveAspectRatio="xMidYMax meet"
-              />
-            </g>
-          )}
+          {/* LAYER 06: Diegetic Character Presence across all 3 Continents */}
+          {(() => {
+            const heroChar =
+              world.slug === 'headquarters' || world.slug === 'mission-yard' || world.slug === 'town-square'
+                ? '/assets/illustrations/characters/rocksoul.svg'
+                : world.slug === 'workshop' || world.slug === 'garage' || world.slug === 'product-foundry' || world.slug === 'market-square'
+                  ? '/assets/illustrations/characters/craft-cat.svg'
+                  : world.slug === 'crew-district' || world.slug === 'cloudworks' || world.slug === 'operations-plant' || world.slug === 'circuit-lab' || world.slug === 'signal-tower'
+                    ? '/assets/illustrations/characters/craft-bot.svg'
+                    : world.slug === 'commerce-harbor' || world.slug === 'exchange' || world.slug === 'treasury' || world.slug === 'supply-yard' || world.slug === 'bazaar'
+                      ? '/assets/illustrations/characters/rocks-mascot.svg'
+                      : world.slug === 'archive' || world.slug === 'academy' || world.slug === 'research-lab' || world.slug === 'observatory' || world.slug === 'legal-hall' || world.slug === 'guardian-citadel'
+                        ? '/assets/illustrations/characters/muthenroshi.svg'
+                        : '/assets/illustrations/characters/craft-bot.svg';
+            return (
+              <g data-layer="06-foreground">
+                <image
+                  href={heroChar}
+                  x="30"
+                  y="314"
+                  width="144"
+                  height="162"
+                  preserveAspectRatio="xMidYMax meet"
+                />
+              </g>
+            );
+          })()}
         </svg>
 
         {/* LAYER 07: Interactive Wing Hotspots (Pilot Heroes #1 & #2) */}

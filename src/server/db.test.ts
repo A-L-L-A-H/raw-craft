@@ -135,3 +135,46 @@ test('Atomic cross-world handoff updates destination, records Nexus pulse, and c
     db.close();
   }
 });
+
+test('All 27 Worlds own live SQLite ORM models and generic declarative actions persist across Business & Frontier', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const health = db.getHealth();
+    assert.equal(health.database.modelsSynced, 54);
+
+    // Business World 10: Exchange advance_stage
+    const deals = db.orm.search('exchange.deal', { workspaceId: 'ws-studio-zero' });
+    const kuroda = deals.find((d) => d.id === 'ex-d1');
+    assert.ok(kuroda);
+    assert.equal(kuroda.stage, 'Negotiation');
+    const advanced = db.orm.executeAction('exchange.deal', kuroda.id, 'advance_stage', {}, 'ws-studio-zero');
+    assert.equal(advanced?.record.stage, 'Closed Won');
+    assert.ok(advanced?.nexusEvent);
+
+    // Business World 11: Treasury mark_resolved
+    const invoices = db.orm.search('treasury.invoice', { workspaceId: 'ws-studio-zero' });
+    const inv = invoices.find((i) => i.status !== 'Paid');
+    assert.ok(inv);
+    const paid = db.orm.executeAction('treasury.invoice', inv.id, 'mark_resolved', {}, 'ws-studio-zero');
+    assert.equal(paid?.record.status, 'Paid');
+
+    // Frontier World 21: Cloudworks bump_metric (+1 Node)
+    const clusters = db.orm.search('cloud.cluster', { workspaceId: 'ws-studio-zero' });
+    const c1 = clusters.find((c) => c.id === 'cw-c1');
+    assert.ok(c1);
+    const prevNodes = Number(c1.nodes);
+    const scaled = db.orm.executeAction('cloud.cluster', c1.id, 'bump_metric', {}, 'ws-studio-zero');
+    assert.equal(scaled?.record.nodes, prevNodes + 1);
+
+    // Frontier World 24: Bazaar toggle_flag
+    const listings = db.orm.search('bazaar.listing', { workspaceId: 'ws-studio-zero' });
+    const plugin = listings.find((l) => l.id === 'bz-l3');
+    assert.ok(plugin);
+    assert.equal(plugin.installed, false);
+    const installed = db.orm.executeAction('bazaar.listing', plugin.id, 'toggle_flag', {}, 'ws-studio-zero');
+    assert.equal(installed?.record.installed, true);
+  } finally {
+    db.close();
+  }
+});
+

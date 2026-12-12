@@ -1,9 +1,7 @@
 import { AddonKernelRegistry } from '../registry.ts';
 import { BASE_NEXUS_ADDON, CORE_WORLD_ADDONS } from './coreAddons.ts';
-import {
-  buildStandardWorldAddons,
-  COMMERCE_HARBOR_ADDON,
-} from './businessAndFrontierAddons.ts';
+import { BUSINESS_WORLD_ADDONS } from './businessAddons.ts';
+import { FRONTIER_WORLD_ADDONS } from './frontierAddons.ts';
 
 export function createCraftKernel(): AddonKernelRegistry {
   const kernel = new AddonKernelRegistry();
@@ -13,9 +11,11 @@ export function createCraftKernel(): AddonKernelRegistry {
     kernel.registerAddon(addon);
   }
 
-  kernel.registerAddon(COMMERCE_HARBOR_ADDON);
+  for (const addon of BUSINESS_WORLD_ADDONS) {
+    kernel.registerAddon(addon);
+  }
 
-  for (const addon of buildStandardWorldAddons()) {
+  for (const addon of FRONTIER_WORLD_ADDONS) {
     kernel.registerAddon(addon);
   }
 

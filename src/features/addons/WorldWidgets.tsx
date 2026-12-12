@@ -11,15 +11,18 @@ import type { HealthStatus, MetaInfo, ViewSpec } from '../../kernel/types';
 import { SegmentedTabs } from '../../components/clm/SegmentedTabs';
 import { SectionHeader } from '../../components/clm/SectionHeader';
 import { CraftButton, StatusIndicator } from '../../components/primitives/CraftPrimitives';
+import { AddonRegistryManager } from './AddonRegistryManager';
 
 export interface WorldWidgetProps {
   widgetKey: NonNullable<ViewSpec['widgetKey']>;
   world: UniverseWorldMeta;
+  workspaceId: string;
   health?: HealthStatus;
   meta?: MetaInfo;
   isHealthError?: boolean;
   isHealthFetching?: boolean;
   onRefreshHealth?: () => void;
+  onNotify: (msg: string) => void;
   onNavigateWorld: (slug: WorldSlug) => void;
   onTraceWorkflow: (code: string) => void;
 }
@@ -61,11 +64,13 @@ export function WorldWidgetRenderer(props: WorldWidgetProps) {
     case 'portal-diagnostics':
       return (
         <PortalDiagnosticsWidget
+          workspaceId={props.workspaceId}
           health={props.health}
           meta={props.meta}
           isError={Boolean(props.isHealthError)}
           isFetching={Boolean(props.isHealthFetching)}
           onRefresh={props.onRefreshHealth}
+          onNotify={props.onNotify}
         />
       );
     case 'world-domain-atlas':
@@ -247,17 +252,21 @@ function CircuitSchematicWidget({
 }
 
 function PortalDiagnosticsWidget({
+  workspaceId,
   health,
   meta,
   isError,
   isFetching,
   onRefresh,
+  onNotify,
 }: {
+  workspaceId: string;
   health?: HealthStatus;
   meta?: MetaInfo;
   isError: boolean;
   isFetching: boolean;
   onRefresh?: () => void;
+  onNotify: (msg: string) => void;
 }) {
   return (
     <section className="space-y-4">
@@ -299,6 +308,8 @@ function PortalDiagnosticsWidget({
           <dd className="text-right">{meta?.workItemsCount ?? '—'}</dd>
         </dl>
       </div>
+
+      <AddonRegistryManager workspaceId={workspaceId} onNotify={onNotify} />
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   getIndustryPackBySlug,
   isValidWorldSlug,
+  NEXUS_CAPABILITIES,
   UNIVERSE_WORLDS,
 } from '../app/world/universeRegistry.ts';
 import { craftKernel } from '../kernel/addons/index.ts';
@@ -102,9 +103,9 @@ export class CraftDatabase {
       version: '0.2.5',
       architecture: 'Add-On Kernel · Odoo-Style Auto-Sync ORM · Rust Loco.rs Parity · 27-World Spatial OS',
       continentsCount: 3,
-      worldsCount: 27,
-      nexusCapabilitiesCount: 15,
-      destinationsCount: 27,
+      worldsCount: UNIVERSE_WORLDS.length,
+      nexusCapabilitiesCount: NEXUS_CAPABILITIES.length,
+      destinationsCount: UNIVERSE_WORLDS.length,
       addonsCount: this.kernel.listAddons().length,
       modelsCount: this.kernel.listModels().length,
       desktopReady: 'Tauri-compatible static frontend + portable SQLite kernel',

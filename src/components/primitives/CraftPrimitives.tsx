@@ -253,12 +253,14 @@ export function DataTable<T>({
   rowKey,
   isLoading = false,
   emptyText = 'No records match this view yet.',
+  onRowClick,
 }: {
   columns: Array<{ key: string; header: string; align?: 'left' | 'right'; render: (row: T) => React.ReactNode }>;
   rows: T[];
   rowKey: (row: T) => string;
   isLoading?: boolean;
   emptyText?: string;
+  onRowClick?: (row: T) => void;
 }) {
   return (
     <div className="w-full overflow-x-auto border-[1.5px] border-[#17191E] bg-[#FAF8F2]">
@@ -298,7 +300,10 @@ export function DataTable<T>({
             rows.map((row) => (
               <tr
                 key={rowKey(row)}
-                className="border-b border-[#17191E]/12 last:border-b-0 hover:bg-[#F1EEE6]/60 transition-colors"
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={`border-b border-[#17191E]/12 last:border-b-0 transition-colors ${
+                  onRowClick ? 'hover:bg-[#D9F04A]/20 cursor-pointer' : 'hover:bg-[#F1EEE6]/60'
+                }`}
               >
                 {columns.map((col) => (
                   <td

@@ -437,7 +437,7 @@ export function buildUniverseCommandEntries(): UniverseCommandEntry[] {
       id: 'act-system',
       group: 'Universe & Actions',
       label: 'System Health & Workspace Profile',
-      subtitle: 'Inspect live SQLite migrations, /api/health, and Nexus status',
+      subtitle: 'Inspect Odoo-style ORM auto-sync, /api/health, and Nexus status',
       keywords: 'health api sqlite backend profile settings'.toLowerCase(),
       shortcut: 'S',
       actionType: 'open-system',

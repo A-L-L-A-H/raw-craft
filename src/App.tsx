@@ -41,6 +41,7 @@ import {
 import { CraftToast } from './components/primitives/CraftPrimitives';
 import { DestinationFrame } from './features/shared/DestinationFrame';
 import { WorldAddonRenderer } from './features/addons/WorldAddonRenderer';
+import { craftKernel } from './kernel/addons';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -112,7 +113,18 @@ function CraftShellLayout() {
       enabledWorlds?: string[];
       focusMode?: boolean;
     }) => craftApi.updateWorkspaceSettings(activeWorkspaceId, payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings', activeWorkspaceId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['settings', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: ['addons', activeWorkspaceId] });
+    },
+  });
+
+  const toggleAddonMutation = useMutation({
+    mutationFn: (slug: WorldSlug) => craftApi.toggleAddon(slug, activeWorkspaceId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['settings', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: ['addons', activeWorkspaceId] });
+    },
   });
 
   const recordNexusMutation = useMutation({
@@ -196,10 +208,7 @@ function CraftShellLayout() {
     (slug: WorldSlug) => {
       const world = getWorldBySlug(slug);
       const isEnabled = enabledWorlds.includes(slug);
-      const next = isEnabled
-        ? enabledWorlds.filter((w) => w !== slug)
-        : [...enabledWorlds, slug];
-      updateSettingsMutation.mutate({ enabledWorlds: next });
+      toggleAddonMutation.mutate(slug);
       if (world) {
         showToast(
           isEnabled
@@ -208,7 +217,7 @@ function CraftShellLayout() {
         );
       }
     },
-    [enabledWorlds, showToast, updateSettingsMutation]
+    [enabledWorlds, showToast, toggleAddonMutation]
   );
 
   const toggleFocusMode = useCallback(() => {
@@ -470,6 +479,39 @@ function ContinentPage() {
   );
 }
 
+function buildDynamicHeroWings(worldSlug: WorldSlug) {
+  const addon = craftKernel.getAddonByWorldSlug(worldSlug);
+  const views = addon?.views ?? [];
+  const raw: Array<{ id: string; label: string; sublabel: string }> = views.slice(0, 2).map((v) => ({
+    id: v.wingId ?? v.id,
+    label: v.title,
+    sublabel: v.type === 'cards' ? 'Live Cards' : v.type === 'widget' ? 'Interactive Panel' : 'SQLite Ledger',
+  }));
+  if (addon?.showWorldQueue) {
+    raw.push({
+      id: worldSlug === 'commerce-harbor' ? 'fulfillment' : 'queue',
+      label: 'Live Queue',
+      sublabel: 'Tasks · Handoffs',
+    });
+  }
+  const coords: Array<[number, number]> =
+    raw.length === 2
+      ? [
+          [22, 62],
+          [78, 62],
+        ]
+      : [
+          [21, 64],
+          [79, 44],
+          [79, 72],
+        ];
+  return raw.map((item, idx) => ({
+    ...item,
+    xPct: coords[idx]?.[0] ?? 22,
+    yPct: coords[idx]?.[1] ?? 62,
+  }));
+}
+
 function DestinationPage() {
   const { slug } = useParams({ from: '/world/$slug' });
   const {
@@ -477,6 +519,7 @@ function DestinationPage() {
     activeWorkspaceName,
     enabledWorlds,
     focusMode,
+    nexusEvents,
     allWorkItems,
     showToast,
     navigateWorld,
@@ -485,16 +528,17 @@ function DestinationPage() {
     toggleWorldActive,
     openQuickCreate,
     openAtlas,
+    emitNexusEvent,
   } = useShell();
 
   const world = getWorldBySlug(slug);
-  const [activeWing, setActiveWing] = useState<string>(
-    slug === 'commerce-harbor' ? 'catalog' : 'org'
-  );
+  const addon = world ? craftKernel.getAddonByWorldSlug(world.slug) : undefined;
+  const firstWingId = addon?.views?.[0]?.wingId ?? addon?.views?.[0]?.id ?? 'queue';
+  const [activeWing, setActiveWing] = useState<string>(firstWingId);
 
   useEffect(() => {
-    setActiveWing(slug === 'commerce-harbor' ? 'catalog' : 'org');
-  }, [slug]);
+    setActiveWing(firstWingId);
+  }, [slug, firstWingId]);
 
   const healthQuery = useQuery({
     queryKey: ['craft-health'],
@@ -522,15 +566,19 @@ function DestinationPage() {
     );
   }
 
+  const dynamicWings = buildDynamicHeroWings(world.slug);
+
   return (
     <DestinationFrame
       world={world}
       workspaceName={activeWorkspaceName}
       liveDataLabel="Odoo-Style SQLite ORM"
       isWorldActive={enabledWorlds.includes(world.slug)}
+      enabledWorlds={enabledWorlds}
       focusMode={focusMode}
       activeWing={activeWing}
-      onSelectWing={world.isPilotHero ? setActiveWing : undefined}
+      dynamicWings={dynamicWings}
+      onSelectWing={setActiveWing}
       onToggleWorldActive={toggleWorldActive}
       onReturnToContinent={navigateContinent}
       onReturnToUniverse={navigateUniverse}
@@ -541,8 +589,9 @@ function DestinationPage() {
         world={world}
         workspaceId={activeWorkspaceId}
         items={allWorkItems}
-        activeWing={world.isPilotHero ? activeWing : undefined}
-        onSelectWing={world.isPilotHero ? setActiveWing : undefined}
+        nexusEvents={nexusEvents}
+        activeWing={activeWing}
+        onSelectWing={setActiveWing}
         health={healthQuery.data}
         meta={metaQuery.data}
         isHealthError={healthQuery.isError}
@@ -554,6 +603,7 @@ function DestinationPage() {
         onNotify={showToast}
         onNavigateWorld={navigateWorld}
         onTraceWorkflow={(code) => openAtlas(code)}
+        onEmitNexusEvent={emitNexusEvent}
       />
     </DestinationFrame>
   );

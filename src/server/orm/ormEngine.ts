@@ -341,6 +341,117 @@ export class CraftOrmEngine {
       return { record: updated };
     }
 
+    // Generic declarative Add-On actions so every one of the 27 Worlds works live in SQLite
+    const model = this.getModelOrThrow(modelName);
+    const ownerAddon = this.kernel
+      .listAddons()
+      .find((a) => a.models?.some((m) => m.name === modelName));
+    const fromWorld = ownerAddon?.worldSlug ?? 'headquarters';
+    const toWorld = getWorldBySlug(fromWorld)?.neighborRelationships[0] ?? 'mission-yard';
+    const recLabel = String(existing[model.recName] ?? existing.id);
+
+    if (action === 'advance_stage') {
+      const entry = Object.entries(model.fields).find(
+        ([k, def]) =>
+          def.type === 'selection' &&
+          (def.options?.length ?? 0) > 1 &&
+          (k === 'stage' || k === 'status' || k === 'phase' || k === 'pipeline')
+      ) ?? Object.entries(model.fields).find(([, def]) => def.type === 'selection' && (def.options?.length ?? 0) > 1);
+      if (entry) {
+        const [fieldKey, def] = entry;
+        const opts = def.options ?? [];
+        const currentIdx = opts.findIndex((o) => o.value === String(existing[fieldKey] ?? ''));
+        const nextVal = opts[(currentIdx + 1) % opts.length].value;
+        const updated = this.write(modelName, id, { [fieldKey]: nextVal }, wsId)!;
+        const nexusEvent = this.create(
+          'craft.nexus_event',
+          {
+            from_world_slug: fromWorld,
+            to_world_slug: toWorld,
+            workflow_code: 'A',
+            event_type: `${modelName}.stage_advanced`,
+            summary: `${recLabel} moved to ${nextVal}`,
+          },
+          { workspaceId: wsId }
+        );
+        return { record: updated, nexusEvent };
+      }
+    }
+
+    if (action === 'toggle_flag') {
+      const entry = Object.entries(model.fields).find(([, def]) => def.type === 'boolean');
+      if (entry) {
+        const [fieldKey] = entry;
+        const nextBool = !Boolean(existing[fieldKey]);
+        const updated = this.write(modelName, id, { [fieldKey]: nextBool }, wsId)!;
+        const nexusEvent = this.create(
+          'craft.nexus_event',
+          {
+            from_world_slug: fromWorld,
+            to_world_slug: toWorld,
+            workflow_code: 'F',
+            event_type: `${modelName}.toggled`,
+            summary: `${recLabel} switched ${nextBool ? 'ACTIVE' : 'PAUSED'}`,
+          },
+          { workspaceId: wsId }
+        );
+        return { record: updated, nexusEvent };
+      }
+    }
+
+    if (action === 'bump_metric') {
+      const entry = Object.entries(model.fields).find(([, def]) => def.type === 'integer');
+      if (entry) {
+        const [fieldKey] = entry;
+        const step = fieldKey === 'stock' || fieldKey === 'qty' || fieldKey === 'units' ? 25 : 1;
+        const nextVal = Number(existing[fieldKey] ?? 0) + step;
+        const patch: Record<string, unknown> = { [fieldKey]: nextVal };
+        if (model.fields.status && String(existing.status) === 'Low Stock' && nextVal >= 20) {
+          patch.status = 'Stocked';
+        }
+        const updated = this.write(modelName, id, patch, wsId)!;
+        const nexusEvent = this.create(
+          'craft.nexus_event',
+          {
+            from_world_slug: fromWorld,
+            to_world_slug: toWorld,
+            workflow_code: 'I',
+            event_type: `${modelName}.metric_updated`,
+            summary: `${recLabel} ${model.fields[fieldKey]?.label ?? fieldKey} updated to ${nextVal}`,
+          },
+          { workspaceId: wsId }
+        );
+        return { record: updated, nexusEvent };
+      }
+    }
+
+    if (action === 'mark_resolved') {
+      const entry = Object.entries(model.fields).find(
+        ([k, def]) =>
+          def.type === 'selection' &&
+          (def.options?.length ?? 0) > 0 &&
+          (k === 'status' || k === 'state' || k === 'stage')
+      );
+      if (entry) {
+        const [fieldKey, def] = entry;
+        const opts = def.options ?? [];
+        const finalVal = opts[opts.length - 1].value;
+        const updated = this.write(modelName, id, { [fieldKey]: finalVal }, wsId)!;
+        const nexusEvent = this.create(
+          'craft.nexus_event',
+          {
+            from_world_slug: fromWorld,
+            to_world_slug: toWorld,
+            workflow_code: 'C',
+            event_type: `${modelName}.completed`,
+            summary: `${recLabel} marked ${finalVal}`,
+          },
+          { workspaceId: wsId }
+        );
+        return { record: updated, nexusEvent };
+      }
+    }
+
     throw new Error(`Action "${action}" is not supported on model "${modelName}".`);
   }
 

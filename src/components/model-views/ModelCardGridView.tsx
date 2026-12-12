@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
+import { getWorldBySlug } from '../../app/world/universeRegistry';
 import {
   useModelAction,
   useModelCreate,
+  useModelDelete,
   useModelRecords,
+  useModelWrite,
 } from '../../app/providers/useOrm';
 import { craftKernel } from '../../kernel/addons';
-import type { ViewSpec } from '../../kernel/types';
+import type { OrmRecord, ViewSpec } from '../../kernel/types';
 import { SectionHeader } from '../clm/SectionHeader';
 import { CraftButton, StatusIndicator } from '../primitives/CraftPrimitives';
 import { ModelFormDialog } from './ModelFormDialog';
+import { RecordInspectorDrawer } from './RecordInspectorDrawer';
 
 export function ModelCardGridView({
   view,
@@ -22,19 +26,39 @@ export function ModelCardGridView({
 }) {
   const model = view.model ? craftKernel.getModel(view.model) : undefined;
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<OrmRecord | null>(null);
+  const [inspectingId, setInspectingId] = useState<string | null>(null);
 
   const { data, isLoading } = useModelRecords(model?.name, workspaceId);
   const createMut = useModelCreate(model?.name ?? '', workspaceId);
+  const writeMut = useModelWrite(model?.name ?? '', workspaceId);
+  const deleteMut = useModelDelete(model?.name ?? '', workspaceId);
   const actionMut = useModelAction(model?.name ?? '', workspaceId);
+
+  const records = data?.records ?? [];
+  const inspectingRecord = useMemo(
+    () => (inspectingId ? records.find((r) => r.id === inspectingId) ?? null : null),
+    [records, inspectingId]
+  );
 
   if (!model) return null;
 
-  const records = data?.records ?? [];
   const rowActions = (view.rowActions ?? [])
     .map((name) => model.actions?.find((a) => a.name === name))
     .filter((a): a is NonNullable<typeof a> => Boolean(a));
 
   const boolField = Object.entries(model.fields).find(([, def]) => def.type === 'boolean')?.[0];
+
+  const runActionOnCard = (rec: OrmRecord, actionName: string) => {
+    const title = String(rec[model.recName] ?? rec.id);
+    actionMut.mutate(
+      { id: rec.id, action: actionName },
+      {
+        onSuccess: () => onNotify(`Updated "${title}" in SQLite.`),
+        onError: (e) => onNotify(e.message),
+      }
+    );
+  };
 
   return (
     <section className="space-y-4">
@@ -43,7 +67,14 @@ export function ModelCardGridView({
         subtitle={view.subtitle}
         actions={
           view.allowCreate ? (
-            <CraftButton variant="primary" size="sm" onClick={() => setDialogOpen(true)}>
+            <CraftButton
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setEditing(null);
+                setDialogOpen(true);
+              }}
+            >
               <Plus className="w-3.5 h-3.5" />
               <span>Add {model.label}</span>
             </CraftButton>
@@ -72,7 +103,8 @@ export function ModelCardGridView({
             return (
               <div
                 key={rec.id}
-                className="bg-[#FAF8F2] border-[1.5px] border-[#17191E] p-4 craft-ink-shadow-sm flex flex-col justify-between gap-4"
+                onClick={() => setInspectingId(rec.id)}
+                className="bg-[#FAF8F2] border-[1.5px] border-[#17191E] p-4 craft-ink-shadow-sm flex flex-col justify-between gap-4 hover:bg-[#FAF8F2] hover:border-[#FF6A24] transition-colors cursor-pointer"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-3">
@@ -82,63 +114,55 @@ export function ModelCardGridView({
                     {boolField ? (
                       <StatusIndicator
                         status={isOn ? 'healthy' : 'warning'}
-                        label={
-                          boolField === 'approved'
-                            ? isOn
-                              ? 'Approved'
-                              : 'Pending'
-                            : isOn
-                              ? 'Online'
-                              : 'Paused'
-                        }
+                        label={formatBoolBadge(boolField, isOn)}
                       />
                     ) : null}
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap font-mono text-xs text-[#20232A]/75 tabular-nums">
-                    {detailKeys.map((k, idx) => (
-                      <React.Fragment key={k}>
-                        {idx > 0 ? <span aria-hidden="true">·</span> : null}
-                        <span>
-                          <span className="text-[#81858D]">{model.fields[k]?.label}:</span>{' '}
-                          <strong className="text-[#17191E]">{String(rec[k] ?? '—')}</strong>
-                        </span>
-                      </React.Fragment>
-                    ))}
+                    {detailKeys.map((k, idx) => {
+                      const def = model.fields[k];
+                      const raw = rec[k];
+                      const display =
+                        def?.type === 'world_ref' && typeof raw === 'string'
+                          ? (() => {
+                              const w = getWorldBySlug(raw);
+                              return w ? `${w.number} ${w.name}` : raw;
+                            })()
+                          : String(raw ?? '—');
+                      return (
+                        <React.Fragment key={k}>
+                          {idx > 0 ? <span aria-hidden="true">·</span> : null}
+                          <span>
+                            <span className="text-[#81858D]">{def?.label}:</span>{' '}
+                            <strong className="text-[#17191E]">{display}</strong>
+                          </span>
+                        </React.Fragment>
+                      );
+                    })}
                   </div>
                 </div>
 
                 {rowActions.length > 0 ? (
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#17191E]/15">
+                  <div
+                    className="flex items-center justify-end gap-2 pt-2 border-t border-[#17191E]/15"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     {rowActions.map((act) => (
                       <CraftButton
                         key={act.name}
                         size="sm"
-                        variant={isOn ? 'paper' : act.variant ?? 'acid'}
-                        disabled={actionMut.isPending}
-                        onClick={() =>
-                          actionMut.mutate(
-                            { id: rec.id, action: act.name },
-                            {
-                              onSuccess: () => onNotify(`Updated "${title}" in SQLite.`),
-                              onError: (e) => onNotify(e.message),
-                            }
-                          )
+                        variant={
+                          act.name === 'bump_metric'
+                            ? act.variant ?? 'acid'
+                            : isOn
+                              ? 'paper'
+                              : act.variant ?? 'acid'
                         }
+                        disabled={actionMut.isPending}
+                        onClick={() => runActionOnCard(rec, act.name)}
                       >
-                        {act.name === 'toggle_online'
-                          ? isOn
-                            ? 'Pause Channel'
-                            : 'Resume Channel'
-                          : act.name === 'toggle_approve'
-                            ? isOn
-                              ? 'Revoke'
-                              : 'Approve'
-                            : act.name === 'toggle_route'
-                              ? isOn
-                                ? 'Disable Lane'
-                                : 'Enable Lane'
-                              : act.label}
+                        {formatCardActionLabel(act.name, act.label, isOn, boolField)}
                       </CraftButton>
                     ))}
                   </div>
@@ -149,21 +173,89 @@ export function ModelCardGridView({
         </div>
       )}
 
-      <ModelFormDialog
-        open={dialogOpen}
+      <RecordInspectorDrawer
+        open={Boolean(inspectingRecord)}
         model={model}
-        isSubmitting={createMut.isPending}
-        onClose={() => setDialogOpen(false)}
-        onSubmit={(values) =>
-          createMut.mutate(values, {
-            onSuccess: () => {
-              setDialogOpen(false);
-              onNotify(`${model.label} added to SQLite.`);
-            },
+        record={inspectingRecord}
+        actions={rowActions}
+        allowEdit
+        allowDelete
+        isBusy={actionMut.isPending || deleteMut.isPending}
+        onClose={() => setInspectingId(null)}
+        onRunAction={(actionName) => {
+          if (inspectingRecord) runActionOnCard(inspectingRecord, actionName);
+        }}
+        onEdit={(rec) => {
+          setEditing(rec);
+          setDialogOpen(true);
+        }}
+        onDelete={(rec) =>
+          deleteMut.mutate(rec.id, {
+            onSuccess: () => onNotify(`Deleted ${model.label}.`),
             onError: (e) => onNotify(e.message),
           })
         }
       />
+
+      <ModelFormDialog
+        open={dialogOpen}
+        model={model}
+        initialRecord={editing}
+        isSubmitting={createMut.isPending || writeMut.isPending}
+        onClose={() => setDialogOpen(false)}
+        onSubmit={(values) => {
+          if (editing) {
+            writeMut.mutate(
+              { id: editing.id, values },
+              {
+                onSuccess: () => {
+                  setDialogOpen(false);
+                  onNotify(`${model.label} updated in SQLite.`);
+                },
+                onError: (e) => onNotify(e.message),
+              }
+            );
+          } else {
+            createMut.mutate(values, {
+              onSuccess: () => {
+                setDialogOpen(false);
+                onNotify(`${model.label} added to SQLite.`);
+              },
+              onError: (e) => onNotify(e.message),
+            });
+          }
+        }}
+      />
     </section>
   );
+}
+
+function formatBoolBadge(fieldKey: string, isOn: boolean): string {
+  if (fieldKey === 'approved') return isOn ? 'Approved' : 'Pending';
+  if (fieldKey === 'installed') return isOn ? 'Installed' : 'Available';
+  if (fieldKey === 'pinned') return isOn ? 'Pinned' : 'Standard';
+  if (fieldKey === 'running') return isOn ? 'Running' : 'Halted';
+  if (fieldKey === 'enforced') return isOn ? 'Enforced' : 'Off';
+  if (fieldKey === 'passed') return isOn ? 'Passed' : 'Attention';
+  if (fieldKey === 'connected') return isOn ? 'Connected' : 'Standby';
+  if (fieldKey === 'healthy') return isOn ? 'On Target' : 'Watch';
+  return isOn ? 'Online' : 'Paused';
+}
+
+function formatCardActionLabel(
+  actionName: string,
+  defaultLabel: string,
+  isOn: boolean,
+  boolField?: string
+): string {
+  if (actionName === 'toggle_online') return isOn ? 'Pause Channel' : 'Resume Channel';
+  if (actionName === 'toggle_approve') return isOn ? 'Revoke' : 'Approve';
+  if (actionName === 'toggle_route') return isOn ? 'Disable Lane' : 'Enable Lane';
+  if (actionName === 'toggle_flag') {
+    if (boolField === 'installed') return isOn ? 'Uninstall' : 'Install Plugin';
+    if (boolField === 'pinned') return isOn ? 'Unpin' : 'Pin Dispatch';
+    if (boolField === 'running') return isOn ? 'Halt Cell' : 'Start Cell';
+    return isOn ? 'Pause' : 'Activate';
+  }
+  return defaultLabel;
 }

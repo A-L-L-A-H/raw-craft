@@ -3,21 +3,27 @@ import { ArrowLeft, ArrowRight, Plus } from 'lucide-react';
 import {
   getContinentById,
   getWorldBySlug,
+  getWorldsByContinent,
   type ContinentId,
   type UniverseWorldMeta,
   type WorldSlug,
 } from '../../app/world/universeRegistry';
 import { DestinationVignette } from '../../design/illustration/CraftBrandMarks';
 import { CraftButton, PageHeading } from '../../components/primitives/CraftPrimitives';
-import { WorldHeroBanner } from '../../app/world/scenes/WorldHeroBanner';
+import {
+  WorldHeroBanner,
+  type WorldHeroWing,
+} from '../../app/world/scenes/WorldHeroBanner';
 
 interface DestinationFrameProps {
   world: UniverseWorldMeta;
   workspaceName: string;
   liveDataLabel?: string;
   isWorldActive: boolean;
+  enabledWorlds?: readonly string[];
   focusMode: boolean;
   activeWing?: string;
+  dynamicWings?: readonly WorldHeroWing[];
   onSelectWing?: (wingId: string) => void;
   onToggleWorldActive: (slug: WorldSlug) => void;
   onReturnToContinent: (continentId: ContinentId) => void;
@@ -32,8 +38,10 @@ export function DestinationFrame({
   workspaceName,
   liveDataLabel,
   isWorldActive,
+  enabledWorlds = [],
   focusMode,
   activeWing,
+  dynamicWings,
   onSelectWing,
   onToggleWorldActive,
   onReturnToContinent,
@@ -43,23 +51,59 @@ export function DestinationFrame({
   children,
 }: DestinationFrameProps) {
   const continent = getContinentById(world.continent);
+  const continentSiblings = getWorldsByContinent(world.continent);
   const connected = world.neighborRelationships
     .map((slug) => getWorldBySlug(slug))
     .filter((w): w is UniverseWorldMeta => Boolean(w));
 
   return (
     <main className="min-h-[100dvh] bg-[#17191E] craft-halftone-dark pt-16 pb-12 px-3 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-4">
+      <div className="max-w-6xl mx-auto space-y-3.5">
         {/* L2 Exterior Architectural Arrival Diorama */}
         <WorldHeroBanner
           world={world}
           isWorldActive={isWorldActive}
           focusMode={focusMode}
           activeWing={activeWing}
+          dynamicWings={dynamicWings}
           onSelectWing={onSelectWing}
           onToggleWorldActive={onToggleWorldActive}
           onSelectContinent={onReturnToContinent}
         />
+
+        {/* Continent Sibling Quick-Hopper Strip (01–09 / 10–18 / 19–27) */}
+        <nav
+          aria-label={`${continent?.name ?? 'Continent'} sibling worlds`}
+          className="bg-[#20232A] border-[1.5px] border-[#343844] px-2 py-1.5 flex items-center gap-1 overflow-x-auto"
+        >
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#A5A9B3] px-1.5 whitespace-nowrap shrink-0">
+            {continent ? `${continent.roman}` : 'Worlds'}
+          </span>
+          {continentSiblings.map((sib) => {
+            const isCurrent = sib.slug === world.slug;
+            const isActive = enabledWorlds.length === 0 || enabledWorlds.includes(sib.slug);
+            return (
+              <button
+                key={sib.slug}
+                type="button"
+                aria-current={isCurrent ? 'page' : undefined}
+                onClick={() => onNavigateDestination(sib.slug)}
+                className={`px-2 py-1 text-[10.5px] font-mono whitespace-nowrap shrink-0 border transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                  isCurrent
+                    ? 'bg-[#FF6A24] text-[#17191E] border-[#17191E] font-extrabold'
+                    : isActive
+                      ? 'bg-[#17191E] text-[#FAF8F2] border-[#343844] hover:border-[#D9F04A] hover:text-[#D9F04A]'
+                      : 'bg-[#17191E]/50 text-[#A5A9B3] border-dashed border-[#494E5C] hover:border-[#FAF8F2] hover:text-[#FAF8F2]'
+                }`}
+              >
+                <span className={isCurrent ? 'text-[#17191E]' : 'text-[#D9F04A]'}>
+                  {sib.number}
+                </span>
+                <span>{sib.name.replace(/^The\s+/i, '')}</span>
+              </button>
+            );
+          })}
+        </nav>
 
         {/* L3 Operational Workspace Card (Bone Paper Zine Sheet) */}
         <div className="craft-paper-grain text-[#17191E] border-[2px] border-[#17191E] craft-ink-shadow">

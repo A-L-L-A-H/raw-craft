@@ -13,6 +13,7 @@ import type { OrmRecord, ViewSpec } from '../../kernel/types';
 import { SectionHeader } from '../clm/SectionHeader';
 import { CraftButton, DataTable } from '../primitives/CraftPrimitives';
 import { ModelFormDialog } from './ModelFormDialog';
+import { RecordInspectorDrawer } from './RecordInspectorDrawer';
 
 interface ModelListViewProps {
   view: ViewSpec;
@@ -26,6 +27,7 @@ export function ModelListView({ view, workspaceId, onNotify }: ModelListViewProp
   const [groupFilter, setGroupFilter] = useState('all');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<OrmRecord | null>(null);
+  const [inspectingId, setInspectingId] = useState<string | null>(null);
 
   const { data, isLoading } = useModelRecords(model?.name, workspaceId, {
     search: search.trim() || undefined,
@@ -41,6 +43,11 @@ export function ModelListView({ view, workspaceId, onNotify }: ModelListViewProp
   const actionMut = useModelAction(model?.name ?? '', workspaceId);
 
   const records = data?.records ?? [];
+  const inspectingRecord = useMemo(
+    () => (inspectingId ? records.find((r) => r.id === inspectingId) ?? null : null),
+    [records, inspectingId]
+  );
+
   const columnKeys = useMemo(() => {
     if (!model) return [];
     return view.columns?.length ? [...view.columns] : Object.keys(model.fields).slice(0, 5);
@@ -52,6 +59,17 @@ export function ModelListView({ view, workspaceId, onNotify }: ModelListViewProp
   const rowActions = (view.rowActions ?? [])
     .map((name) => model.actions?.find((a) => a.name === name))
     .filter((a): a is NonNullable<typeof a> => Boolean(a));
+
+  const runActionOnRecord = (row: OrmRecord, actionName: string, actionLabel: string) => {
+    actionMut.mutate(
+      { id: row.id, action: actionName },
+      {
+        onSuccess: () =>
+          onNotify(`${actionLabel} saved for ${String(row[model.recName] ?? row.id)}.`),
+        onError: (e) => onNotify(e.message),
+      }
+    );
+  };
 
   const tableColumns = [
     ...columnKeys.map((colKey) => {
@@ -70,23 +88,17 @@ export function ModelListView({ view, workspaceId, onNotify }: ModelListViewProp
             header: 'Actions',
             align: 'right' as const,
             render: (row: OrmRecord) => (
-              <div className="inline-flex items-center justify-end gap-1.5">
+              <div
+                className="inline-flex items-center justify-end gap-1.5"
+                onClick={(e) => e.stopPropagation()}
+              >
                 {rowActions.map((act) => (
                   <CraftButton
                     key={act.name}
                     size="sm"
                     variant={act.variant ?? 'paper'}
                     disabled={actionMut.isPending}
-                    onClick={() =>
-                      actionMut.mutate(
-                        { id: row.id, action: act.name },
-                        {
-                          onSuccess: () =>
-                            onNotify(`${act.label} saved for ${String(row[model.recName] ?? row.id)}.`),
-                          onError: (e) => onNotify(e.message),
-                        }
-                      )
-                    }
+                    onClick={() => runActionOnRecord(row, act.name, act.label)}
                   >
                     {act.label}
                   </CraftButton>
@@ -185,6 +197,33 @@ export function ModelListView({ view, workspaceId, onNotify }: ModelListViewProp
         rowKey={(r) => r.id}
         isLoading={isLoading}
         emptyText={`No ${model.pluralLabel.toLowerCase()} recorded yet.`}
+        onRowClick={(row) => setInspectingId(row.id)}
+      />
+
+      <RecordInspectorDrawer
+        open={Boolean(inspectingRecord)}
+        model={model}
+        record={inspectingRecord}
+        actions={rowActions}
+        allowEdit={view.allowEdit}
+        allowDelete={view.allowDelete}
+        isBusy={actionMut.isPending || deleteMut.isPending}
+        onClose={() => setInspectingId(null)}
+        onRunAction={(actionName) => {
+          if (!inspectingRecord) return;
+          const act = rowActions.find((a) => a.name === actionName);
+          runActionOnRecord(inspectingRecord, actionName, act?.label ?? actionName);
+        }}
+        onEdit={(rec) => {
+          setEditing(rec);
+          setDialogOpen(true);
+        }}
+        onDelete={(rec) =>
+          deleteMut.mutate(rec.id, {
+            onSuccess: () => onNotify(`Deleted ${model.label}.`),
+            onError: (e) => onNotify(e.message),
+          })
+        }
       />
 
       <ModelFormDialog
@@ -236,9 +275,15 @@ function formatFieldCell(
     const w = getWorldBySlug(val);
     return <span className="font-mono text-xs">{w ? `${w.number} ${w.name}` : val}</span>;
   }
-  if (key === 'status' || key === 'pipeline') {
+  if (key === 'status' || key === 'pipeline' || key === 'stage' || key === 'outcome') {
     const text = String(val ?? '');
-    const warn = text === 'Low Stock' || text === 'Blocked' || text === 'Watch';
+    const warn =
+      text === 'Low Stock' ||
+      text === 'Blocked' ||
+      text === 'Watch' ||
+      text === 'Evidence Needed' ||
+      text === 'Redlining' ||
+      text === 'Paused';
     return (
       <span className={`font-mono text-xs font-bold ${warn ? 'text-[#C94D2B]' : 'text-[#17191E]'}`}>
         {text.replace('_', ' ')}

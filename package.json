@@ -14,7 +14,9 @@
     "assets:test": "tsx --test scripts/validate-assets.test.ts",
     "universe:build": "tsx scripts/build-craft-universe.ts",
     "universe:test": "tsx --test scripts/validate-universe.test.ts",
-    "test": "tsx --test src/app/world/destinations.test.ts src/server/db.test.ts scripts/validate-assets.test.ts scripts/validate-universe.test.ts"
+    "contracts:test": "tsx --test scripts/validate-contracts.test.ts",
+    "test": "tsx --test src/app/world/destinations.test.ts src/server/db.test.ts scripts/validate-assets.test.ts scripts/validate-universe.test.ts scripts/validate-contracts.test.ts",
+    "verify": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
