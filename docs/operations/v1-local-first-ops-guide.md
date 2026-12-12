@@ -16,10 +16,35 @@ Perintah ini mengeksekusi secara berurutan:
 1. `npm run contracts:sync` — menyelaraskan checksum SHA-256 pada `contracts/schema-version.json`.
 2. `npm run boundaries:check` — memastikan **0 legacy shim**, **0 pelanggaran layer**, **100% paritas rute API** (`contracts/api-routes.json` ↔ `controlPlaneRouter.ts`), dan **0 kebocoran kredensial**.
 3. `npm run brain:verify` — memverifikasi DAG Internal Brain (`0` siklus, checksum sinkron).
-4. `npm run doctor` — menjalankan **10-Pillar Polyglot Monorepo Doctor**.
+4. `npm run doctor` — menjalankan **11-Pillar Polyglot Monorepo Doctor**.
 5. `npm run lint` — memeriksa tipe TypeScript (`tsc --noEmit`).
 6. `npm test` — menjalankan seluruh unit test & contract test (termasuk Eval Arena, D1 Worker, dan Hybrid Edge Sync Bridge).
 7. `npm run build` — memvalidasi production bundle Vite.
+
+---
+
+## 1b. Pipeline Rilis Otonom (dev → main)
+
+Delivery operates on two branches: `dev` is the integration branch and `main`
+is the promotion branch. Nothing is pushed into `main` directly — every
+promotion arrives as a pull request that the pipeline opens, verifies and merges
+by itself.
+
+| Tahap | Pemicu | Tindakan |
+| --- | --- | --- |
+| Verifikasi | push / PR ke `dev` atau `main` | `commitlint`, gerbang kontrak + Brain + boundary, lint + test + build TypeScript, fmt + clippy + test Rust, dan pemindaian rahasia gitleaks |
+| Promosi | push ke `dev` | Membuka PR `dev` → `main`, menunggu keempat check wajib pada SHA head yang sama, lalu menyalakan auto-merge |
+| Sinkronisasi | push ke `main` | Mempatahkan `dev` kembali ke `main` sehingga kedua branch selalu sinkron |
+| Rilis | push ke `main` | release-please membuka PR rilis, auto-merge, lalu menandai tag dan membuat GitHub Release |
+| Edge | push yang menyentuh jalur edge/landing/kontrak | Deploy Worker Cloudflare + Landing Pages, dan dilewati dengan rapi bila kredensial Cloudflare belum dikonfigurasi |
+
+`main` dilindungi branch protection: keempat check wajib harus lolos, force-push
+dan penghapusan branch dinonaktifkan, dan PR yang masuk ke `main` hanya diterima
+dari `dev` (PR rilis release-please dikecualikan karena dibuat bot dari commit
+yang sudah lewat promosi `dev` → `main`).
+
+Semua commit mengikuti Conventional Commits, karena release-please menyusun
+changelog dari subjek commit.
 
 ---
 
