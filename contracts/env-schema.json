@@ -176,6 +176,14 @@
       "required": false,
       "default": "0",
       "description": "Set to 1 to enforce bidirectional Zod response contract verification in production."
+    },
+    {
+      "key": "CRAFT_CARTRIDGE_SEAL_KEY",
+      "sensitivity": "secret",
+      "inEnvExample": true,
+      "required": false,
+      "default": "",
+      "description": "Key used to seal exported cartridge packs with HMAC-SHA256. Without it a pack is integrity-checked but not authenticated."
     }
   ]
 }

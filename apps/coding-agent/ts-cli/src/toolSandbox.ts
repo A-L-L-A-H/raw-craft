@@ -107,6 +107,14 @@ export class CodingToolSandbox {
 
   /**
    * Resolves a relative workspace path and rejects traversal or sensitive secrets.
+   *
+   * Path confinement is enforced against the *real* filesystem path, not the
+   * lexical one. `path.resolve` alone is not a confinement check: a symlink
+   * inside the workspace can point anywhere, and a symlink can hide a blocked
+   * name such as `.env` behind an innocuous one. Every candidate is therefore
+   * resolved through `realpath` (for paths that exist) and checked against the
+   * real root, and the protected-name blocklist is applied to the resolved
+   * target as well as to the requested path.
    */
   public resolveSafePath(relPath: string): { absPath: string; relPath: string } {
     const cleaned = String(relPath || '.').trim();
@@ -121,7 +129,66 @@ export class CodingToolSandbox {
     }
 
     const normalizedRel = path.relative(this.workspaceRoot, absPath).replace(/\\/g, '/');
-    const segments = normalizedRel.split('/').filter(Boolean);
+    this.assertNotProtected(normalizedRel, relPath);
+
+    // Resolve the real path so a symlink cannot move the target outside the
+    // workspace. The parent is resolved too, because the leaf may not exist
+    // yet (a staged patch can create a new file).
+    const realRoot = this.realRoot();
+    const realTarget = this.realPathOf(absPath);
+    if (realTarget !== null) {
+      const realInside =
+        realTarget === realRoot || realTarget.startsWith(realRoot + path.sep);
+      if (!realInside) {
+        throw new Error(
+          `Security violation: path '${relPath}' resolves outside the workspace root.`
+        );
+      }
+      // The resolved target can carry a protected name the request did not.
+      const realRel = path.relative(realRoot, realTarget).replace(/\\/g, '/');
+      this.assertNotProtected(realRel, relPath);
+    }
+
+    return { absPath, relPath: normalizedRel || '.' };
+  }
+
+  /** The workspace root with every symlink resolved. */
+  private realRoot(): string {
+    let root = this.workspaceRoot;
+    try {
+      root = fs.realpathSync(this.workspaceRoot);
+    } catch {
+      // A missing root cannot be resolved; fall back to the lexical root and
+      // let the containment check below decide.
+    }
+    return root.endsWith(path.sep) ? root.slice(0, -1) : root;
+  }
+
+  /**
+   * The real path of a candidate, or null when it does not exist yet.
+   *
+   * The nearest existing ancestor is resolved so a not-yet-created file still
+   * gets a meaningful real target.
+   */
+  private realPathOf(absPath: string): string | null {
+    let current = absPath;
+    const trailing: string[] = [];
+    for (;;) {
+      try {
+        const real = fs.realpathSync(current);
+        return trailing.length > 0 ? path.join(real, ...trailing) : real;
+      } catch {
+        const parent = path.dirname(current);
+        if (parent === current) return null;
+        trailing.unshift(path.basename(current));
+        current = parent;
+      }
+    }
+  }
+
+  /** Rejects protected directories and secret or binary file names. */
+  private assertNotProtected(relPath: string, requested: string): void {
+    const segments = relPath.split('/').filter(Boolean);
     for (const seg of segments) {
       if (BLOCKED_SEGMENTS.has(seg)) {
         throw new Error(`Access denied: '${seg}' is a protected directory.`);
@@ -133,8 +200,12 @@ export class CodingToolSandbox {
         throw new Error(`Security violation: direct binary access to '${seg}' is blocked.`);
       }
     }
-
-    return { absPath, relPath: normalizedRel || '.' };
+    // A request that names nothing protected must not reach a protected
+    // target through a symlink; the resolved-target check covers that, and
+    // this keeps the error message specific.
+    if (segments.length === 0 && requested !== '.') {
+      throw new Error(`Security violation: path '${requested}' is not addressable.`);
+    }
   }
 
   public listFiles(relDir = '.', maxEntries = 120): { directory: string; entries: string[] } {

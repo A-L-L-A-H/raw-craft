@@ -559,23 +559,20 @@ export class CodingAgentOrchestrator {
     return patch;
   }
 
-  public approvePatch(patchId: string, actorId: string): DurablePatchRecord {
-    const patch = this.store.getPatch(patchId);
-    if (!patch) throw new Error(`Staged patch '${patchId}' not found.`);
-    const { absPath } = this.sandbox.resolveSafePath(patch.filePath);
-    const liveBefore = fs.existsSync(absPath) ? fs.readFileSync(absPath, 'utf8') : '';
-    patch.beforeContent = liveBefore;
-    const next = patch.oldSnippet
-      ? liveBefore.replace(patch.oldSnippet, patch.newSnippet)
-      : patch.newSnippet;
-    fs.mkdirSync(path.dirname(absPath), { recursive: true });
-    fs.writeFileSync(absPath, next, 'utf8');
-    patch.afterContent = next;
-    patch.status = 'applied';
-    patch.decidedAt = new Date().toISOString();
-    patch.decidedBy = actorId;
-    this.store.savePatch(patch);
-    return patch;
+  /**
+   * Approves a staged patch.
+   *
+   * Every approval goes through the Policy Guard and the optional auto-verify
+   * gates. There is deliberately no unguarded write path: an earlier
+   * `approvePatch` skipped the guard entirely, which let a rejected patch be
+   * applied anyway.
+   */
+  public async approvePatch(
+    patchId: string,
+    actor: { id: string; role: string },
+    options?: { skipAutoVerify?: boolean; customCheckRunner?: (check: AllowlistedCheckName) => Promise<CheckExecutionResult> }
+  ): Promise<{ patch: DurablePatchRecord; autoRolledBack: boolean }> {
+    return this.approveAndVerifyPatch(patchId, actor, options);
   }
 
   public rejectPatch(patchId: string, actorId: string): DurablePatchRecord {

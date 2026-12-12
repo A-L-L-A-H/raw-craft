@@ -192,7 +192,7 @@ export interface PolicyEvaluationDto {
   diffLineCount: number;
   violations: string[];
   warnings: string[];
-  sealHash: string;
+  evaluationHash: string;
   evaluatedAt: string;
 }
 

@@ -656,7 +656,7 @@ export function SplitDiffTimeTravel({
                       POLICY {selectedPatch.policyEval.allowed ? 'SEALED' : 'BLOCKED'}
                     </strong>
                     <span className="text-[var(--craft-muted)]">
-                      · {selectedPatch.policyEval.diffLineCount} diff lines · seal {selectedPatch.policyEval.sealHash}
+                      · {selectedPatch.policyEval.diffLineCount} diff lines · evaluation {selectedPatch.policyEval.evaluationHash}
                     </span>
                   </span>
                   {selectedPatch.policyEval.violations.length > 0 && (
