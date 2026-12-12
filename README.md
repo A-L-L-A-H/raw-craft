@@ -25,7 +25,7 @@ npm install
 npm run dev
 ```
 
-Single-command v1.0 pre-commit / CI verification (contracts sync, zero-shim boundary check, Brain DAG verify, 10-pillar Doctor, TypeScript lint, full test suite, and Vite build):
+Single-command v1.0 pre-commit / CI verification (contracts sync, zero-shim boundary check, Brain DAG verify, 11-pillar Doctor, TypeScript lint, full test suite, and Vite build):
 
 ```bash
 npm run release:verify
