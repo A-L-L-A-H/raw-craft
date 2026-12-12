@@ -380,7 +380,7 @@ export function CraftDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17191E]/75 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17191E]/82"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -436,7 +436,7 @@ export function CraftDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#17191E]/65 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-[#17191E]/75"
       role="dialog"
       aria-modal="true"
       aria-label={title}

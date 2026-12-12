@@ -18,11 +18,11 @@
     "universe:build": "tsx scripts/build-craft-universe.ts",
     "universe:test": "tsx --test scripts/validate-universe.test.ts",
     "contracts:test": "tsx --test scripts/validate-contracts.test.ts",
-    "test": "tsx --test src/app/world/destinations.test.ts src/server/db.test.ts scripts/validate-assets.test.ts scripts/validate-universe.test.ts scripts/validate-contracts.test.ts",
+    "test": "tsx --test src/app/world/destinations.test.ts src/app/world/engine/cameraEngine.test.ts src/app/world/scenes/worldDioramaRegistry.test.ts src/app/shell/layoutEngine.test.ts src/server/db.test.ts src/server/workflowEngine.test.ts src/server/aiService.test.ts scripts/validate-assets.test.ts scripts/validate-universe.test.ts scripts/validate-contracts.test.ts",
     "verify": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
+    "@google/genai": "^3.9.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",

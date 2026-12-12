@@ -1,0 +1,1594 @@
+# CRAFT — PROMPT 03
+# THE COMPLETE LIVING WORLD
+## Immersive Universe Production · Modular SVG Scene Engineering · Spatial Navigation · Environmental Storytelling
+
+You are the principal creative technology architect, senior React engineer, SVG scene architect, technical artist, interaction designer, and performance engineer responsible for transforming the existing CRAFT Universe into a complete immersive operating environment.
+
+Your mission is to evolve the existing CRX implementation into a visually rich, spatially navigable, interactive 3-Continent / 27-World universe.
+
+This is an implementation phase.
+
+Do not merely write plans, generate a static poster, or build a decorative screenshot.
+
+You must work directly in the existing CRX repository and deliver a functioning application.
+
+The desired result:
+
+A beautiful, coherent, detailed industrial-cartoon universe where buildings represent company capabilities, infrastructure connects the worlds, and real application activity makes the environment feel alive.
+
+CORE VISION:
+
+CRAFT IS NOT A SAAS DASHBOARD.
+
+CRAFT IS A LIVING CREATIVE OPERATING UNIVERSE.
+
+ONE UNIVERSE.
+THREE CONTINENTS.
+TWENTY-SEVEN WORLDS.
+ONE NEXUS.
+
+RIOT IN THE VISUALS.
+ORDER IN THE SYSTEM.
+FREEDOM IN THE WORKFLOW.
+
+MAKE WORK MOVE.
+
+---
+
+# 1. REPOSITORY CONTEXT — CRITICAL
+
+Repository:
+
+https://github.com/trainer000001-ctrl/CRX
+
+Default branch:
+
+main
+
+The current repository already contains substantial implementation.
+
+Do not start from zero.
+
+The inspected repository documents:
+
+- React 19.
+- TypeScript.
+- Vite 8.
+- Tailwind CSS v4.
+- TanStack Router.
+- TanStack Query.
+- Lucide React.
+- Motion.
+- Native SVG scene architecture.
+- SVGO.
+- Resvg.
+- Existing React application shell.
+- Express and native SQLite runtime API.
+- Rust/Loco.rs/SeaORM backend scaffold.
+- Asset generation scripts.
+- World registry and specifications.
+- Three continent maps.
+- Nexus architecture.
+- World relationship diagrams.
+- Industry Packs.
+- Cross-world workflows.
+
+Existing scripts include:
+
+npm run dev
+npm run assets:build
+npm run assets:test
+npm run universe:build
+npm run universe:test
+npm run contracts:test
+npm test
+npm run lint
+npm run build
+npm run verify
+
+Always inspect the actual current package.json before execution.
+
+Do not assume these commands or files have not changed since the audit.
+
+## Existing documented asset inventory
+
+The repository documentation reports:
+
+- 27 World vector master assets.
+- 81 destination icon variations.
+- 5 original character vectors.
+- Environmental props.
+- Texture and pattern library.
+- Branding system.
+- PNG exports.
+- Seven universe preview sheets.
+
+The actual repository files are the authority.
+
+Recount all assets before claiming completion.
+
+## Existing Universe Architecture
+
+The repository has:
+
+docs/universe/world-registry.json
+
+This is the current Single Source of Truth for:
+
+- 3 continents.
+- 27 Worlds.
+- 10 Nexus capabilities.
+- 12 landmarks.
+- 10 cross-world workflows.
+- 10 Industry Packs.
+
+The Nexus is a shared operating layer, NOT a 28th World.
+
+The 27 Worlds are the current approved product scope.
+
+Do not invent 72 additional destinations.
+
+The previously discussed 99-World concept is not an approved active application registry for this phase.
+
+Do not modify the existing 27-World architecture unless a real inconsistency requires a documented correction.
+
+---
+
+# 2. MANDATORY DEEP AUDIT BEFORE IMPLEMENTATION
+
+Before changing anything:
+
+1. Read AGENTS.md.
+2. Read README.md.
+3. Read docs/architecture/.
+4. Read docs/design/.
+5. Read docs/universe/.
+6. Read docs/universe/prompt-03-production-contract.md.
+7. Read docs/universe/pre-prompt-03-grand-plan.md.
+8. Read all three continent specifications.
+9. Read all 27 individual World specifications.
+10. Inspect docs/universe/world-registry.json.
+11. Inspect scripts/build-craft-assets.ts.
+12. Inspect scripts/build-craft-universe.ts.
+13. Inspect all relevant asset manifests.
+14. Inspect the existing UniverseScene.
+15. Inspect ContinentScene.
+16. Inspect existing scene composers.
+17. Inspect World Atlas and Command Palette.
+18. Inspect routing and application shell.
+19. Inspect live SQLite APIs and event structures.
+20. Run baseline checks before editing.
+
+Inspect the actual repository tree.
+
+Do not rely only on README claims.
+
+For every important capability, identify:
+
+- Existing implementation.
+- Current user-facing behavior.
+- Source file.
+- Data dependency.
+- Asset dependency.
+- Test coverage.
+- Known gaps.
+
+Create:
+
+docs/universe/prompt-03-implementation-audit.md
+
+Include:
+
+- Existing implementation inventory.
+- Existing functionality that must be preserved.
+- Asset inventory.
+- Current scene architecture.
+- Critical integration gaps.
+- Known technical risks.
+- Baseline verification results.
+- Planned implementation order.
+
+Then proceed.
+
+Do not stop after the audit.
+
+---
+
+# 3. PRESERVE THE EXISTING PRODUCT FOUNDATION
+
+Do not redesign the product as a conventional application.
+
+The primary experience remains:
+
+CRAFT WORLD HOME.
+
+The existing visual DNA remains:
+
+RIOT GRUNGE
+× PUNK ZINE
+× INDUSTRIAL CARTOON
+× UNDERGROUND FANTASY
+× FUNKY
+× ELEGANT VECTOR ART
+× CREATIVE TECHNOLOGY.
+
+Official palette:
+
+| Token | Value |
+|---|---|
+| Graphite Ink | #17191E |
+| Deep Charcoal | #20232A |
+| Bone Paper | #F1EEE6 |
+| Warm White | #FAF8F2 |
+| Signal Orange | #FF6A24 |
+| Rust | #C94D2B |
+| Acid Yellow | #D9F04A |
+| Steel Grey | #81858D |
+
+Maintain:
+
+- CRAFT branding.
+- MAKE WORK MOVE.
+- Existing typography system.
+- Existing logos.
+- Existing character artwork.
+- Existing icon system.
+- Existing environment asset language.
+
+Do not introduce MoonWitness or unrelated branding.
+
+Do not replace the official palette with arbitrary neon colors.
+
+Do not introduce an unrelated visual design system.
+
+---
+
+# 4. PRIMARY OBJECTIVE — COMPLETE THE LIVING UNIVERSE
+
+Transform the existing implementation into a complete interactive illustrated environment.
+
+Required hierarchy:
+
+L0 — UNIVERSE OVERVIEW
+
+L1 — CONTINENT
+
+L2 — WORLD
+
+L3 — FUNCTIONAL WORKSPACE
+
+The experience must communicate spatial depth and hierarchy.
+
+## L0 — UNIVERSE OVERVIEW
+
+Display all three Continents as one connected world.
+
+Required features:
+
+- Distinct continental geography.
+- The Nexus at the architectural center of the ecosystem.
+- Major geographic landmarks.
+- Recognizable continent silhouettes.
+- Connecting bridges and infrastructure.
+- Environmental atmosphere.
+- World discovery.
+- World and continent navigation.
+- Responsive composition.
+- Progressive detail rendering.
+
+The overview must remain readable without rendering every detailed building at maximum resolution.
+
+Use simplified scene compositions or silhouette assets for distant Worlds.
+
+## L1 — CONTINENT OVERVIEW
+
+Create complete immersive compositions for:
+
+01. THE CORE.
+02. THE BUSINESS.
+03. THE FRONTIER.
+
+Each continent must contain:
+
+- Nine individual World buildings.
+- Independent district identities.
+- Shared terrain.
+- Infrastructure.
+- Atmospheric environment.
+- Interconnected roads and pathways.
+- Landmark structures.
+- Interactive World hotspots.
+- Contextual signs.
+- Appropriate visual storytelling.
+
+## L2 — WORLD ENVIRONMENT
+
+When a user selects a World:
+
+- Focus the camera on the destination.
+- Provide a clear entry transition.
+- Show its complete visual identity.
+- Reveal contextual hotspots where implemented.
+- Display World information.
+- Preserve the return path.
+- Support switching between neighboring Worlds.
+- Provide a clear entry into the workspace.
+
+Do not claim that a full business interior exists if only an external building illustration has been implemented.
+
+## L3 — FUNCTIONAL WORKSPACE
+
+Preserve existing destination routes and the existing shared application shell.
+
+Prompt 03 focuses on the visual environment and transitions.
+
+Do not implement the full functionality of all 27 business domains in this phase.
+
+---
+
+# 5. THE THREE CONTINENTS
+
+Use the existing official registry and the 27 World specifications.
+
+Do not invent alternative geography that conflicts with the existing maps.
+
+## CONTINENT I — THE CORE
+
+Worlds 01–09.
+
+1. THE HEADQUARTERS.
+2. THE MISSION YARD.
+3. THE GARAGE.
+4. THE CREW DISTRICT.
+5. THE WORKSHOP.
+6. THE CIRCUIT LAB.
+7. THE SIGNAL TOWER.
+8. THE ARCHIVE.
+9. THE PORTAL GATE.
+
+Geographic identity:
+
+Elevated terraced subterranean mesa, dark basalt cliffs, cascading waterfalls, citadel terraces, industrial viaducts, and warm underground light.
+
+Visual focal point:
+
+THE HEADQUARTERS.
+
+Primary transit spine:
+
+Central Citadel Axis and Engineering Tunnel.
+
+## CONTINENT II — THE BUSINESS
+
+Worlds 10–18.
+
+10. THE EXCHANGE.
+11. THE TREASURY.
+12. THE PEOPLE COMMONS.
+13. THE MARKET SQUARE.
+14. THE COMMERCE HARBOR.
+15. THE SERVICE QUARTER.
+16. THE SUPPLY YARD.
+17. THE PRODUCT FOUNDRY.
+18. THE TOWN SQUARE.
+
+Geographic identity:
+
+Tiered mercantile peninsula, civic plazas, financial architecture, commercial streets, waterfront trade infrastructure, railways, and industrial logistics.
+
+Visual focal points:
+
+THE TOWN SQUARE and THE COMMERCE HARBOR.
+
+Primary transit spine:
+
+Commercial Boulevard and Freight Rail Spur.
+
+## CONTINENT III — THE FRONTIER
+
+Worlds 19–27.
+
+19. THE OBSERVATORY.
+20. THE GUARDIAN CITADEL.
+21. THE CLOUDWORKS.
+22. THE OPERATIONS PLANT.
+23. THE LEGAL HALL.
+24. THE BAZAAR.
+25. THE ACADEMY.
+26. THE RESEARCH LAB.
+27. THE NETWORK.
+
+Geographic identity:
+
+High-altitude ridges, astronomical observation architecture, fortified bastions, suspended server bridges, industrial factory basins, research facilities, and open horizon structures.
+
+Visual focal points:
+
+THE OBSERVATORY, THE GUARDIAN CITADEL, and THE NETWORK.
+
+Primary transit spine:
+
+Governance Ridge Walk and Industrial Spine.
+
+---
+
+# 6. SEVEN-LAYER MODULAR SCENE ENGINE
+
+Use the existing scene architecture.
+
+Do not create a second competing renderer.
+
+Maintain and improve the SevenLayerSceneCanvas and its associated scene components.
+
+Every continent scene must use this depth structure.
+
+## Layer 01 — FAR BACKGROUND
+
+Contents:
+
+- Sky.
+- Clouds.
+- Stars.
+- Distant terrain.
+- Mountains.
+- Far buildings.
+- Atmospheric structures.
+- Airships where appropriate.
+
+Requirements:
+
+- Low-contrast atmospheric composition.
+- No unnecessary interaction.
+- Reduced parallax motion.
+- Lightweight rendering.
+
+## Layer 02 — BACKGROUND ENVIRONMENT
+
+Contents:
+
+- Distant buildings.
+- Secondary city structures.
+- Cliff strata.
+- Waterfall background.
+- Harbor water horizon.
+- Industrial skyline.
+- Environmental landmarks.
+
+Requirements:
+
+- Preserve atmospheric depth.
+- Avoid distracting from primary World buildings.
+- Use continent-specific environmental language.
+
+## Layer 03 — MAIN WORLD ARCHITECTURE
+
+Contents:
+
+- 27 modular World buildings.
+- Primary entrances.
+- Signature landmarks.
+- Architectural details.
+- Hero lighting.
+
+Requirements:
+
+- Use existing standalone World vector assets.
+- Preserve individual SVG identity.
+- Do not redraw assets unnecessarily.
+- Use registry data for World identification.
+- Preserve World-specific silhouettes.
+
+## Layer 04 — INFRASTRUCTURE
+
+Contents:
+
+- Roads.
+- Bridges.
+- Viaducts.
+- Stairs.
+- Rails.
+- Platforms.
+- Tunnels.
+- Cables.
+- Transit connections.
+
+Infrastructure must visually connect actual World positions.
+
+Avoid decorative floating bridges that lead nowhere.
+
+Use the established continent transit architecture.
+
+## Layer 05 — ENVIRONMENTAL OBJECTS
+
+Contents:
+
+- Lamps.
+- Signals.
+- Crates.
+- Antennas.
+- Mechanical components.
+- Flags.
+- Environmental props.
+- Character silhouettes.
+- Reusable objects.
+
+Use existing environmental asset library.
+
+Add new assets only when actual gaps are identified.
+
+## Layer 06 — FOREGROUND FRAMING
+
+Contents:
+
+- Rocky foreground edges.
+- Industrial railings.
+- Parapets.
+- Foliage.
+- Timber pilings.
+- Foreground machinery.
+- Framing structures.
+
+Foreground decoration must not obscure navigation or important buildings.
+
+Non-interactive elements should not block pointers.
+
+## Layer 07 — INTERACTIVE OVERLAY
+
+This layer contains the actual accessible application interaction.
+
+Use HTML/React overlays and accessible SVG hotspots as appropriate.
+
+Required:
+
+- World selection.
+- Continent selection.
+- Hover.
+- Focus.
+- Active state.
+- World labels.
+- Contextual descriptions.
+- Tooltips.
+- Quick entry.
+- Status indicators when based on real data.
+
+Keep application controls decoupled from the underlying artwork.
+
+Do not bake interactive labels or buttons directly into reusable building SVG masters.
+
+---
+
+# 7. PRIORITY 0 — CONNECT PROMPT 02 ASSETS TO THE LIVE APPLICATION
+
+This is a critical integration requirement.
+
+The previous application contains inline visual elements from Prompt 01.
+
+The repository also contains the newer standalone Prompt 02 asset library.
+
+Identify all duplicate or outdated artwork.
+
+Consolidate the rendering pipeline.
+
+Examples to investigate:
+
+- src/design/illustration/CraftBrandMarks.tsx
+- Existing inline district vignettes.
+- Existing WorldSkyAndTerrain.tsx.
+- Existing WorldDistrictBuildings.tsx.
+- Existing CraftWorldScene.tsx.
+- src/app/world/scenes/UniverseScene.tsx.
+- src/app/world/scenes/ContinentScene.tsx.
+
+Important:
+
+Do not assume the paths above all exist in their original locations.
+
+Inspect actual source tree before modifying.
+
+Requirements:
+
+1. Replace duplicated production building artwork with reusable standalone SVG assets where appropriate.
+2. Preserve compact icon vignettes that are still useful.
+3. Preserve original asset source files.
+4. Preserve working interactions.
+5. Preserve existing SVG namespaces.
+6. Ensure 27 World assets are referenced through a unified registry.
+7. Avoid creating duplicate asset manifests.
+8. Keep asset URLs compatible with Vite production builds.
+9. Ensure lazy-loading or appropriate rendering of detailed assets.
+10. Preserve consistent visual scaling.
+
+The existing vector masters are not disposable.
+
+Do not regenerate all assets simply because the scene composition changes.
+
+---
+
+# 8. PRIORITY 1 — PILOT WORLD PRODUCTION
+
+Before implementing all scenes in bulk, complete two pilot environments.
+
+These pilots must establish a reusable world-composition standard.
+
+## PILOT A — WORLD 01: THE HEADQUARTERS
+
+Use the existing SVG master and official World specification.
+
+Visual requirements:
+
+- Large domed citadel.
+- Signal Orange dome.
+- Ribbed dome architecture.
+- Warm clerestory lighting.
+- Industrial masonry.
+- Grand stair entrance.
+- CRAFT banners.
+- Rooftop dish.
+- Supporting annex buildings.
+- Connected viaducts.
+- Underground landscape.
+- Foreground framing.
+
+Add a complete scene environment around the existing building.
+
+Do not merely enlarge the isolated SVG.
+
+Create a layered composition.
+
+Interactive areas where justified:
+
+- Organization.
+- Teams.
+- Strategy.
+- Goals.
+- Budgets.
+- Policies.
+
+These are illustrative contextual hotspots, not claims that every business module is implemented.
+
+## PILOT B — WORLD 14: THE COMMERCE HARBOR
+
+Use the official World specification.
+
+Visual requirements:
+
+- Waterfront trade pier.
+- Storefront arcade.
+- Large Signal Orange gantry crane.
+- Timber pilings.
+- Dark-ink harbor water.
+- Gold reflections.
+- Moored cargo vessel.
+- Commercial signage.
+- Warehouse architecture.
+- Dock equipment.
+- Street lamps.
+- Connected freight infrastructure.
+
+Create a distinct environmental identity while preserving the CRAFT palette.
+
+The Harbor must look architecturally different from the Headquarters.
+
+## Pilot acceptance
+
+Both scenes must:
+
+- Render independently.
+- Render inside their Continent composition.
+- Use the seven-layer architecture.
+- Have accessible hotspots.
+- Work on desktop and mobile.
+- Preserve the same illustration language.
+- Pass visual inspection.
+- Pass asset validation.
+- Pass automated tests.
+
+Do not proceed to bulk scene production until both pilots pass.
+
+---
+
+# 9. PRIORITY 2 — COMPLETE THE 27-WORLD SCENES
+
+After pilot approval, integrate all 27 Worlds.
+
+Existing asset availability varies.
+
+The documented production plan identifies:
+
+- Worlds 01–09: standalone assets available.
+- Worlds 10–27: standalone production assets planned or partially available.
+
+Recount actual files.
+
+Produce missing assets only.
+
+For each World:
+
+- Use its official specification.
+- Use its assigned SVG prefix.
+- Preserve its silhouette.
+- Use its own environmental architecture.
+- Produce supporting props.
+- Maintain consistent base alignment.
+- Maintain transparency for standalone building masters.
+
+Do not replace detailed standalone asset masters with low-quality placeholders.
+
+Where asset production is necessary:
+
+- Create editable SVG master.
+- Use 640×640 standalone building canvas unless the established asset specification says otherwise.
+- Use transparent background.
+- Follow the existing SVG ID namespace.
+- Render a 1600×1600 transparent PNG export.
+- Add required icon variants.
+- Update manifests.
+- Update preview sheets.
+- Validate all outputs.
+
+The existing asset builder and generator modules must be reused.
+
+Extend them where necessary.
+
+Do not create a separate generator that produces conflicting assets.
+
+---
+
+# 10. COMPLETE CONTINENT COMPOSITION
+
+Compose the three full Continent environments.
+
+## CORE CONTINENT
+
+Must visually integrate:
+
+- Signal Tower ridge.
+- Headquarters central citadel.
+- Archive.
+- Circuit Lab.
+- Mission Yard.
+- Workshop.
+- Garage.
+- Crew District.
+- Portal Gate.
+- Great Waterfall.
+- Sky Bridge.
+- Central transit.
+- Engineering tunnels.
+
+## BUSINESS CONTINENT
+
+Must visually integrate:
+
+- Exchange.
+- Treasury.
+- People Commons.
+- Market Square.
+- Product Foundry.
+- Town Square.
+- Commerce Harbor.
+- Service Quarter.
+- Supply Yard.
+- Commercial Boulevard.
+- Freight Rail Spur.
+- Waterfront.
+- Market signage.
+- Cargo infrastructure.
+
+## FRONTIER CONTINENT
+
+Must visually integrate:
+
+- Observatory.
+- Guardian Citadel.
+- Legal Hall.
+- Academy.
+- Cloudworks.
+- Operations Plant.
+- Research Lab.
+- Bazaar.
+- The Network.
+- Governance Ridge Walk.
+- Industrial Spine.
+- Server infrastructure.
+- Research environment.
+- Horizon beacon structures.
+
+Every Continent must look like a geographically coherent place.
+
+Do not make each building a detached card floating on a blank background.
+
+The viewer must understand the terrain, infrastructure, hierarchy, and relationship between districts.
+
+---
+
+# 11. THE NEXUS — LIVING OPERATING FOUNDATION
+
+The Nexus must remain separate from all 27 Worlds.
+
+It is a shared operating foundation.
+
+Use the existing 10 Nexus capabilities in the registry.
+
+Visually represent the Nexus as the central shared connective structure of the universe.
+
+It may be represented through:
+
+- Central plaza.
+- Connection hub.
+- Signal ring.
+- Transit routes.
+- Shared energy corridors.
+- Architectural anchor.
+- Layered bridge systems.
+
+Do not make the Nexus a fake 28th application.
+
+## Live Event Visualization
+
+This is a major CRAFT differentiator.
+
+When an actual cross-world event occurs, display a visual transit effect.
+
+Examples:
+
+- Work item created in Mission Yard.
+- Agent run in Crew District.
+- Release completed in Garage.
+- Customer order in Commerce Harbor.
+- Workflow step executed in Circuit Lab.
+
+A visual pulse can travel along the appropriate connection between Worlds.
+
+Requirements:
+
+1. Use real event data where available.
+2. Distinguish real events from simulated previews.
+3. Use deterministic routing based on the workflow registry.
+4. Display state only when the corresponding event exists.
+5. Do not invent success events.
+6. Do not trigger false animation after API failures.
+7. Allow Focus Mode to reduce or pause decorative motion.
+8. Support replay or inspection where practical.
+
+The visual pulse is a presentation of real application activity, not a replacement for the event system.
+
+Use the Nexus Event System contract.
+
+Do not introduce Redis, Kafka, or another event infrastructure solely for this visual effect.
+
+---
+
+# 12. CAMERA AND SPATIAL NAVIGATION
+
+Implement a coherent camera system.
+
+The existing navigation hierarchy should remain authoritative:
+
+L0 Universe
+L1 Continent
+L2 World
+L3 Workspace
+
+Requirements:
+
+- Smooth zoom-in.
+- Smooth zoom-out.
+- Pan where appropriate.
+- Stable focal targets.
+- Transition anchors.
+- Clear current context.
+- Browser history.
+- Deep-linking.
+- Direct route navigation.
+- Neighbor navigation.
+- Return to Universe.
+- Preserve selected World state.
+- Responsive camera boundaries.
+
+Evaluate the existing camera implementation before changing it.
+
+Use the simplest architecture that achieves the experience.
+
+Potential implementation options:
+
+- SVG viewBox camera.
+- Nested transforms.
+- Shared scene transitions.
+- Motion for React.
+- Route transitions.
+
+Do not combine multiple overlapping camera systems.
+
+Do not force a continuous huge scene to render all 27 full-detail buildings at all times.
+
+Use level-of-detail composition.
+
+---
+
+# 13. INTERACTIVE WORLD NAVIGATION
+
+All 27 Worlds must remain discoverable and selectable.
+
+Support:
+
+- Interactive buildings.
+- Hover states.
+- Keyboard focus.
+- Accessible labels.
+- Contextual previews.
+- Active status.
+- World descriptions.
+- World entry.
+- Quick switching.
+- Atlas navigation.
+
+Mouse and keyboard must have equivalent practical capability.
+
+Preserve the existing shortcut structure where possible.
+
+Required navigation capabilities:
+
+- Universe Home.
+- Continent navigation.
+- World navigation.
+- Atlas.
+- Command Palette.
+- Quick Create.
+- Unified Inbox.
+- Nexus Inspector.
+- System Profile.
+- Focus Mode.
+
+Avoid introducing a conventional permanent left sidebar as the primary navigation.
+
+Keep existing floating controls and spatial interface DNA.
+
+A compact utility drawer or contextual overlay is acceptable.
+
+Do not make essential actions discoverable only by hovering.
+
+---
+
+# 14. WORLD ATLAS — TRUE CRAFT ATLAS
+
+Upgrade the World Atlas using CRAFT's own vector universe maps.
+
+Inspect:
+
+- Existing SVG continent maps.
+- Universe master map.
+- Transit network map.
+- Nexus architecture map.
+- World relationships map.
+
+Do not use the old raster prompt poster as the production Atlas.
+
+Atlas requirements:
+
+- All three continent views.
+- 27 World directory.
+- World search.
+- Current World context.
+- Industry Pack filter.
+- Activated and dormant World states.
+- Workflow tracer A–J.
+- World relationship visualization.
+- Quick navigation.
+- World details.
+- Keyboard operation.
+
+Do not duplicate all World data into another manually maintained directory.
+
+Use the single registry.
+
+---
+
+# 15. PROGRESSIVE WORLD ACTIVATION
+
+Preserve the existing Industry Pack architecture.
+
+Not every organization must use every World.
+
+Represent state clearly:
+
+ACTIVE:
+Warm lighting, full color, available interaction.
+
+INACTIVE:
+Graphite blueprint silhouette, restrained opacity, activation affordance.
+
+UNAVAILABLE:
+Only when an explicit entitlement or system condition justifies it.
+
+Avoid misleading disabled states.
+
+If a user selects an inactive World:
+
+- Explain why it is inactive.
+- Identify the relevant Industry Pack if applicable.
+- Provide an honest activation action or information path.
+- Do not pretend the capability is implemented.
+
+The Universe must remain visually complete while daily navigation stays manageable.
+
+---
+
+# 16. CRAFT VISUAL LANGUAGE AND ART DIRECTION
+
+Maintain the official visual identity.
+
+Use the existing World specifications and environment guidelines.
+
+Requirements:
+
+- Confident comic outlines.
+- Industrial architecture.
+- Distinct World silhouettes.
+- Controlled halftone.
+- Paper and photocopy texture.
+- Warm windows.
+- Signal Orange architecture.
+- Acid Yellow accent signals.
+- Graphite structural shadows.
+- Character silhouettes.
+- Environmental storytelling.
+- Strong editorial signage.
+
+Avoid:
+
+- Generic SaaS admin cards.
+- Excessive floating glass panels.
+- Generic 3D city packs.
+- Random neon rainbows.
+- Excessive particles.
+- Overly busy game HUD.
+- Inconsistent perspective.
+- Copy-pasted building silhouettes.
+- Image-heavy backgrounds with no interaction.
+- Unreadable tiny signage.
+
+The environment should be detailed but the application interface must remain usable.
+
+---
+
+# 17. TYPOGRAPHY AND ENVIRONMENTAL SIGNAGE
+
+Use the existing official typography guidelines.
+
+Typography roles:
+
+Display:
+Bricolage Grotesque.
+
+Interface:
+Inter / Space Grotesk as documented.
+
+Technical metadata:
+JetBrains Mono.
+
+Every World may have contextual environmental signage.
+
+World signage should include:
+
+- World number.
+- World name.
+- Functional domain.
+- Supporting symbols where useful.
+
+Text must remain separate from the reusable building master wherever practical.
+
+Do not hardcode labels into all building artwork.
+
+Use responsive, accessible HTML or SVG text overlays.
+
+For small screens, reduce or simplify environmental labels without hiding navigation.
+
+---
+
+# 18. RESPONSIVE EXPERIENCE
+
+Desktop is the primary immersive experience.
+
+However, the environment must remain usable on smaller screens.
+
+## Desktop
+
+- Full continent panorama.
+- Detailed architecture.
+- Layered depth.
+- Spatial selection.
+- Camera zoom.
+- Environmental detail.
+- Floating utility controls.
+
+## Tablet
+
+- Recompose the composition.
+- Reduce secondary environmental details.
+- Maintain clear World selection.
+- Provide compact Atlas access.
+- Preserve direct navigation.
+
+## Mobile
+
+- Simplify the environment intelligently.
+- Do not merely shrink the desktop panorama.
+- Keep destination selection accessible.
+- Provide a compact World Atlas.
+- Preserve Command Palette or equivalent quick search access.
+- Ensure readable labels.
+- Keep controls touch-friendly.
+
+The mobile environment is a deliberate composition, not a cropped screenshot.
+
+---
+
+# 19. ACCESSIBILITY AND MOTION SAFETY
+
+Required:
+
+- Keyboard navigation.
+- Visible focus indicators.
+- Accessible hotspot labels.
+- Logical tab order.
+- Escape to navigate backward through hierarchy.
+- Reduced-motion support.
+- Focus Mode.
+- Accessible modal behavior.
+- Non-color status indicators.
+- Text contrast.
+
+Do not make animation the only means of communicating important state.
+
+Do not place essential text inside raster backgrounds.
+
+The application must remain practical for users who disable animation.
+
+---
+
+# 20. PERFORMANCE AND RENDERING
+
+The scene engine must remain lightweight enough for ordinary desktop and mobile hardware.
+
+Use:
+
+- Modular SVG.
+- Appropriate asset loading.
+- Simplified distant geometry.
+- Lazy-loading of detailed content.
+- Stable React component boundaries.
+- Minimal rerenders.
+- Motion only where needed.
+- Optimized SVG.
+- Responsive raster exports where justified.
+
+Avoid:
+
+- Huge monolithic SVG files.
+- Excessive SVG filters.
+- Large animated blur effects.
+- Continuous unnecessary animation.
+- Rendering every detailed World at full resolution.
+- Duplicate image decoding.
+- Excessive state updates.
+- Heavy 3D engines.
+- Unnecessary WebGL.
+- Excessive dependencies.
+
+Use browser profiling rather than assuming all SVG designs perform equally.
+
+Test at:
+
+- 1440×900.
+- 1280×800.
+- 768×1024.
+- 390×844.
+
+Also test lower-end rendering conditions where possible.
+
+Target smooth interactions, but report real measured performance rather than claiming a guaranteed 60fps.
+
+---
+
+# 21. TECHNICAL IMPLEMENTATION BOUNDARIES
+
+Preserve the existing stack.
+
+Frontend:
+
+- React 19.
+- TypeScript.
+- Vite 8.
+- Tailwind CSS v4.
+- TanStack Router.
+- TanStack Query.
+- Lucide React.
+
+Graphics:
+
+- Native SVG.
+- SVGO.
+- Resvg.
+- Existing Motion for React dependency.
+
+Runtime:
+
+- Existing Express + SQLite application.
+- Existing REST API contracts.
+- Existing Rust/Loco.rs scaffold.
+
+Do not introduce a parallel framework.
+
+Do not replace the routing architecture.
+
+Do not migrate database infrastructure as part of this visual phase.
+
+Do not introduce a 3D engine without a demonstrated requirement.
+
+Do not add unnecessary graphics dependencies.
+
+Use existing components, aliases, tokens, and asset tools.
+
+Follow AGENTS.md.
+
+---
+
+# 22. EXISTING FUNCTIONALITY MUST REMAIN WORKING
+
+Preserve and test:
+
+- CRAFT World Home.
+- Three Continent routes.
+- 27 World routes.
+- World registry.
+- Command Palette.
+- World Atlas.
+- Workflow tracer.
+- Industry Pack filtering.
+- Quick Create.
+- Inbox.
+- Nexus Inspector.
+- System Profile.
+- Focus Mode.
+- SQLite Work Items.
+- Notifications.
+- Nexus Events.
+- Backend health.
+- Metadata APIs.
+- Authentication foundations.
+- Existing desktop compatibility.
+
+Do not replace live data with fabricated static data.
+
+Keep mock workspace preview content separate from actual backend telemetry.
+
+If a feature is a demo, label it honestly.
+
+---
+
+# 23. IMPLEMENTATION WAVES
+
+Work incrementally.
+
+Do not implement every layer at once without validation.
+
+## WAVE 0 — BASELINE AND INTEGRATION AUDIT
+
+- Inspect existing source.
+- Identify duplicate inline assets.
+- Confirm asset manifest.
+- Confirm world registry.
+- Run baseline tests.
+- Capture visual baseline.
+- Document integration gaps.
+- Identify stale Atlas references.
+- Verify existing scene architecture.
+
+Deliver:
+
+docs/universe/prompt-03-implementation-audit.md
+
+Pass gate:
+
+Existing behavior and baseline test status are documented.
+
+## WAVE 1 — PILOT SCENES
+
+Implement:
+
+- Headquarters full environment.
+- Commerce Harbor full environment.
+- Shared scene composition standard.
+- Seven-layer validation.
+- SVG asset integration.
+- Camera proof of concept.
+- Responsive pilot testing.
+
+Deliver:
+
+- Two complete pilot scenes.
+- Reusable scene primitives.
+- Visual comparison.
+- Test results.
+
+Pass gate:
+
+Both pilots demonstrate distinct silhouettes and consistent visual identity.
+
+## WAVE 2 — UNIVERSE OVERVIEW
+
+Implement the complete L0 experience.
+
+Requirements:
+
+- Three continent overview.
+- Nexus centerpiece.
+- Geography.
+- Landmark composition.
+- Transit connection.
+- World discovery.
+- Progressive detail.
+- Spatial transitions.
+
+Pass gate:
+
+The full universe reads as one connected place.
+
+## WAVE 3 — THREE CONTINENT SCENES
+
+Implement:
+
+- Core.
+- Business.
+- Frontier.
+
+All 27 Worlds must appear in correct geographic placement.
+
+Integrate required missing buildings and props.
+
+Pass gate:
+
+All continents have complete coherent compositions.
+
+## WAVE 4 — WORLD CAMERA AND INTERACTION
+
+Implement:
+
+- Camera transitions.
+- Pan and zoom.
+- Interactive buildings.
+- Hover and keyboard focus.
+- World entry.
+- Return hierarchy.
+- World switching.
+- Browser history.
+- Deep links.
+
+Pass gate:
+
+Users can reliably navigate all 27 Worlds using mouse, touch, keyboard, Atlas, and Command Palette.
+
+## WAVE 5 — LIVING INFRASTRUCTURE
+
+Implement:
+
+- Event-driven transit pulses.
+- Workflow visual tracing.
+- World activation state.
+- Environmental characters.
+- Ambient environmental motion.
+- Nexus visualization.
+
+Pass gate:
+
+Visual feedback reflects actual application state and no fake success signals appear.
+
+## WAVE 6 — ATLAS AND RESPONSIVE EXPERIENCE
+
+Implement:
+
+- Atlas refresh.
+- Registry synchronization.
+- Industry Pack filtering.
+- Workflow tracer.
+- Search.
+- Responsive compositions.
+- Mobile navigation.
+
+Pass gate:
+
+All World discovery and navigation capabilities work across target viewport sizes.
+
+## WAVE 7 — FINAL VISUAL QA AND REGRESSION
+
+Perform:
+
+- SVG validation.
+- PNG validation.
+- Asset manifest validation.
+- ID collision checks.
+- Navigation tests.
+- Keyboard tests.
+- Responsive tests.
+- Build.
+- Lint.
+- Full test suite.
+- Browser screenshot inspection.
+- Performance profiling.
+
+Fix errors before declaring completion.
+
+---
+
+# 24. AUTOMATED VALIDATION
+
+Use existing test infrastructure.
+
+At minimum run:
+
+npm run assets:test
+npm run universe:test
+npm run contracts:test
+npm test
+npm run lint
+npm run build
+npm run verify
+
+If existing scripts evolve, use the latest actual package.json.
+
+Add meaningful tests for:
+
+- 27 World coverage.
+- 3 Continent coverage.
+- 7-layer order.
+- SVG namespace uniqueness.
+- Interactive hotspot registry consistency.
+- World route mapping.
+- World activation behavior.
+- Workflow-to-World mapping.
+- Keyboard navigation.
+- Reduced motion.
+- Asset manifest completeness.
+- Missing asset references.
+
+Do not weaken existing tests to make the build pass.
+
+---
+
+# 25. VISUAL QA — HUMAN-LIKE INSPECTION
+
+Automated tests alone are insufficient.
+
+Inspect actual rendered screens.
+
+Capture screenshots for:
+
+1. Universe overview desktop.
+2. Core continent desktop.
+3. Business continent desktop.
+4. Frontier continent desktop.
+5. Headquarters World.
+6. Commerce Harbor World.
+7. World Atlas.
+8. Workflow trace mode.
+9. Mobile Universe.
+10. Mobile Continent.
+11. Mobile World.
+
+Review:
+
+- Composition.
+- Visual hierarchy.
+- District silhouettes.
+- Environmental depth.
+- Texture intensity.
+- Label readability.
+- Interactive placement.
+- Navigation clarity.
+- Responsive layout.
+- Visual consistency.
+
+Ask:
+
+Does this feel like a real world?
+
+Are the 27 buildings geographically connected?
+
+Are the three continents immediately distinguishable?
+
+Does the camera create a convincing sense of spatial exploration?
+
+Does every World have a recognizable architectural personality?
+
+Can the user still perform work quickly?
+
+Does the visual identity remain unmistakably CRAFT?
+
+If the result looks like an ordinary dashboard with a decorative illustrated background, the implementation has failed.
+
+---
+
+# 26. GIT AND CHANGE CONTROL
+
+Before modifying:
+
+- Inspect current Git status.
+- Preserve existing user changes.
+- Inspect current branch.
+- Do not use destructive commands.
+- Do not overwrite user work.
+- Do not force-push.
+- Do not change public/private visibility.
+
+Create focused commits if repository workflow allows.
+
+Do not merge or push changes without explicit repository workflow authorization.
+
+Maintain a clear record of implementation progress.
+
+---
+
+# 27. REQUIRED COMPLETION REPORT
+
+At completion provide:
+
+1. Baseline audit findings.
+2. Existing functionality preserved.
+3. Asset integration changes.
+4. Headquarters pilot result.
+5. Commerce Harbor pilot result.
+6. Universe overview result.
+7. Three Continent scene results.
+8. 27 World coverage.
+9. The Nexus visualization.
+10. Camera and navigation behavior.
+11. Workflow transit visualization.
+12. Atlas improvements.
+13. Responsive implementation.
+14. Accessibility validation.
+15. Performance measurements.
+16. New or modified files.
+17. New dependencies and justification.
+18. Tests and build results.
+19. Browser screenshots.
+20. Remaining limitations.
+21. Recommended Prompt 04.
+
+Do not report unfinished features as completed.
+
+Do not report planned assets as existing assets.
+
+Do not report an untested visual improvement as verified.
+
+---
+
+# FINAL CREATIVE DIRECTIVE
+
+CRAFT IS A WORLD, NOT A DASHBOARD.
+
+The environment must feel handcrafted.
+
+The architecture must feel connected.
+
+Every World must have its own personality.
+
+Every bridge must have a purpose.
+
+Every environmental detail must support the story.
+
+Every interaction must support real work.
+
+The entire universe must remain one coherent product.
+
+A world that looks beautiful but cannot be navigated is incomplete.
+
+A world that is functional but visually generic is also incomplete.
+
+We need both.
+
+BUILD THE WORLD.
+MAKE IT MOVE.
+MAKE IT WORK.
+
+CRAFT — MAKE WORK MOVE.

@@ -112,6 +112,15 @@
   text-wrap: balance;
 }
 
+.craft-vertical-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.craft-broadsheet-gutter {
+  box-shadow: inset 0 0 0 1px var(--craft-border);
+}
+
 @keyframes craft-signal-ring {
   0%, 100% {
     opacity: 0.9;

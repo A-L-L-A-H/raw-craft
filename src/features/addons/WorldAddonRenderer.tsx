@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Radio, Send } from 'lucide-react';
 import {
   getWorkflowsForWorld,
@@ -22,6 +22,18 @@ import { ModelListView } from '../../components/model-views/ModelListView';
 import { WorldOperationsQueue } from '../../components/model-views/WorldOperationsQueue';
 import { CraftButton } from '../../components/primitives/CraftPrimitives';
 import { WorldWidgetRenderer } from './WorldWidgets';
+import {
+  WorldAnalyticsMatrix,
+  WorldKanbanBoard,
+  WorldLedgerVisualizer,
+} from './DomainArchetypeViews';
+
+const SignalTowerHub = lazy(() =>
+  import('../ai/SignalTowerHub').then((m) => ({ default: m.SignalTowerHub }))
+);
+const CrewAgentConsole = lazy(() =>
+  import('../ai/CrewAgentConsole').then((m) => ({ default: m.CrewAgentConsole }))
+);
 
 interface WorldAddonRendererProps {
   world: UniverseWorldMeta;
@@ -29,6 +41,7 @@ interface WorldAddonRendererProps {
   items: WorkItemRecord[];
   nexusEvents?: NexusEventRecord[];
   activeWing?: string;
+  hideContextRail?: boolean;
   onSelectWing?: (wingId: string) => void;
   health?: HealthStatus;
   meta?: MetaInfo;
@@ -53,6 +66,7 @@ export function WorldAddonRenderer({
   items,
   nexusEvents = [],
   activeWing,
+  hideContextRail = false,
   onSelectWing,
   health,
   meta,
@@ -66,6 +80,16 @@ export function WorldAddonRenderer({
 }: WorldAddonRendererProps) {
   const addon = craftKernel.getAddonByWorldSlug(world.slug);
   const views = addon?.views ?? [];
+
+  const hasNumericLedger = useMemo(
+    () =>
+      (addon?.models ?? []).some((model) =>
+        Object.values(model.fields).some(
+          (field) => field.type === 'currency' || field.type === 'integer'
+        )
+      ),
+    [addon?.models]
+  );
 
   const worldQueueItems = useMemo(
     () => items.filter((i) => i.destinationSlug === world.slug),
@@ -85,7 +109,12 @@ export function WorldAddonRenderer({
   );
 
   const queueTabId = world.slug === 'commerce-harbor' ? 'fulfillment' : 'queue';
-  const defaultTabId = views[0]?.wingId ?? views[0]?.id ?? queueTabId;
+  const defaultTabId =
+    world.slug === 'signal-tower'
+      ? 'signal-ai-hub'
+      : world.slug === 'crew-district'
+        ? 'crew-agent-ops'
+        : (views[0]?.wingId ?? views[0]?.id ?? queueTabId);
   const [localTab, setLocalTab] = useState<string>(activeWing ?? defaultTabId);
   const [emittingPulse, setEmittingPulse] = useState(false);
 
@@ -101,10 +130,19 @@ export function WorldAddonRenderer({
   };
 
   const tabItems: SegmentedTabItem[] = useMemo(() => {
-    const mapped: SegmentedTabItem[] = views.map((v) => ({
-      id: v.wingId ?? v.id,
-      label: v.title,
-    }));
+    const mapped: SegmentedTabItem[] = [];
+    if (world.slug === 'signal-tower') {
+      mapped.push({ id: 'signal-ai-hub', label: 'Gemini AI Hub' });
+    }
+    if (world.slug === 'crew-district') {
+      mapped.push({ id: 'crew-agent-ops', label: 'Agent Ops & Approvals' });
+    }
+    for (const v of views) {
+      mapped.push({
+        id: v.wingId ?? v.id,
+        label: v.title,
+      });
+    }
     if (addon?.showWorldQueue) {
       mapped.push({
         id: queueTabId,
@@ -112,12 +150,35 @@ export function WorldAddonRenderer({
         count: worldQueueItems.length,
       });
     }
+    mapped.push({
+      id: 'stage-board',
+      label: 'Stage Board',
+      count: openQueueCount,
+    });
+    if (hasNumericLedger) {
+      mapped.push({
+        id: 'ledger',
+        label: 'Ledger',
+      });
+    }
+    mapped.push({
+      id: 'analytics',
+      label: 'Telemetry',
+    });
     const alreadyHasCharter = views.some((v) => v.widgetKey === 'world-domain-atlas');
     if (!alreadyHasCharter) {
       mapped.push({ id: 'charter', label: 'Domain Charter' });
     }
     return mapped;
-  }, [views, addon?.showWorldQueue, queueTabId, world.slug, worldQueueItems.length]);
+  }, [
+    views,
+    addon?.showWorldQueue,
+    queueTabId,
+    world.slug,
+    worldQueueItems.length,
+    openQueueCount,
+    hasNumericLedger,
+  ]);
 
   const workflows = getWorkflowsForWorld(world.slug);
   const primaryNeighborSlug = world.neighborRelationships[0] ?? 'headquarters';
@@ -210,13 +271,50 @@ export function WorldAddonRenderer({
         onChange={handleTabChange}
         ariaLabel={`${world.name} operating wings`}
       />
-      {localTab === 'fulfillment' || localTab === 'queue' ? (
+      {localTab === 'signal-ai-hub' ? (
+        <Suspense
+          fallback={
+            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
+              Loading Signal Tower Gemini Console…
+            </div>
+          }
+        >
+          <SignalTowerHub workspaceId={workspaceId} onNotify={onNotify} />
+        </Suspense>
+      ) : localTab === 'crew-agent-ops' ? (
+        <Suspense
+          fallback={
+            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
+              Loading Crew District Agent Console…
+            </div>
+          }
+        >
+          <CrewAgentConsole workspaceId={workspaceId} onNotify={onNotify} />
+        </Suspense>
+      ) : localTab === 'fulfillment' || localTab === 'queue' ? (
         <WorldOperationsQueue
           world={world}
           workspaceId={workspaceId}
           items={items}
           onNotify={onNotify}
           onNavigateWorld={(slug) => onNavigateWorld(slug as WorldSlug)}
+        />
+      ) : localTab === 'stage-board' ? (
+        <WorldKanbanBoard
+          world={world}
+          workspaceId={workspaceId}
+          items={items}
+          onNotify={onNotify}
+          onNavigateWorld={onNavigateWorld}
+        />
+      ) : localTab === 'ledger' ? (
+        <WorldLedgerVisualizer world={world} workspaceId={workspaceId} />
+      ) : localTab === 'analytics' ? (
+        <WorldAnalyticsMatrix
+          world={world}
+          items={items}
+          nexusEvents={nexusEvents}
+          onNavigateWorld={onNavigateWorld}
         />
       ) : localTab === 'charter' ? (
         <WorldWidgetRenderer
@@ -257,35 +355,14 @@ export function WorldAddonRenderer({
   };
 
   const contextRail = (
-    <div className="space-y-4">
-      <section className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] p-4 craft-ink-shadow-sm space-y-2.5">
-        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#C94D2B] dark:text-[#D9F04A]">
-          Plug-and-Play Add-On
-        </div>
-        <div className="font-display font-bold text-base text-[var(--craft-text)]">
-          {addon?.name ?? world.name}
-        </div>
-        <dl className="grid grid-cols-2 gap-y-1.5 text-xs font-mono pt-2 border-t border-[var(--craft-border)]/20 tabular-nums">
-          <dt className="text-[var(--craft-muted)]">Add-On ID</dt>
-          <dd className="text-right text-[var(--craft-text)]">{addon?.id ?? 'core'}</dd>
-          <dt className="text-[var(--craft-muted)]">CLM Preset</dt>
-          <dd className="text-right text-[var(--craft-text)]">{addon?.layoutPreset ?? 'main-rail'}</dd>
-          <dt className="text-[var(--craft-muted)]">ORM Models</dt>
-          <dd className="text-right text-[var(--craft-text)]">{addon?.models?.length ?? 0}</dd>
-          <dt className="text-[var(--craft-muted)]">Live Queue</dt>
-          <dd className="text-right font-bold text-[#C94D2B] dark:text-[#FF6A24]">
-            {worldQueueItems.length} items
-          </dd>
-        </dl>
-      </section>
-
-      <section className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] p-4 space-y-2.5">
+    <div className="space-y-5 xl:border-l-[1.5px] xl:border-[var(--craft-border)]/25 xl:pl-5">
+      <section className="space-y-2.5 pb-4 border-b border-[var(--craft-border)]/20">
         <div className="flex items-center justify-between gap-2">
           <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--craft-text)] flex items-center gap-1.5">
             <Radio className="w-3.5 h-3.5 text-[#FF6A24]" aria-hidden="true" />
             <span>Live World Pulses</span>
           </div>
-          <span className="font-mono text-[10px] text-[var(--craft-muted)] tabular-nums">
+          <span className="font-mono text-[10.5px] text-[var(--craft-muted)] tabular-nums">
             {worldPulses.length}
           </span>
         </div>
@@ -295,8 +372,8 @@ export function WorldAddonRenderer({
             No pulses logged yet for {world.name}. Run an action or emit a live bridge sync below.
           </p>
         ) : (
-          <ul className="divide-y divide-[var(--craft-border)]/20">
-            {worldPulses.slice(0, 3).map((ev) => (
+          <ul className="divide-y divide-[var(--craft-border)]/15">
+            {worldPulses.slice(0, 4).map((ev) => (
               <li key={ev.id} className="py-2 first:pt-0 last:pb-0 space-y-0.5">
                 <div className="font-mono text-[10px] font-bold text-[#C94D2B] dark:text-[#D9F04A]">
                   WF-{ev.workflowCode} · {ev.eventType}
@@ -323,33 +400,28 @@ export function WorldAddonRenderer({
         ) : null}
       </section>
 
-      <section className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] p-4 space-y-2.5">
-        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--craft-text)]">
-          Connected Bridges
+      <section className="space-y-2 pb-4 border-b border-[var(--craft-border)]/20">
+        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#C94D2B] dark:text-[#D9F04A]">
+          Module Ledger
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {world.neighborRelationships.map((slug) => {
-            const n = getWorldBySlug(slug);
-            return (
-              <button
-                key={slug}
-                type="button"
-                onClick={() => onNavigateWorld(slug)}
-                className="px-2.5 py-1 text-xs font-mono bg-[var(--craft-surface)] text-[var(--craft-text)] border border-[var(--craft-border)] hover:bg-[#D9F04A] hover:text-[#17191E] transition-colors cursor-pointer"
-              >
-                {n ? `${n.number} ${n.name}` : slug}
-              </button>
-            );
-          })}
-        </div>
+        <dl className="grid grid-cols-2 gap-y-1.5 text-xs font-mono tabular-nums">
+          <dt className="text-[var(--craft-muted)]">Add-On</dt>
+          <dd className="text-right text-[var(--craft-text)] truncate">{addon?.id ?? 'core'}</dd>
+          <dt className="text-[var(--craft-muted)]">ORM Models</dt>
+          <dd className="text-right text-[var(--craft-text)]">{addon?.models?.length ?? 0}</dd>
+          <dt className="text-[var(--craft-muted)]">Live Queue</dt>
+          <dd className="text-right font-bold text-[#C94D2B] dark:text-[#FF6A24]">
+            {worldQueueItems.length} items
+          </dd>
+        </dl>
       </section>
 
       {workflows.length > 0 ? (
-        <section className="bg-[var(--craft-surface-alt)] border-[1.5px] border-[var(--craft-border)] p-4 space-y-2.5">
+        <section className="space-y-2">
           <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--craft-text)]">
             Workflow Traces
           </div>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {workflows.slice(0, 3).map((wf) => (
               <CraftButton
                 key={wf.code}
@@ -370,13 +442,19 @@ export function WorldAddonRenderer({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col">
       <WorldKpiStrip metrics={kpiMetrics} />
-      <SplitWorkspaceLayout
-        preset={addon?.layoutPreset ?? 'main-rail'}
-        primary={primaryContent}
-        rail={addon?.layoutPreset === 'full-ledger' ? undefined : contextRail}
-      />
+      <div className="p-4 sm:p-6">
+        <SplitWorkspaceLayout
+          preset={hideContextRail ? 'full-ledger' : (addon?.layoutPreset ?? 'main-rail')}
+          primary={primaryContent}
+          rail={
+            hideContextRail || addon?.layoutPreset === 'full-ledger'
+              ? undefined
+              : contextRail
+          }
+        />
+      </div>
     </div>
   );
 }

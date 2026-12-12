@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import type { CraftDatabase } from './db.ts';
+import { WorkflowRunEngine } from './workflowEngine.ts';
+import { CraftAiService, GEMINI_SIGNAL_MODEL } from './aiService.ts';
 
 function defaultWs(val: unknown): string {
   return typeof val === 'string' && val.trim() ? val.trim() : 'ws-studio-zero';
@@ -13,6 +15,8 @@ function extractBearer(authHeader: string | undefined): string | undefined {
 
 export function createKernelRouter(db: CraftDatabase): Router {
   const router = Router();
+  const workflowEngine = new WorkflowRunEngine(db);
+  const aiService = new CraftAiService(db);
 
   router.get('/api/health', (_req, res) => {
     const health = db.getHealth();
@@ -363,6 +367,137 @@ export function createKernelRouter(db: CraftDatabase): Router {
   router.post('/api/notifications/read-all', (req, res) => {
     const workspaceId = defaultWs(req.body?.workspaceId);
     res.json({ updated: db.markAllNotificationsRead(workspaceId) });
+  });
+
+  /* === LIVE WORKFLOW A–J SIMULATOR ROUTES === */
+  router.get('/api/workflows/runs', (req, res) => {
+    const workspaceId = defaultWs(req.query.workspaceId);
+    res.json({ runs: workflowEngine.listRuns(workspaceId) });
+  });
+
+  router.post('/api/workflows/runs', (req, res) => {
+    try {
+      const workspaceId = defaultWs(req.body?.workspaceId);
+      const workflowCode = String(req.body?.workflowCode ?? 'A');
+      const mode = req.body?.mode === 'live' ? 'live' : 'preview';
+      const run = workflowEngine.startRun(workspaceId, workflowCode, mode);
+      res.status(201).json({ run });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to start run' });
+    }
+  });
+
+  router.post('/api/workflows/runs/:id/step', (req, res) => {
+    try {
+      const result = workflowEngine.stepRun(req.params.id);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to step run' });
+    }
+  });
+
+  router.post('/api/workflows/runs/:id/reset', (req, res) => {
+    try {
+      const run = workflowEngine.resetRun(req.params.id);
+      res.json({ run });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to reset run' });
+    }
+  });
+
+  /* === SIGNAL TOWER AI HUB & CREW DISTRICT AGENT OPS ROUTES === */
+  router.get('/api/ai/status', (_req, res) => {
+    res.json({
+      configured: aiService.isConfigured(),
+      model: GEMINI_SIGNAL_MODEL,
+    });
+  });
+
+  router.get('/api/ai/sessions', (req, res) => {
+    const workspaceId = defaultWs(req.query.workspaceId);
+    res.json({ sessions: aiService.listSessions(workspaceId) });
+  });
+
+  router.post('/api/ai/stream', async (req, res) => {
+    const workspaceId = defaultWs(req.body?.workspaceId);
+    const worldSlug = typeof req.body?.worldSlug === 'string' ? req.body.worldSlug : 'signal-tower';
+    const prompt = String(req.body?.prompt ?? '');
+    const sessionId = typeof req.body?.sessionId === 'string' ? req.body.sessionId : undefined;
+
+    if (!prompt.trim()) {
+      res.status(400).json({ error: 'Prompt cannot be empty.' });
+      return;
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    const writeEvent = (event: string, data: Record<string, unknown>) => {
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+
+    try {
+      const result = await aiService.streamSignalTowerPrompt(
+        { workspaceId, worldSlug, prompt, sessionId },
+        (chunkText) => writeEvent('chunk', { text: chunkText })
+      );
+      writeEvent('done', { sessionId: result.sessionId, model: result.model });
+      res.end();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Gemini streaming failed.';
+      writeEvent('error', { error: message });
+      res.end();
+    }
+  });
+
+  router.get('/api/ai/proposals', (req, res) => {
+    const workspaceId = defaultWs(req.query.workspaceId);
+    res.json({ proposals: aiService.listProposals(workspaceId) });
+  });
+
+  router.post('/api/ai/agent-plan', async (req, res) => {
+    try {
+      const workspaceId = defaultWs(req.body?.workspaceId);
+      const agentPersona =
+        typeof req.body?.agentPersona === 'string' && req.body.agentPersona.trim()
+          ? req.body.agentPersona.trim().slice(0, 60)
+          : 'CRAFT Dispatch Bot';
+      const missionPrompt = String(req.body?.missionPrompt ?? '');
+      const result = await aiService.planCrewAgentMission({
+        workspaceId,
+        agentPersona,
+        missionPrompt,
+      });
+      res.status(201).json(result);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Agent mission planning failed.',
+      });
+    }
+  });
+
+  router.post('/api/ai/proposals/:id/approve', (req, res) => {
+    try {
+      const proposal = aiService.approveProposal(req.params.id);
+      res.json({ proposal });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Proposal execution failed.',
+      });
+    }
+  });
+
+  router.post('/api/ai/proposals/:id/reject', (req, res) => {
+    try {
+      const proposal = aiService.rejectProposal(req.params.id);
+      res.json({ proposal });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Proposal rejection failed.',
+      });
+    }
   });
 
   return router;

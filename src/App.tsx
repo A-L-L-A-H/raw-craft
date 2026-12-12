@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   QueryClient,
   QueryClientProvider,
@@ -19,12 +19,6 @@ import {
 import { ThemeProvider } from '@craft/theme';
 import { SfxProvider, useSfx } from '@craft/sfx';
 import {
-  AuthBlock,
-  EnterpriseSettingsBlock,
-  OverviewDashboardBlock,
-  UserProfileBlock,
-} from '@craft/blocks';
-import {
   INDUSTRY_PACKS,
   getContinentById,
   getIndustryPackBySlug,
@@ -36,21 +30,61 @@ import { craftApi, getAuthToken, setAuthToken } from './app/providers/apiClient'
 import { ShellContext, useShell } from './app/shell/ShellContext';
 import { useShellShortcuts } from './app/shell/useShellShortcuts';
 import { UniverseScene } from './app/world/scenes/UniverseScene';
-import { ContinentScene } from './app/world/scenes/ContinentScene';
 import { FloatingWorldControls } from './app/world/navigation/FloatingWorldControls';
-import { CommandPalette } from './app/world/overlays/CommandPalette';
-import { WorldAtlasOverlay } from './app/world/overlays/WorldAtlasOverlay';
-import { NexusInspectorDrawer } from './app/world/overlays/NexusInspectorDrawer';
-import {
-  InboxDrawer,
-  QuickCreateDialog,
-  SystemProfileDrawer,
-} from './app/world/overlays/UtilityOverlays';
 import { CraftToast } from './components/primitives/CraftPrimitives';
-import { DestinationFrame } from './features/shared/DestinationFrame';
-import { WorldAddonRenderer } from './features/addons/WorldAddonRenderer';
 import { craftKernel } from './kernel/addons';
 import type { AuthSessionSummary, AuthUserRecord } from './kernel/types';
+
+/* Route & Overlay Code Splitting for Fast First Paint */
+const ContinentScene = lazy(() =>
+  import('./app/world/scenes/ContinentScene').then((m) => ({ default: m.ContinentScene }))
+);
+const DestinationFrame = lazy(() =>
+  import('./features/shared/DestinationFrame').then((m) => ({ default: m.DestinationFrame }))
+);
+const WorldAddonRenderer = lazy(() =>
+  import('./features/addons/WorldAddonRenderer').then((m) => ({ default: m.WorldAddonRenderer }))
+);
+const CommandPalette = lazy(() =>
+  import('./app/world/overlays/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const WorldAtlasOverlay = lazy(() =>
+  import('./app/world/overlays/WorldAtlasOverlay').then((m) => ({ default: m.WorldAtlasOverlay }))
+);
+const NexusInspectorDrawer = lazy(() =>
+  import('./app/world/overlays/NexusInspectorDrawer').then((m) => ({
+    default: m.NexusInspectorDrawer,
+  }))
+);
+const InboxDrawer = lazy(() =>
+  import('./app/world/overlays/UtilityOverlays').then((m) => ({ default: m.InboxDrawer }))
+);
+const QuickCreateDialog = lazy(() =>
+  import('./app/world/overlays/UtilityOverlays').then((m) => ({ default: m.QuickCreateDialog }))
+);
+const SystemProfileDrawer = lazy(() =>
+  import('./app/world/overlays/UtilityOverlays').then((m) => ({ default: m.SystemProfileDrawer }))
+);
+const OverviewDashboardBlock = lazy(() =>
+  import('@craft/blocks').then((m) => ({ default: m.OverviewDashboardBlock }))
+);
+const AuthBlock = lazy(() =>
+  import('@craft/blocks').then((m) => ({ default: m.AuthBlock }))
+);
+const UserProfileBlock = lazy(() =>
+  import('@craft/blocks').then((m) => ({ default: m.UserProfileBlock }))
+);
+const EnterpriseSettingsBlock = lazy(() =>
+  import('@craft/blocks').then((m) => ({ default: m.EnterpriseSettingsBlock }))
+);
+
+function RouteLoadingFallback({ label = 'Loading CRAFT World…' }: { label?: string }) {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center bg-[var(--craft-canvas)] text-[var(--craft-text)] font-mono text-xs uppercase tracking-widest">
+      {label}
+    </div>
+  );
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -220,8 +254,8 @@ function CraftShellLayout() {
     },
   });
 
-  const navigateOverview = useCallback(() => navigate({ to: '/' }), [navigate]);
-  const navigateUniverse = useCallback(() => navigate({ to: '/universe' }), [navigate]);
+  const navigateOverview = useCallback(() => navigate({ to: '/dashboard' }), [navigate]);
+  const navigateUniverse = useCallback(() => navigate({ to: '/' }), [navigate]);
   const navigateContinent = useCallback(
     (continentId: ContinentId) =>
       navigate({ to: '/universe/$continentId', params: { continentId } }),
@@ -458,6 +492,8 @@ function CraftShellLayout() {
         activeWorkspaceId={activeWorkspace.id}
         currentUser={currentUser}
         unreadCount={unreadCount}
+        focusMode={focusMode}
+        onToggleFocusMode={toggleFocusMode}
         onSelectWorkspace={(id) => {
           setActiveWorkspaceId(id);
           const next = workspaces.find((w) => w.id === id);
@@ -475,82 +511,98 @@ function CraftShellLayout() {
         onOpenAtlas={() => openAtlas()}
       />
 
-      {/* Clean 3.5rem top offset below pinned single-row Enterprise Topbar — zero overlap */}
-      <div className="pt-14">
-        <Outlet />
+      {/* Unobstructed 100vw Spatial Viewport on Desktop + Mobile Bottom Dock spacing */}
+      <div className="pb-14 md:pb-0 min-h-[100dvh]">
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Outlet />
+        </Suspense>
       </div>
 
-      <CommandPalette
-        open={commandOpen}
-        workItems={allWorkItems}
-        onClose={() => setCommandOpen(false)}
-        onNavigateUniverse={navigateUniverse}
-        onNavigateContinent={navigateContinent}
-        onNavigateWorld={navigateWorld}
-        onTraceWorkflow={(code) => openAtlas(code)}
-        onOpenNexus={() => setNexusOpen(true)}
-        onOpenAtlas={() => openAtlas()}
-        onOpenQuickCreate={() => openQuickCreate()}
-        onOpenInbox={() => setInboxOpen(true)}
-        onOpenSystem={() => setSystemOpen(true)}
-        onToggleFocus={toggleFocusMode}
-      />
+      <Suspense fallback={null}>
+        {commandOpen && (
+          <CommandPalette
+            open={commandOpen}
+            workItems={allWorkItems}
+            onClose={() => setCommandOpen(false)}
+            onNavigateUniverse={navigateUniverse}
+            onNavigateContinent={navigateContinent}
+            onNavigateWorld={navigateWorld}
+            onTraceWorkflow={(code) => openAtlas(code)}
+            onOpenNexus={() => setNexusOpen(true)}
+            onOpenAtlas={() => openAtlas()}
+            onOpenQuickCreate={() => openQuickCreate()}
+            onOpenInbox={() => setInboxOpen(true)}
+            onOpenSystem={() => setSystemOpen(true)}
+            onToggleFocus={toggleFocusMode}
+          />
+        )}
 
-      <NexusInspectorDrawer
-        open={nexusOpen}
-        nexusEvents={nexusEventsQuery.data?.events ?? []}
-        onClose={() => setNexusOpen(false)}
-        onNavigateWorld={navigateWorld}
-        onTraceWorkflow={(code) => openAtlas(code)}
-      />
+        {nexusOpen && (
+          <NexusInspectorDrawer
+            open={nexusOpen}
+            nexusEvents={nexusEventsQuery.data?.events ?? []}
+            onClose={() => setNexusOpen(false)}
+            onNavigateWorld={navigateWorld}
+            onTraceWorkflow={(code) => openAtlas(code)}
+          />
+        )}
 
-      <WorldAtlasOverlay
-        open={atlasOpen}
-        currentSlug={currentWorld?.slug ?? null}
-        activeContinentId={currentWorld?.continent ?? currentContinentId}
-        enabledWorlds={enabledWorlds}
-        industryPackSlug={industryPackSlug}
-        initialWorkflowCode={atlasWorkflowCode}
-        onClose={() => setAtlasOpen(false)}
-        onSelectDestination={navigateWorld}
-        onSelectContinent={navigateContinent}
-        onSelectIndustryPack={selectIndustryPack}
-        onReturnToUniverse={navigateUniverse}
-      />
+        {atlasOpen && (
+          <WorldAtlasOverlay
+            open={atlasOpen}
+            currentSlug={currentWorld?.slug ?? null}
+            activeContinentId={currentWorld?.continent ?? currentContinentId}
+            enabledWorlds={enabledWorlds}
+            industryPackSlug={industryPackSlug}
+            initialWorkflowCode={atlasWorkflowCode}
+            onClose={() => setAtlasOpen(false)}
+            onSelectDestination={navigateWorld}
+            onSelectContinent={navigateContinent}
+            onSelectIndustryPack={selectIndustryPack}
+            onReturnToUniverse={navigateUniverse}
+          />
+        )}
 
-      <QuickCreateDialog
-        key={`${quickCreateDest}-${quickCreateOpen ? 'open' : 'closed'}`}
-        open={quickCreateOpen}
-        workspaceId={activeWorkspace.id}
-        defaultDestination={quickCreateDest}
-        onClose={() => setQuickCreateOpen(false)}
-        onCreate={async (payload) => {
-          await createWorkItemMutation.mutateAsync(payload);
-        }}
-      />
+        {quickCreateOpen && (
+          <QuickCreateDialog
+            key={`${quickCreateDest}-${quickCreateOpen ? 'open' : 'closed'}`}
+            open={quickCreateOpen}
+            workspaceId={activeWorkspace.id}
+            defaultDestination={quickCreateDest}
+            onClose={() => setQuickCreateOpen(false)}
+            onCreate={async (payload) => {
+              await createWorkItemMutation.mutateAsync(payload);
+            }}
+          />
+        )}
 
-      <InboxDrawer
-        open={inboxOpen}
-        notifications={notifications}
-        onClose={() => setInboxOpen(false)}
-        onMarkRead={(id) => markReadMutation.mutate(id)}
-        onMarkAllRead={() => markAllReadMutation.mutate()}
-        onJumpToDestination={navigateWorld}
-      />
+        {inboxOpen && (
+          <InboxDrawer
+            open={inboxOpen}
+            notifications={notifications}
+            onClose={() => setInboxOpen(false)}
+            onMarkRead={(id) => markReadMutation.mutate(id)}
+            onMarkAllRead={() => markAllReadMutation.mutate()}
+            onJumpToDestination={navigateWorld}
+          />
+        )}
 
-      <SystemProfileDrawer
-        open={systemOpen}
-        health={healthQuery.data}
-        meta={metaQuery.data}
-        isError={healthQuery.isError}
-        isFetching={healthQuery.isFetching || metaQuery.isFetching}
-        onRefresh={() => {
-          healthQuery.refetch();
-          metaQuery.refetch();
-        }}
-        onClose={() => setSystemOpen(false)}
-        onOpenPortalGate={() => navigateWorld('portal-gate')}
-      />
+        {systemOpen && (
+          <SystemProfileDrawer
+            open={systemOpen}
+            health={healthQuery.data}
+            meta={metaQuery.data}
+            isError={healthQuery.isError}
+            isFetching={healthQuery.isFetching || metaQuery.isFetching}
+            onRefresh={() => {
+              healthQuery.refetch();
+              metaQuery.refetch();
+            }}
+            onClose={() => setSystemOpen(false)}
+            onOpenPortalGate={() => navigateWorld('portal-gate')}
+          />
+        )}
+      </Suspense>
 
       <CraftToast message={toastMessage} onDismiss={() => setToastMessage(null)} />
     </ShellContext.Provider>
@@ -676,11 +728,14 @@ function SettingsPage() {
 
 function UniverseHomePage() {
   const {
+    activeWorkspaceId,
+    activeWorkspaceName,
     enabledWorlds,
     industryPackSlug,
     focusMode,
     nexusEvents,
     allWorkItems,
+    navigateOverview,
     navigateContinent,
     navigateWorld,
     selectIndustryPack,
@@ -691,11 +746,14 @@ function UniverseHomePage() {
 
   return (
     <UniverseScene
+      workspaceId={activeWorkspaceId}
+      workspaceName={activeWorkspaceName}
       enabledWorlds={enabledWorlds}
       industryPackSlug={industryPackSlug}
       focusMode={focusMode}
       nexusEvents={nexusEvents}
       workItems={allWorkItems}
+      onOpenBroadsheet={navigateOverview}
       onSelectContinent={navigateContinent}
       onSelectWorld={navigateWorld}
       onSelectIndustryPack={selectIndustryPack}
@@ -764,11 +822,11 @@ function buildDynamicHeroWings(worldSlug: WorldSlug) {
   const coords: Array<[number, number]> =
     raw.length === 2
       ? [
-          [22, 62],
-          [78, 62],
+          [21, 45],
+          [79, 45],
         ]
       : [
-          [21, 64],
+          [21, 44],
           [79, 44],
           [79, 72],
         ];
@@ -800,8 +858,14 @@ function DestinationPage() {
 
   const world = getWorldBySlug(slug);
   const addon = world ? craftKernel.getAddonByWorldSlug(world.slug) : undefined;
-  const firstWingId = addon?.views?.[0]?.wingId ?? addon?.views?.[0]?.id ?? 'queue';
+  const firstWingId =
+    world?.slug === 'signal-tower'
+      ? 'signal-ai-hub'
+      : world?.slug === 'crew-district'
+        ? 'crew-agent-ops'
+        : (addon?.views?.[0]?.wingId ?? addon?.views?.[0]?.id ?? 'queue');
   const [activeWing, setActiveWing] = useState<string>(firstWingId);
+  const [companionOpen, setCompanionOpen] = useState<boolean>(false);
 
   useEffect(() => {
     setActiveWing(firstWingId);
@@ -839,17 +903,22 @@ function DestinationPage() {
     <DestinationFrame
       world={world}
       workspaceName={activeWorkspaceName}
-      liveDataLabel="Odoo-Style SQLite ORM"
+      liveDataLabel="SQLite ORM"
       isWorldActive={enabledWorlds.includes(world.slug)}
       enabledWorlds={enabledWorlds}
       focusMode={focusMode}
       activeWing={activeWing}
       dynamicWings={dynamicWings}
+      allWorkItems={allWorkItems}
+      nexusEvents={nexusEvents}
+      companionOpen={companionOpen}
+      onToggleCompanion={setCompanionOpen}
       onSelectWing={setActiveWing}
       onToggleWorldActive={toggleWorldActive}
       onReturnToContinent={navigateContinent}
       onReturnToUniverse={navigateUniverse}
       onNavigateDestination={navigateWorld}
+      onEmitNexusEvent={emitNexusEvent}
       onQuickCreate={() => openQuickCreate(world.slug)}
     >
       <WorldAddonRenderer
@@ -858,6 +927,7 @@ function DestinationPage() {
         items={allWorkItems}
         nexusEvents={nexusEvents}
         activeWing={activeWing}
+        hideContextRail={companionOpen}
         onSelectWing={setActiveWing}
         health={healthQuery.data}
         meta={metaQuery.data}
@@ -877,7 +947,7 @@ function DestinationPage() {
 }
 
 const rootRoute = createRootRoute({ component: CraftShellLayout });
-const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: OverviewPage });
+const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: UniverseHomePage });
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/dashboard',

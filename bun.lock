@@ -3,9 +3,9 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "react-example",
+      "name": "craft",
       "dependencies": {
-        "@google/genai": "^2.4.0",
+        "@google/genai": "^3.9.0",
         "@tailwindcss/vite": "^4.3.3",
         "@tanstack/react-query": "^5.108.7",
         "@tanstack/react-router": "^1.171.0",
@@ -32,8 +32,44 @@
         "typescript": "^7.0.2",
       },
     },
+    "packages/addons": {
+      "name": "@craft/addons",
+      "version": "3.0.0",
+    },
+    "packages/blocks": {
+      "name": "@craft/blocks",
+      "version": "3.0.0",
+    },
+    "packages/kernel": {
+      "name": "@craft/kernel",
+      "version": "3.0.0",
+    },
+    "packages/sfx": {
+      "name": "@craft/sfx",
+      "version": "3.0.0",
+    },
+    "packages/theme": {
+      "name": "@craft/theme",
+      "version": "3.0.0",
+    },
+    "packages/ui": {
+      "name": "@craft/ui",
+      "version": "3.0.0",
+    },
   },
   "packages": {
+    "@craft/addons": ["@craft/addons@workspace:packages/addons"],
+
+    "@craft/blocks": ["@craft/blocks@workspace:packages/blocks"],
+
+    "@craft/kernel": ["@craft/kernel@workspace:packages/kernel"],
+
+    "@craft/sfx": ["@craft/sfx@workspace:packages/sfx"],
+
+    "@craft/theme": ["@craft/theme@workspace:packages/theme"],
+
+    "@craft/ui": ["@craft/ui@workspace:packages/ui"],
+
     "@esbuild/aix-ppc64": ["@esbuild/aix-ppc64@0.25.12", "", { "os": "aix", "cpu": "ppc64" }, "sha512-Hhmwd6CInZ3dwpuGTF8fJG6yoWmsToE+vYgD4nytZVxcu1ulHpUQRAB1UJ8+N1Am3Mz4+xOByoQoSZf4D+CpkA=="],
 
     "@esbuild/android-arm": ["@esbuild/android-arm@0.25.12", "", { "os": "android", "cpu": "arm" }, "sha512-VJ+sKvNA/GE7Ccacc9Cha7bpS8nyzVv0jdVgwNDaR4gDMC/2TTRc33Ip8qrNYUcpkOHUT5OZ0bUcNNVZQ9RLlg=="],
@@ -86,7 +122,7 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.25.12", "", { "os": "win32", "cpu": "x64" }, "sha512-alJC0uCZpTFrSL0CCDjcgleBXPnCrEAhTBILpeAp7M/OFgoqtAetfBzX0xM00MUsVVPpVjlPuMbREqnZCXaTnA=="],
 
-    "@google/genai": ["@google/genai@2.32.0", "", { "dependencies": { "google-auth-library": "^10.3.0", "p-retry": "^4.6.2", "protobufjs": "^7.5.4", "ws": "^8.18.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.25.2" }, "optionalPeers": ["@modelcontextprotocol/sdk"], "hasInstallScript": true }, "sha512-60c79uXpR0a47bmGqDxbXEBuQUalNmwo5mx5kqb91jIW4FoqpsLSt86DeVhRhtH5+s/16Wqxt3sXzFQn2U1OHQ=="],
+    "@google/genai": ["@google/genai@3.9.0", "", { "dependencies": { "google-auth-library": "^10.3.0", "p-retry": "^4.6.2", "protobufjs": "^7.6.5", "ws": "^8.21.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.25.2" }, "optionalPeers": ["@modelcontextprotocol/sdk"] }, "sha512-IJmV+iCOjuV41C96fj/liWrCoFNH0rb894MP05fHitAfTBOrGGlt3hNSW1wQiTDHwmBDN+XyQzd66eGzFtub2A=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

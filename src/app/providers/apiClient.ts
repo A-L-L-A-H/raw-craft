@@ -261,4 +261,197 @@ export const craftApi = {
       method: 'POST',
       body: JSON.stringify({ workspaceId }),
     }),
+
+  /* === LIVE WORKFLOW A–J SIMULATOR === */
+  listWorkflowRuns: (workspaceId: string) =>
+    fetchJson<{ runs: WorkflowRunDto[] }>(
+      `/api/workflows/runs?workspaceId=${encodeURIComponent(workspaceId)}`
+    ),
+  startWorkflowRun: (payload: {
+    workspaceId: string;
+    workflowCode: string;
+    mode: 'preview' | 'live';
+  }) =>
+    fetchJson<{ run: WorkflowRunDto }>('/api/workflows/runs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  stepWorkflowRun: (runId: string) =>
+    fetchJson<{ run: WorkflowRunDto; committedEventSummary: string | null }>(
+      `/api/workflows/runs/${encodeURIComponent(runId)}/step`,
+      { method: 'POST' }
+    ),
+  resetWorkflowRun: (runId: string) =>
+    fetchJson<{ run: WorkflowRunDto }>(
+      `/api/workflows/runs/${encodeURIComponent(runId)}/reset`,
+      { method: 'POST' }
+    ),
+
+  /* === SIGNAL TOWER AI HUB & CREW DISTRICT AGENT OPS === */
+  getAiStatus: () =>
+    fetchJson<{ configured: boolean; model: string }>('/api/ai/status'),
+  listAiSessions: (workspaceId: string) =>
+    fetchJson<{ sessions: AiSessionDto[] }>(
+      `/api/ai/sessions?workspaceId=${encodeURIComponent(workspaceId)}`
+    ),
+  streamSignalTower: async (
+    payload: {
+      workspaceId: string;
+      worldSlug: string;
+      prompt: string;
+      sessionId?: string;
+    },
+    onChunk: (chunk: string) => void
+  ): Promise<{ sessionId: string; model: string }> => {
+    const authHeaders: Record<string, string> = activeBearerToken
+      ? { Authorization: `Bearer ${activeBearerToken}` }
+      : {};
+    const res = await fetch('/api/ai/stream', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      let msg = `AI stream failed (${res.status})`;
+      try {
+        const body = (await res.json()) as { error?: string };
+        if (body.error) msg = body.error;
+      } catch {
+        // ignore parse failure
+      }
+      throw new Error(msg);
+    }
+
+    const reader = res.body?.getReader();
+    if (!reader) {
+      throw new Error('Streaming response body unavailable.');
+    }
+
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let sessionId = payload.sessionId ?? '';
+    let model = 'gemini-4-hydrogen';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop() ?? '';
+
+      for (const block of blocks) {
+        const lines = block.split('\n');
+        let eventName = 'message';
+        let dataStr = '';
+        for (const line of lines) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          if (line.startsWith('data:')) dataStr += line.slice(5).trim();
+        }
+        if (!dataStr) continue;
+        const parsed = JSON.parse(dataStr) as {
+          text?: string;
+          sessionId?: string;
+          model?: string;
+          error?: string;
+        };
+        if (eventName === 'error') {
+          throw new Error(parsed.error || 'Gemini upstream error.');
+        }
+        if (eventName === 'chunk' && parsed.text) {
+          onChunk(parsed.text);
+        }
+        if (eventName === 'done') {
+          if (parsed.sessionId) sessionId = parsed.sessionId;
+          if (parsed.model) model = parsed.model;
+        }
+      }
+    }
+
+    return { sessionId, model };
+  },
+  listAgentProposals: (workspaceId: string) =>
+    fetchJson<{ proposals: AgentProposalDto[] }>(
+      `/api/ai/proposals?workspaceId=${encodeURIComponent(workspaceId)}`
+    ),
+  planCrewAgentMission: (payload: {
+    workspaceId: string;
+    agentPersona: string;
+    missionPrompt: string;
+  }) =>
+    fetchJson<{ proposals: AgentProposalDto[]; summary: string }>('/api/ai/agent-plan', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  approveAgentProposal: (id: string) =>
+    fetchJson<{ proposal: AgentProposalDto }>(
+      `/api/ai/proposals/${encodeURIComponent(id)}/approve`,
+      { method: 'POST' }
+    ),
+  rejectAgentProposal: (id: string) =>
+    fetchJson<{ proposal: AgentProposalDto }>(
+      `/api/ai/proposals/${encodeURIComponent(id)}/reject`,
+      { method: 'POST' }
+    ),
 };
+
+export interface WorkflowRunStepDto {
+  id: string;
+  runId: string;
+  stepOrder: number;
+  worldSlug: string;
+  worldName: string;
+  action: string;
+  status: 'pending' | 'active' | 'completed';
+  executedAt: string | null;
+}
+
+export interface WorkflowRunDto {
+  id: string;
+  workspaceId: string;
+  workflowCode: string;
+  workflowName: string;
+  mode: 'preview' | 'live';
+  status: 'running' | 'completed';
+  currentStepIndex: number;
+  workItemId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  steps: WorkflowRunStepDto[];
+}
+
+export interface AiMessageDto {
+  id: string;
+  sessionId: string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt: string;
+}
+
+export interface AiSessionDto {
+  id: string;
+  workspaceId: string;
+  worldSlug: string;
+  title: string;
+  model: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: AiMessageDto[];
+}
+
+export interface AgentProposalDto {
+  id: string;
+  workspaceId: string;
+  agentPersona: string;
+  missionPrompt: string;
+  toolName: 'create_work_item' | 'handoff_work_item' | 'emit_nexus_pulse' | 'activate_world_addon';
+  toolArgs: Record<string, unknown>;
+  rationale: string;
+  status: 'pending' | 'executed' | 'rejected';
+  executionResult: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}

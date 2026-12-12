@@ -10,8 +10,8 @@ export function SectionHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-[var(--craft-border)]/25">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-[var(--craft-border)]/25">
+      <div className="min-w-[200px] flex-1">
         <h2 className="font-display text-lg font-extrabold tracking-tight text-[var(--craft-text)] craft-headline-balance">
           {title}
         </h2>

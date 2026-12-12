@@ -1,0 +1,485 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1600" width="2400" height="1600">
+  <title>CRAFT Complete Universe Map — 3 Continents, 27 Worlds &amp; The Nexus</title>
+  <desc>Architectural schematic geography of the CRAFT Universe showing Continent I (The Core), Continent II (The Business), Continent III (The Frontier), The Central Nexus, 12 landmarks, and inter-continent transit corridors.</desc>
+  <defs>
+    <pattern id="um-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#242832" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="um-nexus-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF6A24" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#D9F04A" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#17191E" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="2400" height="1600" fill="#17191E"/>
+  <rect x="16" y="16" width="2368" height="1568" rx="14" fill="#17191E" stroke="#F1EEE6" stroke-width="3.5"/>
+  <rect x="26" y="26" width="2348" height="1548" rx="10" fill="none" stroke="#2D313B" stroke-width="1.5"/>
+  <rect x="40" y="40" width="2320" height="92" rx="10" fill="#20232A" stroke="#343844" stroke-width="2"/>
+  <path d="M40 50 Q40 40 50 40 L370 40 L348 132 L50 132 Q40 132 40 122 Z" fill="#FF6A24"/>
+  <g transform="translate(56, 56) scale(0.62)"><g>
+    <path d="M12 80 L22 18 L48 48 L62 10 L76 48 L102 18 L112 80 Z"
+      fill="#17191E" stroke="#FAF8F2" stroke-width="5" stroke-linejoin="miter"/>
+    <path d="M26 70 L98 70" stroke="#FAF8F2" stroke-width="4" stroke-linecap="square"/>
+  </g></g>
+  <g transform="translate(142, 56) scale(0.46)"><g fill="#17191E">
+    <!-- C -->
+    <path d="M18 18 L86 10 L82 32 L40 37 L34 72 L76 68 L72 90 L8 96 Z"/>
+    <!-- R -->
+    <path d="M98 12 L166 8 L178 24 L173 50 L153 60 L174 92 L145 94 L128 63 L118 64 L114 94 L88 96 Z M121 31 L119 46 L146 44 L151 37 L148 30 Z"/>
+    <!-- A -->
+    <path d="M214 8 L244 6 L266 90 L238 92 L233 74 L203 76 L195 94 L168 96 Z M220 32 L210 56 L229 55 Z"/>
+    <!-- F -->
+    <path d="M276 8 L344 4 L340 26 L300 29 L298 44 L332 42 L328 62 L295 65 L291 92 L266 94 Z"/>
+    <!-- T -->
+    <path d="M348 6 L422 2 L418 24 L394 26 L385 92 L359 94 L368 28 L344 30 Z"/>
+  </g></g>
+  <text x="386" y="81" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="25" letter-spacing="1">CRAFT COMPLETE UNIVERSE ATLAS — SCHEMATIC BLUEPRINT</text>
+  <text x="386" y="110" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="13.5">ONE UNIVERSE · 3 CONTINENTS · 27 WORLDS · 1 SHARED NEXUS · ARCHITECTURAL SCHEMATIC (NOT FINAL WORLD ART)</text>
+  <rect x="2096" y="62" width="246" height="46" rx="6" fill="#D9F04A" stroke="#17191E" stroke-width="2"/>
+  <text x="2219" y="90" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14">PROMPT 02.5 ATLAS</text>
+
+  <!-- Blueprint Field -->
+  <rect x="40" y="148" width="2320" height="1274" rx="12" fill="url(#um-grid)" stroke="#2D313B" stroke-width="1.5"/>
+
+  <!-- Organic Continent Landmass Silhouettes -->
+  <!-- Continent I: The Core (Northwest Elevated Mesa) -->
+  <path d="M165 265 Q360 195 650 215 Q890 230 985 365 Q1025 565 940 735 Q760 835 450 825 Q215 815 160 640 Q120 440 165 265 Z"
+    fill="#211D1B" stroke="#FF6A24" stroke-width="3.5" stroke-dasharray="14 8"/>
+  <rect x="196" y="218" width="388" height="40" rx="6" fill="#FF6A24"/>
+  <text x="214" y="244" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="16">CONTINENT I · THE CORE (WORLDS 01–09)</text>
+
+  <!-- Continent II: The Business (Northeast Mercantile Peninsula & Harbor) -->
+  <path d="M1225 265 Q1540 210 1985 245 Q2095 385 2075 645 Q2025 795 1675 815 Q1365 830 1225 710 Q1165 495 1225 265 Z"
+    fill="#1E2026" stroke="#F1EEE6" stroke-width="3.5" stroke-dasharray="14 8"/>
+  <rect x="1558" y="218" width="440" height="40" rx="6" fill="#F1EEE6"/>
+  <text x="1576" y="244" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="16">CONTINENT II · THE BUSINESS (WORLDS 10–18)</text>
+
+  <!-- Continent III: The Frontier (South High Ridge & Outer Horizon) -->
+  <path d="M640 1015 Q1025 955 1515 990 Q1705 1045 1705 1355 Q1665 1530 1165 1535 Q735 1540 620 1375 Q565 1170 640 1015 Z"
+    fill="#1B211E" stroke="#D9F04A" stroke-width="3.5" stroke-dasharray="14 8"/>
+  <rect x="548" y="968" width="448" height="40" rx="6" fill="#D9F04A"/>
+  <text x="566" y="994" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="16">CONTINENT III · THE FRONTIER (WORLDS 19–27)</text>
+
+  <!-- Central Nexus Shared Operating Foundation Ring -->
+  <circle cx="1125" cy="845" r="235" fill="url(#um-nexus-glow)"/>
+  <circle cx="1125" cy="845" r="146" fill="#17191E" fill-opacity="0.92" stroke="#FF6A24" stroke-width="3.5"/>
+  <circle cx="1125" cy="845" r="126" fill="none" stroke="#D9F04A" stroke-width="2" stroke-dasharray="9 6"/>
+  <text x="1125" y="838" text-anchor="middle" fill="#FF6A24" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="21">THE NEXUS</text>
+  <text x="1125" y="860" text-anchor="middle" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-weight="700" font-size="11.5">SHARED OPERATING LAYER</text>
+  <text x="1125" y="881" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Identity · Search · Events</text>
+  <text x="1125" y="899" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Workflow · Agents · Memory</text>
+  <text x="1125" y="918" text-anchor="middle" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">(NOT A 28TH WORLD)</text>
+
+  <!-- Connections -->
+  <g id="world-connections"><path d="M575 415 Q655 452 735 505" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M575 415 Q697.5 372 820 345" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M575 415 Q475 372 375 345" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M575 415 Q450 449.5 325 500" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M735 505 Q790 562 845 635" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M735 505 Q777.5 417 820 345" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M735 505 Q1145 512 1555 555" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M845 635 Q712.5 672 580 725" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M845 635 Q820 937 795 1275" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M845 635 Q635 599.5 425 580" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M350 695 Q387.5 629.5 425 580" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M350 695 Q465 702 580 725" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M350 695 Q337.5 589.5 325 500" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M350 695 Q1130 524.5 1910 390" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M425 580 Q375 532 325 500" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M425 580 Q502.5 644.5 580 725" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M325 500 Q350 414.5 375 345" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M325 500 Q600 959.5 875 1455" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M375 345 Q610 702 845 1095" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M375 345 Q585 792 795 1275" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M820 345 Q1182.5 717 1545 1125" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M820 345 Q1065 707 1310 1105" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M580 725 Q1027.5 1039.5 1475 1390" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M1455 440 Q1392.5 494.5 1330 565" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1455 440 Q1567.5 397 1680 370" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1455 440 Q1432.5 559.5 1410 695" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1455 440 Q1620 477 1785 530" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1680 370 Q1782.5 514.5 1885 675" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1680 370 Q1127.5 374.5 575 415" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M1680 370 Q1377.5 709.5 1075 1085" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M1910 390 Q1847.5 452 1785 530" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1910 390 Q1795 372 1680 370" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1910 390 Q1727.5 739.5 1545 1125" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M1330 565 Q1370 622 1410 695" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1330 565 Q1442.5 552 1555 555" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1330 565 Q1402.5 959.5 1475 1390" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M1410 695 Q1647.5 677 1885 675" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1410 695 Q1527.5 682 1645 685" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1645 685 Q1715 599.5 1785 530" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1645 685 Q1765 672 1885 675" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1645 685 Q1190 577 735 505" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M1885 675 Q1380 1047 875 1455" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M1555 555 Q1337.5 984.5 1120 1450" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M1555 555 Q1670 534.5 1785 530" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1785 530 Q1835 594.5 1885 675" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M845 1095 Q820 1177 795 1275" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M845 1095 Q982.5 1264.5 1120 1450" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M845 1095 Q960 1082 1075 1085" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1075 1085 Q1192.5 1087 1310 1105" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1075 1085 Q935 1172 795 1275" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M795 1275 Q835 1357 875 1455" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M875 1455 Q997.5 1444.5 1120 1450" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1310 1105 Q1427.5 1107 1545 1125" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1310 1105 Q1290 1192 1270 1295" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1270 1295 Q1372.5 1334.5 1475 1390" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1270 1295 Q1407.5 1202 1545 1125" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1270 1295 Q925 992 580 725" fill="none" stroke="#D9F04A" stroke-width="2.6" stroke-dasharray="10 7" opacity="0.75"/>
+<path d="M1120 1450 Q1195 1364.5 1270 1295" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/>
+<path d="M1475 1390 Q1510 1249.5 1545 1125" fill="none" stroke="#5B616E" stroke-width="1.8" stroke-dasharray="none" opacity="0.55"/></g>
+
+  <!-- Landmarks -->
+  <g id="universe-landmarks"><g id="lm-landmark-central-plaza" transform="translate(1125, 744)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Central Plaza</text>
+      </g>
+<g id="lm-landmark-the-foundry" transform="translate(430, 955)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Foundry</text>
+      </g>
+<g id="lm-landmark-sky-bridge" transform="translate(1120, 455)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Sky Bridge</text>
+      </g>
+<g id="lm-landmark-signal-pier" transform="translate(545, 780)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Signal Pier</text>
+      </g>
+<g id="lm-landmark-observation-deck" transform="translate(1125, 240)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Observation Deck</text>
+      </g>
+<g id="lm-landmark-rooftop-gardens" transform="translate(1640, 880)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Rooftop Gardens</text>
+      </g>
+<g id="lm-landmark-underground-tunnels" transform="translate(925, 865)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Underground Tunnels</text>
+      </g>
+<g id="lm-landmark-transit-station" transform="translate(1320, 860)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Transit Station</text>
+      </g>
+<g id="lm-landmark-great-waterfall" transform="translate(1090, 615)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Great Waterfall</text>
+      </g>
+<g id="lm-landmark-outer-gate" transform="translate(1635, 1480)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Outer Gate</text>
+      </g>
+<g id="lm-landmark-freight-viaduct" transform="translate(1620, 1005)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Freight Viaduct</text>
+      </g>
+<g id="lm-landmark-meridian-conduit" transform="translate(1285, 940)">
+        <polygon points="0,-11 11,0 0,11 -11,0" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#FF6A24"/>
+        <rect x="-78" y="14" width="156" height="22" rx="4" fill="#17191E" fill-opacity="0.92" stroke="#3B404E" stroke-width="1"/>
+        <text x="0" y="29" text-anchor="middle" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5">◆ Meridian Conduit</text>
+      </g></g>
+
+  <!-- 27 World Nodes -->
+  <g id="universe-worlds"><g id="node-headquarters">
+    <rect x="483" y="388" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="479" y="383" width="192" height="64" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2.4"/>
+    <rect x="489" y="393" width="32" height="24" rx="5" fill="#FF6A24"/>
+    <text x="505" y="410" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">01</text>
+    <circle cx="657" cy="401" r="4.5" fill="#D9F04A"/>
+    <text x="528" y="410" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Headquarters</text>
+    <text x="491" y="433" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Company OS</text>
+  </g>
+<g id="node-mission-yard">
+    <rect x="643" y="478" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="639" y="473" width="192" height="64" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2.4"/>
+    <rect x="649" y="483" width="32" height="24" rx="5" fill="#FF6A24"/>
+    <text x="665" y="500" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">02</text>
+    <circle cx="817" cy="491" r="4.5" fill="#FF6A24"/>
+    <text x="688" y="500" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Mission Yard</text>
+    <text x="651" y="523" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Work OS</text>
+  </g>
+<g id="node-garage">
+    <rect x="753" y="608" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="749" y="603" width="192" height="64" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2.4"/>
+    <rect x="759" y="613" width="32" height="24" rx="5" fill="#FF6A24"/>
+    <text x="775" y="630" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">03</text>
+    <circle cx="927" cy="621" r="4.5" fill="#FF6A24"/>
+    <text x="798" y="630" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Garage</text>
+    <text x="761" y="653" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Engineering OS</text>
+  </g>
+<g id="node-crew-district">
+    <rect x="258" y="668" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="254" y="663" width="192" height="64" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2.4"/>
+    <rect x="264" y="673" width="32" height="24" rx="5" fill="#FF6A24"/>
+    <text x="280" y="690" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">04</text>
+    <circle cx="432" cy="681" r="4.5" fill="#FF6A24"/>
+    <text x="303" y="690" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Crew District</text>
+    <text x="266" y="713" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Agent OS</text>
+  </g>
+<g id="node-workshop">
+    <rect x="333" y="553" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="329" y="548" width="192" height="64" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2.4"/>
+    <rect x="339" y="558" width="32" height="24" rx="5" fill="#FF6A24"/>
+    <text x="355" y="575" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">05</text>
+    <circle cx="507" cy="566" r="4.5" fill="#FF6A24"/>
+    <text x="378" y="575" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Workshop</text>
+    <text x="341" y="598" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Coding Studio</text>
+  </g>
+<g id="node-circuit-lab">
+    <rect x="233" y="473" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="229" y="468" width="192" height="64" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2.4"/>
+    <rect x="239" y="478" width="32" height="24" rx="5" fill="#FF6A24"/>
+    <text x="255" y="495" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">06</text>
+    <circle cx="407" cy="486" r="4.5" fill="#FF6A24"/>
+    <text x="278" y="495" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Circuit Lab</text>
+    <text x="241" y="518" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Automation OS</text>
+  </g>
+<g id="node-signal-tower">
+    <rect x="283" y="318" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="279" y="313" width="192" height="64" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2.4"/>
+    <rect x="289" y="323" width="32" height="24" rx="5" fill="#FF6A24"/>
+    <text x="305" y="340" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">07</text>
+    <circle cx="457" cy="331" r="4.5" fill="#FF6A24"/>
+    <text x="328" y="340" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Signal Tower</text>
+    <text x="291" y="363" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">AI Hub</text>
+  </g>
+<g id="node-archive">
+    <rect x="728" y="318" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="724" y="313" width="192" height="64" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2.4"/>
+    <rect x="734" y="323" width="32" height="24" rx="5" fill="#FF6A24"/>
+    <text x="750" y="340" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">08</text>
+    <circle cx="902" cy="331" r="4.5" fill="#FF6A24"/>
+    <text x="773" y="340" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Archive</text>
+    <text x="736" y="363" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Knowledge OS</text>
+  </g>
+<g id="node-portal-gate">
+    <rect x="488" y="698" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="484" y="693" width="192" height="64" rx="10" fill="#20232A" stroke="#FF6A24" stroke-width="2.4"/>
+    <rect x="494" y="703" width="32" height="24" rx="5" fill="#FF6A24"/>
+    <text x="510" y="720" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">09</text>
+    <circle cx="662" cy="711" r="4.5" fill="#FF6A24"/>
+    <text x="533" y="720" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Portal Gate</text>
+    <text x="496" y="743" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Integration OS</text>
+  </g>
+<g id="node-exchange">
+    <rect x="1363" y="413" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1359" y="408" width="192" height="64" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1369" y="418" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1385" y="435" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">10</text>
+    <circle cx="1537" cy="426" r="4.5" fill="#81858D"/>
+    <text x="1408" y="435" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Exchange</text>
+    <text x="1371" y="458" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">CRM &amp; Sales OS</text>
+  </g>
+<g id="node-treasury">
+    <rect x="1588" y="343" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1584" y="338" width="192" height="64" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1594" y="348" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1610" y="365" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">11</text>
+    <circle cx="1762" cy="356" r="4.5" fill="#81858D"/>
+    <text x="1633" y="365" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Treasury</text>
+    <text x="1596" y="388" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Finance OS</text>
+  </g>
+<g id="node-people-commons">
+    <rect x="1818" y="363" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1814" y="358" width="192" height="64" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1824" y="368" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1840" y="385" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">12</text>
+    <circle cx="1992" cy="376" r="4.5" fill="#81858D"/>
+    <text x="1863" y="385" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">People Commons</text>
+    <text x="1826" y="408" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">HR &amp; Workforce OS</text>
+  </g>
+<g id="node-market-square">
+    <rect x="1238" y="538" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1234" y="533" width="192" height="64" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1244" y="543" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1260" y="560" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">13</text>
+    <circle cx="1412" cy="551" r="4.5" fill="#81858D"/>
+    <text x="1283" y="560" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Market Square</text>
+    <text x="1246" y="583" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Marketing &amp; Growth OS</text>
+  </g>
+<g id="node-commerce-harbor">
+    <rect x="1318" y="668" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1314" y="663" width="192" height="64" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1324" y="673" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1340" y="690" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">14</text>
+    <circle cx="1492" cy="681" r="4.5" fill="#81858D"/>
+    <text x="1363" y="690" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Commerce Harbor</text>
+    <text x="1326" y="713" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Commerce OS</text>
+  </g>
+<g id="node-service-quarter">
+    <rect x="1553" y="658" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1549" y="653" width="192" height="64" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1559" y="663" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1575" y="680" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">15</text>
+    <circle cx="1727" cy="671" r="4.5" fill="#81858D"/>
+    <text x="1598" y="680" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Service Quarter</text>
+    <text x="1561" y="703" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Customer Service OS</text>
+  </g>
+<g id="node-supply-yard">
+    <rect x="1793" y="648" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1789" y="643" width="192" height="64" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1799" y="653" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1815" y="670" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">16</text>
+    <circle cx="1967" cy="661" r="4.5" fill="#81858D"/>
+    <text x="1838" y="670" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Supply Yard</text>
+    <text x="1801" y="693" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Supply Chain OS</text>
+  </g>
+<g id="node-product-foundry">
+    <rect x="1463" y="528" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1459" y="523" width="192" height="64" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1469" y="533" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1485" y="550" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">17</text>
+    <circle cx="1637" cy="541" r="4.5" fill="#81858D"/>
+    <text x="1508" y="550" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Product Foundry</text>
+    <text x="1471" y="573" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Product OS</text>
+  </g>
+<g id="node-town-square">
+    <rect x="1693" y="503" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1689" y="498" width="192" height="64" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1699" y="508" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1715" y="525" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">18</text>
+    <circle cx="1867" cy="516" r="4.5" fill="#81858D"/>
+    <text x="1738" y="525" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Town Square</text>
+    <text x="1701" y="548" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Communication OS</text>
+  </g>
+<g id="node-observatory">
+    <rect x="753" y="1068" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="749" y="1063" width="192" height="64" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="759" y="1073" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="775" y="1090" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">19</text>
+    <circle cx="927" cy="1081" r="4.5" fill="#81858D"/>
+    <text x="798" y="1090" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Observatory</text>
+    <text x="761" y="1113" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Data &amp; Intelligence OS</text>
+  </g>
+<g id="node-guardian-citadel">
+    <rect x="983" y="1058" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="979" y="1053" width="192" height="64" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="989" y="1063" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="1005" y="1080" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">20</text>
+    <circle cx="1157" cy="1071" r="4.5" fill="#81858D"/>
+    <text x="1028" y="1080" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Guardian Citadel</text>
+    <text x="991" y="1103" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Security &amp; Governance OS</text>
+  </g>
+<g id="node-cloudworks">
+    <rect x="703" y="1248" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="699" y="1243" width="192" height="64" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="709" y="1253" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="725" y="1270" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">21</text>
+    <circle cx="877" cy="1261" r="4.5" fill="#81858D"/>
+    <text x="748" y="1270" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Cloudworks</text>
+    <text x="711" y="1293" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Cloud &amp; Infrastructure OS</text>
+  </g>
+<g id="node-operations-plant">
+    <rect x="783" y="1428" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="779" y="1423" width="192" height="64" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="789" y="1433" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="805" y="1450" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">22</text>
+    <circle cx="957" cy="1441" r="4.5" fill="#81858D"/>
+    <text x="828" y="1450" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Operations Plant</text>
+    <text x="791" y="1473" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Physical Operations OS</text>
+  </g>
+<g id="node-legal-hall">
+    <rect x="1218" y="1078" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1214" y="1073" width="192" height="64" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="1224" y="1083" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="1240" y="1100" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">23</text>
+    <circle cx="1392" cy="1091" r="4.5" fill="#81858D"/>
+    <text x="1263" y="1100" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Legal Hall</text>
+    <text x="1226" y="1123" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Legal &amp; Contract OS</text>
+  </g>
+<g id="node-bazaar">
+    <rect x="1178" y="1268" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1174" y="1263" width="192" height="64" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="1184" y="1273" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="1200" y="1290" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">24</text>
+    <circle cx="1352" cy="1281" r="4.5" fill="#81858D"/>
+    <text x="1223" y="1290" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Bazaar</text>
+    <text x="1186" y="1313" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Marketplace &amp; Extensions OS</text>
+  </g>
+<g id="node-academy">
+    <rect x="1453" y="1098" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1449" y="1093" width="192" height="64" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="1459" y="1103" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="1475" y="1120" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">25</text>
+    <circle cx="1627" cy="1111" r="4.5" fill="#81858D"/>
+    <text x="1498" y="1120" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Academy</text>
+    <text x="1461" y="1143" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Learning &amp; Enablement OS</text>
+  </g>
+<g id="node-research-lab">
+    <rect x="1028" y="1423" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1024" y="1418" width="192" height="64" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="1034" y="1428" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="1050" y="1445" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">26</text>
+    <circle cx="1202" cy="1436" r="4.5" fill="#81858D"/>
+    <text x="1073" y="1445" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Research Lab</text>
+    <text x="1036" y="1468" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">Research &amp; Development OS</text>
+  </g>
+<g id="node-network">
+    <rect x="1383" y="1363" width="192" height="64" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1379" y="1358" width="192" height="64" rx="10" fill="#20232A" stroke="#D9F04A" stroke-width="2.4"/>
+    <rect x="1389" y="1368" width="32" height="24" rx="5" fill="#D9F04A"/>
+    <text x="1405" y="1385" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">27</text>
+    <circle cx="1557" cy="1376" r="4.5" fill="#81858D"/>
+    <text x="1428" y="1385" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="11.5">Network</text>
+    <text x="1391" y="1408" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="9.5">External Ecosystem OS</text>
+  </g></g>
+
+  <!-- Right-Side Legend & Navigation Hierarchy Panel -->
+  <g transform="translate(1738, 976)">
+    <rect x="0" y="0" width="596" height="422" rx="10" fill="#20232A" stroke="#343844" stroke-width="2"/>
+    <rect x="0" y="0" width="596" height="38" rx="8" fill="#FF6A24"/>
+    <text x="18" y="25" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14">UNIVERSE LEGEND &amp; PRODUCTION STATUS</text>
+
+    <circle cx="26" cy="68" r="6" fill="#D9F04A"/>
+    <text x="44" y="73" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="13">Pilot Foundation Ready (01 Headquarters)</text>
+    <circle cx="26" cy="98" r="6" fill="#FF6A24"/>
+    <text x="44" y="103" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="13">Prompt 02 Standalone SVG Ready (Worlds 02–09)</text>
+    <circle cx="26" cy="128" r="6" fill="#81858D"/>
+    <text x="44" y="133" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="13">Prompt 02.5 Blueprint Spec Ready (Worlds 10–27)</text>
+
+    <line x1="18" y1="154" x2="578" y2="154" stroke="#343844" stroke-width="1.5"/>
+    <line x1="20" y1="178" x2="66" y2="178" stroke="#5B616E" stroke-width="2.5"/>
+    <text x="80" y="183" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">Intra-Continent Route / Walkway / Rail</text>
+    <line x1="20" y1="206" x2="66" y2="206" stroke="#D9F04A" stroke-width="2.8" stroke-dasharray="10 6"/>
+    <text x="80" y="211" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-size="12.5">Inter-Continent Bridge / Nexus Conduit</text>
+    <polygon points="43,226 51,234 43,242 35,234" fill="#17191E" stroke="#F1EEE6" stroke-width="2"/>
+    <text x="80" y="239" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-size="12.5">Non-Functional Environmental Landmark (12 Total)</text>
+
+    <line x1="18" y1="262" x2="578" y2="262" stroke="#343844" stroke-width="1.5"/>
+    <text x="20" y="288" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="13">NAVIGATION HIERARCHY</text>
+    <text x="20" y="314" fill="#FAF8F2" font-family="JetBrains Mono, monospace" font-size="12.5">UNIVERSE → CONTINENT (I–III) → WORLD (01–27)</text>
+    <text x="20" y="338" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="12">  ├── DISTRICT AREA → BUILDING / LANDMARK</text>
+    <text x="20" y="360" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="12">  └── WORKSPACE (Powered by Shared Nexus)</text>
+    <text x="20" y="394" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">PROMPT 03 PILOTS: 01 HEADQUARTERS + 14 COMMERCE HARBOR</text>
+  </g>
+
+  <!-- Footer Strip -->
+  <text x="48" y="1556" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="13.5">CRAFT UNIVERSE ARCHITECTURE · REGISTRY: docs/universe/world-registry.json · SPECIFICATIONS: docs/universe/world-specifications/01..27.md</text>
+  <text x="2352" y="1556" text-anchor="end" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13.5">RIOT IN THE VISUALS. ORDER IN THE SYSTEM. FREEDOM IN THE WORKFLOW.</text>
+</svg>

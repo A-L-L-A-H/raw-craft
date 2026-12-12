@@ -95,13 +95,13 @@ function ArchivePlatesWidget() {
           <img
             src="/assets/illustrations/characters/muthenroshi.svg"
             alt="Muthenroshi Archive Keeper"
-            className="w-12 h-12 object-contain border-[1.5px] border-[#17191E] bg-[#FAF8F2] p-1 shrink-0"
+            className="w-12 h-12 object-contain border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-1 shrink-0"
           />
           <div>
-            <h2 className="font-display text-lg font-extrabold text-[#17191E]">
+            <h2 className="font-display text-lg font-extrabold text-[var(--craft-text)]">
               Universe Architectural Plates
             </h2>
-            <p className="text-xs text-[#20232A]/75">
+            <p className="text-xs text-[var(--craft-muted)]">
               Curated by Muthenroshi · Inspect all 27 World silhouette plates
             </p>
           </div>
@@ -115,15 +115,15 @@ function ArchivePlatesWidget() {
         ariaLabel="Continent architectural plates"
       />
 
-      <figure className="border-[1.5px] border-[#17191E] bg-[#17191E] overflow-hidden craft-ink-shadow-sm">
+      <figure className="border-[1.5px] border-[var(--craft-border)] bg-[#17191E] overflow-hidden craft-ink-shadow-sm">
         <img
           src={activePlate.src}
           alt={activePlate.title}
           className="w-full h-auto block object-cover"
         />
-        <figcaption className="px-4 py-3 bg-[#FAF8F2] border-t-[1.5px] border-[#17191E] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <span className="font-display font-bold text-sm text-[#17191E]">{activePlate.title}</span>
-          <span className="font-mono text-xs text-[#20232A]/75">{activePlate.caption}</span>
+        <figcaption className="px-4 py-3 bg-[var(--craft-surface)] border-t-[1.5px] border-[var(--craft-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span className="font-display font-bold text-sm text-[var(--craft-text)]">{activePlate.title}</span>
+          <span className="font-mono text-xs text-[var(--craft-muted)]">{activePlate.caption}</span>
         </figcaption>
       </figure>
     </section>
@@ -144,16 +144,18 @@ function HqPoliciesWidget() {
         title="Governance Charters & Policies"
         subtitle="Workspace-wide operating guardrails enforced across all 27 Worlds"
       />
-      <div className="divide-y divide-[#17191E]/15 border-[1.5px] border-[#17191E] bg-[#FAF8F2]">
+      <div className="divide-y divide-[var(--craft-border)]/20 border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)]">
         {policies.map((p) => (
           <div key={p.code} className="p-3.5 flex items-center justify-between gap-4">
             <div className="min-w-0">
-              <div className="font-display font-bold text-sm text-[#17191E]">{p.title}</div>
-              <div className="font-mono text-xs text-[#20232A]/70">
+              <div className="font-display font-bold text-sm text-[var(--craft-text)]">{p.title}</div>
+              <div className="font-mono text-xs text-[var(--craft-muted)]">
                 {p.code} · Steward: {p.owner}
               </div>
             </div>
-            <span className="font-mono text-xs font-bold text-[#17191E] shrink-0">{p.state}</span>
+            <span className="font-mono text-xs font-bold text-[#FF6A24] dark:text-[#D9F04A] shrink-0">
+              {p.state}
+            </span>
           </div>
         ))}
       </div>
@@ -179,17 +181,17 @@ function WorkshopStudioWidget() {
         {tokens.map((t) => (
           <div
             key={t.hex}
-            className="border-[1.5px] border-[#17191E] bg-[#FAF8F2] p-3.5 flex items-center gap-3.5"
+            className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-3.5 flex items-center gap-3.5"
           >
             <div
-              className="w-11 h-11 border-[1.5px] border-[#17191E] shrink-0"
+              className="w-11 h-11 border-[1.5px] border-[var(--craft-border)] shrink-0"
               style={{ backgroundColor: t.hex }}
             />
             <div className="min-w-0">
-              <div className="font-display font-bold text-sm text-[#17191E]">
-                {t.name} <span className="font-mono text-xs text-[#81858D]">{t.hex}</span>
+              <div className="font-display font-bold text-sm text-[var(--craft-text)]">
+                {t.name} <span className="font-mono text-xs text-[var(--craft-muted)]">{t.hex}</span>
               </div>
-              <p className="text-xs text-[#20232A]/75 mt-0.5">{t.usage}</p>
+              <p className="text-xs text-[var(--craft-muted)] mt-0.5">{t.usage}</p>
             </div>
           </div>
         ))}
@@ -222,10 +224,10 @@ function CircuitSchematicWidget({
           return (
             <div
               key={r.event}
-              className="border-[1.5px] border-[#17191E] bg-[#FAF8F2] p-3.5 flex items-center justify-between gap-3 flex-wrap"
+              className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-3.5 flex items-center justify-between gap-3 flex-wrap"
             >
-              <div className="font-mono text-xs flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-[#C94D2B]">{r.workflow}</span>
+              <div className="font-mono text-xs flex items-center gap-2 flex-wrap text-[var(--craft-text)]">
+                <span className="font-bold text-[#FF6A24]">{r.workflow}</span>
                 <button
                   type="button"
                   onClick={() => onNavigateWorld(r.from)}
@@ -242,7 +244,7 @@ function CircuitSchematicWidget({
                   {to?.name}
                 </button>
               </div>
-              <span className="font-mono text-xs text-[#20232A]/75">{r.event}</span>
+              <span className="font-mono text-xs text-[var(--craft-muted)]">{r.event}</span>
             </div>
           );
         })}
@@ -283,7 +285,7 @@ function PortalDiagnosticsWidget({
         }
       />
 
-      <div className="bg-[#17191E] text-[#FAF8F2] border-[1.5px] border-[#17191E] p-4 space-y-3 font-mono text-xs">
+      <div className="bg-[#17191E] text-[#FAF8F2] border-[1.5px] border-[var(--craft-border)] p-4 space-y-3 font-mono text-xs">
         <StatusIndicator
           surface="dark"
           status={isError ? 'error' : health?.status === 'ok' ? 'healthy' : 'warning'}
@@ -333,22 +335,22 @@ function WorldDomainAtlasWidget({
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="border-[1.5px] border-[#17191E] bg-[#FAF8F2] p-4 space-y-2">
-          <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#C94D2B]">
+        <div className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-4 space-y-2">
+          <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF6A24]">
             Primary Responsibilities
           </h3>
-          <ul className="space-y-1.5 text-sm text-[#17191E] list-disc pl-4">
+          <ul className="space-y-1.5 text-sm text-[var(--craft-text)] list-disc pl-4">
             {world.primaryResponsibilities.map((r) => (
               <li key={r}>{r}</li>
             ))}
           </ul>
         </div>
 
-        <div className="border-[1.5px] border-[#17191E] bg-[#FAF8F2] p-4 space-y-2">
-          <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#20232A]/70">
+        <div className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-4 space-y-2">
+          <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--craft-muted)]">
             Explicit Boundary Exclusions
           </h3>
-          <ul className="space-y-1.5 text-sm text-[#20232A]/80 list-disc pl-4">
+          <ul className="space-y-1.5 text-sm text-[var(--craft-muted)] list-disc pl-4">
             {world.explicitExclusions.map((ex) => (
               <li key={ex}>{ex}</li>
             ))}
@@ -357,8 +359,8 @@ function WorldDomainAtlasWidget({
       </div>
 
       {workflows.length > 0 ? (
-        <div className="border-[1.5px] border-[#17191E] bg-[#FAF8F2] p-4 space-y-2.5">
-          <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[#17191E]">
+        <div className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-4 space-y-2.5">
+          <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--craft-text)]">
             Participating End-to-End Workflows
           </h3>
           <div className="flex items-center gap-2 flex-wrap">
@@ -378,7 +380,7 @@ function WorldDomainAtlasWidget({
 
       {world.neighborRelationships.length > 0 ? (
         <div className="flex items-center gap-2 flex-wrap text-xs font-mono">
-          <span className="text-[#20232A]/70">Direct Bridges:</span>
+          <span className="text-[var(--craft-muted)]">Direct Bridges:</span>
           {world.neighborRelationships.map((slug) => {
             const neighbor = getWorldBySlug(slug);
             return (
@@ -386,7 +388,7 @@ function WorldDomainAtlasWidget({
                 key={slug}
                 type="button"
                 onClick={() => onNavigateWorld(slug)}
-                className="px-2.5 py-1 bg-[#FAF8F2] border border-[#17191E] hover:bg-[#D9F04A] cursor-pointer"
+                className="px-2.5 py-1 bg-[var(--craft-surface)] text-[var(--craft-text)] border border-[var(--craft-border)] hover:bg-[#D9F04A] hover:text-[#17191E] cursor-pointer"
               >
                 {neighbor ? `${neighbor.number} ${neighbor.name}` : slug}
               </button>

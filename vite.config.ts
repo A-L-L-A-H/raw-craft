@@ -19,8 +19,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -28,15 +28,45 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'vendor-motion',
+                test: /node_modules[\\/](motion|framer-motion)[\\/]/,
+                priority: 25,
+              },
+              {
+                name: 'vendor-query',
+                test: /node_modules[\\/]@tanstack[\\/]/,
+                priority: 20,
+              },
+              {
+                name: 'vendor-icons',
+                test: /node_modules[\\/]lucide-react[\\/]/,
+                priority: 15,
+              },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
-        '@craft/ui': path.resolve(__dirname, 'packages/ui/src/index.ts'),
-        '@craft/sfx': path.resolve(__dirname, 'packages/sfx/src/index.ts'),
-        '@craft/theme': path.resolve(__dirname, 'packages/theme/src/index.ts'),
-        '@craft/kernel': path.resolve(__dirname, 'packages/kernel/src/index.ts'),
-        '@craft/addons': path.resolve(__dirname, 'packages/addons/src/index.ts'),
-        '@craft/blocks': path.resolve(__dirname, 'packages/blocks/src/index.ts'),
+        '@': path.resolve(import.meta.dirname, '.'),
+        '@craft/ui': path.resolve(import.meta.dirname, 'packages/ui/src/index.ts'),
+        '@craft/sfx': path.resolve(import.meta.dirname, 'packages/sfx/src/index.ts'),
+        '@craft/theme': path.resolve(import.meta.dirname, 'packages/theme/src/index.ts'),
+        '@craft/kernel': path.resolve(import.meta.dirname, 'packages/kernel/src/index.ts'),
+        '@craft/addons': path.resolve(import.meta.dirname, 'packages/addons/src/index.ts'),
+        '@craft/blocks': path.resolve(import.meta.dirname, 'packages/blocks/src/index.ts'),
       },
     },
     server: {

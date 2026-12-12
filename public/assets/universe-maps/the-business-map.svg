@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" width="1600" height="1040">
+  <title>Continent II — The Business Schematic Map</title>
+  <desc>The commercial, financial, customer, workforce, product, and physical-fulfillment life of the organization.</desc>
+  <defs>
+    <pattern id="cm-the-business-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#242832" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="1600" height="1040" fill="#17191E"/>
+  <rect x="16" y="16" width="1568" height="1008" rx="14" fill="#17191E" stroke="#F1EEE6" stroke-width="3.5"/>
+  <rect x="26" y="26" width="1548" height="988" rx="10" fill="none" stroke="#2D313B" stroke-width="1.5"/>
+  <rect x="40" y="40" width="1520" height="92" rx="10" fill="#20232A" stroke="#343844" stroke-width="2"/>
+  <path d="M40 50 Q40 40 50 40 L370 40 L348 132 L50 132 Q40 132 40 122 Z" fill="#FF6A24"/>
+  <g transform="translate(56, 56) scale(0.62)"><g>
+    <path d="M12 80 L22 18 L48 48 L62 10 L76 48 L102 18 L112 80 Z"
+      fill="#17191E" stroke="#FAF8F2" stroke-width="5" stroke-linejoin="miter"/>
+    <path d="M26 70 L98 70" stroke="#FAF8F2" stroke-width="4" stroke-linecap="square"/>
+  </g></g>
+  <g transform="translate(142, 56) scale(0.46)"><g fill="#17191E">
+    <!-- C -->
+    <path d="M18 18 L86 10 L82 32 L40 37 L34 72 L76 68 L72 90 L8 96 Z"/>
+    <!-- R -->
+    <path d="M98 12 L166 8 L178 24 L173 50 L153 60 L174 92 L145 94 L128 63 L118 64 L114 94 L88 96 Z M121 31 L119 46 L146 44 L151 37 L148 30 Z"/>
+    <!-- A -->
+    <path d="M214 8 L244 6 L266 90 L238 92 L233 74 L203 76 L195 94 L168 96 Z M220 32 L210 56 L229 55 Z"/>
+    <!-- F -->
+    <path d="M276 8 L344 4 L340 26 L300 29 L298 44 L332 42 L328 62 L295 65 L291 92 L266 94 Z"/>
+    <!-- T -->
+    <path d="M348 6 L422 2 L418 24 L394 26 L385 92 L359 94 L368 28 L344 30 Z"/>
+  </g></g>
+  <text x="386" y="81" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="25" letter-spacing="1">CONTINENT II — THE BUSINESS</text>
+  <text x="386" y="110" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="13.5">Worlds 10–18 · Revenue, Finance, People, Commerce &amp; Logistics</text>
+  <rect x="1296" y="62" width="246" height="46" rx="6" fill="#D9F04A" stroke="#17191E" stroke-width="2"/>
+  <text x="1419" y="90" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14">CONTINENT II</text>
+  <rect x="40" y="148" width="1520" height="776" rx="12" fill="url(#cm-the-business-grid)" stroke="#343844" stroke-width="1.5"/>
+  <path d="M110 250 Q420 175 820 190 Q1260 205 1475 315 Q1525 565 1445 815 Q1160 895 785 885 Q340 895 125 775 Q75 515 110 250 Z"
+    fill="#20232A" fill-opacity="0.45" stroke="#F1EEE6" stroke-width="3" stroke-dasharray="14 8"/>
+  <g id="continent-edges"><line x1="488" y1="463" x2="282" y2="601" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="488" y1="463" x2="836" y2="358" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="488" y1="463" x2="438" y2="759" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="488" y1="463" x2="921" y2="569" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="836" y1="358" x2="1148" y2="722" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="1176" y1="384" x2="921" y2="569" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="1176" y1="384" x2="836" y2="358" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="282" y1="601" x2="438" y2="759" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="282" y1="601" x2="587" y2="601" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="438" y1="759" x2="1148" y2="722" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="438" y1="759" x2="779" y2="738" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="779" y1="738" x2="921" y2="569" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="779" y1="738" x2="1148" y2="722" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="587" y1="601" x2="921" y2="569" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/>
+<line x1="921" y1="569" x2="1148" y2="722" stroke="#F1EEE6" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.65"/></g>
+  <g id="continent-nodes"><g id="node-exchange">
+    <rect x="378" y="430" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="374" y="425" width="228" height="76" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="384" y="435" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="400" y="452" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">10</text>
+    <circle cx="588" cy="443" r="4.5" fill="#81858D"/>
+    <text x="423" y="452" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Exchange</text>
+    <text x="386" y="487" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">CRM &amp; Sales OS</text>
+  </g>
+        <text x="488" y="518" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Vaulted Industrial Trading…</text>
+<g id="node-treasury">
+    <rect x="726" y="325" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="722" y="320" width="228" height="76" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="732" y="330" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="748" y="347" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">11</text>
+    <circle cx="936" cy="338" r="4.5" fill="#81858D"/>
+    <text x="771" y="347" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Treasury</text>
+    <text x="734" y="382" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Finance OS</text>
+  </g>
+        <text x="836" y="413" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Armored Industrial Bank &amp; Vault…</text>
+<g id="node-people-commons">
+    <rect x="1066" y="351" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1062" y="346" width="228" height="76" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1072" y="356" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1088" y="373" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">12</text>
+    <circle cx="1276" cy="364" r="4.5" fill="#81858D"/>
+    <text x="1111" y="373" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">People Commons</text>
+    <text x="1074" y="408" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">HR &amp; Workforce OS</text>
+  </g>
+        <text x="1176" y="439" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Terraced Courtyard Neighborhood…</text>
+<g id="node-market-square">
+    <rect x="172" y="568" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="168" y="563" width="228" height="76" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="178" y="573" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="194" y="590" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">13</text>
+    <circle cx="382" cy="581" r="4.5" fill="#81858D"/>
+    <text x="217" y="590" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Market Square</text>
+    <text x="180" y="625" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Marketing &amp; Growth OS</text>
+  </g>
+        <text x="282" y="656" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Punk-Zine Broadcast Plaza &amp; Media…</text>
+<g id="node-commerce-harbor">
+    <rect x="328" y="726" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="324" y="721" width="228" height="76" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="334" y="731" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="350" y="748" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">14</text>
+    <circle cx="538" cy="739" r="4.5" fill="#81858D"/>
+    <text x="373" y="748" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Commerce Harbor</text>
+    <text x="336" y="783" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Commerce OS</text>
+  </g>
+        <text x="438" y="814" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Waterfront Trade Pier, Storefront…</text>
+<g id="node-service-quarter">
+    <rect x="669" y="705" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="665" y="700" width="228" height="76" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="675" y="710" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="691" y="727" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">15</text>
+    <circle cx="879" cy="718" r="4.5" fill="#81858D"/>
+    <text x="714" y="727" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Service Quarter</text>
+    <text x="677" y="762" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Customer Service OS</text>
+  </g>
+        <text x="779" y="793" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Civic Dispatch &amp; Customer Care…</text>
+<g id="node-supply-yard">
+    <rect x="1038" y="689" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="1034" y="684" width="228" height="76" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="1044" y="694" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="1060" y="711" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">16</text>
+    <circle cx="1248" cy="702" r="4.5" fill="#81858D"/>
+    <text x="1083" y="711" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Supply Yard</text>
+    <text x="1046" y="746" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Supply Chain OS</text>
+  </g>
+        <text x="1148" y="777" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Intermodal Rail Freight Warehouse…</text>
+<g id="node-product-foundry">
+    <rect x="477" y="568" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="473" y="563" width="228" height="76" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="483" y="573" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="499" y="590" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">17</text>
+    <circle cx="687" cy="581" r="4.5" fill="#81858D"/>
+    <text x="522" y="590" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Product Foundry</text>
+    <text x="485" y="625" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Product OS</text>
+  </g>
+        <text x="587" y="656" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Skylit Industrial Drafting Loft…</text>
+<g id="node-town-square">
+    <rect x="811" y="536" width="228" height="76" rx="10" fill="#0E1014" opacity="0.72"/>
+    <rect x="807" y="531" width="228" height="76" rx="10" fill="#20232A" stroke="#F1EEE6" stroke-width="2.4"/>
+    <rect x="817" y="541" width="32" height="24" rx="5" fill="#F1EEE6"/>
+    <text x="833" y="558" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">18</text>
+    <circle cx="1021" cy="549" r="4.5" fill="#81858D"/>
+    <text x="856" y="558" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13.5">Town Square</text>
+    <text x="819" y="593" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">Communication OS</text>
+  </g>
+        <text x="921" y="624" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="10.5">Circular Social Amphitheater…</text></g>
+  <rect x="40" y="938" width="1520" height="62" rx="8" fill="#20232A" stroke="#343844" stroke-width="1.5"/>
+  <text x="60" y="964" fill="#F1EEE6" font-family="JetBrains Mono, monospace" font-weight="800" font-size="12.5">TERRAIN &amp; SPINE:</text>
+  <text x="200" y="964" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-size="13">Commercial Boulevard (Market Square ↔ Exchange ↔ Town Square ↔ People Commons) + Freight Rail Spur (Commerce Harbor ↔ Supply Yard)</text>
+  <text x="60" y="986" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="12">FOCAL CENTERPIECE: 18 The Town Square (Civic Core) &amp; 14 The Commerce Harbor (Waterfront Trade Gateway)  ·  STATUS: SCHEMATIC GEOGRAPHY BLUEPRINT</text>
+</svg>
