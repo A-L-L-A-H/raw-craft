@@ -9,7 +9,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.repository }}-${{ github.ref }}
+  # Keyed per run attempt so a fresh push never queues behind an older
+  # release attempt on the same ref.
+  group: release-${{ github.repository }}-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:

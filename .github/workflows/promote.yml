@@ -140,8 +140,12 @@ jobs:
           for _ in $(seq 1 12); do
             pr_state="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json state --jq .state)"
             if [ "$pr_state" = "MERGED" ]; then
-              echo "Promotion PR #$PR_NUMBER merged; dispatching main CI and release."
+              echo "Promotion PR #$PR_NUMBER merged; dispatching main CI, sync and release."
               gh workflow run ci.yml --repo "$GH_REPO" --ref main || true
+              # A merge performed by GITHUB_TOKEN does not raise a push event on
+              # main, so the sync job that fast-forwards dev back to main has to
+              # be dispatched explicitly.
+              gh workflow run promote.yml --repo "$GH_REPO" --ref main || true
               gh workflow run release.yml --repo "$GH_REPO" --ref main || true
               break
             fi
