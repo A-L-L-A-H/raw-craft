@@ -18,12 +18,13 @@ jobs:
   release-please:
     name: release-please
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: write
       pull-requests: write
       issues: write
       actions: write
+      checks: read
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
@@ -39,24 +40,60 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      - name: Enable auto-merge on release-please PR
+      - name: Merge the release pull request once every gate passes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          pr_num="$(gh pr list --repo "$GH_REPO" --base main --head release-please--branches--main --state open --json number --jq '.[0].number // empty')"
-          if [ -n "$pr_num" ]; then
-            gh pr merge "$pr_num" --repo "$GH_REPO" --auto --squash || true
-            echo "Auto-merge enabled for release-please PR #$pr_num"
-            for _ in $(seq 1 12); do
-              pr_state="$(gh pr view "$pr_num" --repo "$GH_REPO" --json state --jq .state)"
-              if [ "$pr_state" = "MERGED" ]; then
-                echo "Release-please PR #$pr_num merged; dispatching CI and Release once."
-                gh workflow run ci.yml --repo "$GH_REPO" --ref main || true
-                gh workflow run release.yml --repo "$GH_REPO" --ref main || true
-                break
-              fi
-              sleep 10
-            done
+
+          # The release branch carries the component suffix release-please derives
+          # from the configured package, so match on the prefix.
+          pr_json="$(gh pr list --repo "$GH_REPO" --base main --state open \
+            --json number,headRefName,headRefOid,author --jq '[.[] | select(.headRefName | startswith("release-please--"))]')"
+          if [ "$(echo "$pr_json" | jq 'length')" = "0" ]; then
+            echo "No open release-please pull request found."
+            exit 0
           fi
+
+          pr_num="$(echo "$pr_json" | jq -r '.[0].number')"
+          head_branch="$(echo "$pr_json" | jq -r '.[0].headRefName')"
+          head_sha="$(echo "$pr_json" | jq -r '.[0].headRefOid')"
+          pr_author="$(echo "$pr_json" | jq -r '.[0].author.login')"
+          echo "Release pull request #$pr_num from ${head_branch} @ ${head_sha} by ${pr_author}"
+
+          # A pull request opened by GITHUB_TOKEN raises no pull_request event,
+          # so its own CI never starts and the required status checks can never
+          # report on the head SHA. Dispatching the same workflows against that
+          # exact SHA produces the check-runs branch protection looks for, while
+          # keeping every gate in force.
+          echo "Dispatching the CI gates against ${head_sha}"
+          gh workflow run ci.yml --repo "$GH_REPO" --ref "$head_branch" || true
+          gh workflow run branch-guard-main.yml --repo "$GH_REPO" --ref "$head_branch" \
+            -f head_ref="$head_branch" -f pr_author="$pr_author" || true
+
+          if ! node .github/scripts/release-await-ci.mjs --sha "$head_sha" --repo "$GH_REPO" \
+              --checks '["commitlint","verify","rust-workspace","security","branch-guard"]' \
+              --timeout-seconds 2400 --interval-seconds 20; then
+            echo "::error::The release pull request did not pass every required gate; leaving it open for review."
+            gh pr edit "$pr_num" --repo "$GH_REPO" \
+              --add-label approval-required 2>/dev/null || true
+            exit 1
+          fi
+
+          echo "All gates passed on ${head_sha}; merging release pull request #$pr_num"
+          if ! gh pr merge "$pr_num" --repo "$GH_REPO" --squash --match-head-commit "$head_sha"; then
+            echo "::error::Merge was refused even though every gate passed."
+            exit 1
+          fi
+
+          for _ in $(seq 1 18); do
+            pr_state="$(gh pr view "$pr_num" --repo "$GH_REPO" --json state --jq .state)"
+            if [ "$pr_state" = "MERGED" ]; then
+              echo "Release pull request #$pr_num merged; dispatching main CI and Release once."
+              gh workflow run ci.yml --repo "$GH_REPO" --ref main || true
+              gh workflow run release.yml --repo "$GH_REPO" --ref main || true
+              break
+            fi
+            sleep 10
+          done

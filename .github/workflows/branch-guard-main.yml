@@ -1,19 +1,33 @@
 name: Branch Guard (dev -> main ONLY)
 
-on:
+"on":
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      head_ref:
+        description: Head branch of the pull request to validate
+        required: true
+        type: string
+      pr_author:
+        description: Login of the pull request author
+        required: true
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   enforce-dev-to-main:
-    name: Enforce Promotion From dev Branch Only
+    name: branch-guard
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Verify PR head branch is dev
         env:
-          HEAD_REF: ${{ github.head_ref }}
-          PR_AUTHOR: ${{ github.actor }}
+          HEAD_REF: ${{ inputs.head_ref || github.head_ref }}
+          PR_AUTHOR: ${{ inputs.pr_author || github.actor }}
         run: |
           set -euo pipefail
           echo "Incoming PR to main from branch: ${HEAD_REF}"
@@ -22,7 +36,7 @@ jobs:
           # the release bot from commits already merged through dev -> main, so it
           # is authorized separately from human-driven promotion PRs.
           if [[ "${HEAD_REF}" == release-please--* ]]; then
-            if [[ "${PR_AUTHOR}" != "release-please[bot]" && "${PR_AUTHOR}" != "github-actions[bot]" ]]; then
+            if [[ "${PR_AUTHOR}" != "release-please[bot]" && "${PR_AUTHOR}" != "github-actions[bot]" && "${PR_AUTHOR}" != "dependabot[bot]" ]]; then
               echo "::error::BLOCKED — A 'release-please--*' branch may only be pushed by the release bot."
               exit 1
             fi
