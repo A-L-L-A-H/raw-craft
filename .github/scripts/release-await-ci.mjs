@@ -89,19 +89,20 @@ for (;;) {
     `repos/${args.repo}/commits/${args.sha}/check-runs`,
     '--paginate',
     '--jq',
-    '.check_runs[] | [.name, .status, (.conclusion // "")] | @tsv',
+    '.check_runs[] | [.name, .status, (.conclusion // ""), (.started_at // ""), (.id|tostring)] | @tsv',
   ]);
 
   if (res.ok) {
     const byName = new Map();
     for (const line of res.stdout.split('\n')) {
       if (!line.trim()) continue;
-      const [name, status, conclusion] = line.split('\t');
+      const [name, status, conclusion, startedAt, id] = line.split('\t');
       const existing = byName.get(name);
-      // A superseded run can leave a cancelled check behind. Prefer a check
-      // that actually ran, so a cancelled duplicate never masks the real one.
-      if (!existing || (existing.conclusion === 'cancelled' && conclusion !== 'cancelled')) {
-        byName.set(name, { status, conclusion });
+      // The API returns every check-run ever recorded for the SHA, so a stale
+      // failure from an earlier attempt can sit next to the current one. Keep
+      // the most recently started check per name.
+      if (!existing || startedAt > existing.startedAt) {
+        byName.set(name, { status, conclusion, startedAt, id });
       }
     }
 
