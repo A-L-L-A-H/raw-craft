@@ -8,7 +8,7 @@ on:
 jobs:
   enforce-dev-to-main:
     name: Enforce Promotion From dev Branch Only
-    runs-on: [self-hosted, linux, X64, default]
+    runs-on: ubuntu-latest
     steps:
       - name: Verify PR head branch is dev
         env:

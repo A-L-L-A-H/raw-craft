@@ -18,7 +18,7 @@ concurrency:
 jobs:
   commitlint:
     name: commitlint
-    runs-on: [self-hosted, linux, X64, default]
+    runs-on: ubuntu-latest
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -76,7 +76,7 @@ jobs:
 
   verify:
     name: verify
-    runs-on: [self-hosted, linux, X64, default]
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -106,7 +106,7 @@ jobs:
 
   rust-workspace:
     name: rust-workspace
-    runs-on: [self-hosted, linux, X64, default]
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -125,7 +125,7 @@ jobs:
 
   security:
     name: security
-    runs-on: [self-hosted, linux, X64, default]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
