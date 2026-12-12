@@ -1,0 +1,13 @@
+title = "repo-strict secret scanning"
+
+[extend]
+useDefault = true
+
+# Contract/test fixtures use intentionally fake, human-readable placeholders
+# shaped like secrets to exercise masking/redaction logic. They are not real
+# credentials, so they are allowlisted by stable path.
+[[allowlists]]
+paths = [
+  "^tests/contracts/.*",
+  "^scripts/validate-.*\\.test\\.ts$",
+]

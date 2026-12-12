@@ -17,6 +17,7 @@ import { registerControlPlaneRoutes } from '../../apps/api/src/index.ts';
 import { runCodingAgentEdgeSync } from '../../apps/coding-agent/ts-cli/src/index.ts';
 import { CraftDatabase } from '../../apps/api/src/db.ts';
 import { registerKernelRoutes } from '../../apps/api/src/ormRouter.ts';
+import { createFullKernelDatabase } from './helpers/pluginHarness.ts';
 import { runArchitectureBoundaryCheck } from '../../tooling/boundary-check.ts';
 
 test('Polyglot Gate A: Architecture boundaries, SSOT contracts (99 Worlds), and Rust Cargo Workspace members pass', () => {
@@ -76,7 +77,9 @@ test('Polyglot Gate D: SSRF guard blocks loopback, private LAN, and cloud metada
 });
 
 test('Polyglot Gate E: Live HTTP Control Plane (OIDC PKCE, Webhooks HMAC, OTel DX, Brain Sync, Local-First Sync & Compute Bridge)', async () => {
-  const db = new CraftDatabase(':memory:');
+  // This gate drives the live Control Plane over HTTP, including the local auth
+  // plugin, so it runs against the complete add-on kernel with auth enabled.
+  const db = createFullKernelDatabase(':memory:');
   const app = Fastify({ logger: false });
   registerKernelRoutes(app, db);
   const cp = registerControlPlaneRoutes(app, db);

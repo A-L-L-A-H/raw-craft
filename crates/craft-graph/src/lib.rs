@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::hash::BuildHasher;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,9 +20,10 @@ pub struct WorldBottleneckScore {
     pub risk_score: f64,
 }
 
-pub fn analyze_constellation(
+#[must_use]
+pub fn analyze_constellation<S: BuildHasher>(
     edges: &[GraphEdgeInput],
-    queue_depths: &HashMap<String, usize>,
+    queue_depths: &HashMap<String, usize, S>,
 ) -> Vec<WorldBottleneckScore> {
     let mut degrees: HashMap<&str, usize> = HashMap::new();
     for edge in edges {
@@ -33,7 +35,8 @@ pub fn analyze_constellation(
         .into_iter()
         .map(|(slug, degree)| {
             let queue_depth = queue_depths.get(slug).copied().unwrap_or(0);
-            let risk_score = (degree as f64) * 1.25 + (queue_depth as f64) * 3.5;
+            let risk_score = f64::from(u32::try_from(degree).unwrap_or(u32::MAX)) * 1.25
+                + f64::from(u32::try_from(queue_depth).unwrap_or(u32::MAX)) * 3.5;
             WorldBottleneckScore {
                 world_slug: slug.to_string(),
                 degree,

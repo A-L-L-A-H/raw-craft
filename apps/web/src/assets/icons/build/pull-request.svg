@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+  <title>CRAFT Pull Request Icon</title>
+  <desc>CRAFT core build icon for Pull Request.</desc>
+  <circle cx="6.5" cy="6" r="2"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M6.5 8V16M17.5 16V9C17.5 7.2 16.2 6 14.5 6H12.5"/><path d="M14.2 4L12 6L14.2 8"/>
+</svg>

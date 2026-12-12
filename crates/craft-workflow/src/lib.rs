@@ -13,6 +13,7 @@ pub struct WorkflowPlanResponse {
     pub steps: Vec<String>,
 }
 
+#[must_use]
 pub fn build_workflow_plan(code: &str) -> Option<WorkflowPlanResponse> {
     let contract = load_workflows_contract().ok()?;
     let chain = contract

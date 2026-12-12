@@ -8,7 +8,7 @@ use ratatui::{
 };
 use serde_json::Value;
 
-pub fn render_tui(frame: &mut Frame<'_>, state: &AgentTuiState, list_state: &mut ListState) {
+pub(crate) fn render_tui(frame: &mut Frame<'_>, state: &AgentTuiState, list_state: &mut ListState) {
     let root = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -19,7 +19,11 @@ pub fn render_tui(frame: &mut Frame<'_>, state: &AgentTuiState, list_state: &mut
         ])
         .split(frame.area());
 
-    let sse_label = if state.sse_connected { "SSE:LIVE" } else { "SSE:POLL" };
+    let sse_label = if state.sse_connected {
+        "SSE:LIVE"
+    } else {
+        "SSE:POLL"
+    };
     let header = Paragraph::new(Line::from(vec![
         Span::styled(
             " CRAFT FORGE LOOM TUI v2 ",
@@ -53,7 +57,11 @@ pub fn render_tui(frame: &mut Frame<'_>, state: &AgentTuiState, list_state: &mut
         .unwrap_or(0);
     let tabs = Tabs::new(tab_titles)
         .select(selected_tab_idx)
-        .block(Block::default().borders(Borders::ALL).title(" Workspace Tabs ([1-4] or [Tab]) "))
+        .block(
+            Block::default()
+                .borders(Borders::ALL)
+                .title(" Workspace Tabs ([1-4] or [Tab]) "),
+        )
         .highlight_style(
             Style::default()
                 .fg(Color::Black)
@@ -69,8 +77,11 @@ pub fn render_tui(frame: &mut Frame<'_>, state: &AgentTuiState, list_state: &mut
         TuiTab::PolicyAndLiveSse => render_policy_and_sse(frame, root[2], state),
     }
 
-    let footer = Paragraph::new(state.status_line.as_str())
-        .block(Block::default().borders(Borders::ALL).title(" Command Status "));
+    let footer = Paragraph::new(state.status_line.as_str()).block(
+        Block::default()
+            .borders(Borders::ALL)
+            .title(" Command Status "),
+    );
     frame.render_widget(footer, root[3]);
 
     if state.prompt_modal_open {
@@ -93,10 +104,19 @@ fn render_brain_and_pipeline(
         .index
         .tasks
         .iter()
-        .map(|t| ListItem::new(format!("[{}] {} ({}) · {}", t.priority, t.id, t.status, t.title)))
+        .map(|t| {
+            ListItem::new(format!(
+                "[{}] {} ({}) · {}",
+                t.priority, t.id, t.status, t.title
+            ))
+        })
         .collect();
     let task_list = List::new(task_items)
-        .block(Block::default().borders(Borders::ALL).title(" Indexed Brain Tasks ([j/k]) "))
+        .block(
+            Block::default()
+                .borders(Borders::ALL)
+                .title(" Indexed Brain Tasks ([j/k]) "),
+        )
         .highlight_style(
             Style::default()
                 .fg(Color::Black)
@@ -121,14 +141,21 @@ fn render_brain_and_pipeline(
                         .fg(Color::Rgb(255, 106, 36))
                         .add_modifier(Modifier::BOLD),
                 ),
-                Span::raw(format!(" [{:<11}] {:<12} · {}", sa.mode, sa.status, sa.tools)),
+                Span::raw(format!(
+                    " [{:<11}] {:<12} · {}",
+                    sa.mode, sa.status, sa.tools
+                )),
             ])
         })
         .collect();
     frame.render_widget(
         Paragraph::new(subagent_lines)
             .wrap(Wrap { trim: true })
-            .block(Block::default().borders(Borders::ALL).title(" 4 Scoped Sub-Agents ")),
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .title(" 4 Scoped Sub-Agents "),
+            ),
         right_rows[0],
     );
 
@@ -184,8 +211,7 @@ fn render_staged_diff(frame: &mut Frame<'_>, area: Rect, state: &AgentTuiState) 
                 let files = b
                     .get("filePaths")
                     .and_then(Value::as_array)
-                    .map(|arr| arr.len())
-                    .unwrap_or(0);
+                    .map_or(0, Vec::len);
                 let marker = if i == state.selected_batch { ">" } else { " " };
                 ListItem::new(format!("{marker} {id} [{st}] ({files} files) · {title}"))
             })
@@ -233,24 +259,24 @@ fn render_staged_diff(frame: &mut Frame<'_>, area: Rect, state: &AgentTuiState) 
     let diff_text = state
         .staged_patches
         .get(state.selected_patch)
-        .map(|p| {
-            let id = p.get("id").and_then(Value::as_str).unwrap_or("patch");
-            let fp = p.get("filePath").and_then(Value::as_str).unwrap_or("");
-            let st = p.get("status").and_then(Value::as_str).unwrap_or("");
-            let diff = p.get("unifiedDiff").and_then(Value::as_str).unwrap_or("");
-            format!("PATCH {id} [{st}] · {fp}\n\n{diff}")
-        })
-        .unwrap_or_else(|| {
-            "Select a staged patch to review unified diff.\nShortcuts: [a] Approve + Auto-Verify · [x] Reject · [r] 1-Click Rollback".to_string()
-        });
+        .map_or_else(
+            || {
+                "Select a staged patch to review unified diff.\nShortcuts: [a] Approve + Auto-Verify · [x] Reject · [r] 1-Click Rollback".to_string()
+            },
+            |p| {
+                let id = p.get("id").and_then(Value::as_str).unwrap_or("patch");
+                let fp = p.get("filePath").and_then(Value::as_str).unwrap_or("");
+                let st = p.get("status").and_then(Value::as_str).unwrap_or("");
+                let diff = p.get("unifiedDiff").and_then(Value::as_str).unwrap_or("");
+                format!("PATCH {id} [{st}] · {fp}\n\n{diff}")
+            },
+        );
     frame.render_widget(
-        Paragraph::new(diff_text)
-            .wrap(Wrap { trim: false })
-            .block(
-                Block::default()
-                    .borders(Borders::ALL)
-                    .title(" Unified Diff & HITL Gate ([a]/[x]/[r]) "),
-            ),
+        Paragraph::new(diff_text).wrap(Wrap { trim: false }).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .title(" Unified Diff & HITL Gate ([a]/[x]/[r]) "),
+        ),
         cols[1],
     );
 }
@@ -273,10 +299,20 @@ fn render_mcp_and_skills(frame: &mut Frame<'_>, area: Rect, state: &AgentTuiStat
             .enumerate()
             .map(|(i, pack)| {
                 let pack_id = pack.get("packId").and_then(Value::as_str).unwrap_or("pack");
-                let name = pack.get("name").and_then(Value::as_str).unwrap_or("Cartridge");
-                let installed = pack.get("installed").and_then(Value::as_bool).unwrap_or(false);
+                let name = pack
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("Cartridge");
+                let installed = pack
+                    .get("installed")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 let flag = if installed { "INSTALLED" } else { "AVAILABLE" };
-                let marker = if i == state.selected_cartridge { ">" } else { " " };
+                let marker = if i == state.selected_cartridge {
+                    ">"
+                } else {
+                    " "
+                };
                 ListItem::new(format!("{marker} [{flag}] {name} ({pack_id})"))
             })
             .collect()
@@ -286,13 +322,9 @@ fn render_mcp_and_skills(frame: &mut Frame<'_>, area: Rect, state: &AgentTuiStat
         .as_deref()
         .unwrap_or("Press [e] to export SHA-256 bundle");
     frame.render_widget(
-        List::new(pack_items).block(
-            Block::default()
-                .borders(Borders::ALL)
-                .title(format!(
-                    " Offline Cartridge Marketplace ([c] Next · [i] Install · [e] Export) · {seal_hint} "
-                )),
-        ),
+        List::new(pack_items).block(Block::default().borders(Borders::ALL).title(format!(
+            " Offline Cartridge Marketplace ([c] Next · [i] Install · [e] Export) · {seal_hint} "
+        ))),
         rows[0],
     );
 
@@ -302,7 +334,9 @@ fn render_mcp_and_skills(frame: &mut Frame<'_>, area: Rect, state: &AgentTuiStat
         .split(rows[1]);
 
     let mcp_lines: Vec<Line> = if state.mcp_servers.is_empty() {
-        vec![Line::from("Connect to local Control Plane to inspect 5 Starter MCP servers.")]
+        vec![Line::from(
+            "Connect to local Control Plane to inspect 5 Starter MCP servers.",
+        )]
     } else {
         state
             .mcp_servers
@@ -317,14 +351,18 @@ fn render_mcp_and_skills(frame: &mut Frame<'_>, area: Rect, state: &AgentTuiStat
             .collect()
     };
     frame.render_widget(
-        Paragraph::new(mcp_lines)
-            .wrap(Wrap { trim: true })
-            .block(Block::default().borders(Borders::ALL).title(" Starter Local MCP Servers (JSON-RPC 2.0) ")),
+        Paragraph::new(mcp_lines).wrap(Wrap { trim: true }).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .title(" Starter Local MCP Servers (JSON-RPC 2.0) "),
+        ),
         cols[0],
     );
 
     let skill_lines: Vec<Line> = if state.skills.is_empty() {
-        vec![Line::from("Connect to local Control Plane to inspect Local Skill Cartridges.")]
+        vec![Line::from(
+            "Connect to local Control Plane to inspect Local Skill Cartridges.",
+        )]
     } else {
         state
             .skills
@@ -339,9 +377,11 @@ fn render_mcp_and_skills(frame: &mut Frame<'_>, area: Rect, state: &AgentTuiStat
             .collect()
     };
     frame.render_widget(
-        Paragraph::new(skill_lines)
-            .wrap(Wrap { trim: true })
-            .block(Block::default().borders(Borders::ALL).title(" Mounted Skill Cartridges ")),
+        Paragraph::new(skill_lines).wrap(Wrap { trim: true }).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .title(" Mounted Skill Cartridges "),
+        ),
         cols[1],
     );
 }
@@ -357,17 +397,21 @@ fn render_policy_and_sse(frame: &mut Frame<'_>, area: Rect, state: &AgentTuiStat
         state.policy_summary, state.doctor_summary, state.edge_url
     );
     frame.render_widget(
-        Paragraph::new(gov_text)
-            .wrap(Wrap { trim: true })
-            .block(Block::default().borders(Borders::ALL).title(" Policy Guard & Polyglot Monorepo Doctor ")),
+        Paragraph::new(gov_text).wrap(Wrap { trim: true }).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .title(" Policy Guard & Polyglot Monorepo Doctor "),
+        ),
         rows[0],
     );
 
     let feed_text = state.tool_feed.join("\n");
     frame.render_widget(
-        Paragraph::new(feed_text)
-            .wrap(Wrap { trim: true })
-            .block(Block::default().borders(Borders::ALL).title(" Live SSE Stream & Tool Execution Feed ")),
+        Paragraph::new(feed_text).wrap(Wrap { trim: true }).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .title(" Live SSE Stream & Tool Execution Feed "),
+        ),
         rows[1],
     );
 }

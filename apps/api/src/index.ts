@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
+import type { AddonKernelRegistry } from '@craft/kernel';
 import { CraftDatabase } from './db.ts';
 import { registerKernelRoutes } from './ormRouter.ts';
 import { registerControlPlaneRoutes } from './bridge/controlPlaneRouter.ts';
@@ -42,6 +43,22 @@ export interface CraftFastifyServerOptions {
   dbPath?: string;
   serveWeb?: boolean;
   isProduction?: boolean;
+  /**
+   * Mount the local auth plugin (`auth.local`) on cold start instead of booting
+   * in zero-bloat solo-local mode.
+   */
+  installAuth?: boolean;
+  /**
+   * Seed and mount additional marketplace add-ons (e.g. `addon.signal_tower`,
+   * `addon.observatory`) so their API surface is available without an HTTP
+   * install round-trip.
+   */
+  installPlugins?: readonly string[];
+  /**
+   * Override the add-on kernel registry. Defaults to the minimal (zero-bloat)
+   * kernel; pass `createCraftKernel()` to boot the complete 99-world catalogue.
+   */
+  kernel?: AddonKernelRegistry;
 }
 
 export async function createCraftFastifyApp(
@@ -74,7 +91,10 @@ export async function createCraftFastifyApp(
     }
   });
 
-  const db = new CraftDatabase(options.dbPath);
+  const db = new CraftDatabase(options.dbPath, options.kernel, {
+    installAuth: options.installAuth,
+    installPlugins: options.installPlugins,
+  });
 
   // 1. Native Fastify 5 Zod contract validation across all contracted /api/* routes
   registerZodContractValidation(app);

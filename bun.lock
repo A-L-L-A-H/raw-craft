@@ -108,6 +108,25 @@
       "name": "@craft/theme",
       "version": "3.0.0",
     },
+    "packages/ts-addon-i18n": {
+      "name": "@craft/ts-addon-i18n",
+      "version": "1.0.0",
+      "dependencies": {
+        "@craft/kernel": "*",
+        "@craft/ts-types": "*",
+      },
+      "peerDependencies": {
+        "react": "^19.0.0",
+      },
+    },
+    "packages/ts-observability": {
+      "name": "@craft/ts-observability",
+      "version": "1.0.0",
+    },
+    "packages/ts-types": {
+      "name": "@craft/ts-types",
+      "version": "4.3.0",
+    },
     "packages/ui": {
       "name": "@craft/ui",
       "version": "3.0.0",
@@ -147,6 +166,12 @@
     "@craft/sync-client": ["@craft/sync-client@workspace:packages/sync-client"],
 
     "@craft/theme": ["@craft/theme@workspace:packages/theme"],
+
+    "@craft/ts-addon-i18n": ["@craft/ts-addon-i18n@workspace:packages/ts-addon-i18n"],
+
+    "@craft/ts-observability": ["@craft/ts-observability@workspace:packages/ts-observability"],
+
+    "@craft/ts-types": ["@craft/ts-types@workspace:packages/ts-types"],
 
     "@craft/ui": ["@craft/ui@workspace:packages/ui"],
 

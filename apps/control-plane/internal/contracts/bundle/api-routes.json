@@ -50,7 +50,16 @@
     { "method": "GET", "path": "/api/ai/proposals", "ownerPlane": "plane-data", "purpose": "List human-in-the-loop AI operational proposals" },
     { "method": "POST", "path": "/api/ai/agent-plan", "ownerPlane": "plane-data", "purpose": "Generate structured multi-world agent execution plan" },
     { "method": "POST", "path": "/api/ai/proposals/:id/approve", "ownerPlane": "plane-data", "purpose": "Approve and execute pending AI operational proposal" },
-    { "method": "POST", "path": "/api/ai/proposals/:id/reject", "ownerPlane": "plane-data", "purpose": "Reject pending AI operational proposal" }
+    { "method": "POST", "path": "/api/ai/proposals/:id/reject", "ownerPlane": "plane-data", "purpose": "Reject pending AI operational proposal" },
+    { "method": "GET", "path": "/api/marketplace/catalog", "ownerPlane": "plane-data", "purpose": "List Bazaar Marketplace plugin catalog with install and enable state" },
+    { "method": "POST", "path": "/api/marketplace/install", "ownerPlane": "plane-data", "purpose": "Install a SHA-256 verified WASM marketplace plugin and sync its workspace worlds" },
+    { "method": "POST", "path": "/api/marketplace/:pluginId/toggle", "ownerPlane": "plane-data", "purpose": "Enable or disable an installed marketplace plugin and mount or unmount its world" },
+    { "method": "DELETE", "path": "/api/marketplace/:pluginId", "ownerPlane": "plane-data", "purpose": "Uninstall a marketplace plugin with optional workspace data purge" },
+    { "method": "GET", "path": "/api/plugins/:pluginId/wasm/bundle", "ownerPlane": "plane-data", "purpose": "Fetch SHA-256 verified WASM bundle bytes and descriptor for an active plugin" },
+    { "method": "POST", "path": "/api/plugins/:pluginId/wasm/invoke", "ownerPlane": "plane-data", "purpose": "Invoke a capability-gated WASM intent against an active plugin" },
+    { "method": "GET", "path": "/api/plugins/observatory/summary", "ownerPlane": "plane-data", "purpose": "Read Observatory plugin slot, ORM count, and live EventBus summary" },
+    { "method": "GET", "path": "/api/auth/status", "ownerPlane": "plane-data", "purpose": "Report identity provider mode, auth plugin install state, and admin claim status" },
+    { "method": "POST", "path": "/api/auth/claim-admin", "ownerPlane": "plane-data", "purpose": "Claim the First-Run Admin account for the installed local auth plugin" }
   ],
   "rustComputeEndpoints": [
     { "method": "GET", "path": "/compute/health", "ownerPlane": "plane-core", "purpose": "Rust engine readiness, crate versions, contract checksum" },

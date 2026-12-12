@@ -1,59 +1,97 @@
 {
-  "version": "4.2.0",
+  "version": "4.3.0",
   "owner": "platform-architecture",
   "invariants": {
     "forbidRootSrc": true,
     "pureRustCoreServer": true,
     "requireWorkspaceManifest": true,
     "requireCentralUiForWebApps": true,
-    "enforceFourTierPackageDag": true
+    "enforceFourTierPackageDag": true,
+    "enforceLanguagePrefixedPackages": true,
+    "separateAppsAndServices": true
   },
   "categories": {
     "surface-web": {
       "label": "Web Application Surface",
-      "allowedRuntime": ["nextjs", "vite-react", "static-html"],
+      "allowedRuntime": [
+        "nextjs",
+        "vite-react",
+        "static-html"
+      ],
       "mayImportPlanes": [],
-      "mustConsumePackages": ["@craft/theme", "@craft/ui", "@craft/sdk"],
+      "mustConsumePackages": [
+        "@craft/ts-theme",
+        "@craft/ts-ui",
+        "@craft/ts-sdk"
+      ],
       "description": "Browser-facing web applications (World OS, landing pages, future portals/admin apps)."
     },
     "surface-native": {
       "label": "Native Client Surface",
-      "allowedRuntime": ["tauri-rust"],
+      "allowedRuntime": [
+        "tauri-rust"
+      ],
       "mayImportPlanes": [],
       "mustConsumePackages": [],
       "description": "Desktop and mobile native shells built on Tauri v2."
     },
     "surface-agent": {
       "label": "Coding Agent Surface",
-      "allowedRuntime": ["node-ts", "rust-tui"],
+      "allowedRuntime": [
+        "node-ts",
+        "rust-tui"
+      ],
       "mayImportPlanes": [],
-      "mustConsumePackages": ["@craft/contracts", "@craft/brain-engine", "@craft/sdk"],
+      "mustConsumePackages": [
+        "@craft/ts-contracts",
+        "@craft/ts-brain-engine",
+        "@craft/ts-sdk"
+      ],
       "description": "Local-first Coding Agent CLI, runtime orchestrator, and Ratatui TUI."
     },
     "plane-data": {
       "label": "Data Plane API",
-      "allowedRuntime": ["fastify-ts"],
-      "mayImportPlanes": ["plane-edge", "surface-agent"],
-      "mustConsumePackages": ["@craft/contracts", "@craft/kernel", "@craft/addons", "@craft/compute-bridge"],
-      "description": "Primary Fastify 5 HTTP/SSE gateway, SQLite ORM, workflows, AI service, and local fallback bridge."
+      "allowedRuntime": [
+        "fastify-ts"
+      ],
+      "mayImportPlanes": [
+        "plane-edge",
+        "surface-agent"
+      ],
+      "mustConsumePackages": [
+        "@craft/ts-contracts",
+        "@craft/ts-kernel",
+        "@craft/ts-addons",
+        "@craft/ts-compute-bridge"
+      ],
+      "description": "Primary Fastify 5 HTTP/SSE gateway, SQLite ORM, workflows, AI service, observability, and local fallback bridge."
     },
     "plane-control": {
       "label": "Control Plane Service",
-      "allowedRuntime": ["go"],
+      "allowedRuntime": [
+        "go"
+      ],
       "mayImportPlanes": [],
       "mustConsumePackages": [],
       "description": "Isolated Go 1.23 microservice owning OIDC/PKCE, HMAC Webhooks, OTLP Telemetry, and HLC Brain Sync."
     },
     "plane-edge": {
       "label": "Edge Relay Plane",
-      "allowedRuntime": ["cloudflare-workers"],
+      "allowedRuntime": [
+        "cloudflare-workers"
+      ],
       "mayImportPlanes": [],
-      "mustConsumePackages": ["@craft/contracts", "@craft/sync-client"],
+      "mustConsumePackages": [
+        "@craft/ts-contracts",
+        "@craft/ts-sync-client"
+      ],
       "description": "Cloudflare Workers + D1 edge deployment implementing the shared Control Plane contract."
     },
     "plane-core": {
       "label": "Core Server & Compute Engine",
-      "allowedRuntime": ["rust"],
+      "allowedRuntime": [
+        "rust"
+      ],
       "mayImportPlanes": [],
       "mustConsumePackages": [],
       "description": "100% pure Rust Loco.rs/SeaORM core server and deterministic Axum compute sidecar."
@@ -63,22 +101,31 @@
     "0": {
       "name": "tier-0-leaf",
       "allowedImportTiers": [],
-      "description": "Zero internal @craft/* dependencies; pure SSOT contracts, tokens, audio, or standalone engines."
+      "description": "Zero internal @craft/* dependencies; pure SSOT types, contracts, tokens, audio, or standalone engines."
     },
     "1": {
       "name": "tier-1-domain",
-      "allowedImportTiers": [0],
-      "description": "Core domain models, sync protocol, and shared UI primitives."
+      "allowedImportTiers": [
+        0
+      ],
+      "description": "Core domain models, telemetry instrumentation, sync protocol, and shared UI primitives."
     },
     "2": {
       "name": "tier-2-bridge",
-      "allowedImportTiers": [0, 1],
-      "description": "Domain add-on packs and polyglot compute bridges."
+      "allowedImportTiers": [
+        0,
+        1
+      ],
+      "description": "Domain add-on packs, i18n add-on cartridge, SDK, and polyglot compute bridges."
     },
     "3": {
       "name": "tier-3-blocks",
-      "allowedImportTiers": [0, 1, 2],
-      "description": "Reusable multi-web feature blocks (Auth, Settings, Profile, Overview)."
+      "allowedImportTiers": [
+        0,
+        1,
+        2
+      ],
+      "description": "Reusable multi-web feature blocks (Auth, Settings, Profile, Overview, ORM Model Views) built on @craft/ts-ui and @craft/ts-sdk."
     }
   },
   "apps": [
@@ -86,11 +133,11 @@
       "id": "@craft/web",
       "path": "apps/web",
       "category": "surface-web",
-      "runtime": "nextjs",
+      "runtime": "vite-react",
       "owner": "team-world-ui",
       "port": 3000,
       "strictUiGovernance": true,
-      "description": "Primary CRAFT World OS web application (Next.js App Router + Vite preview parity)."
+      "description": "Primary CRAFT World OS web application (Vite + React SPA served via Fastify with Next.js App Router parity)."
     },
     {
       "id": "@craft/landing",
@@ -140,7 +187,7 @@
       "owner": "team-data-plane",
       "port": 3000,
       "strictUiGovernance": false,
-      "description": "Fastify 5 Data Plane API, SQLite ORM Kernel, Workflows, AI Service, and local fallback bridge."
+      "description": "Fastify 5 Data Plane API, SQLite ORM Kernel, Workflows, AI Service, Observability, and local fallback bridge."
     },
     {
       "id": "@craft/control-plane",
@@ -150,10 +197,52 @@
       "owner": "team-control-plane",
       "port": 8080,
       "strictUiGovernance": false,
-      "description": "Isolated Go 1.23 Control Plane microservice (OIDC PKCE, HMAC Webhooks, OTLP, HLC Brain Sync)."
+      "description": "Isolated Go 1.23 Control Plane microservice (OIDC PKCE, HMAC Webhooks, OTLP Telemetry, HLC Brain Sync)."
     },
     {
       "id": "@craft/edge-cloudflare",
+      "path": "apps/edge-cloudflare",
+      "category": "plane-edge",
+      "runtime": "edge-ts",
+      "owner": "team-edge-platform",
+      "port": null,
+      "strictUiGovernance": false,
+      "description": "Cloudflare Workers edge control plane (OIDC PKCE, HMAC webhooks, OTLP DX, Brain sync, local-first sync)."
+    },
+    {
+      "id": "@craft/server",
+      "path": "apps/server",
+      "category": "plane-core",
+      "runtime": "rust-loco",
+      "owner": "team-rust-core",
+      "port": 8081,
+      "strictUiGovernance": false,
+      "description": "Rust / Loco.rs / SeaORM core server and compute-rust sidecar."
+    }
+  ],
+  "services": [
+    {
+      "id": "@craft/api",
+      "path": "apps/api",
+      "category": "plane-data",
+      "runtime": "fastify-ts",
+      "owner": "team-data-plane",
+      "port": 3000,
+      "strictUiGovernance": false,
+      "description": "Fastify 5 Data Plane API, SQLite ORM Kernel, Workflows, AI Service, Observability, and local fallback bridge."
+    },
+    {
+      "id": "@craft/go-control-plane",
+      "path": "apps/control-plane",
+      "category": "plane-control",
+      "runtime": "go",
+      "owner": "team-control-plane",
+      "port": 8080,
+      "strictUiGovernance": false,
+      "description": "Isolated Go 1.23 Control Plane microservice (OIDC PKCE, HMAC Webhooks, OTLP, HLC Brain Sync)."
+    },
+    {
+      "id": "@craft/ts-edge-cloudflare",
       "path": "apps/edge-cloudflare",
       "category": "plane-edge",
       "runtime": "cloudflare-workers",
@@ -163,7 +252,7 @@
       "description": "Cloudflare Workers + D1 Edge Control Plane deployment adhering to contracts/control-plane.json."
     },
     {
-      "id": "@craft/server",
+      "id": "@craft/rs-core-server",
       "path": "apps/server",
       "category": "plane-core",
       "runtime": "rust",
@@ -175,15 +264,25 @@
   ],
   "packages": [
     {
-      "id": "@craft/contracts",
-      "path": "packages/contracts",
+      "id": "@craft/ts-types",
+      "path": "packages/ts-types",
+      "language": "ts",
       "tier": 0,
       "owner": "platform-architecture",
-      "description": "Typed TypeScript bindings for all canonical JSON contracts in /contracts."
+      "description": "Tier-0 pure TypeScript DTOs, pagination envelopes, OTel telemetry, Knowledge Graph, and registry interfaces."
+    },
+    {
+      "id": "@craft/contracts",
+      "path": "packages/contracts",
+      "language": "ts",
+      "tier": 0,
+      "owner": "platform-architecture",
+      "description": "Typed TypeScript & Zod bindings for all canonical JSON contracts and registries in /contracts."
     },
     {
       "id": "@craft/theme",
       "path": "packages/theme",
+      "language": "ts",
       "tier": 0,
       "owner": "platform-design-systems",
       "description": "SSOT color/semantic/typography tokens and ThemeProvider synced from contracts/design-tokens.json."
@@ -191,6 +290,7 @@
     {
       "id": "@craft/sfx",
       "path": "packages/sfx",
+      "language": "ts",
       "tier": 0,
       "owner": "platform-design-systems",
       "description": "Lightweight Web Audio micro-interaction cues shared across web surfaces."
@@ -198,6 +298,7 @@
     {
       "id": "@craft/brain-engine",
       "path": "packages/brain-engine",
+      "language": "ts",
       "tier": 0,
       "owner": "team-forge-loom",
       "description": "Markdown Brain task parser, topological DAG builder, and cycle detector."
@@ -205,6 +306,7 @@
     {
       "id": "@craft/kernel",
       "path": "packages/kernel",
+      "language": "ts",
       "tier": 1,
       "owner": "platform-architecture",
       "description": "99-World registry, RBAC policies, canonical Workflow A-J chains, ORM model metadata, and shell layout."
@@ -212,27 +314,47 @@
     {
       "id": "@craft/sync-client",
       "path": "packages/sync-client",
+      "language": "ts",
       "tier": 1,
       "owner": "team-data-plane",
       "description": "Hybrid Logical Clock (HLC) and deterministic LWW/financial-review conflict resolver."
     },
     {
+      "id": "@craft/ts-observability",
+      "path": "packages/ts-observability",
+      "language": "ts",
+      "tier": 1,
+      "owner": "platform-architecture",
+      "description": "End-to-end W3C traceparent propagation, OTel span collector ring, and Graphypie telemetry helpers."
+    },
+    {
       "id": "@craft/ui",
       "path": "packages/ui",
+      "language": "ts",
       "tier": 1,
       "owner": "platform-design-systems",
-      "description": "Canonical CRAFT UI primitives, brand marks, and layout chrome required across all web apps."
+      "description": "Canonical Vuexy-grade CRAFT UI primitives, charts, data tables, brand marks, and layout chrome."
     },
     {
       "id": "@craft/addons",
       "path": "packages/addons",
+      "language": "ts",
       "tier": 2,
       "owner": "team-world-ui",
-      "description": "100 declarative World add-on definitions registered onto @craft/kernel."
+      "description": "100 declarative World add-on definitions registered onto @craft/ts-kernel."
+    },
+    {
+      "id": "@craft/ts-addon-i18n",
+      "path": "packages/ts-addon-i18n",
+      "language": "ts",
+      "tier": 2,
+      "owner": "team-world-ui",
+      "description": "Plug-and-play English & Indonesian internationalization Add-On cartridge with live switcher and typed catalogs."
     },
     {
       "id": "@craft/compute-bridge",
       "path": "packages/compute-bridge",
+      "language": "ts",
       "tier": 2,
       "owner": "team-rust-core",
       "description": "Polyglot HTTP client for Rust Compute Sidecar with deterministic TS parity kernels."
@@ -240,26 +362,108 @@
     {
       "id": "@craft/sdk",
       "path": "packages/sdk",
+      "language": "ts",
       "tier": 2,
       "owner": "platform-architecture",
-      "description": "Single-gate isomorphic CRAFT Client SDK encapsulating REST, SSE streaming, Auth/OIDC, React Query keys, and Fastify Zod error contracts."
+      "description": "Single-gate isomorphic CRAFT Client SDK with W3C traceparent injection, REST, SSE streaming, OIDC, and Zod errors."
     },
     {
       "id": "@craft/blocks",
       "path": "packages/blocks",
+      "language": "ts",
       "tier": 3,
       "owner": "platform-design-systems",
-      "description": "Reusable multi-web feature blocks (Auth, Profile, Settings, Overview, ORM Model Views) built on @craft/ui, @craft/sdk, and @craft/kernel."
+      "description": "Reusable multi-web feature blocks (Auth, Profile, Settings, Overview, ORM Model Views) built on @craft/ts-ui and @craft/ts-sdk."
+    },
+    {
+      "id": "go-contracts",
+      "path": "packages/go-contracts",
+      "tier": 0,
+      "owner": "platform-architecture",
+      "language": "go",
+      "description": "Shared Go embedded Single-Source-of-Truth contract bundle and integrity verifier."
+    },
+    {
+      "id": "go-otel",
+      "path": "packages/go-otel",
+      "tier": 1,
+      "owner": "platform-architecture",
+      "language": "go",
+      "description": "Shared Go OpenTelemetry span/metric collector and W3C traceparent propagation helpers."
     }
   ],
   "crates": [
-    { "id": "craft-contracts", "path": "crates/craft-contracts", "role": "crate-contracts", "owner": "platform-architecture" },
-    { "id": "craft-rbac", "path": "crates/craft-rbac", "role": "crate-domain", "owner": "team-rust-core" },
-    { "id": "craft-sync-core", "path": "crates/craft-sync-core", "role": "crate-domain", "owner": "team-rust-core" },
-    { "id": "craft-ledger", "path": "crates/craft-ledger", "role": "crate-domain", "owner": "team-rust-core" },
-    { "id": "craft-workflow", "path": "crates/craft-workflow", "role": "crate-domain", "owner": "team-rust-core" },
-    { "id": "craft-graph", "path": "crates/craft-graph", "role": "crate-domain", "owner": "team-rust-core" },
-    { "id": "craft-audit", "path": "crates/craft-audit", "role": "crate-domain", "owner": "team-rust-core" },
-    { "id": "craft-brain-core", "path": "crates/craft-brain-core", "role": "crate-domain", "owner": "team-forge-loom" }
+    {
+      "id": "craft-contracts",
+      "path": "crates/craft-contracts",
+      "language": "rs",
+      "role": "crate-contracts",
+      "owner": "platform-architecture"
+    },
+    {
+      "id": "craft-rbac",
+      "path": "crates/craft-rbac",
+      "language": "rs",
+      "role": "crate-domain",
+      "owner": "team-rust-core"
+    },
+    {
+      "id": "craft-sync-core",
+      "path": "crates/craft-sync-core",
+      "language": "rs",
+      "role": "crate-domain",
+      "owner": "team-rust-core"
+    },
+    {
+      "id": "craft-ledger",
+      "path": "crates/craft-ledger",
+      "language": "rs",
+      "role": "crate-domain",
+      "owner": "team-rust-core"
+    },
+    {
+      "id": "craft-workflow",
+      "path": "crates/craft-workflow",
+      "language": "rs",
+      "role": "crate-domain",
+      "owner": "team-rust-core"
+    },
+    {
+      "id": "craft-graph",
+      "path": "crates/craft-graph",
+      "language": "rs",
+      "role": "crate-domain",
+      "owner": "team-rust-core"
+    },
+    {
+      "id": "craft-audit",
+      "path": "crates/craft-audit",
+      "language": "rs",
+      "role": "crate-domain",
+      "owner": "team-rust-core"
+    },
+    {
+      "id": "craft-brain-core",
+      "path": "crates/craft-brain-core",
+      "language": "rs",
+      "role": "crate-domain",
+      "owner": "team-forge-loom"
+    }
+  ],
+  "goPackages": [
+    {
+      "id": "go-contracts",
+      "path": "packages/go-contracts",
+      "language": "go",
+      "role": "go-contracts",
+      "owner": "platform-architecture"
+    },
+    {
+      "id": "go-otel",
+      "path": "packages/go-otel",
+      "language": "go",
+      "role": "go-observability",
+      "owner": "team-control-plane"
+    }
   ]
 }

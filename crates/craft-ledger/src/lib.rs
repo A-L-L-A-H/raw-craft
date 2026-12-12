@@ -3,6 +3,7 @@
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::fmt::Write as _;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,6 +26,7 @@ pub struct LedgerReconciliationResult {
     pub checksum: String,
 }
 
+#[must_use]
 pub fn reconcile_double_entry(entries: &[LedgerEntryInput]) -> LedgerReconciliationResult {
     let mut total_debit = Decimal::ZERO;
     let mut total_credit = Decimal::ZERO;
@@ -36,10 +38,11 @@ pub fn reconcile_double_entry(entries: &[LedgerEntryInput]) -> LedgerReconciliat
         }
         total_debit += Decimal::from(entry.debit_cents);
         total_credit += Decimal::from(entry.credit_cents);
-        canonical.push_str(&format!(
+        let _ = write!(
+            canonical,
             "{}:{}:{}:{}",
             entry.ref_code, entry.debit_cents, entry.credit_cents, entry.currency
-        ));
+        );
     }
 
     let variance = total_debit - total_credit;

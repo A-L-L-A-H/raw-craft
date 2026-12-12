@@ -97,6 +97,107 @@ const WorkItemResponseSchema = z.looseObject({
 });
 
 /* ========================================================================= */
+/* MARKETPLACE PLUGIN, WASM & IDENTITY PRIMITIVE SCHEMAS                      */
+/* ========================================================================= */
+
+const WasmPluginKindEnum = z.enum(['system-auth', 'system-i18n', 'world', 'bundle']);
+
+const PluginIdParams = z.object({ pluginId: NonEmptyId });
+
+const IdentityStatusResponseSchema = z.looseObject({
+  mode: z.enum(['solo-local', 'auth-plugin']),
+  authPluginInstalled: z.boolean(),
+  activeAuthPluginId: z.string().nullable(),
+  claimed: z.boolean(),
+  providerLabel: z.string(),
+});
+
+const AuthUserRecordResponseSchema = z.looseObject({
+  id: z.string(),
+  email: z.string(),
+  name: z.string(),
+  role: z.string(),
+  title: z.string().optional(),
+  department: z.string().optional(),
+  homeWorldSlug: z.string().optional(),
+  avatarUrl: z.string().optional(),
+  bio: z.string().optional(),
+  isDemoAccount: z.boolean().optional(),
+  createdAt: z.string().optional(),
+});
+
+const InstalledPluginRecordResponseSchema = z.looseObject({
+  id: z.string(),
+  name: z.string(),
+  version: z.string(),
+  kind: z.string(),
+  worldSlug: z.string().nullable(),
+  enabled: z.boolean(),
+  coreProtected: z.boolean(),
+  sha256: z.string(),
+  sizeBytes: z.number().int().nonnegative(),
+  installedAt: z.string(),
+});
+
+const MarketplaceCatalogItemResponseSchema = z.looseObject({
+  id: z.string(),
+  name: z.string(),
+  version: z.string(),
+  kind: WasmPluginKindEnum,
+  worldSlug: z.string().nullable(),
+  continent: z.string().nullable(),
+  category: z.string(),
+  description: z.string(),
+  depends: z.array(z.string()),
+  coreProtected: z.boolean(),
+  installed: z.boolean(),
+  enabled: z.boolean(),
+  sha256: z.string(),
+  sizeBytes: z.number().int().nonnegative(),
+  abiVersion: z.number().int(),
+  modelsCount: z.number().int().nonnegative(),
+  slotsCount: z.number().int().nonnegative(),
+  capabilities: z.array(z.string()),
+});
+
+const WorkspaceSettingsFullResponseSchema = z.looseObject({
+  workspaceId: z.string(),
+  industryPackSlug: z.string(),
+  enabledWorlds: z.array(z.string()),
+  enabledSubWorlds: z.array(z.string()).optional(),
+  progressiveMode: z.enum(['focused', 'full-99']).optional(),
+  focusMode: z.boolean(),
+  locale: z.string().optional(),
+  updatedAt: z.string(),
+});
+
+const WasmDescriptorResponseSchema = z.looseObject({
+  abiVersion: z.number().int(),
+  pluginId: z.string(),
+  name: z.string(),
+  version: z.string(),
+  kind: WasmPluginKindEnum,
+  worldSlug: z.string().nullable().optional(),
+  summary: z.string(),
+  capabilities: z.number().int(),
+  intents: z.array(
+    z.looseObject({
+      intent: z.string(),
+      opcode: z.number().int(),
+      label: z.string(),
+      description: z.string(),
+    })
+  ),
+  view: AnyRecord,
+});
+
+const WasmSyscallResponseSchema = z.looseObject({
+  opcode: z.number().int(),
+  arg: z.number().int(),
+  authorized: z.boolean(),
+});
+
+/* ========================================================================= */
 /* CANONICAL 119-ROUTE FASTIFY API ZOD CONTRACT REGISTRY                     */
 /* ========================================================================= */
 
@@ -541,6 +642,140 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     params: IdParams,
     body: z.looseObject({}).optional(),
     response: z.object({ proposal: AnyRecord }),
+  },
+
+  /* === MARKETPLACE PLUGIN, WASM RUNTIME & IDENTITY ROUTES (9) === */
+  'GET /api/marketplace/catalog': {
+    method: 'GET',
+    path: '/api/marketplace/catalog',
+    response: z.looseObject({
+      catalog: z.array(MarketplaceCatalogItemResponseSchema),
+      identity: IdentityStatusResponseSchema,
+      installedPlugins: z.array(InstalledPluginRecordResponseSchema),
+    }),
+  },
+  'POST /api/marketplace/install': {
+    method: 'POST',
+    path: '/api/marketplace/install',
+    body: z.looseObject({
+      pluginId: z.string().trim().min(1),
+      workspaceId: z.string().trim().min(1).optional(),
+    }),
+    response: z.looseObject({
+      installed: InstalledPluginRecordResponseSchema.nullable(),
+      installedCount: z.number().int().nonnegative().optional(),
+      settings: WorkspaceSettingsFullResponseSchema,
+      identity: IdentityStatusResponseSchema,
+      installedPlugins: z.array(InstalledPluginRecordResponseSchema),
+      catalog: z.array(MarketplaceCatalogItemResponseSchema),
+    }),
+  },
+  'POST /api/marketplace/:pluginId/toggle': {
+    method: 'POST',
+    path: '/api/marketplace/:pluginId/toggle',
+    params: PluginIdParams,
+    body: z.looseObject({
+      enabled: z.boolean().optional(),
+      workspaceId: z.string().trim().min(1).optional(),
+    }),
+    response: z.looseObject({
+      plugin: InstalledPluginRecordResponseSchema,
+      settings: WorkspaceSettingsFullResponseSchema,
+      identity: IdentityStatusResponseSchema,
+      installedPlugins: z.array(InstalledPluginRecordResponseSchema),
+      catalog: z.array(MarketplaceCatalogItemResponseSchema),
+    }),
+  },
+  'DELETE /api/marketplace/:pluginId': {
+    method: 'DELETE',
+    path: '/api/marketplace/:pluginId',
+    params: PluginIdParams,
+    query: z.looseObject({
+      purgeData: z.union([z.string(), z.boolean()]).optional(),
+      workspaceId: z.string().trim().min(1).optional(),
+    }),
+    response: z.looseObject({
+      uninstalled: z.literal(true),
+      pluginId: z.string(),
+      purgeData: z.boolean(),
+      settings: WorkspaceSettingsFullResponseSchema,
+      identity: IdentityStatusResponseSchema,
+      installedPlugins: z.array(InstalledPluginRecordResponseSchema),
+      catalog: z.array(MarketplaceCatalogItemResponseSchema),
+    }),
+  },
+  'GET /api/plugins/:pluginId/wasm/bundle': {
+    method: 'GET',
+    path: '/api/plugins/:pluginId/wasm/bundle',
+    params: PluginIdParams,
+    response: z.looseObject({
+      pluginId: z.string(),
+      sha256: z.string(),
+      sizeBytes: z.number().int().nonnegative(),
+      abiVersion: z.number().int(),
+      capabilities: z.number().int().nonnegative(),
+      descriptor: WasmDescriptorResponseSchema,
+      wasmBase64: z.string(),
+    }),
+  },
+  'POST /api/plugins/:pluginId/wasm/invoke': {
+    method: 'POST',
+    path: '/api/plugins/:pluginId/wasm/invoke',
+    params: PluginIdParams,
+    body: z.looseObject({
+      opcode: z.number().optional(),
+      arg: z.number().optional(),
+      workspaceId: z.string().trim().min(1).optional(),
+    }),
+    response: z.looseObject({
+      pluginId: z.string(),
+      opcode: z.number().int(),
+      resultCode: z.number().int(),
+      syscall: WasmSyscallResponseSchema,
+      abiVersion: z.number().int(),
+      capabilities: z.number().int().nonnegative(),
+      descriptor: WasmDescriptorResponseSchema,
+    }),
+  },
+  'GET /api/plugins/observatory/summary': {
+    method: 'GET',
+    path: '/api/plugins/observatory/summary',
+    query: z.looseObject({
+      workspaceId: z.string().trim().min(1).optional(),
+    }),
+    response: z.looseObject({
+      pluginId: z.string(),
+      addonId: z.string(),
+      workspaceId: z.string(),
+      declaredSlots: z.array(z.string()),
+      ormCounts: z.looseObject({
+        metrics: z.number().int().nonnegative(),
+        pipelines: z.number().int().nonnegative(),
+      }),
+      liveEventCounters: z.record(z.string(), z.number().int().nonnegative()),
+      lastEventAt: z.string().nullable(),
+    }),
+  },
+  'GET /api/auth/status': {
+    method: 'GET',
+    path: '/api/auth/status',
+    response: IdentityStatusResponseSchema,
+  },
+  'POST /api/auth/claim-admin': {
+    method: 'POST',
+    path: '/api/auth/claim-admin',
+    body: z.looseObject({
+      email: z.string().trim().min(1),
+      name: z.string().trim().min(1),
+      password: z.string().min(1),
+      title: z.string().optional(),
+      homeWorldSlug: z.string().optional(),
+    }),
+    response: z.looseObject({
+      token: z.string().min(16),
+      user: AuthUserRecordResponseSchema,
+      identity: IdentityStatusResponseSchema,
+    }),
   },
 
   /* === CONTROL PLANE MIRROR: OIDC, WEBHOOKS, OTEL, BRAIN, EDGE (21) === */

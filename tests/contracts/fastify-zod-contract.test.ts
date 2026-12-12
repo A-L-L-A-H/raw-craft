@@ -10,11 +10,18 @@ import {
 import {
   CraftDatabase,
   createCraftFastifyApp,
+  CraftServerPluginHost,
   registerControlPlaneRoutes,
   registerKernelRoutes,
   registerZodContractValidation,
 } from '../../apps/api/src/index.ts';
 import { registerDataPlaneRoutes } from '../../apps/api/src/routes/dataPlane.ts';
+import {
+  hydrateMarketplaceRuntime,
+  registerMarketplaceRoutes,
+} from '../../apps/api/src/plugins/marketplaceRoutes.ts';
+import { CraftWasmBackendHost } from '../../apps/api/src/plugins/wasmRuntimeHost.ts';
+import { CONTRACT_TEST_SERVER_OPTIONS } from './helpers/pluginHarness.ts';
 
 function assertMatchesZodResponse(routeKey: string, payload: unknown): void {
   const [method, ...rest] = routeKey.split(' ');
@@ -82,6 +89,13 @@ test('Zod Gate 2: Live Fastify 5 route table matches contracts/api-routes.json a
     await registerDataPlaneRoutes(app, db);
     registerKernelRoutes(app, db);
     registerControlPlaneRoutes(app, db);
+    // The Signal Tower / Observatory API surface is mounted through the modular
+    // marketplace plugin host, so the live route table only matches the Zod
+    // registry once the plugin routes are bound.
+    const pluginHost = new CraftServerPluginHost(app, db);
+    const wasmHost = new CraftWasmBackendHost();
+    await hydrateMarketplaceRuntime(db, pluginHost, wasmHost);
+    registerMarketplaceRoutes(app, db, pluginHost, wasmHost);
     await app.ready();
 
     const zodSet = new Set(Object.keys(FASTIFY_API_ZOD_CONTRACTS));
@@ -108,6 +122,7 @@ test('Zod Gate 3: Live Fastify GET responses validate 100% against TypeScript Zo
   const { app, db } = await createCraftFastifyApp({
     dbPath: ':memory:',
     serveWeb: false,
+    ...CONTRACT_TEST_SERVER_OPTIONS,
   });
 
   try {
@@ -234,6 +249,7 @@ test('Zod Gate 4: Live Fastify mutations and zero-drift malformed payload reject
   const { app, db } = await createCraftFastifyApp({
     dbPath: ':memory:',
     serveWeb: false,
+    ...CONTRACT_TEST_SERVER_OPTIONS,
   });
 
   try {

@@ -30,10 +30,10 @@ pub const DESKTOP_HARNESS_COMMANDS: &[&str] = &[
     "compute_probe_sidecar",
 ];
 
+#[must_use]
 pub fn desktop_runtime_info(device_id: &str, epoch_ms: u64) -> serde_json::Value {
-    let checksum = load_schema_version()
-        .map(|v| v.master_checksum)
-        .unwrap_or_else(|_| "unknown".to_string());
+    let checksum =
+        load_schema_version().map_or_else(|_| "unknown".to_string(), |v| v.master_checksum);
     let sample_hlc = LocalFirstDb::next_hlc(device_id, epoch_ms, 0);
     let defaults = DesktopHarnessConfig::default();
 

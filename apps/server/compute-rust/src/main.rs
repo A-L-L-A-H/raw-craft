@@ -43,17 +43,13 @@ struct GraphAnalyzeRequest {
 }
 
 async fn health(headers: HeaderMap) -> Json<Value> {
-    let checksum = load_schema_version()
-        .map(|s| s.master_checksum)
-        .unwrap_or_else(|_| "unknown".to_string());
+    let checksum =
+        load_schema_version().map_or_else(|_| "unknown".to_string(), |s| s.master_checksum);
     let caller_checksum = headers
         .get("x-craft-contract-checksum")
         .and_then(|v| v.to_str().ok())
         .map(str::to_string);
-    let checksum_aligned = caller_checksum
-        .as_deref()
-        .map(|c| c == checksum)
-        .unwrap_or(true);
+    let checksum_aligned = caller_checksum.as_deref().is_none_or(|c| c == checksum);
 
     Json(json!({
         "status": "ok",

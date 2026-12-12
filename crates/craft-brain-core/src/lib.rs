@@ -43,6 +43,7 @@ pub fn load_brain_index(brain_dir: &Path) -> Result<BrainIndexDocument, BrainErr
     Ok(serde_json::from_str(&raw)?)
 }
 
+#[must_use]
 pub fn filter_tasks<'a>(index: &'a BrainIndexDocument, query: &str) -> Vec<&'a BrainTaskRecord> {
     let q = query.trim().to_lowercase();
     if q.is_empty() {

@@ -1,6 +1,6 @@
 name: Deploy Cloudflare Edge Control Plane & Landing
 
-on:
+"on":
   push:
     branches: [dev, main]
     paths:
@@ -12,21 +12,48 @@ on:
       - '.github/workflows/deploy-cloudflare.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   deploy-edge-control-plane:
     name: Deploy OIDC + Webhooks + OTel DX + Brain Sync Worker
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, default]
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run boundaries:check
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '26'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.5
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Verify contract boundaries
+        run: bun run boundaries:check
+      - name: Skip when Cloudflare credentials are not configured
+        id: gate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not configured — skipping deploy."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
       - name: Deploy Cloudflare Worker & Apply D1 Migrations
-        uses: cloudflare/wrangler-action@v3
+        if: steps.gate.outputs.skip != 'true'
+        uses: cloudflare/wrangler-action@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -35,12 +62,29 @@ jobs:
 
   deploy-landing-pages:
     name: Deploy Landing Showcase to Cloudflare Pages
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, X64, default]
     needs: deploy-edge-control-plane
     if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v4
-      - uses: cloudflare/wrangler-action@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Skip when Cloudflare credentials are not configured
+        id: gate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not configured — skipping deploy."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+      - name: Deploy to Cloudflare Pages
+        if: steps.gate.outputs.skip != 'true'
+        uses: cloudflare/wrangler-action@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

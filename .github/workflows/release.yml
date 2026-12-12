@@ -1,0 +1,59 @@
+name: Release
+
+"on":
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: [self-hosted, linux, X64, default]
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Enable auto-merge on release-please PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          pr_num="$(gh pr list --repo "$GH_REPO" --base main --head release-please--branches--main --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$pr_num" ]; then
+            gh pr merge "$pr_num" --repo "$GH_REPO" --auto --squash || true
+            echo "Auto-merge enabled for release-please PR #$pr_num"
+            for _ in $(seq 1 12); do
+              pr_state="$(gh pr view "$pr_num" --repo "$GH_REPO" --json state --jq .state)"
+              if [ "$pr_state" = "MERGED" ]; then
+                echo "Release-please PR #$pr_num merged; dispatching CI and Release once."
+                gh workflow run ci.yml --repo "$GH_REPO" --ref main || true
+                gh workflow run release.yml --repo "$GH_REPO" --ref main || true
+                break
+              fi
+              sleep 10
+            done
+          fi

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" viewBox="0 0 24 24">
+  <title>CRAFT Build Icon</title>
+  <desc>
+    CRAFT core build icon for Build.
+  </desc>
+  <path d="m14.5 5.5 4 4-9 9-4-4z"/>
+  <path d="M5.5 14.5 4 20l5.5-1.5M12 8l4 4"/>
+</svg>
+

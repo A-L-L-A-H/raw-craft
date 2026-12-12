@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
 import { validateSafeControlPlaneUrl } from '../../apps/api/src/routes/controlPlaneProxy.ts';
+import { CONTRACT_TEST_SERVER_OPTIONS } from './helpers/pluginHarness.ts';
 
 const ROOT = process.cwd();
 
@@ -153,6 +154,7 @@ test('Live Fastify route wiring smoke check: all 37 Data Plane, Bridge, Control 
   const { app, db } = await createCraftFastifyApp({
     dbPath: ':memory:',
     serveWeb: false,
+    ...CONTRACT_TEST_SERVER_OPTIONS,
   });
 
   try {

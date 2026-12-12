@@ -47,6 +47,16 @@ export type {
 export interface CraftDatabaseOptions {
   installAuth?: boolean;
   seedDemoOperators?: boolean;
+  /**
+   * Additional marketplace add-on ids to seed and mount on cold start.
+   *
+   * The zero-bloat solo-local default installs only the starter bundle
+   * (`craft.base`, `addon.mission_yard`, `addon.bazaar`). Optional server
+   * companions such as `addon.signal_tower` and `addon.observatory` stay
+   * opt-in; CI and contract tests can request them here so the full API
+   * surface is mounted without an HTTP bootstrap round-trip.
+   */
+  installPlugins?: readonly string[];
 }
 
 interface RawInstalledPluginRow {
@@ -99,6 +109,7 @@ export class CraftDatabase {
 
     this.ensurePluginTable();
     this.seedStarterPlugins();
+    this.seedAdditionalPlugins(options.installPlugins ?? []);
     this.hydratePersistedPlugins(options);
 
     this.syncReport = syncDeclarativeModels(this.db, this.kernel);
@@ -133,6 +144,30 @@ export class CraftDatabase {
     `);
 
     for (const id of STARTER_ADDON_IDS) {
+      const addon = this.kernel.getAddon(id) ?? getCatalogAddonById(id);
+      if (!addon) continue;
+      stmt.run(
+        addon.id,
+        addon.name,
+        addon.version,
+        addon.worldSlug ? 'world' : 'bundle',
+        addon.worldSlug ?? null,
+        now
+      );
+    }
+  }
+
+  private seedAdditionalPlugins(pluginIds: readonly string[]): void {
+    if (pluginIds.length === 0) return;
+
+    const now = new Date().toISOString();
+    const stmt = this.db.prepare(`
+      INSERT OR IGNORE INTO "craft_installed_plugins"
+        ("id", "name", "version", "kind", "world_slug", "enabled", "core_protected", "sha256", "size_bytes", "manifest_json", "installed_at")
+      VALUES (?, ?, ?, ?, ?, 1, 0, 'core-builtin', 0, NULL, ?)
+    `);
+
+    for (const id of pluginIds) {
       const addon = this.kernel.getAddon(id) ?? getCatalogAddonById(id);
       if (!addon) continue;
       stmt.run(

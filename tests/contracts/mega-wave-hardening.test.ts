@@ -13,6 +13,7 @@ import {
   craftEventBus,
   createCraftFastifyApp,
 } from '../../apps/api/src/index.ts';
+import { CONTRACT_TEST_SERVER_OPTIONS } from './helpers/pluginHarness.ts';
 
 test('Wave 1: Fastify HTTP perimeter headers, correlation ID, bidirectional Zod header, and SQLite WAL pragmas', async () => {
   // Verify WAL journal mode activates on file-backed SQLite databases
@@ -33,6 +34,7 @@ test('Wave 1: Fastify HTTP perimeter headers, correlation ID, bidirectional Zod 
   const { app, db } = await createCraftFastifyApp({
     dbPath: ':memory:',
     serveWeb: false,
+    ...CONTRACT_TEST_SERVER_OPTIONS,
   });
 
   try {
@@ -86,6 +88,7 @@ test('Wave 3: Single-roundtrip /api/bootstrap, live EventBus mutation broadcast,
   const { app, db } = await createCraftFastifyApp({
     dbPath: ':memory:',
     serveWeb: false,
+    ...CONTRACT_TEST_SERVER_OPTIONS,
   });
 
   try {

@@ -15,14 +15,27 @@ import { runCraftDoctor } from '../../tooling/craft-doctor.ts';
 
 const ROOT = process.cwd();
 
-test('zero reverse-imports into src/ across ALL 11 packages in packages/*', () => {
+test('zero reverse-imports into src/ across ALL registered shared packages in packages/*', () => {
   const packagesDir = path.join(ROOT, 'packages');
   const pkgDirs = fs
     .readdirSync(packagesDir, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name);
 
-  assert.equal(pkgDirs.length, 11, `Expected 11 shared packages, got ${pkgDirs.length}`);
+  // The expected count is derived from the workspace registry SSOT so adding a
+  // shared package does not require editing this contract test.
+  const registry = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'contracts', 'workspace-registry.json'), 'utf8')
+  ) as { packages?: Array<{ path: string }> };
+  const registeredCount = (registry.packages ?? []).filter((p) =>
+    p.path.startsWith('packages/')
+  ).length;
+
+  assert.equal(
+    pkgDirs.length,
+    registeredCount,
+    `Expected ${registeredCount} shared packages (per workspace registry), got ${pkgDirs.length}`
+  );
 
   const boundary = runArchitectureBoundaryCheck(ROOT);
   const reverseViolations = boundary.errors.filter((e) =>
@@ -31,12 +44,13 @@ test('zero reverse-imports into src/ across ALL 11 packages in packages/*', () =
   assert.deepEqual(reverseViolations, [], `Reverse imports found: ${reverseViolations.join('; ')}`);
 });
 
-test('@craft/kernel and @craft/addons load all 99 Worlds and 100 Add-Ons without src/ back-refs', () => {
+test('@craft/kernel and @craft/addons load all 99 Worlds and every registered Add-On without src/ back-refs', () => {
   assert.equal(UNIVERSE_WORLDS.length, 27);
   assert.equal(ALL_99_WORLDS.length, 99);
 
   const kernel = createCraftKernel();
-  assert.equal(kernel.listAddons().length, 100);
+  // craft.base + craft.addon_i18n + the 99 World add-ons.
+  assert.equal(kernel.listAddons().length, 101);
   assert.deepEqual(kernel.verifyDependencies(), []);
 
   const coverage = computeContinentCoverage(['headquarters', 'garage', 'exchange'], []);

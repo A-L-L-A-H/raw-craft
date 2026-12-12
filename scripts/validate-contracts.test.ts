@@ -9,6 +9,7 @@ import { craftKernel } from '@craft/addons';
 import { KERNEL_API_ROUTES } from '@craft/kernel';
 import { CraftDatabase } from '../apps/api/src/db.ts';
 import { registerKernelRoutes } from '../apps/api/src/ormRouter.ts';
+import { createFullKernelDatabase } from '../tests/contracts/helpers/pluginHarness.ts';
 
 const ROOT = process.cwd();
 const ALLOWED_LAYOUTS = new Set(['main-rail', 'balanced-split', 'full-ledger']);
@@ -33,7 +34,8 @@ function walkSourceFiles(dir: string, exts = /\.(ts|tsx|rs|json|toml)$/): string
 /* ========================================================================= */
 test('Gate 1: All 99 Bellum Worlds (27 Primary + 72 Expansion) + craft.base register cleanly with valid CLM presets and ORM ViewSpecs', () => {
   assert.equal(craftKernel.verifyDependencies().length, 0);
-  assert.equal(craftKernel.listAddons().length, 100);
+  // craft.base + craft.addon_i18n + the 99 World add-ons.
+  assert.equal(craftKernel.listAddons().length, 101);
 
   const models = craftKernel.resolveModels();
   for (const world of UNIVERSE_WORLDS) {
@@ -197,7 +199,9 @@ test('Gate 5: Every /assets/* path referenced in apps/web/src/ and all 27 UNIVER
 /* GATE 6: LIVE HTTP END-TO-END KERNEL CONTRACT TEST                         */
 /* ========================================================================= */
 test('Gate 6: Live HTTP integration contract across Health, Meta, Add-Ons, ORM CRUD, Actions & Handoff', async () => {
-  const db = new CraftDatabase(':memory:');
+  // The default cold start mounts only the starter bundle; this gate asserts the
+  // full 99-world catalogue, so it runs against the complete add-on kernel.
+  const db = createFullKernelDatabase(':memory:');
   const app = Fastify({ logger: false });
   registerKernelRoutes(app, db);
   await app.listen({ port: 0, host: '127.0.0.1' });
@@ -215,8 +219,8 @@ test('Gate 6: Live HTTP integration contract across Health, Meta, Add-Ons, ORM C
       runtime: { kernelMode: string };
     };
     assert.equal(health.status, 'ok');
-    assert.equal(health.database.addonsLoaded, 100);
-    assert.equal(health.database.modelsSynced, 126);
+    assert.equal(health.database.addonsLoaded, 102);
+    assert.equal(health.database.modelsSynced, 127);
     assert.equal(health.runtime.kernelMode, 'odoo-style-orm-auto-sync');
 
     const meta = (await (await fetch(`${base}/api/meta`)).json()) as {
@@ -226,13 +230,13 @@ test('Gate 6: Live HTTP integration contract across Health, Meta, Add-Ons, ORM C
     };
     assert.equal(meta.worldsCount, 27);
     assert.equal(meta.nexusCapabilitiesCount, NEXUS_CAPABILITIES.length);
-    assert.equal(meta.addonsCount, 100);
+    assert.equal(meta.addonsCount, 102);
 
     // 2. Add-On list + toggle persistence
     const addonsPayload = (await (
       await fetch(`${base}/api/addons?workspaceId=ws-studio-zero`)
     ).json()) as { addons: Array<{ id: string; worldSlug: string | null; installed: boolean }> };
-    assert.equal(addonsPayload.addons.length, 100);
+    assert.equal(addonsPayload.addons.length, 102);
 
     const toggleRes = await fetch(`${base}/api/addons/commerce-harbor/toggle`, {
       method: 'POST',

@@ -10,6 +10,7 @@ import { CRAFT_COLORS, CRAFT_IDENTITY } from '../../packages/theme/src/index.ts'
 import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
 import { runArchitectureBoundaryCheck } from '../../tooling/boundary-check.ts';
 import { runCraftDoctor } from '../../tooling/craft-doctor.ts';
+import { CONTRACT_TEST_SERVER_OPTIONS } from './helpers/pluginHarness.ts';
 
 function createInjectFetch(
   app: Awaited<ReturnType<typeof createCraftFastifyApp>>['app']
@@ -51,6 +52,7 @@ test('Single-gate @craft/sdk executes full Fastify 5 round-trips and returns str
   const { app, db } = await createCraftFastifyApp({
     dbPath: ':memory:',
     serveWeb: false,
+    ...CONTRACT_TEST_SERVER_OPTIONS,
   });
 
   try {

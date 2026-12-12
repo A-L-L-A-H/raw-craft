@@ -15,14 +15,13 @@ use std::time::Duration;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let brain_dir = std::env::var("CRAFT_BRAIN_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("brain"));
+    let brain_dir =
+        std::env::var("CRAFT_BRAIN_DIR").map_or_else(|_| PathBuf::from("brain"), PathBuf::from);
 
     let mut state = AgentTuiState::new(&brain_dir)?;
     state.refresh_agent_status().await;
 
-    let mut sse_rx = sse::spawn_sse_listener(state.edge_url.clone());
+    let mut sse_rx = sse::spawn_sse_listener(&state.edge_url);
 
     enable_raw_mode()?;
     let mut stdout = io::stdout();
@@ -84,7 +83,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     KeyCode::Down | KeyCode::Char('j') => {
                         if !state.index.tasks.is_empty() {
-                            state.selected_task = (state.selected_task + 1) % state.index.tasks.len();
+                            state.selected_task =
+                                (state.selected_task + 1) % state.index.tasks.len();
                             list_state.select(Some(state.selected_task));
                         }
                     }
@@ -102,12 +102,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     KeyCode::Char('d') => state.run_doctor_audit().await,
                     KeyCode::Char('p') => {
                         if !state.staged_patches.is_empty() {
-                            state.selected_patch = (state.selected_patch + 1) % state.staged_patches.len();
+                            state.selected_patch =
+                                (state.selected_patch + 1) % state.staged_patches.len();
                         }
                     }
                     KeyCode::Char('b') => {
                         if !state.patch_batches.is_empty() {
-                            state.selected_batch = (state.selected_batch + 1) % state.patch_batches.len();
+                            state.selected_batch =
+                                (state.selected_batch + 1) % state.patch_batches.len();
                         }
                     }
                     KeyCode::Char('c') => {

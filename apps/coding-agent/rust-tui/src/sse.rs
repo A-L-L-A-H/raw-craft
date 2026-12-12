@@ -3,18 +3,15 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 
 #[derive(Debug, Clone)]
-pub enum SseMessage {
+pub(crate) enum SseMessage {
     Connected,
-    ForgeEvent {
-        event_type: String,
-        summary: String,
-    },
+    ForgeEvent { event_type: String, summary: String },
     Disconnected(String),
 }
 
 /// Spawns a non-blocking Tokio task that consumes `/api/control-plane/agent/stream`
 /// using chunked HTTP reads and forwards parsed SSE frames over a bounded channel.
-pub fn spawn_sse_listener(edge_url: String) -> mpsc::Receiver<SseMessage> {
+pub(crate) fn spawn_sse_listener(edge_url: &str) -> mpsc::Receiver<SseMessage> {
     let (tx, rx) = mpsc::channel(64);
     let stream_url = format!("{}/agent/stream", edge_url.trim_end_matches('/'));
 
@@ -50,12 +47,17 @@ pub fn spawn_sse_listener(edge_url: String) -> mpsc::Receiver<SseMessage> {
                         }
                     }
                     let _ = tx
-                        .send(SseMessage::Disconnected("SSE stream closed; reconnecting".to_string()))
+                        .send(SseMessage::Disconnected(
+                            "SSE stream closed; reconnecting".to_string(),
+                        ))
                         .await;
                 }
                 Ok(resp) => {
                     let _ = tx
-                        .send(SseMessage::Disconnected(format!("SSE HTTP {}", resp.status())))
+                        .send(SseMessage::Disconnected(format!(
+                            "SSE HTTP {}",
+                            resp.status()
+                        )))
                         .await;
                 }
                 Err(err) => {

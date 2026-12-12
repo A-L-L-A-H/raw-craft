@@ -24,12 +24,14 @@ impl Default for DesktopHarnessConfig {
     }
 }
 
+#[derive(Debug)]
 pub struct DesktopAgentBridge {
     client: Client,
     config: DesktopHarnessConfig,
 }
 
 impl DesktopAgentBridge {
+    #[must_use]
     pub fn new(config: DesktopHarnessConfig) -> Self {
         Self {
             client: Client::new(),
@@ -37,20 +39,21 @@ impl DesktopAgentBridge {
         }
     }
 
+    #[must_use]
     pub fn control_plane_url(&self, path: &str) -> String {
         let base = self.config.gateway_base_url.trim_end_matches('/');
         format!("{base}/api/control-plane{path}")
     }
 
+    #[must_use]
     pub fn compute_url(&self, path: &str) -> String {
         let base = self.config.rust_compute_url.trim_end_matches('/');
         format!("{base}{path}")
     }
 
+    #[must_use]
     pub fn contract_checksum() -> String {
-        load_schema_version()
-            .map(|v| v.master_checksum)
-            .unwrap_or_else(|_| "unknown".to_string())
+        load_schema_version().map_or_else(|_| "unknown".to_string(), |v| v.master_checksum)
     }
 
     pub async fn fetch_agent_status(&self) -> Result<Value, reqwest::Error> {

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+  <title>CRAFT Release Icon</title>
+  <desc>CRAFT core build icon for Release.</desc>
+  <path d="M12 3.5C15.8 5.2 17.5 9 17.5 13L12 16.5L6.5 13C6.5 9 8.2 5.2 12 3.5Z"/><circle cx="12" cy="10" r="1.5"/><path d="M6.5 13L4 16L7.5 16.5M17.5 13L20 16L16.5 16.5M12 16.5V20.5"/>
+</svg>

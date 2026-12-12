@@ -2,7 +2,10 @@
   "version": "4.2.0",
   "owner": "platform-security",
   "rules": {
-    "forbidSecretClientPrefixes": ["VITE_", "NEXT_PUBLIC_"],
+    "forbidSecretClientPrefixes": [
+      "VITE_",
+      "NEXT_PUBLIC_"
+    ],
     "mustMatchEnvExample": true
   },
   "variables": [
@@ -133,6 +136,46 @@
       "requiredInProd": false,
       "inEnvExample": false,
       "purpose": "Platform-injected server-side Gemini API key (never exposed to browser)"
+    },
+    {
+      "key": "CRAFT_CORS_ORIGINS",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "",
+      "description": "Comma-separated list of allowed browser origins for the Data Plane HTTP perimeter (CORS). Empty means same-origin only."
+    },
+    {
+      "key": "CRAFT_DB_PATH",
+      "sensitivity": "internal",
+      "inEnvExample": true,
+      "required": false,
+      "default": "data/craft.sqlite",
+      "description": "Filesystem path of the local SQLite Data Plane database file."
+    },
+    {
+      "key": "CRAFT_HTTP_LOGS",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "0",
+      "description": "Set to 1 to emit structured JSON HTTP request telemetry logs (also enabled in production)."
+    },
+    {
+      "key": "CRAFT_RATE_LIMIT_MAX",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "1200",
+      "description": "Maximum HTTP requests per window for the Data Plane rate limiter."
+    },
+    {
+      "key": "CRAFT_STRICT_RESPONSE_CHECK",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "0",
+      "description": "Set to 1 to enforce bidirectional Zod response contract verification in production."
     }
   ]
 }

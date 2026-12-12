@@ -35,9 +35,10 @@ test('3-Language SSOT Contract Parity (TS <-> Rust <-> Go) and Full API Route co
 
   const summary = getContractParitySummary();
   assert.equal(summary.registeredAppsCount, 9);
-  assert.equal(summary.registeredPackagesCount, 11);
+  // The registry SSOT now carries 16 shared packages (14 TypeScript + 2 Go).
+  assert.equal(summary.registeredPackagesCount, 16);
   assert.equal(summary.registeredCratesCount, 8);
-  assert.ok(summary.contractedEnvVarsCount >= 16);
+  assert.ok(summary.contractedEnvVarsCount >= 21);
 
   // Full API Route parity: Data Plane (44) + Control Plane Bridge (75)
   const dpParity = checkDataPlaneRouteParity(ROOT);

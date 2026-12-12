@@ -26,6 +26,7 @@ pub struct OutboxStats {
     pub last_cursor_hlc: Option<String>,
 }
 
+#[derive(Debug)]
 pub struct LocalFirstDb {
     conn: Connection,
 }
@@ -101,7 +102,11 @@ impl LocalFirstDb {
         Ok(items)
     }
 
-    pub fn mark_synced(&self, mutation_ids: &[String], cursor_hlc: &str) -> Result<usize, rusqlite::Error> {
+    pub fn mark_synced(
+        &self,
+        mutation_ids: &[String],
+        cursor_hlc: &str,
+    ) -> Result<usize, rusqlite::Error> {
         let mut updated = 0usize;
         for id in mutation_ids {
             updated += self.conn.execute(
@@ -117,8 +122,11 @@ impl LocalFirstDb {
     }
 
     pub fn pending_count(&self) -> Result<i64, rusqlite::Error> {
-        self.conn
-            .query_row("SELECT COUNT(*) FROM sync_outbox WHERE synced = 0", [], |r| r.get(0))
+        self.conn.query_row(
+            "SELECT COUNT(*) FROM sync_outbox WHERE synced = 0",
+            [],
+            |r| r.get(0),
+        )
     }
 
     pub fn stats(&self) -> Result<OutboxStats, rusqlite::Error> {
@@ -143,6 +151,7 @@ impl LocalFirstDb {
         })
     }
 
+    #[must_use]
     pub fn next_hlc(device_id: &str, epoch_ms: u64, counter: u32) -> String {
         let hlc = Hlc {
             physical_ms: epoch_ms,

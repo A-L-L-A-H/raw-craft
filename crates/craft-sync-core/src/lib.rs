@@ -22,6 +22,7 @@ pub struct Hlc {
 }
 
 impl Hlc {
+    #[must_use]
     pub fn parse(raw: &str) -> Option<Self> {
         let (left, device) = raw.trim().split_once('@')?;
         let (ms_str, cnt_str) = left.split_once('#')?;
@@ -32,8 +33,12 @@ impl Hlc {
         })
     }
 
+    #[must_use]
     pub fn format(&self) -> String {
-        format!("{:013}#{:04}@{}", self.physical_ms, self.counter, self.device_id)
+        format!(
+            "{:013}#{:04}@{}",
+            self.physical_ms, self.counter, self.device_id
+        )
     }
 }
 
@@ -70,6 +75,7 @@ pub struct SyncMergeDecision {
     pub reason: String,
 }
 
+#[must_use]
 pub fn resolve_sync_conflict(input: &SyncMergeInput) -> SyncMergeDecision {
     let is_protected = input
         .world_slug
@@ -91,7 +97,10 @@ pub fn resolve_sync_conflict(input: &SyncMergeInput) -> SyncMergeDecision {
         }
     }
 
-    match (Hlc::parse(&input.incoming_hlc), Hlc::parse(&input.current_hlc)) {
+    match (
+        Hlc::parse(&input.incoming_hlc),
+        Hlc::parse(&input.current_hlc),
+    ) {
         (Some(inc), Some(cur)) if inc >= cur => SyncMergeDecision {
             outcome: "applied".to_string(),
             winning_hlc: input.incoming_hlc.clone(),

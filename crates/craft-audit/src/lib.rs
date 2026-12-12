@@ -27,6 +27,7 @@ pub struct AuditHashResult {
     pub algorithm: String,
 }
 
+#[must_use]
 pub fn compute_audit_hash(input: &AuditHashInput) -> AuditHashResult {
     let preimage = [
         input.previous_hash.as_str(),
@@ -51,6 +52,7 @@ pub fn compute_audit_hash(input: &AuditHashInput) -> AuditHashResult {
     }
 }
 
+#[must_use]
 pub fn sign_webhook_payload(secret: &str, timestamp: &str, raw_body: &str) -> Option<String> {
     let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).ok()?;
     mac.update(format!("{timestamp}.{raw_body}").as_bytes());

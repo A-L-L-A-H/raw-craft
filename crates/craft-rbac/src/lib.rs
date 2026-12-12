@@ -20,6 +20,7 @@ pub struct AccessDecision {
     pub reason: Option<String>,
 }
 
+#[must_use]
 pub fn evaluate_access(role: &str, world_slug: &str, mode: AccessMode) -> AccessDecision {
     let Ok(contract) = load_rbac_contract() else {
         return AccessDecision {
