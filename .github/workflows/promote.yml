@@ -16,9 +16,10 @@ permissions:
   actions: write
 
 concurrency:
-  # Keyed per run attempt so a fresh push never queues behind an older
-  # promotion attempt on the same ref.
-  group: promotion-${{ github.repository }}-${{ github.ref }}-${{ github.run_id }}
+  # Serialized per repository and ref, so two promotion attempts for the same
+  # ref cannot run at once. Keying on run_id gave every attempt its own group
+  # and excluded nothing.
+  group: promotion-${{ github.repository }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -31,6 +32,12 @@ jobs:
       pull-requests: write
       actions: write
       checks: read
+    # The promote job (on refs/heads/dev) and the sync job (on refs/heads/main)
+    # both push refs/heads/dev. A per-ref group puts them in different groups,
+    # so the branch itself is what has to be the unit of exclusion.
+    concurrency:
+      group: dev-branch-updates
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -219,6 +226,10 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+    # Shares the group with the promote job: both push refs/heads/dev.
+    concurrency:
+      group: dev-branch-updates
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
