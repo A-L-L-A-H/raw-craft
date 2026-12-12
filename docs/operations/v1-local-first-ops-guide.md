@@ -32,19 +32,27 @@ by itself.
 
 | Tahap | Pemicu | Tindakan |
 | --- | --- | --- |
-| Verifikasi | push / PR ke `dev` atau `main` | `commitlint`, gerbang kontrak + Brain + boundary, lint + test + build TypeScript, fmt + clippy + test Rust, dan pemindaian rahasia gitleaks |
-| Promosi | push ke `dev` | Membuka PR `dev` → `main`, menunggu keempat check wajib pada SHA head yang sama, lalu menyalakan auto-merge |
+| Verifikasi | push / PR ke `dev` atau `main` | `commitlint`, gerbang kontrak + Brain + boundary, lint + test + build TypeScript, fmt + clippy + test Rust, pemindaian rahasia gitleaks, dan branch guard |
+| Promosi | push ke `dev` | Menyinkronkan `dev` dengan `main`, membuka PR `dev` → `main`, menunggu kelima check wajib pada SHA head yang sama, lalu menyalakan auto-merge |
 | Sinkronisasi | push ke `main` | Mempatahkan `dev` kembali ke `main` sehingga kedua branch selalu sinkron |
-| Rilis | push ke `main` | release-please membuka PR rilis, auto-merge, lalu menandai tag dan membuat GitHub Release |
+| Rilis | push ke `main` | Menghitung versi berikutnya dari conventional commit di `main`, menunggu CI `main` hijau, lalu menandai tag dan membuat GitHub Release |
 | Edge | push yang menyentuh jalur edge/landing/kontrak | Deploy Worker Cloudflare + Landing Pages, dan dilewati dengan rapi bila kredensial Cloudflare belum dikonfigurasi |
 
-`main` dilindungi branch protection: keempat check wajib harus lolos, force-push
-dan penghapusan branch dinonaktifkan, dan PR yang masuk ke `main` hanya diterima
-dari `dev` (PR rilis release-please dikecualikan karena dibuat bot dari commit
-yang sudah lewat promosi `dev` → `main`).
+`main` dilindungi branch protection: kelima check wajib (`commitlint`, `verify`,
+`rust-workspace`, `security`, `branch-guard`) harus lolos, force-push dan
+penghapusan branch dinonaktifkan, dan PR yang masuk ke `main` hanya diterima
+dari `dev`.
 
-Semua commit mengikuti Conventional Commits, karena release-please menyusun
-changelog dari subjek commit.
+Rilis tidak memakai pull request. PR yang dibuka dengan `GITHUB_TOKEN` tidak
+memunculkan event `pull_request`, sehingga CI-nya tidak pernah jalan, check
+wajibnya tidak pernah dilaporkan, dan branch protection tidak akan pernah
+melepaskannya. Sebagai gantinya, tag git adalah satu-satunya sumber kebenaran:
+versi dihitung dari subjek conventional commit yang mendarat di `main`, rilis
+dipotong hanya setelah CI `main` hijau, dan `package.json` hanya mencerminkan
+tag tersebut.
+
+Semua commit mengikuti Conventional Commits, karena versi rilis dihitung dari
+subjek commit.
 
 ---
 
