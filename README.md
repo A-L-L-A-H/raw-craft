@@ -42,7 +42,11 @@ allowed, and a pull request into `main` is only accepted from `dev`.
 | `ci.yml` | push/PR to `dev` or `main` | commitlint, contract/brain/boundary gates, TypeScript lint + test + build, Rust fmt/clippy/test, gitleaks secret scan, and the branch guard |
 | `promote.yml` | push to `dev` or `main` | syncs `dev` with `main`, opens the `dev` → `main` promotion PR, waits for the required checks on the exact head SHA, enables auto-merge, then fast-forwards `dev` back to `main` |
 | `release.yml` | push to `main` | computes the next version from the conventional commits on `main`, waits for `main`'s CI to go green, then cuts the tag and publishes the GitHub release |
-| `deploy-cloudflare.yml` | push touching the edge/landing/contract paths | deploys the Cloudflare Worker and landing Pages, skipping cleanly when Cloudflare credentials are not configured |
+| `deploy-cloudflare.yml` | manual dispatch only | deploys the Cloudflare Worker and the landing Pages on request; nothing is deployed by a push |
+
+The Cloudflare deployment is opt-in. It only runs when the workflow is
+dispatched by hand, and it skips cleanly when the Cloudflare credentials are
+not configured.
 
 The branch guard lives inside `ci.yml`, so a single run reports every required
 check — `commitlint`, `verify`, `rust-workspace`, `security` and

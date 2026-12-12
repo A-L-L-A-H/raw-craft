@@ -1,16 +1,20 @@
 name: Deploy Cloudflare Edge Control Plane & Landing
 
+# Deployment is opt-in: it only runs when it is dispatched by hand. The edge
+# plane and the landing pages stay unpublished until that is wanted, so a
+# push never deploys anything on its own.
 "on":
-  push:
-    branches: [dev, main]
-    paths:
-      - 'apps/edge-cloudflare/**'
-      - 'apps/landing/**'
-      - 'contracts/**'
-      - 'packages/contracts/**'
-      - 'packages/sync-client/**'
-      - '.github/workflows/deploy-cloudflare.yml'
   workflow_dispatch:
+    inputs:
+      target:
+        description: Which Cloudflare project to deploy
+        required: true
+        default: edge
+        type: choice
+        options:
+          - edge
+          - landing
+          - both
 
 permissions:
   contents: read
@@ -23,6 +27,7 @@ jobs:
   deploy-edge-control-plane:
     name: Deploy OIDC + Webhooks + OTel DX + Brain Sync Worker
     runs-on: ubuntu-latest
+    if: inputs.target == 'edge' || inputs.target == 'both'
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -63,8 +68,9 @@ jobs:
   deploy-landing-pages:
     name: Deploy Landing Showcase to Cloudflare Pages
     runs-on: ubuntu-latest
-    needs: deploy-edge-control-plane
-    if: github.ref == 'refs/heads/main'
+    # The landing pages deploy on their own: they do not wait for the edge
+    # worker, which may be skipped entirely.
+    if: (inputs.target == 'landing' || inputs.target == 'both') && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
