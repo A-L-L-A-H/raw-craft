@@ -39,15 +39,21 @@ allowed, and a pull request into `main` is only accepted from `dev`.
 
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
-| `ci.yml` | push/PR to `dev` or `main` | commitlint, contract/brain/boundary gates, TypeScript lint + test + build, Rust fmt/clippy/test, gitleaks secret scan |
-| `promote.yml` | push to `dev` or `main` | opens the `dev` → `main` promotion PR, waits for the required checks on the exact head SHA, enables auto-merge, then fast-forwards `dev` back to `main` |
-| `release.yml` | push to `main` | release-please opens the release PR and auto-merges it, cutting the tag and GitHub release |
+| `ci.yml` | push/PR to `dev` or `main` | commitlint, contract/brain/boundary gates, TypeScript lint + test + build, Rust fmt/clippy/test, gitleaks secret scan, and the branch guard |
+| `promote.yml` | push to `dev` or `main` | syncs `dev` with `main`, opens the `dev` → `main` promotion PR, waits for the required checks on the exact head SHA, enables auto-merge, then fast-forwards `dev` back to `main` |
+| `release.yml` | push to `main` | computes the next version from the conventional commits on `main`, waits for `main`'s CI to go green, then cuts the tag and publishes the GitHub release |
 | `deploy-cloudflare.yml` | push touching the edge/landing/contract paths | deploys the Cloudflare Worker and landing Pages, skipping cleanly when Cloudflare credentials are not configured |
-| `branch-guard-main.yml` | pull request to `main` | blocks any promotion PR whose head branch is not `dev` |
+
+The branch guard lives inside `ci.yml`, so a single run reports every required
+check — `commitlint`, `verify`, `rust-workspace`, `security` and
+`branch-guard` — against the same commit. `main` is protected: those five
+checks must pass, force-pushes and branch deletion are disabled, and only a
+pull request from `dev` is accepted.
 
 Commits must follow Conventional Commits (enforced by `commitlint` locally via
-`lefthook` and in CI). Releases are cut by release-please from the commit
-history, so the commit subject is what ends up in the changelog.
+`lefthook` and in CI). The release version is derived from those commit
+subjects, and the git tag is the single source of truth — `package.json` only
+mirrors it.
 
 Run the Coding Agent Eval Arena (offline deterministic suite):
 
