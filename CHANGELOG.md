@@ -1,5 +1,25 @@
 # Changelog
 
+## [4.1.1](https://github.com/A-L-L-A-H/raw-craft/compare/v4.1.0...v4.1.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **ci:** accept the bot author logins the release pull request actually uses ([cd6cea4](https://github.com/A-L-L-A-H/raw-craft/commit/cd6cea4ac20d96a7c2d18b7bbbb97234a71e0efa))
+* **ci:** fold the branch guard into CI so one dispatch produces every gate ([9901ffb](https://github.com/A-L-L-A-H/raw-craft/commit/9901ffbb5b62bc7fac05b5ffb8c35952eb3561f5))
+* **ci:** let the gate waiter read the most recent check-run per name ([5c428b7](https://github.com/A-L-L-A-H/raw-craft/commit/5c428b7d6dcb1bf8728ccd1f183eed9f82d94725))
+* **ci:** match the bot author by identity rather than by exact login ([3ae8e51](https://github.com/A-L-L-A-H/raw-craft/commit/3ae8e516543fb75bb35b1a53796ea9e16944787e))
+* **ci:** retry the dev sync against a moved branch ([1c1189a](https://github.com/A-L-L-A-H/raw-craft/commit/1c1189a5c99c4a6da11cb5a48cc13e7939469c6b))
+* **ci:** sync dev with main before judging a promotion ([fbd06a8](https://github.com/A-L-L-A-H/raw-craft/commit/fbd06a83330bbe906a06107577f839d076ef5506))
+* **ci:** trim the pull request trigger to the events that change the head ([359567c](https://github.com/A-L-L-A-H/raw-craft/commit/359567c433be96040e11eeb03faaf8e4c70a1377))
+* **release:** gate the release pull request on real checks instead of an admin merge ([80a6789](https://github.com/A-L-L-A-H/raw-craft/commit/80a6789bf730437799c307b06fbeecd028580225))
+
+
+### Miscellaneous Chores
+
+* **release:** sync the version file with the 4.1.0 release ([b5ed1dd](https://github.com/A-L-L-A-H/raw-craft/commit/b5ed1dd5abf905ef2c0a4fc1ed28315a8841cb61))
+* **sync:** merge main into dev ([fe71987](https://github.com/A-L-L-A-H/raw-craft/commit/fe7198711681a899f9609cff728f827c2b338b3e))
+
 ## [4.1.0](https://github.com/A-L-L-A-H/raw-craft/compare/v4.0.0...v4.1.0) (2026-12-12)
 
 
