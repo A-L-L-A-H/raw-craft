@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>11 The Treasury — Finance OS</title>
+  <desc>Monolithic armored granite-and-iron fortress bank anchored by deep fluted stone piers, brass clerestory slits, and a giant circular spoked steel vault wheel door.</desc>
+  <defs>
+    <linearGradient id="tr-stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#767D8B"/>
+      <stop offset="100%" stop-color="#3C424F"/>
+    </linearGradient>
+    <linearGradient id="tr-vault" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F1EEE6"/>
+      <stop offset="50%" stop-color="#81858D"/>
+      <stop offset="100%" stop-color="#3C424F"/>
+    </linearGradient>
+    <linearGradient id="tr-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF3AD"/>
+      <stop offset="100%" stop-color="#FF9A3C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Stepped Armored Parapet Crown -->
+  <g id="tr-crown">
+    <path d="M132 168 L164 128 H476 L508 168 Z" fill="#C94D2B" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="216" y="102" width="208" height="32" rx="4" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+    <rect x="242" y="112" width="156" height="12" rx="2" fill="#FF6A24"/>
+    <rect x="104" y="168" width="432" height="34" rx="4" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+  </g>
+
+  <!-- Trapezoidal Granite Fortress Body with Fluted Piers -->
+  <g id="tr-body">
+    <path d="M114 202 H526 L552 536 H88 Z" fill="url(#tr-stone)" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <!-- Vertical fluted stone buttress piers -->
+    <rect x="128" y="202" width="46" height="334" fill="#525866" stroke="#17191E" stroke-width="6"/>
+    <rect x="192" y="202" width="38" height="334" fill="#464C59" stroke="#17191E" stroke-width="6"/>
+    <rect x="410" y="202" width="38" height="334" fill="#464C59" stroke="#17191E" stroke-width="6"/>
+    <rect x="466" y="202" width="46" height="334" fill="#525866" stroke="#17191E" stroke-width="6"/>
+    <!-- Brass-amber clerestory slits -->
+    <rect x="144" y="242" width="14" height="68" rx="3" fill="url(#tr-gold)" stroke="#17191E" stroke-width="4"/>
+    <rect x="144" y="340" width="14" height="68" rx="3" fill="url(#tr-gold)" stroke="#17191E" stroke-width="4"/>
+    <rect x="482" y="242" width="14" height="68" rx="3" fill="url(#tr-gold)" stroke="#17191E" stroke-width="4"/>
+    <rect x="482" y="340" width="14" height="68" rx="3" fill="url(#tr-gold)" stroke="#17191E" stroke-width="4"/>
+    <!-- Upper Ledger Slit Windows -->
+    <rect x="246" y="226" width="148" height="32" rx="4" fill="#17191E" stroke="#17191E" stroke-width="5"/>
+    <rect x="256" y="234" width="28" height="16" fill="url(#tr-gold)"/>
+    <rect x="294" y="234" width="52" height="16" fill="url(#tr-gold)"/>
+    <rect x="356" y="234" width="28" height="16" fill="url(#tr-gold)"/>
+  </g>
+
+  <!-- Giant Circular Spoked Steel Vault Door -->
+  <g id="tr-vault-door">
+    <circle cx="320" cy="402" r="118" fill="#20232A" stroke="#17191E" stroke-width="9"/>
+    <circle cx="320" cy="402" r="96" fill="url(#tr-vault)" stroke="#17191E" stroke-width="7"/>
+    <circle cx="320" cy="402" r="74" fill="#20232A" stroke="#FF6A24" stroke-width="5"/>
+    <!-- Locking bolts around ring -->
+    <circle cx="320" cy="316" r="6" fill="#D9F04A" stroke="#17191E" stroke-width="3"/>
+    <circle cx="406" cy="402" r="6" fill="#D9F04A" stroke="#17191E" stroke-width="3"/>
+    <circle cx="320" cy="488" r="6" fill="#D9F04A" stroke="#17191E" stroke-width="3"/>
+    <circle cx="234" cy="402" r="6" fill="#D9F04A" stroke="#17191E" stroke-width="3"/>
+    <!-- Spoked Wheel -->
+    <line x1="320" y1="340" x2="320" y2="464" stroke="#FF6A24" stroke-width="11" stroke-linecap="round"/>
+    <line x1="258" y1="402" x2="382" y2="402" stroke="#FF6A24" stroke-width="11" stroke-linecap="round"/>
+    <line x1="276" y1="358" x2="364" y2="446" stroke="#F1EEE6" stroke-width="7" stroke-linecap="round"/>
+    <line x1="364" y1="358" x2="276" y2="446" stroke="#F1EEE6" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="320" cy="402" r="24" fill="#FF6A24" stroke="#17191E" stroke-width="6"/>
+    <circle cx="320" cy="402" r="8" fill="#FAF8F2"/>
+  </g>
+
+  <!-- Stepped Granite Plinth -->
+  <g id="tr-plinth">
+    <rect x="64" y="534" width="512" height="22" rx="4" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="44" y="556" width="552" height="20" rx="4" fill="#3C424F" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

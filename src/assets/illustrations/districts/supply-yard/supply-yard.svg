@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>16 The Supply Yard — Supply Chain OS</title>
+  <desc>Intermodal rail freight warehouse with sawtooth steel roofs, stacked Signal Orange and Rust shipping containers, and a tall overhead straddle rail gantry crane.</desc>
+  <defs>
+    <linearGradient id="sy-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF4B8"/>
+      <stop offset="100%" stop-color="#FF9A3C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Overhead Straddle Rail Crane -->
+  <g id="sy-straddle-crane">
+    <rect x="78" y="128" width="484" height="36" rx="5" fill="#FF6A24" stroke="#17191E" stroke-width="8"/>
+    <path d="M116 128 L142 164 M168 128 L194 164 M220 128 L246 164 M394 128 L420 164 M446 128 L472 164 M498 128 L524 164" stroke="#17191E" stroke-width="6"/>
+    <!-- Left & Right Gantry Legs -->
+    <path d="M104 164 L82 534 H116 L136 164 Z" fill="#C94D2B" stroke="#17191E" stroke-width="7"/>
+    <path d="M536 164 L558 534 H524 L504 164 Z" fill="#C94D2B" stroke="#17191E" stroke-width="7"/>
+    <!-- Hoist Trolley & Container Spread -->
+    <rect x="274" y="164" width="92" height="34" rx="4" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <rect x="290" y="172" width="60" height="16" rx="2" fill="#D9F04A"/>
+    <line x1="296" y1="198" x2="296" y2="254" stroke="#17191E" stroke-width="5"/>
+    <line x1="344" y1="198" x2="344" y2="254" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <!-- Sawtooth Freight Warehouse (Background) -->
+  <g id="sy-warehouse">
+    <polygon points="134,316 134,242 254,316 254,242 374,316 374,242 494,316 494,458 134,458" fill="#464D5B" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="160" y="336" width="96" height="44" rx="4" fill="url(#sy-glow)" stroke="#17191E" stroke-width="5"/>
+    <rect x="276" y="336" width="96" height="44" rx="4" fill="url(#sy-glow)" stroke="#17191E" stroke-width="5"/>
+    <rect x="392" y="336" width="80" height="44" rx="4" fill="url(#sy-glow)" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <!-- Stacked Intermodal Shipping Containers -->
+  <g id="sy-containers">
+    <!-- Bottom Left Signal Orange Container -->
+    <rect x="134" y="454" width="176" height="80" rx="4" fill="#FF6A24" stroke="#17191E" stroke-width="7"/>
+    <line x1="162" y1="454" x2="162" y2="534" stroke="#17191E" stroke-width="4"/>
+    <line x1="190" y1="454" x2="190" y2="534" stroke="#17191E" stroke-width="4"/>
+    <line x1="218" y1="454" x2="218" y2="534" stroke="#17191E" stroke-width="4"/>
+    <line x1="246" y1="454" x2="246" y2="534" stroke="#17191E" stroke-width="4"/>
+    <line x1="274" y1="454" x2="274" y2="534" stroke="#17191E" stroke-width="4"/>
+
+    <!-- Bottom Right Slate Container -->
+    <rect x="328" y="454" width="176" height="80" rx="4" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+    <rect x="348" y="472" width="60" height="22" rx="3" fill="#D9F04A"/>
+    <line x1="428" y1="454" x2="428" y2="534" stroke="#81858D" stroke-width="4"/>
+    <line x1="456" y1="454" x2="456" y2="534" stroke="#81858D" stroke-width="4"/>
+    <line x1="484" y1="454" x2="484" y2="534" stroke="#81858D" stroke-width="4"/>
+
+    <!-- Top Stacked Rust Container -->
+    <rect x="234" y="378" width="172" height="76" rx="4" fill="#C94D2B" stroke="#17191E" stroke-width="7"/>
+    <line x1="264" y1="378" x2="264" y2="454" stroke="#17191E" stroke-width="4"/>
+    <line x1="294" y1="378" x2="294" y2="454" stroke="#17191E" stroke-width="4"/>
+    <line x1="324" y1="378" x2="324" y2="454" stroke="#17191E" stroke-width="4"/>
+    <line x1="354" y1="378" x2="354" y2="454" stroke="#17191E" stroke-width="4"/>
+    <line x1="384" y1="378" x2="384" y2="454" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Freight Rail Bed -->
+  <g id="sy-rails">
+    <rect x="52" y="532" width="536" height="22" rx="4" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="44" y="554" width="552" height="20" rx="4" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+    <rect x="96" y="560" width="448" height="8" rx="3" fill="#D9F04A"/>
+  </g>
+</svg>

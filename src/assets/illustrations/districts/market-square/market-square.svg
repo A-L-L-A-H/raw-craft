@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>13 The Market Square — Marketing &amp; Growth OS</title>
+  <desc>Electric punk-zine broadcast plaza crowned by triple cantilevered campaign billboards, rooftop megaphone broadcast horns, and glowing Acid Yellow zine kiosks.</desc>
+  <defs>
+    <linearGradient id="ms-wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A505E"/>
+      <stop offset="100%" stop-color="#20232A"/>
+    </linearGradient>
+    <linearGradient id="ms-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5BA"/>
+      <stop offset="100%" stop-color="#FF9B38"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rooftop Steel Truss & Twin Bullhorn Megaphone Masts -->
+  <g id="ms-truss">
+    <line x1="176" y1="286" x2="176" y2="112" stroke="#17191E" stroke-width="10"/>
+    <line x1="464" y1="286" x2="464" y2="124" stroke="#17191E" stroke-width="10"/>
+    <line x1="176" y1="286" x2="464" y2="148" stroke="#17191E" stroke-width="6"/>
+    <line x1="464" y1="286" x2="176" y2="148" stroke="#17191E" stroke-width="6"/>
+    <!-- Left Bullhorn Megaphone -->
+    <path d="M168 124 L112 96 L112 152 L168 124 Z" fill="#FF6A24" stroke="#17191E" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M92 104 Q78 124 92 144" stroke="#D9F04A" stroke-width="5" stroke-linecap="round"/>
+    <!-- Right Bullhorn Megaphone -->
+    <path d="M472 136 L528 108 L528 164 L472 136 Z" fill="#D9F04A" stroke="#17191E" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M548 116 Q562 136 548 156" stroke="#FF6A24" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Triple Cantilevered Punk-Zine Campaign Billboards -->
+  <g id="ms-billboards">
+    <!-- Top Tilted Signal Orange Billboard -->
+    <g transform="rotate(-3.5 320 170)">
+      <rect x="136" y="122" width="368" height="92" rx="6" fill="#FF6A24" stroke="#17191E" stroke-width="8"/>
+      <rect x="154" y="138" width="128" height="60" rx="3" fill="#17191E"/>
+      <polygon points="178,184 198,150 218,172 242,148 264,184" fill="#D9F04A"/>
+      <rect x="302" y="144" width="180" height="20" rx="3" fill="#FAF8F2"/>
+      <rect x="302" y="174" width="132" height="16" rx="3" fill="#17191E"/>
+    </g>
+    <!-- Mid Bone Paper Poster Board -->
+    <g transform="rotate(2.2 310 266)">
+      <rect x="108" y="226" width="388" height="76" rx="6" fill="#F1EEE6" stroke="#17191E" stroke-width="8"/>
+      <rect x="128" y="242" width="150" height="44" rx="4" fill="#C94D2B" stroke="#17191E" stroke-width="4"/>
+      <circle cx="332" cy="264" r="20" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+      <rect x="372" y="248" width="104" height="14" rx="3" fill="#17191E"/>
+      <rect x="372" y="270" width="76" height="12" rx="3" fill="#FF6A24"/>
+    </g>
+  </g>
+
+  <!-- Media Studio Base & Glowing Zine Kiosks -->
+  <g id="ms-studio">
+    <rect x="116" y="308" width="408" height="226" rx="6" fill="url(#ms-wall)" stroke="#17191E" stroke-width="8"/>
+    <!-- Acid Yellow Neon-Ink Trim Band -->
+    <rect x="104" y="314" width="432" height="18" rx="3" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+    <!-- Studio Glass Broadcast Windows -->
+    <rect x="142" y="352" width="166" height="92" rx="6" fill="url(#ms-glow)" stroke="#17191E" stroke-width="6"/>
+    <path d="M164 422 L198 386 L226 406 L278 368" stroke="#17191E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Right Stacked Poster Kiosk -->
+    <rect x="332" y="352" width="166" height="92" rx="6" fill="#17191E" stroke="#17191E" stroke-width="6"/>
+    <rect x="346" y="366" width="64" height="64" rx="4" fill="#FF6A24"/>
+    <rect x="422" y="366" width="62" height="28" rx="3" fill="#D9F04A"/>
+    <rect x="422" y="402" width="62" height="28" rx="3" fill="#F1EEE6"/>
+    <!-- Street Entry -->
+    <rect x="260" y="462" width="120" height="72" rx="4" fill="url(#ms-glow)" stroke="#17191E" stroke-width="6"/>
+    <line x1="320" y1="462" x2="320" y2="534" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <g id="ms-base">
+    <rect x="68" y="532" width="504" height="24" rx="5" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="48" y="556" width="544" height="18" rx="4" fill="#3B404D" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

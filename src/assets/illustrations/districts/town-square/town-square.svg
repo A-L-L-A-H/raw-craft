@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>18 The Town Square — Communication OS</title>
+  <desc>Circular civic amphitheater plaza anchored by an illuminated octagonal clock-and-broadcast spire pavilion, warm community notice boards, and radial lantern garlands.</desc>
+  <defs>
+    <linearGradient id="ts-roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF8142"/>
+      <stop offset="100%" stop-color="#C94D2B"/>
+    </linearGradient>
+    <linearGradient id="ts-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5BD"/>
+      <stop offset="100%" stop-color="#FF9C38"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Central Octagonal Clock & Broadcast Spire Pavilion -->
+  <g id="ts-spire">
+    <line x1="320" y1="74" x2="320" y2="128" stroke="#17191E" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="320" cy="70" r="10" fill="#D9F04A" stroke="#17191E" stroke-width="4.5"/>
+    <path d="M236 226 L320 116 L404 226 Z" fill="url(#ts-roof)" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="252" y="224" width="136" height="170" fill="#464D5B" stroke="#17191E" stroke-width="8"/>
+    <!-- Civic Clock Face -->
+    <circle cx="320" cy="278" r="34" fill="#F1EEE6" stroke="#17191E" stroke-width="6"/>
+    <path d="M320 278 V258 M320 278 L336 286" stroke="#FF6A24" stroke-width="5" stroke-linecap="round"/>
+    <!-- Warm Broadcast Arch -->
+    <path d="M276 394 V348 C276 326 364 326 364 348 V394 Z" fill="url(#ts-glow)" stroke="#17191E" stroke-width="6"/>
+  </g>
+
+  <!-- Radial Lantern Garlands Stretching to Side Kiosks -->
+  <g id="ts-garlands">
+    <path d="M252 248 Q166 296 106 334" stroke="#17191E" stroke-width="4.5" fill="none"/>
+    <path d="M388 248 Q474 296 534 334" stroke="#17191E" stroke-width="4.5" fill="none"/>
+    <circle cx="204" cy="278" r="8" fill="#D9F04A" stroke="#17191E" stroke-width="3.5"/>
+    <circle cx="154" cy="306" r="8" fill="#FF6A24" stroke="#17191E" stroke-width="3.5"/>
+    <circle cx="436" cy="278" r="8" fill="#D9F04A" stroke="#17191E" stroke-width="3.5"/>
+    <circle cx="486" cy="306" r="8" fill="#FF6A24" stroke="#17191E" stroke-width="3.5"/>
+  </g>
+
+  <!-- Left & Right Curved Community Notice Walls & Cafe Kiosks -->
+  <g id="ts-kiosks">
+    <path d="M74 360 L98 332 H202 L214 360 Z" fill="#FF6A24" stroke="#17191E" stroke-width="6"/>
+    <rect x="86" y="360" width="118" height="122" rx="6" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+    <rect x="102" y="378" width="86" height="62" rx="4" fill="#F1EEE6" stroke="#17191E" stroke-width="4.5"/>
+    <rect x="114" y="392" width="62" height="10" rx="2" fill="#FF6A24"/>
+    <rect x="114" y="410" width="44" height="10" rx="2" fill="#17191E"/>
+
+    <path d="M426 360 L438 332 H542 L566 360 Z" fill="#FF6A24" stroke="#17191E" stroke-width="6"/>
+    <rect x="436" y="360" width="118" height="122" rx="6" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+    <rect x="452" y="378" width="86" height="62" rx="4" fill="url(#ts-glow)" stroke="#17191E" stroke-width="4.5"/>
+  </g>
+
+  <!-- Stepped Circular Amphitheater Plaza -->
+  <g id="ts-amphitheater">
+    <ellipse cx="320" cy="492" rx="258" ry="56" fill="#525866" stroke="#17191E" stroke-width="8"/>
+    <ellipse cx="320" cy="482" rx="212" ry="42" fill="#81858D" stroke="#17191E" stroke-width="6"/>
+    <ellipse cx="320" cy="474" rx="146" ry="26" fill="#F1EEE6" stroke="#17191E" stroke-width="5"/>
+    <ellipse cx="320" cy="474" rx="58" ry="12" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+  </g>
+</svg>

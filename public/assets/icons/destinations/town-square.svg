@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 32 32">
+  <title>18 The Town Square Icon</title>
+  <desc>
+    CRAFT primary destination icon for The Town Square (Communication OS).
+  </desc>
+  <rect width="28" height="28" x="2" y="2" fill="#ff6a24" stroke="#17191e" stroke-width="2.2" rx="6"/>
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.95" color="#17191e">
+    <path d="M8.5 10.5h12c1.1 0 2 .9 2 2v6c0 1.1-.9 2-2 2h-7l-4 3v-3h-1c-1.1 0-2-.9-2-2v-6c0-1.1.9-2 2-2M11.5 14.5h6m-6 2.7h4"/>
+  </g>
+</svg>
+

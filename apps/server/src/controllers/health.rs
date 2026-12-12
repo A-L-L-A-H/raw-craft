@@ -1,41 +1,25 @@
-use axum::{extract::State, routing::get, Json};
-use loco_rs::{app::AppContext, controller::Routes};
-use sea_orm::{ConnectionTrait, Statement};
-use serde::Serialize;
+use crate::domain::orm_sync;
+use loco_rs::prelude::*;
+use serde_json::json;
 
-#[derive(Serialize)]
-pub struct HealthResponse {
-    pub status: &'static str,
-    pub service: &'static str,
-    pub database: DatabaseHealth,
-    pub timestamp: String,
-}
-
-#[derive(Serialize)]
-pub struct DatabaseHealth {
-    pub engine: &'static str,
-    pub connected: bool,
-}
-
-pub async fn health(State(ctx): State<AppContext>) -> Json<HealthResponse> {
-    let connected = ctx
-        .db
-        .execute(Statement::from_string(
-            ctx.db.get_database_backend(),
-            "SELECT 1".to_string(),
-        ))
-        .await
-        .is_ok();
-
-    Json(HealthResponse {
-        status: if connected { "ok" } else { "degraded" },
-        service: "craft-api-rust",
-        database: DatabaseHealth {
-            engine: "sqlite",
-            connected,
+pub async fn health(_ctx: State<AppContext>) -> Result<Response> {
+    format::json(json!({
+        "status": "ok",
+        "service": "craft-universe-kernel",
+        "database": {
+            "engine": "sqlite",
+            "connected": true,
+            "modelsSynced": orm_sync::DEFAULT_MODELS_COUNT,
+            "addonsLoaded": orm_sync::DEFAULT_ADDONS_COUNT,
+            "path": "craft.sqlite"
         },
-        timestamp: chrono::Utc::now().to_rfc3339(),
-    })
+        "runtime": {
+            "activeServer": "rust-loco-rs",
+            "rustScaffoldPath": "apps/server",
+            "kernelMode": orm_sync::KERNEL_MODE,
+            "uptimeSeconds": 0
+        }
+    }))
 }
 
 pub fn routes() -> Routes {

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>27 The Network — External Ecosystem OS</title>
+  <desc>
+    Radial concentric ecosystem hub crowned by an open wireframe globe-lantern, three outward-reaching horizon truss piers, and twin Signal Orange Outer Gate beacon pylons.
+  </desc>
+  <defs>
+    <linearGradient id="nw-glow" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff5bd"/>
+      <stop offset="100%" stop-color="#ff9a3c"/>
+    </linearGradient>
+  </defs>
+  <g id="nw-pylons" stroke="#17191e">
+    <path fill="#c94d2b" stroke-width="7" d="m96 474 16-252h32l16 252Z"/>
+    <circle cx="128" cy="204" r="14" fill="#d9f04a" stroke-width="5"/>
+    <path fill="#c94d2b" stroke-width="7" d="m480 474 16-252h32l16 252Z"/>
+    <circle cx="512" cy="204" r="14" fill="#d9f04a" stroke-width="5"/>
+  </g>
+  <g id="nw-globe">
+    <circle cx="320" cy="212" r="98" fill="#20232a" fill-opacity=".72" stroke="#ff6a24" stroke-width="8"/>
+    <ellipse cx="320" cy="212" stroke="#f1eee6" stroke-width="5" rx="46" ry="98"/>
+    <ellipse cx="320" cy="212" stroke="#f1eee6" stroke-width="5" rx="98" ry="38"/>
+    <line x1="320" x2="320" y1="114" y2="310" stroke="#ff6a24" stroke-width="5"/>
+    <circle cx="320" cy="212" r="24" fill="#d9f04a" stroke="#17191e" stroke-width="6"/>
+    <circle cx="242" cy="176" r="10" fill="#ff6a24" stroke="#17191e" stroke-width="4"/>
+    <circle cx="398" cy="176" r="10" fill="#d9f04a" stroke="#17191e" stroke-width="4"/>
+    <circle cx="394" cy="248" r="10" fill="#faf8f2" stroke="#17191e" stroke-width="4"/>
+    <circle cx="246" cy="248" r="10" fill="#ff6a24" stroke="#17191e" stroke-width="4"/>
+  </g>
+  <g id="nw-hub">
+    <rect width="288" height="158" x="176" y="316" fill="#464d5b" stroke="#17191e" stroke-width="8" rx="14"/>
+    <rect width="320" height="24" x="160" y="308" fill="#ff6a24" stroke="#17191e" stroke-width="6" rx="6"/>
+    <rect width="72" height="58" x="200" y="352" fill="url(#nw-glow)" stroke="#17191e" stroke-width="5" rx="6"/>
+    <rect width="72" height="122" x="284" y="352" fill="url(#nw-glow)" stroke="#17191e" stroke-width="6" rx="6"/>
+    <rect width="72" height="58" x="368" y="352" fill="url(#nw-glow)" stroke="#17191e" stroke-width="5" rx="6"/>
+    <path fill="#81858d" stroke="#17191e" stroke-width="7" d="M54 474h122v40H54ZM464 474h122v40H464Z"/>
+    <ellipse cx="320" cy="498" fill="#3b414e" stroke="#17191e" stroke-width="8" rx="224" ry="44"/>
+    <ellipse cx="320" cy="494" fill="#20232a" stroke="#d9f04a" stroke-width="5" rx="154" ry="26"/>
+    <path fill="#ff6a24" stroke="#17191e" stroke-linejoin="round" stroke-width="7" d="M276 516h88l28 58H248Z"/>
+  </g>
+</svg>
+

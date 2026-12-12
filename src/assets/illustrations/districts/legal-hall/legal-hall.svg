@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>23 The Legal Hall — Legal &amp; Contract OS</title>
+  <desc>Formal neoclassical-industrial civic records hall with six fluted Bone Paper columns, steel-ribbed triangular pediment, balanced iron scales finial, and sealed bronze doors.</desc>
+  <defs>
+    <linearGradient id="lh-stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF8F2"/>
+      <stop offset="100%" stop-color="#D6D1C4"/>
+    </linearGradient>
+    <linearGradient id="lh-bronze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF8142"/>
+      <stop offset="100%" stop-color="#9B3D24"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Balanced Industrial Scales Pediment Finial -->
+  <g id="lh-scales">
+    <line x1="320" y1="88" x2="320" y2="148" stroke="#17191E" stroke-width="7"/>
+    <line x1="258" y1="104" x2="382" y2="104" stroke="#FF6A24" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="320" cy="104" r="9" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+    <path d="M242 134 H274 L258 104 Z" fill="#F1EEE6" stroke="#17191E" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M366 134 H398 L382 104 Z" fill="#F1EEE6" stroke="#17191E" stroke-width="4.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Steel-Ribbed Triangular Pediment -->
+  <g id="lh-pediment">
+    <polygon points="84,244 320,144 556,244" fill="#3B414E" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="138,232 320,164 502,232" fill="#20232A" stroke="#FF6A24" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="320" cy="204" r="16" fill="#D9F04A" stroke="#17191E" stroke-width="4.5"/>
+    <rect x="94" y="244" width="452" height="30" rx="3" fill="url(#lh-stone)" stroke="#17191E" stroke-width="7"/>
+  </g>
+
+  <!-- Six Fluted Bone Paper Columns & Recessed Archive Hall -->
+  <g id="lh-portico">
+    <rect x="114" y="274" width="412" height="236" fill="#20232A" stroke="#17191E" stroke-width="8"/>
+    <!-- Sealed Bronze Doors -->
+    <rect x="268" y="344" width="104" height="166" rx="4" fill="url(#lh-bronze)" stroke="#17191E" stroke-width="6"/>
+    <line x1="320" y1="344" x2="320" y2="510" stroke="#17191E" stroke-width="5"/>
+    <circle cx="304" cy="430" r="6" fill="#D9F04A"/>
+    <circle cx="336" cy="430" r="6" fill="#D9F04A"/>
+
+    <!-- Six Tall Columns -->
+    <rect x="122" y="274" width="32" height="236" fill="url(#lh-stone)" stroke="#17191E" stroke-width="6"/>
+    <rect x="186" y="274" width="32" height="236" fill="url(#lh-stone)" stroke="#17191E" stroke-width="6"/>
+    <rect x="242" y="274" width="30" height="236" fill="url(#lh-stone)" stroke="#17191E" stroke-width="6"/>
+    <rect x="368" y="274" width="30" height="236" fill="url(#lh-stone)" stroke="#17191E" stroke-width="6"/>
+    <rect x="422" y="274" width="32" height="236" fill="url(#lh-stone)" stroke="#17191E" stroke-width="6"/>
+    <rect x="486" y="274" width="32" height="236" fill="url(#lh-stone)" stroke="#17191E" stroke-width="6"/>
+  </g>
+
+  <!-- Stepped Grand Plinth -->
+  <g id="lh-steps">
+    <rect x="86" y="510" width="468" height="22" rx="3" fill="url(#lh-stone)" stroke="#17191E" stroke-width="7"/>
+    <rect x="64" y="532" width="512" height="22" rx="3" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="44" y="554" width="552" height="20" rx="3" fill="#3B414E" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

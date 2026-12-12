@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>19 The Observatory — Data &amp; Intelligence OS</title>
+  <desc>Hilltop astronomical-industrial observatory with a split-shutter charcoal dome, protruding telemetry telescope barrel, Acid Yellow measurement ring, and panoramic glass data terrace.</desc>
+  <defs>
+    <linearGradient id="ob-dome" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5B6272"/>
+      <stop offset="60%" stop-color="#2D323E"/>
+      <stop offset="100%" stop-color="#1A1D24"/>
+    </linearGradient>
+    <linearGradient id="ob-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF4B8"/>
+      <stop offset="100%" stop-color="#FF9A3C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Protruding Telemetry Telescope Barrel -->
+  <g id="ob-telescope">
+    <g transform="translate(362, 168) rotate(-32)">
+      <rect x="0" y="-26" width="176" height="52" rx="6" fill="#F1EEE6" stroke="#17191E" stroke-width="7"/>
+      <rect x="148" y="-32" width="32" height="64" rx="5" fill="#FF6A24" stroke="#17191E" stroke-width="7"/>
+      <rect x="44" y="-26" width="22" height="52" fill="#20232A" stroke="#17191E" stroke-width="5"/>
+      <ellipse cx="184" cy="0" rx="10" ry="24" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+    </g>
+  </g>
+
+  <!-- Split-Shutter Charcoal Observatory Dome -->
+  <g id="ob-dome-group">
+    <path d="M168 308 C168 188 232 134 320 134 C408 134 472 188 472 308 Z" fill="url(#ob-dome)" stroke="#17191E" stroke-width="8"/>
+    <!-- Open dome shutter slit -->
+    <path d="M294 138 L368 148 L352 308 H294 Z" fill="#17191E"/>
+    <path d="M214 196 Q204 252 206 308 M426 196 Q436 252 434 308" stroke="#81858D" stroke-width="4.5" fill="none"/>
+    <!-- Acid Yellow Azimuth Measurement Ring -->
+    <rect x="146" y="298" width="348" height="24" rx="6" fill="#D9F04A" stroke="#17191E" stroke-width="7"/>
+    <line x1="202" y1="298" x2="202" y2="322" stroke="#17191E" stroke-width="4"/>
+    <line x1="262" y1="298" x2="262" y2="322" stroke="#17191E" stroke-width="4"/>
+    <line x1="320" y1="298" x2="320" y2="322" stroke="#17191E" stroke-width="4"/>
+    <line x1="378" y1="298" x2="378" y2="322" stroke="#17191E" stroke-width="4"/>
+    <line x1="438" y1="298" x2="438" y2="322" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Cylindrical Stepped Drum & Panoramic Data Terrace -->
+  <g id="ob-drum">
+    <rect x="156" y="322" width="328" height="212" fill="#464D5B" stroke="#17191E" stroke-width="8"/>
+    <rect x="128" y="366" width="384" height="66" rx="8" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+    <rect x="144" y="380" width="352" height="38" rx="4" fill="url(#ob-glow)" stroke="#17191E" stroke-width="5"/>
+    <line x1="214" y1="380" x2="214" y2="418" stroke="#17191E" stroke-width="4"/>
+    <line x1="284" y1="380" x2="284" y2="418" stroke="#17191E" stroke-width="4"/>
+    <line x1="356" y1="380" x2="356" y2="418" stroke="#17191E" stroke-width="4"/>
+    <line x1="426" y1="380" x2="426" y2="418" stroke="#17191E" stroke-width="4"/>
+    <!-- Entry -->
+    <path d="M276 534 V474 C276 452 364 452 364 474 V534 Z" fill="#FF6A24" stroke="#17191E" stroke-width="7"/>
+    <line x1="320" y1="458" x2="320" y2="534" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <g id="ob-base">
+    <rect x="82" y="532" width="476" height="24" rx="5" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="58" y="556" width="524" height="18" rx="4" fill="#323742" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

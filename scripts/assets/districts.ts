@@ -256,11 +256,11 @@ export function buildDistrictAssets(): SvgAssetSpec[] {
     },
 
     // =========================================================================
-    // 03. THE GARAGE — Build OS
+    // 03. THE GARAGE — Engineering OS
     // =========================================================================
     {
       id: 'district-03-garage',
-      name: '03 The Garage (Build OS)',
+      name: '03 The Garage (Engineering OS)',
       category: 'illustrations-districts',
       srcRelPath: 'src/assets/illustrations/districts/garage/garage.svg',
       publicSvgRelPath: 'public/assets/illustrations/districts/garage.svg',
@@ -268,10 +268,10 @@ export function buildDistrictAssets(): SvgAssetSpec[] {
       pngWidth: 1600,
       pngHeight: 1600,
       viewBox: '0 0 640 640',
-      intendedUse: 'Standalone architectural illustration for 03 The Garage (Build OS)',
+      intendedUse: 'Standalone architectural illustration for 03 The Garage (Engineering OS)',
       themeCompatibility: 'both',
       svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
-  <title>03 The Garage — Build OS</title>
+  <title>03 The Garage — Engineering OS</title>
   <desc>Gabled industrial engineering garage bay with Signal Orange roof beams, hazard lintel, conduit pipework, hanging lamps, tool racks, and boxy Signal Orange 4x4 build rig.</desc>
   <defs>
     <pattern id="gr-hazard" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">

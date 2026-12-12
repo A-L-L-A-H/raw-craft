@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>22 The Operations Plant Active Icon</title>
+  <desc>High-visibility Acid Yellow active destination icon for The Operations Plant.</desc>
+  <rect x="2" y="2" width="28" height="28" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="2.2"/>
+  <g transform="translate(4, 4)" color="#D9F04A" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.5 19.5V11L9 13.5V10L14.5 13.5V7.5H20.5V19.5H3.5Z"/><path d="M16.5 4.5H19.5V7.5H16.5Z"/><path d="M8 16.5H10.5M13.5 16.5H16"/>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>25 The Academy — Learning &amp; Enablement OS</title>
+  <desc>
+    Stepped slate-and-orange lecture amphitheater hall paired with a slender square guild clock campanile bell tower on the right flank.
+  </desc>
+  <defs>
+    <linearGradient id="ac-glow" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff5bd"/>
+      <stop offset="100%" stop-color="#ff9a3c"/>
+    </linearGradient>
+  </defs>
+  <g id="ac-campanile">
+    <rect width="96" height="372" x="434" y="162" fill="#525866" stroke="#17191e" stroke-width="8" rx="4"/>
+    <path fill="#ff6a24" stroke="#17191e" stroke-linejoin="round" stroke-width="8" d="m422 164 60-76 60 76Z"/>
+    <line x1="482" x2="482" y1="88" y2="62" stroke="#17191e" stroke-linecap="round" stroke-width="6"/>
+    <circle cx="482" cy="58" r="7" fill="#d9f04a" stroke="#17191e" stroke-width="4"/>
+    <circle cx="482" cy="228" r="32" fill="#f1eee6" stroke="#17191e" stroke-width="6"/>
+    <path stroke="#ff6a24" stroke-linecap="round" stroke-width="5" d="M482 228v-20m0 20 16 6"/>
+    <path fill="url(#ac-glow)" stroke="#17191e" stroke-width="5" d="M464 388v-84c0-18 36-18 36 0v84Z"/>
+  </g>
+  <g id="ac-amphitheater" stroke="#17191e">
+    <path fill="#3d4352" stroke-linejoin="round" stroke-width="8" d="M90 358v-62l114-58v40l118-64v46h112v274H90Z"/>
+    <path fill="#ff6a24" stroke-width="5" d="m84 300 122-64v20L92 316ZM200 278l124-66v22l-116 62Z"/>
+    <rect width="66" height="62" x="116" y="336" fill="url(#ac-glow)" stroke-width="6" rx="5"/>
+    <rect width="84" height="84" x="204" y="314" fill="url(#ac-glow)" stroke-width="6" rx="5"/>
+    <rect width="96" height="104" x="310" y="294" fill="url(#ac-glow)" stroke-width="6" rx="5"/>
+    <path fill="#20232a" stroke-width="6" d="M116 534v-70c0-24 68-24 68 0v70Z"/>
+    <path fill="url(#ac-glow)" stroke-width="6" d="M214 534v-82c0-26 88-26 88 0v82Z"/>
+    <path fill="#20232a" stroke-width="6" d="M332 534v-70c0-24 68-24 68 0v70Z"/>
+  </g>
+  <g id="ac-base" stroke="#17191e" stroke-width="7">
+    <rect width="512" height="24" x="64" y="532" fill="#81858d" rx="4"/>
+    <rect width="548" height="18" x="46" y="556" fill="#20232a" rx="4"/>
+  </g>
+</svg>
+

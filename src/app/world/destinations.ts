@@ -1,3 +1,10 @@
+import {
+  UNIVERSE_WORLDS,
+  getWorldBySlug,
+  getWorldsByContinent,
+  type WorldSlug,
+} from './universeRegistry';
+
 export type DestinationSlug =
   | 'headquarters'
   | 'mission-yard'
@@ -8,6 +15,8 @@ export type DestinationSlug =
   | 'signal-tower'
   | 'archive'
   | 'portal-gate';
+
+export type AnyWorldSlug = WorldSlug;
 
 export interface WorldDestination {
   number: string;
@@ -30,125 +39,83 @@ export interface WorldDestination {
   connections: DestinationSlug[];
 }
 
-export const WORLD_DESTINATIONS: readonly WorldDestination[] = [
-  {
-    number: '01',
-    shortcutKey: '1',
-    slug: 'headquarters',
-    route: '/world/headquarters',
-    name: 'The Headquarters',
-    osLabel: 'Company OS',
-    concept: 'An underground creative headquarters.',
-    shortDescription: 'Organization structure, people, teams, company goals, and operating budgets.',
-    functions: ['Organization', 'People', 'Teams', 'Goals', 'Budgets'],
-    hotspot: { x: 50, y: 28.5, labelAlign: 'center', tiltDeg: -1.6 },
-    connections: ['signal-tower', 'archive', 'mission-yard', 'circuit-lab'],
+const CORE_SLUGS = new Set<string>([
+  'headquarters',
+  'mission-yard',
+  'garage',
+  'crew-district',
+  'workshop',
+  'circuit-lab',
+  'signal-tower',
+  'archive',
+  'portal-gate',
+]);
+
+const CORE_CONCEPTS: Record<DestinationSlug, { concept: string; functions: string[] }> = {
+  headquarters: {
+    concept: 'An underground domed creative citadel for company governance.',
+    functions: ['Organization', 'Teams', 'Goals', 'Budgets', 'Policies'],
   },
-  {
-    number: '02',
-    shortcutKey: '2',
-    slug: 'mission-yard',
-    route: '/world/mission-yard',
-    name: 'The Mission Yard',
-    osLabel: 'Work OS',
-    concept: 'A chaotic but organized mission center.',
-    shortDescription: 'Projects, issues, tasks, cycles, delivery roadmap, and team calendar.',
+  'mission-yard': {
+    concept: 'A chaotic but organized mission control yard.',
     functions: ['Projects', 'Issues', 'Tasks', 'Cycles', 'Roadmap', 'Calendar'],
-    hotspot: { x: 67.5, y: 47, labelAlign: 'center', tiltDeg: 1.4 },
-    connections: ['headquarters', 'archive', 'garage', 'portal-gate'],
   },
-  {
-    number: '03',
-    shortcutKey: '3',
-    slug: 'garage',
-    route: '/world/garage',
-    name: 'The Garage',
-    osLabel: 'Build OS',
-    concept: 'An industrial engineering garage.',
-    shortDescription: 'Git repositories, branches, pull requests, CI/CD pipelines, builds, and releases.',
+  garage: {
+    concept: 'An industrial engineering hangar for source control and CI/CD.',
     functions: ['Repositories', 'Branches', 'Pull Requests', 'Pipelines', 'Builds', 'Releases'],
-    hotspot: { x: 85.5, y: 63, labelAlign: 'center', tiltDeg: -1.8 },
-    connections: ['mission-yard', 'archive', 'portal-gate'],
   },
-  {
-    number: '04',
-    shortcutKey: '4',
-    slug: 'crew-district',
-    route: '/world/crew-district',
-    name: 'The Crew District',
-    osLabel: 'Agent OS',
-    concept: 'A place where AI workers live and operate.',
-    shortDescription: 'Agent directory, agent org chart, assignments, runs, approvals, budgets, and schedules.',
+  'crew-district': {
+    concept: 'A vibrant multi-tier quarter where AI workers live and operate.',
     functions: ['Agent Directory', 'Agent Organization', 'Assignments', 'Runs', 'Approvals', 'Budgets', 'Schedules'],
-    hotspot: { x: 14.5, y: 74.5, labelAlign: 'center', tiltDeg: -2.0 },
-    connections: ['workshop', 'portal-gate'],
   },
-  {
-    number: '05',
-    shortcutKey: '5',
-    slug: 'workshop',
-    route: '/world/workshop',
-    name: 'The Workshop',
-    osLabel: 'Coding Studio',
-    concept: 'An underground technical workshop.',
-    shortDescription: 'Coding workspace, editor, integrated terminal, sessions, file explorer, and diff review.',
+  workshop: {
+    concept: 'An underground technical coding studio.',
     functions: ['Coding Workspace', 'Editor', 'Terminal', 'Sessions', 'File Explorer', 'Diff Review'],
-    hotspot: { x: 24.5, y: 61.5, labelAlign: 'center', tiltDeg: -1.2 },
-    connections: ['circuit-lab', 'crew-district', 'portal-gate'],
   },
-  {
-    number: '06',
-    shortcutKey: '6',
-    slug: 'circuit-lab',
-    route: '/world/circuit-lab',
-    name: 'The Circuit Lab',
-    osLabel: 'Automation OS',
-    concept: 'A strange experimental machinery laboratory.',
-    shortDescription: 'Automations, visual workflow builder, triggers, actions, and execution history.',
+  'circuit-lab': {
+    concept: 'A strange experimental machinery laboratory for visual automation.',
     functions: ['Automations', 'Workflow Builder', 'Triggers', 'Actions', 'Execution History'],
-    hotspot: { x: 15, y: 44, labelAlign: 'center', tiltDeg: -1.4 },
-    connections: ['signal-tower', 'headquarters', 'workshop'],
   },
-  {
-    number: '07',
-    shortcutKey: '7',
-    slug: 'signal-tower',
-    route: '/world/signal-tower',
-    name: 'The Signal Tower',
-    osLabel: 'AI Hub',
-    concept: 'A broadcasting and signal-routing tower.',
-    shortDescription: 'AI providers, model registry, smart routing, fallbacks, usage, budgets, and API keys.',
+  'signal-tower': {
+    concept: 'A broadcasting and AI model routing spire.',
     functions: ['Providers', 'Models', 'Routing', 'Fallback', 'Usage', 'Budgets', 'API Keys'],
-    hotspot: { x: 14.5, y: 23.5, labelAlign: 'center', tiltDeg: -1.8 },
-    connections: ['headquarters', 'circuit-lab'],
   },
-  {
-    number: '08',
-    shortcutKey: '8',
-    slug: 'archive',
-    route: '/world/archive',
-    name: 'The Archive',
-    osLabel: 'Knowledge OS',
-    concept: 'An underground library and archive.',
-    shortDescription: 'Documents, internal wiki, SOPs, reusable skills, shared memory, and knowledge search.',
+  archive: {
+    concept: 'A golden glass-domed underground library and knowledge vault.',
     functions: ['Documents', 'Wiki', 'SOP', 'Skills', 'Memory', 'Knowledge Search'],
-    hotspot: { x: 84.5, y: 26, labelAlign: 'center', tiltDeg: 1.5 },
-    connections: ['headquarters', 'mission-yard', 'garage'],
   },
-  {
-    number: '09',
-    shortcutKey: '9',
-    slug: 'portal-gate',
-    route: '/world/portal-gate',
-    name: 'The Portal Gate',
-    osLabel: 'Integration OS',
-    concept: 'A gateway connecting the CRAFT universe to external systems.',
-    shortDescription: 'Git providers, MCP connectors, webhooks, integrations, members, permissions, and settings.',
-    functions: ['Git Providers', 'MCP', 'Webhooks', 'Integrations', 'Members', 'Permissions', 'Settings'],
-    hotspot: { x: 50, y: 76.5, labelAlign: 'center', tiltDeg: -1.1 },
-    connections: ['crew-district', 'workshop', 'mission-yard', 'garage'],
+  'portal-gate': {
+    concept: 'A monumental keystone gateway connecting CRAFT to external technical systems.',
+    functions: ['Git Providers', 'MCP', 'Webhooks', 'Integrations', 'Connectors', 'Settings'],
   },
-] as const;
+};
+
+/**
+ * Continent I (The Core) 9 destinations — derived from the Single Source of Truth
+ * universeRegistry.ts (backed by docs/universe/world-registry.json).
+ */
+export const WORLD_DESTINATIONS: readonly WorldDestination[] = getWorldsByContinent('the-core').map((w) => {
+  const slug = w.slug as DestinationSlug;
+  const meta = CORE_CONCEPTS[slug];
+  return {
+    number: w.number,
+    shortcutKey: w.shortcutInContinent,
+    slug,
+    route: `/world/${slug}` as `/world/${DestinationSlug}`,
+    name: w.name,
+    osLabel: w.category,
+    concept: meta.concept,
+    shortDescription: w.description,
+    functions: meta.functions,
+    hotspot: {
+      x: w.continentHotspot.x,
+      y: w.continentHotspot.y,
+      labelAlign: 'center',
+      tiltDeg: w.continentHotspot.tiltDeg,
+    },
+    connections: w.neighborRelationships.filter((n): n is DestinationSlug => CORE_SLUGS.has(n)),
+  };
+});
 
 export function getDestinationBySlug(slug: string): WorldDestination | undefined {
   return WORLD_DESTINATIONS.find((d) => d.slug === slug);
@@ -201,7 +168,13 @@ export interface CommandEntry {
   subtitle: string;
   keywords: string;
   shortcut?: string;
-  actionType: 'navigate-destination' | 'navigate-world' | 'open-atlas' | 'open-quick-create' | 'open-inbox' | 'open-system';
+  actionType:
+    | 'navigate-destination'
+    | 'navigate-world'
+    | 'open-atlas'
+    | 'open-quick-create'
+    | 'open-inbox'
+    | 'open-system';
   destinationSlug?: DestinationSlug;
 }
 
@@ -221,9 +194,9 @@ export function buildCommandEntries(): CommandEntry[] {
     {
       id: 'act-world-home',
       group: 'World & Actions',
-      label: 'Return to CRAFT World',
-      subtitle: 'Step back out to the full interactive city map',
-      keywords: 'home world map city return overview'.toLowerCase(),
+      label: 'Return to CRAFT Universe',
+      subtitle: 'Step back out to the 3-Continent interactive universe overview',
+      keywords: 'home world universe map city return overview'.toLowerCase(),
       shortcut: 'H',
       actionType: 'navigate-world',
     },
@@ -239,9 +212,9 @@ export function buildCommandEntries(): CommandEntry[] {
     {
       id: 'act-world-atlas',
       group: 'World & Actions',
-      label: 'Open World Atlas & Poster',
-      subtitle: 'Quick-jump index across all nine districts plus CRAFT art print',
-      keywords: 'atlas map directory jump poster art'.toLowerCase(),
+      label: 'Open 27-World Atlas & Workflow Tracer',
+      subtitle: 'Quick-jump index across all 3 Continents & 27 Worlds plus Workflow Trace Mode',
+      keywords: 'atlas map directory jump workflow trace'.toLowerCase(),
       shortcut: 'M',
       actionType: 'open-atlas',
     },
@@ -278,3 +251,5 @@ export function filterCommandEntries(entries: CommandEntry[], query: string): Co
       item.keywords.includes(q)
   );
 }
+
+export { UNIVERSE_WORLDS, getWorldBySlug };

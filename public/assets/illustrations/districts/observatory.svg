@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>19 The Observatory — Data &amp; Intelligence OS</title>
+  <desc>
+    Hilltop astronomical-industrial observatory with a split-shutter charcoal dome, protruding telemetry telescope barrel, Acid Yellow measurement ring, and panoramic glass data terrace.
+  </desc>
+  <defs>
+    <linearGradient id="ob-dome" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#5b6272"/>
+      <stop offset="60%" stop-color="#2d323e"/>
+      <stop offset="100%" stop-color="#1a1d24"/>
+    </linearGradient>
+    <linearGradient id="ob-glow" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff4b8"/>
+      <stop offset="100%" stop-color="#ff9a3c"/>
+    </linearGradient>
+  </defs>
+  <g id="ob-telescope">
+    <g stroke="#17191e" transform="rotate(-32 473.943 -547.222)">
+      <rect width="176" height="52" y="-26" fill="#f1eee6" stroke-width="7" rx="6"/>
+      <rect width="32" height="64" x="148" y="-32" fill="#ff6a24" stroke-width="7" rx="5"/>
+      <rect width="22" height="52" x="44" y="-26" fill="#20232a" stroke-width="5"/>
+      <ellipse cx="184" fill="#d9f04a" stroke-width="4" rx="10" ry="24"/>
+    </g>
+  </g>
+  <g id="ob-dome-group">
+    <path fill="url(#ob-dome)" stroke="#17191e" stroke-width="8" d="M168 308c0-120 64-174 152-174s152 54 152 174Z"/>
+    <path fill="#17191e" d="m294 138 74 10-16 160h-58Z"/>
+    <path stroke="#81858d" stroke-width="4.5" d="M214 196q-10 56-8 112m220-112q10 56 8 112"/>
+    <rect width="348" height="24" x="146" y="298" fill="#d9f04a" stroke="#17191e" stroke-width="7" rx="6"/>
+    <line x1="202" x2="202" y1="298" y2="322" stroke="#17191e" stroke-width="4"/>
+    <line x1="262" x2="262" y1="298" y2="322" stroke="#17191e" stroke-width="4"/>
+    <line x1="320" x2="320" y1="298" y2="322" stroke="#17191e" stroke-width="4"/>
+    <line x1="378" x2="378" y1="298" y2="322" stroke="#17191e" stroke-width="4"/>
+    <line x1="438" x2="438" y1="298" y2="322" stroke="#17191e" stroke-width="4"/>
+  </g>
+  <g id="ob-drum" stroke="#17191e">
+    <rect width="328" height="212" x="156" y="322" fill="#464d5b" stroke-width="8"/>
+    <rect width="384" height="66" x="128" y="366" fill="#20232a" stroke-width="7" rx="8"/>
+    <rect width="352" height="38" x="144" y="380" fill="url(#ob-glow)" stroke-width="5" rx="4"/>
+    <line x1="214" x2="214" y1="380" y2="418" stroke-width="4"/>
+    <line x1="284" x2="284" y1="380" y2="418" stroke-width="4"/>
+    <line x1="356" x2="356" y1="380" y2="418" stroke-width="4"/>
+    <line x1="426" x2="426" y1="380" y2="418" stroke-width="4"/>
+    <path fill="#ff6a24" stroke-width="7" d="M276 534v-60c0-22 88-22 88 0v60Z"/>
+    <line x1="320" x2="320" y1="458" y2="534" stroke-width="5"/>
+  </g>
+  <g id="ob-base" stroke="#17191e" stroke-width="7">
+    <rect width="476" height="24" x="82" y="532" fill="#81858d" rx="5"/>
+    <rect width="524" height="18" x="58" y="556" fill="#323742" rx="4"/>
+  </g>
+</svg>
+

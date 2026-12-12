@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>24 The Bazaar — Marketplace &amp; Extensions OS</title>
+  <desc>
+    Modular night-market arcade of stacked interlocking shipping-pod plugin booths with Signal Orange and Acid Yellow canopies, elevated catwalks, and crisscrossing lanterns.
+  </desc>
+  <defs>
+    <linearGradient id="bz-glow" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff5ba"/>
+      <stop offset="100%" stop-color="#ff9b38"/>
+    </linearGradient>
+  </defs>
+  <g id="bz-lanterns" stroke="#17191e">
+    <path stroke-width="5" d="M98 188q222 62 444-14"/>
+    <circle cx="152" cy="202" r="10" fill="#ff6a24" stroke-width="4"/>
+    <circle cx="230" cy="216" r="10" fill="#d9f04a" stroke-width="4"/>
+    <circle cx="320" cy="222" r="11" fill="#fff5ba" stroke-width="4"/>
+    <circle cx="410" cy="212" r="10" fill="#ff6a24" stroke-width="4"/>
+    <circle cx="486" cy="194" r="10" fill="#d9f04a" stroke-width="4"/>
+  </g>
+  <g id="bz-upper-pods">
+    <rect width="164" height="114" x="132" y="230" fill="#464d5b" stroke="#17191e" stroke-width="7" rx="8"/>
+    <path fill="#d9f04a" stroke="#17191e" stroke-width="6" d="m120 236 22-30h144l22 30Z"/>
+    <rect width="120" height="62" x="154" y="256" fill="url(#bz-glow)" stroke="#17191e" stroke-width="5" rx="4"/>
+    <rect width="38" height="30" x="194" y="272" fill="#17191e" rx="4"/>
+    <circle cx="213" cy="272" r="8" fill="#17191e"/>
+    <rect width="176" height="140" x="336" y="204" fill="#c94d2b" stroke="#17191e" stroke-width="7" rx="8"/>
+    <path fill="#ff6a24" stroke="#17191e" stroke-width="6" d="m324 210 28-36h144l28 36Z"/>
+    <rect width="128" height="76" x="360" y="234" fill="#17191e" stroke="#f1eee6" stroke-width="4" rx="5"/>
+    <rect width="38" height="44" x="376" y="250" fill="#d9f04a" rx="3"/>
+    <rect width="48" height="20" x="424" y="250" fill="#ff6a24" rx="3"/>
+    <rect width="48" height="18" x="424" y="276" fill="#f1eee6" rx="3"/>
+  </g>
+  <rect width="476" height="22" x="82" y="344" fill="#81858d" stroke="#17191e" stroke-width="6" rx="4"/>
+  <g id="bz-ground-booths" stroke="#17191e">
+    <rect width="146" height="168" x="86" y="366" fill="#20232a" stroke-width="7" rx="6"/>
+    <path fill="#ff6a24" stroke-width="5" d="m78 400 16-26h130l14 26Z"/>
+    <rect width="110" height="84" x="104" y="414" fill="url(#bz-glow)" stroke-width="5" rx="5"/>
+    <rect width="148" height="168" x="246" y="366" fill="#3b414e" stroke-width="7" rx="6"/>
+    <path fill="#d9f04a" stroke-width="5" d="m238 400 16-26h132l14 26Z"/>
+    <rect width="108" height="118" x="266" y="414" fill="url(#bz-glow)" stroke-width="5" rx="5"/>
+    <rect width="146" height="168" x="408" y="366" fill="#20232a" stroke-width="7" rx="6"/>
+    <path fill="#ff6a24" stroke-width="5" d="m400 400 16-26h130l14 26Z"/>
+    <rect width="110" height="84" x="426" y="414" fill="url(#bz-glow)" stroke-width="5" rx="5"/>
+  </g>
+  <g id="bz-base" stroke="#17191e" stroke-width="7">
+    <rect width="520" height="24" x="60" y="532" fill="#81858d" rx="5"/>
+    <rect width="552" height="18" x="44" y="556" fill="#20232a" rx="4"/>
+  </g>
+</svg>
+

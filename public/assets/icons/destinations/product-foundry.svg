@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 32 32">
+  <title>17 The Product Foundry Icon</title>
+  <desc>
+    CRAFT primary destination icon for The Product Foundry (Product OS).
+  </desc>
+  <rect width="28" height="28" x="2" y="2" fill="#ff6a24" stroke="#17191e" stroke-width="2.2" rx="6"/>
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.95" color="#17191e" transform="translate(4 4)">
+    <polygon points="12,3.5 20,8 12,12.5 4,8"/>
+    <path d="M4 8v8l8 4.5 8-4.5V8M12 12.5v8"/>
+  </g>
+</svg>
+

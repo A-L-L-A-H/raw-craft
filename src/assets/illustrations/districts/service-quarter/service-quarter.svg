@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>15 The Service Quarter — Customer Service OS</title>
+  <desc>Warm rounded-corner civic dispatch and care station with curved Signal Orange visor awnings, glowing concierge windows, and a rooftop circular SLA beacon clock.</desc>
+  <defs>
+    <linearGradient id="sq-wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#606775"/>
+      <stop offset="100%" stop-color="#343A47"/>
+    </linearGradient>
+    <linearGradient id="sq-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5BD"/>
+      <stop offset="100%" stop-color="#FFA03B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rooftop Circular SLA Beacon Clock -->
+  <g id="sq-beacon">
+    <rect x="296" y="198" width="48" height="46" fill="#464D5B" stroke="#17191E" stroke-width="7"/>
+    <circle cx="320" cy="146" r="64" fill="#20232A" stroke="#17191E" stroke-width="8"/>
+    <circle cx="320" cy="146" r="48" fill="#F1EEE6" stroke="#FF6A24" stroke-width="6"/>
+    <path d="M320 104 A42 42 0 1 1 284 166" stroke="#D9F04A" stroke-width="8" stroke-linecap="round"/>
+    <line x1="320" y1="146" x2="320" y2="116" stroke="#17191E" stroke-width="6" stroke-linecap="round"/>
+    <line x1="320" y1="146" x2="346" y2="156" stroke="#FF6A24" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="320" cy="146" r="7" fill="#17191E"/>
+  </g>
+
+  <!-- Rounded-Corner Two-Story Civic Care Hub -->
+  <g id="sq-body">
+    <rect x="116" y="242" width="408" height="292" rx="44" fill="url(#sq-wall)" stroke="#17191E" stroke-width="8"/>
+    <!-- Sweeping Horizontal Signal Orange Visor Awnings -->
+    <rect x="86" y="244" width="468" height="32" rx="16" fill="#FF6A24" stroke="#17191E" stroke-width="7"/>
+    <rect x="82" y="384" width="476" height="26" rx="13" fill="#FF6A24" stroke="#17191E" stroke-width="7"/>
+    <!-- Upper Concierge Panoramic Glass -->
+    <rect x="148" y="294" width="344" height="72" rx="18" fill="url(#sq-glow)" stroke="#17191E" stroke-width="6"/>
+    <line x1="234" y1="294" x2="234" y2="366" stroke="#17191E" stroke-width="5"/>
+    <line x1="320" y1="294" x2="320" y2="366" stroke="#17191E" stroke-width="5"/>
+    <line x1="406" y1="294" x2="406" y2="366" stroke="#17191E" stroke-width="5"/>
+    <!-- Ground Dispatch Bays & Care Entry -->
+    <rect x="144" y="428" width="96" height="106" rx="10" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <rect x="158" y="444" width="68" height="44" rx="5" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+    <rect x="262" y="428" width="116" height="106" rx="10" fill="url(#sq-glow)" stroke="#17191E" stroke-width="6"/>
+    <line x1="320" y1="428" x2="320" y2="534" stroke="#17191E" stroke-width="5"/>
+    <rect x="400" y="428" width="96" height="106" rx="10" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <rect x="414" y="444" width="68" height="44" rx="5" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <g id="sq-base">
+    <rect x="64" y="532" width="512" height="24" rx="8" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="48" y="556" width="544" height="18" rx="6" fill="#3B404D" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

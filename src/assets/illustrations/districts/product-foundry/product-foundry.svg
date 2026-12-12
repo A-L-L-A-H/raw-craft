@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>17 The Product Foundry — Product OS</title>
+  <desc>Expressive drafting studio loft with angled sawtooth north-light skylight, glowing conical Signal Orange idea-forge flue chimney, and cantilevered glass blueprint projection bay.</desc>
+  <defs>
+    <linearGradient id="pf-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5BA"/>
+      <stop offset="60%" stop-color="#FFCA4B"/>
+      <stop offset="100%" stop-color="#FF882E"/>
+    </linearGradient>
+    <linearGradient id="pf-flue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF6A24"/>
+      <stop offset="100%" stop-color="#C94D2B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Conical Idea-Forge Flue Chimney -->
+  <g id="pf-flue-chimney">
+    <path d="M424 316 L448 108 H496 L520 316 Z" fill="url(#pf-flue)" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="438" y="96" width="68" height="22" rx="5" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <circle cx="472" cy="72" r="14" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+    <circle cx="500" cy="54" r="9" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Angled Sawtooth North-Light Skylight Loft -->
+  <g id="pf-loft">
+    <path d="M112 284 L182 162 L396 240 L424 284 Z" fill="#FF6A24" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <!-- Skylight glazing -->
+    <polygon points="184,180 374,248 184,264" fill="url(#pf-glow)" stroke="#17191E" stroke-width="6"/>
+    <line x1="244" y1="202" x2="244" y2="258" stroke="#17191E" stroke-width="4"/>
+    <line x1="306" y1="224" x2="306" y2="254" stroke="#17191E" stroke-width="4"/>
+    <!-- Main Brick & Steel Studio Body -->
+    <rect x="112" y="280" width="408" height="254" fill="#464D5B" stroke="#17191E" stroke-width="8"/>
+  </g>
+
+  <!-- Cantilevered Glass Blueprint Projection Bay -->
+  <g id="pf-blueprint-bay">
+    <rect x="74" y="316" width="276" height="128" rx="8" fill="#20232A" stroke="#17191E" stroke-width="8"/>
+    <rect x="90" y="332" width="244" height="96" rx="4" fill="#17191E" stroke="#D9F04A" stroke-width="4"/>
+    <!-- Wireframe Blueprint Grid + Product Spec Schematic -->
+    <path d="M130 332 V428 M170 332 V428 M210 332 V428 M250 332 V428 M290 332 V428 M90 364 H334 M90 396 H334" stroke="#343A47" stroke-width="2"/>
+    <rect x="110" y="348" width="94" height="62" rx="4" fill="none" stroke="#D9F04A" stroke-width="4"/>
+    <circle cx="268" cy="378" r="24" fill="none" stroke="#FF6A24" stroke-width="5"/>
+    <line x1="204" y1="378" x2="244" y2="378" stroke="#FAF8F2" stroke-width="4"/>
+
+    <!-- Right Pinned Prototype Wall & Studio Doors -->
+    <rect x="376" y="324" width="118" height="98" rx="5" fill="url(#pf-glow)" stroke="#17191E" stroke-width="6"/>
+    <rect x="394" y="342" width="36" height="28" rx="2" fill="#FAF8F2" stroke="#17191E" stroke-width="3.5"/>
+    <rect x="440" y="342" width="36" height="28" rx="2" fill="#FF6A24" stroke="#17191E" stroke-width="3.5"/>
+    <rect x="394" y="380" width="82" height="26" rx="2" fill="#D9F04A" stroke="#17191E" stroke-width="3.5"/>
+
+    <rect x="268" y="458" width="112" height="76" rx="4" fill="url(#pf-glow)" stroke="#17191E" stroke-width="6"/>
+    <line x1="324" y1="458" x2="324" y2="534" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <g id="pf-base">
+    <rect x="64" y="532" width="512" height="24" rx="4" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="48" y="556" width="544" height="18" rx="4" fill="#363B47" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

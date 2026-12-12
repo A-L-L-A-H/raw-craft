@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>12 The People Commons — HR &amp; Workforce OS</title>
+  <desc>Inviting terraced brick-and-timber courtyard neighborhood with warm gabled pavilions, arched colonnade walkway, illuminated rooftop community garden, and welcoming lanterns.</desc>
+  <defs>
+    <linearGradient id="pc-brick" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D96846"/>
+      <stop offset="100%" stop-color="#9A3E27"/>
+    </linearGradient>
+    <linearGradient id="pc-warm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5BD"/>
+      <stop offset="100%" stop-color="#FFAA40"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rooftop Community Garden Foliage & Pergola -->
+  <g id="pc-garden">
+    <path d="M180 232 C176 184 232 162 266 190 C288 152 356 152 380 188 C416 168 462 192 456 232 Z" fill="#90B93E" stroke="#17191E" stroke-width="7"/>
+    <path d="M214 228 C218 198 258 188 278 206 C300 182 344 182 364 206 C388 192 422 204 424 228 Z" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+    <rect x="200" y="222" width="240" height="24" rx="4" fill="#F1EEE6" stroke="#17191E" stroke-width="6"/>
+  </g>
+
+  <!-- Left Gabled Pavilion -->
+  <g id="pc-left-wing">
+    <path d="M84 260 L158 192 L232 260 Z" fill="#FF6A24" stroke="#17191E" stroke-width="7" stroke-linejoin="round"/>
+    <rect x="96" y="260" width="124" height="274" fill="url(#pc-brick)" stroke="#17191E" stroke-width="7"/>
+    <rect x="118" y="286" width="34" height="44" rx="4" fill="url(#pc-warm)" stroke="#17191E" stroke-width="5"/>
+    <rect x="166" y="286" width="34" height="44" rx="4" fill="url(#pc-warm)" stroke="#17191E" stroke-width="5"/>
+    <rect x="118" y="356" width="82" height="46" rx="4" fill="url(#pc-warm)" stroke="#17191E" stroke-width="5"/>
+    <line x1="159" y1="356" x2="159" y2="402" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Right Gabled Pavilion -->
+  <g id="pc-right-wing">
+    <path d="M408 260 L482 192 L556 260 Z" fill="#FF6A24" stroke="#17191E" stroke-width="7" stroke-linejoin="round"/>
+    <rect x="420" y="260" width="124" height="274" fill="url(#pc-brick)" stroke="#17191E" stroke-width="7"/>
+    <rect x="440" y="286" width="34" height="44" rx="4" fill="url(#pc-warm)" stroke="#17191E" stroke-width="5"/>
+    <rect x="488" y="286" width="34" height="44" rx="4" fill="url(#pc-warm)" stroke="#17191E" stroke-width="5"/>
+    <rect x="440" y="356" width="82" height="46" rx="4" fill="url(#pc-warm)" stroke="#17191E" stroke-width="5"/>
+    <line x1="481" y1="356" x2="481" y2="402" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Central Terraced Courtyard & Arched Colonnade -->
+  <g id="pc-courtyard">
+    <rect x="218" y="244" width="204" height="290" fill="#464D5B" stroke="#17191E" stroke-width="7"/>
+    <!-- String Lights over courtyard -->
+    <path d="M222 288 Q320 326 418 288" stroke="#17191E" stroke-width="4" fill="none"/>
+    <circle cx="256" cy="300" r="7" fill="#D9F04A" stroke="#17191E" stroke-width="3"/>
+    <circle cx="298" cy="308" r="7" fill="#FFF5BD" stroke="#17191E" stroke-width="3"/>
+    <circle cx="342" cy="308" r="7" fill="#FF6A24" stroke="#17191E" stroke-width="3"/>
+    <circle cx="384" cy="300" r="7" fill="#D9F04A" stroke="#17191E" stroke-width="3"/>
+    <!-- Welcoming Recruitment / People Board -->
+    <rect x="252" y="334" width="136" height="62" rx="6" fill="#F1EEE6" stroke="#17191E" stroke-width="6"/>
+    <circle cx="284" cy="364" r="12" fill="#FF6A24" stroke="#17191E" stroke-width="3.5"/>
+    <circle cx="320" cy="364" r="12" fill="#D9F04A" stroke="#17191E" stroke-width="3.5"/>
+    <circle cx="356" cy="364" r="12" fill="#C94D2B" stroke="#17191E" stroke-width="3.5"/>
+    <!-- Three-Arch Ground Colonnade -->
+    <path d="M116 534 V464 C116 442 184 442 184 464 V534 Z" fill="url(#pc-warm)" stroke="#17191E" stroke-width="6"/>
+    <path d="M242 534 V452 C242 426 398 426 398 452 V534 Z" fill="url(#pc-warm)" stroke="#17191E" stroke-width="7"/>
+    <path d="M456 534 V464 C456 442 524 442 524 464 V534 Z" fill="url(#pc-warm)" stroke="#17191E" stroke-width="6"/>
+    <line x1="320" y1="432" x2="320" y2="534" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <!-- Courtyard Steps -->
+  <g id="pc-base">
+    <rect x="70" y="532" width="500" height="24" rx="4" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="52" y="556" width="536" height="18" rx="4" fill="#3C424F" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

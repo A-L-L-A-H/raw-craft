@@ -28,7 +28,7 @@ const DESTINATION_DEFS: DestinationIconDef[] = [
     slug: 'garage',
     number: '03',
     name: 'The Garage',
-    osLabel: 'Build OS',
+    osLabel: 'Engineering OS',
     glyphPaths: `<path d="M3 9.5L12 4L21 9.5"/><path d="M4.5 9.5V20H19.5V9.5"/><path d="M7.5 16.5H16.5V13.5L15 11.5H9L7.5 13.5V16.5Z"/><circle cx="9.5" cy="17.5" r="1.3"/><circle cx="14.5" cy="17.5" r="1.3"/>`,
   },
   {
@@ -72,6 +72,134 @@ const DESTINATION_DEFS: DestinationIconDef[] = [
     name: 'The Portal Gate',
     osLabel: 'Integration OS',
     glyphPaths: `<path d="M4.5 20V11.5C4.5 7.4 7.9 4 12 4C16.1 4 19.5 7.4 19.5 11.5V20"/><circle cx="12" cy="12" r="4.5"/><path d="M12 9.5C13.4 9.5 14.3 10.6 14 12C13.7 13.1 12.6 13.8 11.5 13.5C10.6 13.2 10.3 12.2 10.8 11.4"/><path d="M8.5 20H15.5"/>`,
+  },
+  // Continent II — The Business (Worlds 10–18)
+  {
+    slug: 'exchange',
+    number: '10',
+    name: 'The Exchange',
+    osLabel: 'CRM & Sales OS',
+    glyphPaths: `<path d="M4 18.5H20"/><path d="M5.5 15L9.5 10.5L13 13L18.5 6.5"/><path d="M14.5 6.5H18.5V10.5"/><circle cx="9.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/>`,
+  },
+  {
+    slug: 'treasury',
+    number: '11',
+    name: 'The Treasury',
+    osLabel: 'Finance OS',
+    glyphPaths: `<rect x="4" y="4" width="16" height="16" rx="2.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 7.5V16.5M7.5 12H16.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>`,
+  },
+  {
+    slug: 'people-commons',
+    number: '12',
+    name: 'The People Commons',
+    osLabel: 'HR & Workforce OS',
+    glyphPaths: `<circle cx="9" cy="8" r="2.8"/><circle cx="16.2" cy="9" r="2.2"/><path d="M3.8 19C4.2 15.8 6.4 14 9 14C11.6 14 13.8 15.8 14.2 19"/><path d="M14.5 14.6C16.8 14.6 19.2 16 19.8 19"/>`,
+  },
+  {
+    slug: 'market-square',
+    number: '13',
+    name: 'The Market Square',
+    osLabel: 'Marketing & Growth OS',
+    glyphPaths: `<path d="M4 11.5L17.5 6V17.5L4 12.5V11.5Z"/><path d="M7.5 14L9 19H12L10.8 14.8"/><path d="M20 9.5C21 10.8 21 13.2 20 14.5"/>`,
+  },
+  {
+    slug: 'commerce-harbor',
+    number: '14',
+    name: 'The Commerce Harbor',
+    osLabel: 'Commerce OS',
+    glyphPaths: `<path d="M3.5 9.5H20.5L19 5H5L3.5 9.5Z"/><path d="M5 9.5V16.5H19V9.5"/><path d="M10 16.5V12.5H14V16.5"/><path d="M3 19.5C5.5 18.2 7.5 20.5 10 19.5C12.5 18.2 14.5 20.5 17 19.5C18.8 18.6 20 19.2 21 19.6"/>`,
+  },
+  {
+    slug: 'service-quarter',
+    number: '15',
+    name: 'The Service Quarter',
+    osLabel: 'Customer Service OS',
+    glyphPaths: `<path d="M4.5 13V11.5C4.5 7.4 7.9 4 12 4C16.1 4 19.5 7.4 19.5 11.5V13"/><rect x="3.5" y="12.5" width="3.5" height="5" rx="1.2"/><rect x="17" y="12.5" width="3.5" height="5" rx="1.2"/><path d="M18 17.5C17.5 19.2 15.5 20 12.5 20"/>`,
+  },
+  {
+    slug: 'supply-yard',
+    number: '16',
+    name: 'The Supply Yard',
+    osLabel: 'Supply Chain OS',
+    glyphPaths: `<path d="M4 6H20"/><path d="M6 6V19M18 6V19"/><path d="M12 6V10"/><rect x="8" y="11.5" width="8" height="6.5" rx="1"/><path d="M10.5 11.5V18M13.5 11.5V18"/>`,
+  },
+  {
+    slug: 'product-foundry',
+    number: '17',
+    name: 'The Product Foundry',
+    osLabel: 'Product OS',
+    glyphPaths: `<polygon points="12,3.5 20,8 12,12.5 4,8"/><path d="M4 8V16L12 20.5L20 16V8"/><path d="M12 12.5V20.5"/>`,
+  },
+  {
+    slug: 'town-square',
+    number: '18',
+    name: 'The Town Square',
+    osLabel: 'Communication OS',
+    glyphPaths: `<path d="M4.5 6.5H16.5C17.6 6.5 18.5 7.4 18.5 8.5V14.5C18.5 15.6 17.6 16.5 16.5 16.5H9.5L5.5 19.5V16.5H4.5C3.4 16.5 2.5 15.6 2.5 14.5V8.5C2.5 7.4 3.4 6.5 4.5 6.5Z"/><path d="M7.5 10.5H13.5M7.5 13.2H11.5"/>`,
+  },
+  // Continent III — The Frontier (Worlds 19–27)
+  {
+    slug: 'observatory',
+    number: '19',
+    name: 'The Observatory',
+    osLabel: 'Data & Intelligence OS',
+    glyphPaths: `<path d="M5 19.5H19"/><path d="M6.5 19.5V14C6.5 10.7 9 8 12 8C15 8 17.5 10.7 17.5 14V19.5"/><path d="M14 9.5L19.5 4.5"/><path d="M6.5 14.5H17.5"/>`,
+  },
+  {
+    slug: 'guardian-citadel',
+    number: '20',
+    name: 'The Guardian Citadel',
+    osLabel: 'Security & Governance OS',
+    glyphPaths: `<path d="M12 3.5L19 6.5V12C19 16.2 16 19.2 12 20.5C8 19.2 5 16.2 5 12V6.5L12 3.5Z"/><path d="M9 12L11 14L15.2 9.8"/>`,
+  },
+  {
+    slug: 'cloudworks',
+    number: '21',
+    name: 'The Cloudworks',
+    osLabel: 'Cloud & Infrastructure OS',
+    glyphPaths: `<rect x="4" y="4.5" width="16" height="4.5" rx="1.2"/><rect x="4" y="10" width="16" height="4.5" rx="1.2"/><rect x="4" y="15.5" width="16" height="4.5" rx="1.2"/><circle cx="7" cy="6.8" r="0.8" fill="currentColor" stroke="none"/><circle cx="7" cy="12.2" r="0.8" fill="currentColor" stroke="none"/><circle cx="7" cy="17.8" r="0.8" fill="currentColor" stroke="none"/>`,
+  },
+  {
+    slug: 'operations-plant',
+    number: '22',
+    name: 'The Operations Plant',
+    osLabel: 'Physical Operations OS',
+    glyphPaths: `<path d="M3.5 19.5V11L9 13.5V10L14.5 13.5V7.5H20.5V19.5H3.5Z"/><path d="M16.5 4.5H19.5V7.5H16.5Z"/><path d="M8 16.5H10.5M13.5 16.5H16"/>`,
+  },
+  {
+    slug: 'legal-hall',
+    number: '23',
+    name: 'The Legal Hall',
+    osLabel: 'Legal & Contract OS',
+    glyphPaths: `<path d="M4 9L12 4.5L20 9H4Z"/><path d="M6.5 9V17.5M10 9V17.5M14 9V17.5M17.5 9V17.5"/><path d="M3.5 17.5H20.5M3 20H21"/>`,
+  },
+  {
+    slug: 'bazaar',
+    number: '24',
+    name: 'The Bazaar',
+    osLabel: 'Marketplace & Extensions OS',
+    glyphPaths: `<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><path d="M16.8 13.5V20M13.5 16.8H20"/>`,
+  },
+  {
+    slug: 'academy',
+    number: '25',
+    name: 'The Academy',
+    osLabel: 'Learning & Enablement OS',
+    glyphPaths: `<polygon points="12,4.5 21,9 12,13.5 3,9"/><path d="M6.5 11V16.2C6.5 17.8 9 19 12 19C15 19 17.5 17.8 17.5 16.2V11"/><path d="M20.5 9.5V15.5"/>`,
+  },
+  {
+    slug: 'research-lab',
+    number: '26',
+    name: 'The Research Lab',
+    osLabel: 'Research & Development OS',
+    glyphPaths: `<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="8.5" ry="3.8" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="8.5" ry="3.8" transform="rotate(-35 12 12)"/>`,
+  },
+  {
+    slug: 'network',
+    number: '27',
+    name: 'The Network',
+    osLabel: 'External Ecosystem OS',
+    glyphPaths: `<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.8" ry="8"/><path d="M4.2 12H19.8"/><path d="M6 7.5H18M6 16.5H18"/>`,
   },
 ];
 
@@ -182,6 +310,7 @@ export function buildIconAssets(): SvgAssetSpec[] {
   const assets: SvgAssetSpec[] = [];
 
   for (const dest of DESTINATION_DEFS) {
+    const safeOsLabel = dest.osLabel.replace(/&/g, '&amp;');
     // 1. Primary Destination Icon (Signature Orange Tile + Graphite Ink Outline + Warm White Glyph)
     assets.push({
       id: `icon-dest-${dest.slug}-primary`,
@@ -197,7 +326,7 @@ export function buildIconAssets(): SvgAssetSpec[] {
       themeCompatibility: 'both',
       svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
   <title>${dest.number} ${dest.name} Icon</title>
-  <desc>CRAFT primary destination icon for ${dest.name} (${dest.osLabel}).</desc>
+  <desc>CRAFT primary destination icon for ${dest.name} (${safeOsLabel}).</desc>
   <rect x="2" y="2" width="28" height="28" rx="6" fill="#FF6A24" stroke="#17191E" stroke-width="2.2"/>
   <g transform="translate(4, 4)" color="#17191E" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
     ${dest.glyphPaths}

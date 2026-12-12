@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 32 32">
+  <title>11 The Treasury Icon</title>
+  <desc>
+    CRAFT primary destination icon for The Treasury (Finance OS).
+  </desc>
+  <rect width="28" height="28" x="2" y="2" fill="#ff6a24" stroke="#17191e" stroke-width="2.2" rx="6"/>
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.95" color="#17191e" transform="translate(4 4)">
+    <rect width="16" height="16" x="4" y="4" rx="2.5"/>
+    <circle cx="12" cy="12" r="4.5"/>
+    <path d="M12 7.5v9M7.5 12h9"/>
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+  </g>
+</svg>
+

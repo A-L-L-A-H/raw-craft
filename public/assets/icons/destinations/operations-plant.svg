@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 32 32">
+  <title>22 The Operations Plant Icon</title>
+  <desc>
+    CRAFT primary destination icon for The Operations Plant (Physical Operations OS).
+  </desc>
+  <rect width="28" height="28" x="2" y="2" fill="#ff6a24" stroke="#17191e" stroke-width="2.2" rx="6"/>
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.95" color="#17191e">
+    <path d="M7.5 23.5V15l5.5 2.5V14l5.5 3.5v-6h6v12zM20.5 8.5h3v3h-3ZM12 20.5h2.5m3 0H20"/>
+  </g>
+</svg>
+

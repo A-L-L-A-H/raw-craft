@@ -4,12 +4,17 @@ One workspace. Humans and agents. One delivery system.
 
 ## Overview
 
-CRAFT is a unified operating environment combining Company OS, Work OS, Build OS, Agent OS, Coding Studio, Automation OS, AI Hub, Knowledge OS, and Integration OS into a single illustrated world.
+CRAFT is a 3-Continent, 27-World interactive creative operating universe anchored by **The Nexus** (10 shared cross-cutting services), uniting:
+
+- **Continent I — The Core (Worlds 01–09)**: Headquarters (Company OS), Mission Yard (Work OS), Garage (Engineering OS), Crew District (Agent OS), Workshop (Coding Studio), Circuit Lab (Automation OS), Signal Tower (AI Hub), Archive (Knowledge OS), and Portal Gate (Integration OS).
+- **Continent II — The Business (Worlds 10–18)**: Exchange, Treasury, People Commons, Market Square, Commerce Harbor, Service Quarter, Supply Yard, Product Foundry, and Town Square.
+- **Continent III — The Frontier (Worlds 19–27)**: Observatory, Guardian Citadel, Cloudworks, Operations Plant, Legal Hall, Bazaar, Academy, Research Lab, and Network.
 
 ## Architecture
 
-- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Router, TanStack Query, Lucide Icons.
-- **Active Runtime API (Port 3000)**: Modular Express + SQLite (`node:sqlite` + SQL migrations in `migrations/001_init.sql`) exposing `/api/health`, `/api/meta`, `/api/workspaces`, `/api/work-items`, and `/api/notifications`.
+- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Router (`/` Universe, `/universe/$continentId`, `/world/$slug`), TanStack Query, Lucide Icons, and a 7-layer modular SVG scene engine.
+- **Brand & Vector Asset Pipeline (`scripts/build-craft-assets.ts`)**: 27 standalone `640×640` World vector masters + `1600×1600` transparent PNG exports, 81 destination icons, 5 original CRAFT character vectors, environmental props, textures, and 7 preview sheets indexed in `src/assets/manifest.json` & `public/assets/manifest.json`.
+- **Active Runtime API (Port 3000)**: Modular Express + native SQLite (`node:sqlite` + SQL migrations `001_init.sql` & `002_universe_nexus.sql`) exposing `/api/health`, `/api/meta`, `/api/workspaces`, `/api/workspaces/:id/settings`, `/api/work-items`, `/api/notifications`, and `/api/nexus/events`.
 - **Rust / Loco.rs Backend Module (`apps/server`)**: Modular monolith scaffold built for Loco.rs + SeaORM with SQLite dev config and PostgreSQL production readiness, sharing the identical `/api/health` and `/api/meta` contract.
 - **Desktop Compatibility**: Pure client SPA + REST API architecture ready for Tauri 2 packaging.
 
@@ -20,9 +25,10 @@ npm install
 npm run dev
 ```
 
-Run tests and type-checks:
+Rebuild assets, run all test suites, lint, and build:
 
 ```bash
+npm run assets:build
 npm test
 npm run lint
 npm run build

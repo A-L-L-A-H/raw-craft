@@ -4,22 +4,32 @@ import {
   Bell,
   ChevronDown,
   Map,
+  Pause,
+  Play,
   Plus,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
-import type { WorkspaceRecord } from '../../../server/db';
-import type { WorldDestination } from '../destinations';
+import type { WorkspaceRecord } from '../../../kernel/types';
+import {
+  getContinentById,
+  type ContinentId,
+  type UniverseWorldMeta,
+} from '../universeRegistry';
 import { CraftCrownMark } from '../../../design/illustration/CraftBrandMarks';
 
 interface FloatingWorldControlsProps {
-  currentDestination: WorldDestination | null;
+  currentWorld: UniverseWorldMeta | null;
+  currentContinentId: ContinentId | null;
   workspaces: WorkspaceRecord[];
   activeWorkspaceId: string;
   unreadCount: number;
+  focusMode: boolean;
   backendHealthy: boolean | null;
   onSelectWorkspace: (id: string) => void;
-  onReturnToWorld: () => void;
+  onReturnToUniverse: () => void;
+  onSelectContinent: (continentId: ContinentId) => void;
+  onToggleFocusMode: () => void;
   onOpenCommand: () => void;
   onOpenQuickCreate: () => void;
   onOpenInbox: () => void;
@@ -28,13 +38,17 @@ interface FloatingWorldControlsProps {
 }
 
 export function FloatingWorldControls({
-  currentDestination,
+  currentWorld,
+  currentContinentId,
   workspaces,
   activeWorkspaceId,
   unreadCount,
+  focusMode,
   backendHealthy,
   onSelectWorkspace,
-  onReturnToWorld,
+  onReturnToUniverse,
+  onSelectContinent,
+  onToggleFocusMode,
   onOpenCommand,
   onOpenQuickCreate,
   onOpenInbox,
@@ -57,30 +71,42 @@ export function FloatingWorldControls({
     return () => window.removeEventListener('mousedown', handleClickOutside);
   }, [wsOpen]);
 
-  const isInsideDistrict = currentDestination !== null;
+  const effectiveContinentId = currentWorld?.continent ?? currentContinentId;
+  const activeContinent = effectiveContinentId ? getContinentById(effectiveContinentId) : null;
 
   return (
     <header className="fixed top-3 left-3 right-3 z-40 pointer-events-none flex items-center justify-between gap-2">
-      {/* LEFT FLOATING STAMP: CRAFT identity + Return to World + Workspace Switcher */}
+      {/* LEFT FLOATING STAMP: Spatial Breadcrumb (Universe → Continent → World) + Workspace */}
       <div className="pointer-events-auto flex items-center gap-1.5 min-w-0">
-        {isInsideDistrict ? (
+        {currentWorld ? (
           <button
             type="button"
-            onClick={onReturnToWorld}
+            onClick={() => onSelectContinent(currentWorld.continent)}
             className="h-9 sm:h-10 px-2.5 sm:px-3 bg-[#FF6A24] text-[#17191E] border-[2px] border-[#17191E] craft-ink-shadow-sm font-display font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 hover:bg-[#ff7d40] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>World</span>
+            <span>{activeContinent?.name.replace('The ', '') ?? 'Continent'}</span>
+          </button>
+        ) : currentContinentId ? (
+          <button
+            type="button"
+            onClick={onReturnToUniverse}
+            className="h-9 sm:h-10 px-2.5 sm:px-3 bg-[#FF6A24] text-[#17191E] border-[2px] border-[#17191E] craft-ink-shadow-sm font-display font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 hover:bg-[#ff7d40] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Universe</span>
           </button>
         ) : (
           <button
             type="button"
-            onClick={onReturnToWorld}
-            aria-label="CRAFT World Home"
+            onClick={onReturnToUniverse}
+            aria-label="CRAFT Universe Home"
             className="h-9 sm:h-10 px-2 sm:px-2.5 bg-[#17191E]/95 text-[#FAF8F2] border-[1.5px] border-[#FAF8F2]/25 hover:border-[#FF6A24] inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <CraftCrownMark className="w-4 h-3.5 sm:w-5 sm:h-4" fill="#FF6A24" stroke="#FAF8F2" />
-            <span className="font-display font-extrabold text-xs sm:text-sm tracking-tight">CRAFT</span>
+            <span className="font-display font-extrabold text-xs sm:text-sm tracking-tight">
+              CRAFT
+            </span>
           </button>
         )}
 
@@ -91,7 +117,7 @@ export function FloatingWorldControls({
             onClick={() => setWsOpen((v) => !v)}
             aria-expanded={wsOpen}
             aria-haspopup="listbox"
-            className="h-9 sm:h-10 px-2 sm:px-2.5 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/25 hover:border-[#D9F04A] text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap max-w-[102px] sm:max-w-[180px]"
+            className="h-9 sm:h-10 px-2 sm:px-2.5 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/25 hover:border-[#D9F04A] text-xs font-medium inline-flex items-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap max-w-[100px] sm:max-w-[168px]"
           >
             <span className="truncate">{activeWorkspace?.name ?? 'Studio Zero'}</span>
             <ChevronDown className="w-3.5 h-3.5 text-[#81858D] shrink-0" aria-hidden="true" />
@@ -133,23 +159,64 @@ export function FloatingWorldControls({
           ) : null}
         </div>
 
-        {/* Active District Context Trail (only when inside a destination) */}
-        {currentDestination ? (
-          <div className="hidden lg:flex items-center gap-2 h-10 px-3 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/20 text-xs whitespace-nowrap">
-            <span className="font-mono font-bold text-[#D9F04A]">
-              {currentDestination.number}
-            </span>
-            <span className="font-display font-bold">{currentDestination.name}</span>
-            <span aria-hidden="true" className="text-[#81858D]">·</span>
-            <span className="font-mono text-[11px] text-[#FF6A24]">
-              {currentDestination.osLabel}
-            </span>
-          </div>
-        ) : null}
+        {/* Spatial Breadcrumb Trail (Desktop lg+) */}
+        {(activeContinent || currentWorld) && (
+          <nav
+            aria-label="Spatial Breadcrumb"
+            className="hidden lg:flex items-center gap-1.5 h-10 px-3 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/20 text-xs whitespace-nowrap"
+          >
+            <button
+              type="button"
+              onClick={onReturnToUniverse}
+              className="font-mono text-[11px] text-[#A5A9B3] hover:text-[#FF6A24] cursor-pointer"
+            >
+              Universe
+            </button>
+            {activeContinent && (
+              <>
+                <span aria-hidden="true" className="text-[#81858D]">/</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectContinent(activeContinent.id)}
+                  className="font-mono text-[11px] font-bold text-[#D9F04A] hover:underline cursor-pointer"
+                >
+                  {activeContinent.roman} · {activeContinent.name}
+                </button>
+              </>
+            )}
+            {currentWorld && (
+              <>
+                <span aria-hidden="true" className="text-[#81858D]">/</span>
+                <span className="font-display font-bold text-[#FAF8F2]">
+                  {currentWorld.number} {currentWorld.name}
+                </span>
+              </>
+            )}
+          </nav>
+        )}
       </div>
 
-      {/* RIGHT FLOATING UTILITY CLUSTER: Command, Quick Create, Inbox, Atlas, System */}
+      {/* RIGHT FLOATING UTILITY CLUSTER: Focus Stillness, Command, Quick Create, Atlas, Inbox, System */}
       <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button
+          type="button"
+          onClick={onToggleFocusMode}
+          aria-pressed={focusMode}
+          aria-label={focusMode ? 'Resume ambient motion' : 'Enable Focus & Stillness Mode'}
+          title={focusMode ? 'Stillness Mode Active (click to resume motion)' : 'Focus & Stillness Mode'}
+          className={`hidden md:inline-flex h-10 w-10 items-center justify-center border-[1.5px] transition-colors cursor-pointer shrink-0 ${
+            focusMode
+              ? 'bg-[#D9F04A] text-[#17191E] border-[#17191E]'
+              : 'bg-[#17191E]/92 text-[#F1EEE6] border-[#F1EEE6]/25 hover:border-[#D9F04A]'
+          }`}
+        >
+          {focusMode ? (
+            <Play className="w-3.5 h-3.5" aria-hidden="true" />
+          ) : (
+            <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+          )}
+        </button>
+
         <button
           type="button"
           onClick={onOpenCommand}
@@ -176,7 +243,7 @@ export function FloatingWorldControls({
         <button
           type="button"
           onClick={onOpenAtlas}
-          aria-label="Open World Atlas"
+          aria-label="Open 27-World Atlas"
           className="hidden sm:inline-flex h-10 w-10 xl:w-auto xl:px-2.5 bg-[#17191E]/92 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/25 hover:border-[#FF6A24] items-center justify-center gap-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <Map className="w-4 h-4 text-[#D9F04A]" aria-hidden="true" />
@@ -211,8 +278,8 @@ export function FloatingWorldControls({
                 backendHealthy === true
                   ? '#D9F04A'
                   : backendHealthy === false
-                  ? '#C94D2B'
-                  : '#81858D',
+                    ? '#C94D2B'
+                    : '#81858D',
             }}
             aria-hidden="true"
           />

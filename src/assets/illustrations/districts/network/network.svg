@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>27 The Network — External Ecosystem OS</title>
+  <desc>Radial concentric ecosystem hub crowned by an open wireframe globe-lantern, three outward-reaching horizon truss piers, and twin Signal Orange Outer Gate beacon pylons.</desc>
+  <defs>
+    <linearGradient id="nw-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5BD"/>
+      <stop offset="100%" stop-color="#FF9A3C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Twin Outer Gate Beacon Pylons -->
+  <g id="nw-pylons">
+    <path d="M96 474 L112 222 H144 L160 474 Z" fill="#C94D2B" stroke="#17191E" stroke-width="7"/>
+    <circle cx="128" cy="204" r="14" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+    <path d="M480 474 L496 222 H528 L544 474 Z" fill="#C94D2B" stroke="#17191E" stroke-width="7"/>
+    <circle cx="512" cy="204" r="14" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <!-- Open Wireframe Globe-Lantern Crown -->
+  <g id="nw-globe">
+    <circle cx="320" cy="212" r="98" fill="#20232A" fill-opacity="0.72" stroke="#FF6A24" stroke-width="8"/>
+    <ellipse cx="320" cy="212" rx="46" ry="98" fill="none" stroke="#F1EEE6" stroke-width="5"/>
+    <ellipse cx="320" cy="212" rx="98" ry="38" fill="none" stroke="#F1EEE6" stroke-width="5"/>
+    <line x1="320" y1="114" x2="320" y2="310" stroke="#FF6A24" stroke-width="5"/>
+    <circle cx="320" cy="212" r="24" fill="#D9F04A" stroke="#17191E" stroke-width="6"/>
+    <!-- Orbiting ecosystem nodes -->
+    <circle cx="242" cy="176" r="10" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+    <circle cx="398" cy="176" r="10" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+    <circle cx="394" cy="248" r="10" fill="#FAF8F2" stroke="#17191E" stroke-width="4"/>
+    <circle cx="246" cy="248" r="10" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Concentric Hub Pavilion & Three Radiating Horizon Piers -->
+  <g id="nw-hub">
+    <rect x="176" y="316" width="288" height="158" rx="14" fill="#464D5B" stroke="#17191E" stroke-width="8"/>
+    <rect x="160" y="308" width="320" height="24" rx="6" fill="#FF6A24" stroke="#17191E" stroke-width="6"/>
+    <!-- Panoramic Ecosystem Lounge Windows -->
+    <rect x="200" y="352" width="72" height="58" rx="6" fill="url(#nw-glow)" stroke="#17191E" stroke-width="5"/>
+    <rect x="284" y="352" width="72" height="122" rx="6" fill="url(#nw-glow)" stroke="#17191E" stroke-width="6"/>
+    <rect x="368" y="352" width="72" height="58" rx="6" fill="url(#nw-glow)" stroke="#17191E" stroke-width="5"/>
+    <!-- Left, Right, and Center Forward Horizon Truss Piers -->
+    <path d="M54 474 H176 V514 H54 Z" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <path d="M464 474 H586 V514 H464 Z" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <ellipse cx="320" cy="498" rx="224" ry="44" fill="#3B414E" stroke="#17191E" stroke-width="8"/>
+    <ellipse cx="320" cy="494" rx="154" ry="26" fill="#20232A" stroke="#D9F04A" stroke-width="5"/>
+    <path d="M276 516 H364 L392 574 H248 Z" fill="#FF6A24" stroke="#17191E" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+</svg>

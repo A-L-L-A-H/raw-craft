@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>24 The Bazaar — Marketplace &amp; Extensions OS</title>
+  <desc>Modular night-market arcade of stacked interlocking shipping-pod plugin booths with Signal Orange and Acid Yellow canopies, elevated catwalks, and crisscrossing lanterns.</desc>
+  <defs>
+    <linearGradient id="bz-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5BA"/>
+      <stop offset="100%" stop-color="#FF9B38"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Crisscrossing Overhead Night-Market Lantern Wires -->
+  <g id="bz-lanterns">
+    <path d="M98 188 Q320 250 542 174" stroke="#17191E" stroke-width="5" fill="none"/>
+    <circle cx="152" cy="202" r="10" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+    <circle cx="230" cy="216" r="10" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+    <circle cx="320" cy="222" r="11" fill="#FFF5BA" stroke="#17191E" stroke-width="4"/>
+    <circle cx="410" cy="212" r="10" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+    <circle cx="486" cy="194" r="10" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Stacked Interlocking Upper Plugin Pods -->
+  <g id="bz-upper-pods">
+    <!-- Top Left Pod -->
+    <rect x="132" y="230" width="164" height="114" rx="8" fill="#464D5B" stroke="#17191E" stroke-width="7"/>
+    <path d="M120 236 L142 206 H286 L308 236 Z" fill="#D9F04A" stroke="#17191E" stroke-width="6"/>
+    <rect x="154" y="256" width="120" height="62" rx="4" fill="url(#bz-glow)" stroke="#17191E" stroke-width="5"/>
+    <!-- Puzzle plugin emblem -->
+    <rect x="194" y="272" width="38" height="30" rx="4" fill="#17191E"/>
+    <circle cx="213" cy="272" r="8" fill="#17191E"/>
+
+    <!-- Top Right Staggered Pod -->
+    <rect x="336" y="204" width="176" height="140" rx="8" fill="#C94D2B" stroke="#17191E" stroke-width="7"/>
+    <path d="M324 210 L352 174 H496 L524 210 Z" fill="#FF6A24" stroke="#17191E" stroke-width="6"/>
+    <rect x="360" y="234" width="128" height="76" rx="5" fill="#17191E" stroke="#F1EEE6" stroke-width="4"/>
+    <rect x="376" y="250" width="38" height="44" rx="3" fill="#D9F04A"/>
+    <rect x="424" y="250" width="48" height="20" rx="3" fill="#FF6A24"/>
+    <rect x="424" y="276" width="48" height="18" rx="3" fill="#F1EEE6"/>
+  </g>
+
+  <!-- Elevated Steel Catwalk -->
+  <rect x="82" y="344" width="476" height="22" rx="4" fill="#81858D" stroke="#17191E" stroke-width="6"/>
+
+  <!-- Ground Modular Arcade Booths -->
+  <g id="bz-ground-booths">
+    <rect x="86" y="366" width="146" height="168" rx="6" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+    <path d="M78 400 L94 374 H224 L238 400 Z" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <rect x="104" y="414" width="110" height="84" rx="5" fill="url(#bz-glow)" stroke="#17191E" stroke-width="5"/>
+
+    <rect x="246" y="366" width="148" height="168" rx="6" fill="#3B414E" stroke="#17191E" stroke-width="7"/>
+    <path d="M238 400 L254 374 H386 L400 400 Z" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+    <rect x="266" y="414" width="108" height="118" rx="5" fill="url(#bz-glow)" stroke="#17191E" stroke-width="5"/>
+
+    <rect x="408" y="366" width="146" height="168" rx="6" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+    <path d="M400 400 L416 374 H546 L560 400 Z" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <rect x="426" y="414" width="110" height="84" rx="5" fill="url(#bz-glow)" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <g id="bz-base">
+    <rect x="60" y="532" width="520" height="24" rx="5" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="44" y="556" width="552" height="18" rx="4" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

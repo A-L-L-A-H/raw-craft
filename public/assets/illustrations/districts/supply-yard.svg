@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>16 The Supply Yard — Supply Chain OS</title>
+  <desc>
+    Intermodal rail freight warehouse with sawtooth steel roofs, stacked Signal Orange and Rust shipping containers, and a tall overhead straddle rail gantry crane.
+  </desc>
+  <defs>
+    <linearGradient id="sy-glow" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff4b8"/>
+      <stop offset="100%" stop-color="#ff9a3c"/>
+    </linearGradient>
+  </defs>
+  <g id="sy-straddle-crane">
+    <rect width="484" height="36" x="78" y="128" fill="#ff6a24" stroke="#17191e" stroke-width="8" rx="5"/>
+    <path stroke="#17191e" stroke-width="6" d="m116 128 26 36m26-36 26 36m26-36 26 36m148-36 26 36m26-36 26 36m26-36 26 36"/>
+    <path fill="#c94d2b" stroke="#17191e" stroke-width="7" d="M104 164 82 534h34l20-370ZM536 164l22 370h-34l-20-370Z"/>
+    <rect width="92" height="34" x="274" y="164" fill="#20232a" stroke="#17191e" stroke-width="6" rx="4"/>
+    <rect width="60" height="16" x="290" y="172" fill="#d9f04a" rx="2"/>
+    <line x1="296" x2="296" y1="198" y2="254" stroke="#17191e" stroke-width="5"/>
+    <line x1="344" x2="344" y1="198" y2="254" stroke="#17191e" stroke-width="5"/>
+  </g>
+  <g id="sy-warehouse" stroke="#17191e">
+    <polygon fill="#464d5b" stroke-linejoin="round" stroke-width="8" points="134,316 134,242 254,316 254,242 374,316 374,242 494,316 494,458 134,458"/>
+    <rect width="96" height="44" x="160" y="336" fill="url(#sy-glow)" stroke-width="5" rx="4"/>
+    <rect width="96" height="44" x="276" y="336" fill="url(#sy-glow)" stroke-width="5" rx="4"/>
+    <rect width="80" height="44" x="392" y="336" fill="url(#sy-glow)" stroke-width="5" rx="4"/>
+  </g>
+  <g id="sy-containers">
+    <rect width="176" height="80" x="134" y="454" fill="#ff6a24" stroke="#17191e" stroke-width="7" rx="4"/>
+    <line x1="162" x2="162" y1="454" y2="534" stroke="#17191e" stroke-width="4"/>
+    <line x1="190" x2="190" y1="454" y2="534" stroke="#17191e" stroke-width="4"/>
+    <line x1="218" x2="218" y1="454" y2="534" stroke="#17191e" stroke-width="4"/>
+    <line x1="246" x2="246" y1="454" y2="534" stroke="#17191e" stroke-width="4"/>
+    <line x1="274" x2="274" y1="454" y2="534" stroke="#17191e" stroke-width="4"/>
+    <rect width="176" height="80" x="328" y="454" fill="#20232a" stroke="#17191e" stroke-width="7" rx="4"/>
+    <rect width="60" height="22" x="348" y="472" fill="#d9f04a" rx="3"/>
+    <line x1="428" x2="428" y1="454" y2="534" stroke="#81858d" stroke-width="4"/>
+    <line x1="456" x2="456" y1="454" y2="534" stroke="#81858d" stroke-width="4"/>
+    <line x1="484" x2="484" y1="454" y2="534" stroke="#81858d" stroke-width="4"/>
+    <rect width="172" height="76" x="234" y="378" fill="#c94d2b" stroke="#17191e" stroke-width="7" rx="4"/>
+    <line x1="264" x2="264" y1="378" y2="454" stroke="#17191e" stroke-width="4"/>
+    <line x1="294" x2="294" y1="378" y2="454" stroke="#17191e" stroke-width="4"/>
+    <line x1="324" x2="324" y1="378" y2="454" stroke="#17191e" stroke-width="4"/>
+    <line x1="354" x2="354" y1="378" y2="454" stroke="#17191e" stroke-width="4"/>
+    <line x1="384" x2="384" y1="378" y2="454" stroke="#17191e" stroke-width="4"/>
+  </g>
+  <g id="sy-rails">
+    <rect width="536" height="22" x="52" y="532" fill="#81858d" stroke="#17191e" stroke-width="7" rx="4"/>
+    <rect width="552" height="20" x="44" y="554" fill="#20232a" stroke="#17191e" stroke-width="7" rx="4"/>
+    <rect width="448" height="8" x="96" y="560" fill="#d9f04a" rx="3"/>
+  </g>
+</svg>
+

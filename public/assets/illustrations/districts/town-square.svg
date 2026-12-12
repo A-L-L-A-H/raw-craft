@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>18 The Town Square — Communication OS</title>
+  <desc>
+    Circular civic amphitheater plaza anchored by an illuminated octagonal clock-and-broadcast spire pavilion, warm community notice boards, and radial lantern garlands.
+  </desc>
+  <defs>
+    <linearGradient id="ts-roof" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#ff8142"/>
+      <stop offset="100%" stop-color="#c94d2b"/>
+    </linearGradient>
+    <linearGradient id="ts-glow" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff5bd"/>
+      <stop offset="100%" stop-color="#ff9c38"/>
+    </linearGradient>
+  </defs>
+  <g id="ts-spire">
+    <line x1="320" x2="320" y1="74" y2="128" stroke="#17191e" stroke-linecap="round" stroke-width="8"/>
+    <circle cx="320" cy="70" r="10" fill="#d9f04a" stroke="#17191e" stroke-width="4.5"/>
+    <path fill="url(#ts-roof)" stroke="#17191e" stroke-linejoin="round" stroke-width="8" d="m236 226 84-110 84 110Z"/>
+    <rect width="136" height="170" x="252" y="224" fill="#464d5b" stroke="#17191e" stroke-width="8"/>
+    <circle cx="320" cy="278" r="34" fill="#f1eee6" stroke="#17191e" stroke-width="6"/>
+    <path stroke="#ff6a24" stroke-linecap="round" stroke-width="5" d="M320 278v-20m0 20 16 8"/>
+    <path fill="url(#ts-glow)" stroke="#17191e" stroke-width="6" d="M276 394v-46c0-22 88-22 88 0v46Z"/>
+  </g>
+  <g id="ts-garlands" stroke="#17191e">
+    <path stroke-width="4.5" d="M252 248q-86 48-146 86M388 248q86 48 146 86"/>
+    <circle cx="204" cy="278" r="8" fill="#d9f04a" stroke-width="3.5"/>
+    <circle cx="154" cy="306" r="8" fill="#ff6a24" stroke-width="3.5"/>
+    <circle cx="436" cy="278" r="8" fill="#d9f04a" stroke-width="3.5"/>
+    <circle cx="486" cy="306" r="8" fill="#ff6a24" stroke-width="3.5"/>
+  </g>
+  <g id="ts-kiosks">
+    <path fill="#ff6a24" stroke="#17191e" stroke-width="6" d="m74 360 24-28h104l12 28Z"/>
+    <rect width="118" height="122" x="86" y="360" fill="#20232a" stroke="#17191e" stroke-width="7" rx="6"/>
+    <rect width="86" height="62" x="102" y="378" fill="#f1eee6" stroke="#17191e" stroke-width="4.5" rx="4"/>
+    <rect width="62" height="10" x="114" y="392" fill="#ff6a24" rx="2"/>
+    <rect width="44" height="10" x="114" y="410" fill="#17191e" rx="2"/>
+    <path fill="#ff6a24" stroke="#17191e" stroke-width="6" d="m426 360 12-28h104l24 28Z"/>
+    <rect width="118" height="122" x="436" y="360" fill="#20232a" stroke="#17191e" stroke-width="7" rx="6"/>
+    <rect width="86" height="62" x="452" y="378" fill="url(#ts-glow)" stroke="#17191e" stroke-width="4.5" rx="4"/>
+  </g>
+  <g id="ts-amphitheater" stroke="#17191e">
+    <ellipse cx="320" cy="492" fill="#525866" stroke-width="8" rx="258" ry="56"/>
+    <ellipse cx="320" cy="482" fill="#81858d" stroke-width="6" rx="212" ry="42"/>
+    <ellipse cx="320" cy="474" fill="#f1eee6" stroke-width="5" rx="146" ry="26"/>
+    <ellipse cx="320" cy="474" fill="#ff6a24" stroke-width="4" rx="58" ry="12"/>
+  </g>
+</svg>
+

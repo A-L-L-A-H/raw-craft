@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>15 The Service Quarter — Customer Service OS</title>
+  <desc>
+    Warm rounded-corner civic dispatch and care station with curved Signal Orange visor awnings, glowing concierge windows, and a rooftop circular SLA beacon clock.
+  </desc>
+  <defs>
+    <linearGradient id="sq-wall" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#606775"/>
+      <stop offset="100%" stop-color="#343a47"/>
+    </linearGradient>
+    <linearGradient id="sq-glow" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff5bd"/>
+      <stop offset="100%" stop-color="#ffa03b"/>
+    </linearGradient>
+  </defs>
+  <g id="sq-beacon">
+    <rect width="48" height="46" x="296" y="198" fill="#464d5b" stroke="#17191e" stroke-width="7"/>
+    <circle cx="320" cy="146" r="64" fill="#20232a" stroke="#17191e" stroke-width="8"/>
+    <circle cx="320" cy="146" r="48" fill="#f1eee6" stroke="#ff6a24" stroke-width="6"/>
+    <path stroke="#d9f04a" stroke-linecap="round" stroke-width="8" d="M320 104a42 42 0 1 1-36 62"/>
+    <line x1="320" x2="320" y1="146" y2="116" stroke="#17191e" stroke-linecap="round" stroke-width="6"/>
+    <line x1="320" x2="346" y1="146" y2="156" stroke="#ff6a24" stroke-linecap="round" stroke-width="5"/>
+    <circle cx="320" cy="146" r="7" fill="#17191e"/>
+  </g>
+  <g id="sq-body" stroke="#17191e">
+    <rect width="408" height="292" x="116" y="242" fill="url(#sq-wall)" stroke-width="8" rx="44"/>
+    <rect width="468" height="32" x="86" y="244" fill="#ff6a24" stroke-width="7" rx="16"/>
+    <rect width="476" height="26" x="82" y="384" fill="#ff6a24" stroke-width="7" rx="13"/>
+    <rect width="344" height="72" x="148" y="294" fill="url(#sq-glow)" stroke-width="6" rx="18"/>
+    <line x1="234" x2="234" y1="294" y2="366" stroke-width="5"/>
+    <line x1="320" x2="320" y1="294" y2="366" stroke-width="5"/>
+    <line x1="406" x2="406" y1="294" y2="366" stroke-width="5"/>
+    <rect width="96" height="106" x="144" y="428" fill="#20232a" stroke-width="6" rx="10"/>
+    <rect width="68" height="44" x="158" y="444" fill="#d9f04a" stroke-width="4" rx="5"/>
+    <rect width="116" height="106" x="262" y="428" fill="url(#sq-glow)" stroke-width="6" rx="10"/>
+    <line x1="320" x2="320" y1="428" y2="534" stroke-width="5"/>
+    <rect width="96" height="106" x="400" y="428" fill="#20232a" stroke-width="6" rx="10"/>
+    <rect width="68" height="44" x="414" y="444" fill="#ff6a24" stroke-width="4" rx="5"/>
+  </g>
+  <g id="sq-base" stroke="#17191e" stroke-width="7">
+    <rect width="512" height="24" x="64" y="532" fill="#81858d" rx="8"/>
+    <rect width="544" height="18" x="48" y="556" fill="#3b404d" rx="6"/>
+  </g>
+</svg>
+

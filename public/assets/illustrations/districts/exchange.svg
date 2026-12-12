@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>10 The Exchange — CRM &amp; Sales OS</title>
+  <desc>
+    Vaulted industrial trading floor hall with twin asymmetric Signal Orange bell turrets, glowing arched trading windows, and cantilevered Acid Yellow deal ticker marquee.
+  </desc>
+  <defs>
+    <linearGradient id="ex-roof" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#ff8142"/>
+      <stop offset="55%" stop-color="#ff6a24"/>
+      <stop offset="100%" stop-color="#c94d2b"/>
+    </linearGradient>
+    <linearGradient id="ex-glow" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff4b8"/>
+      <stop offset="60%" stop-color="#ffc952"/>
+      <stop offset="100%" stop-color="#ff8a33"/>
+    </linearGradient>
+    <linearGradient id="ex-wall" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#5d6472"/>
+      <stop offset="100%" stop-color="#313642"/>
+    </linearGradient>
+  </defs>
+  <g id="ex-turrets">
+    <rect width="84" height="236" x="116" y="164" fill="url(#ex-wall)" stroke="#17191e" stroke-width="7" rx="4"/>
+    <path fill="url(#ex-roof)" stroke="#17191e" stroke-linejoin="round" stroke-width="7" d="m108 166 50-60 50 60Z"/>
+    <line x1="158" x2="158" y1="106" y2="74" stroke="#17191e" stroke-linecap="round" stroke-width="6"/>
+    <circle cx="158" cy="70" r="8" fill="#d9f04a" stroke="#17191e" stroke-width="4"/>
+    <circle cx="158" cy="216" r="24" fill="#f1eee6" stroke="#17191e" stroke-width="5.5"/>
+    <path stroke="#17191e" stroke-linecap="round" stroke-width="4" d="M158 216v-14m0 14 12 6"/>
+    <rect width="44" height="58" x="136" y="262" fill="url(#ex-glow)" stroke="#17191e" stroke-width="5" rx="6"/>
+    <rect width="76" height="202" x="448" y="198" fill="url(#ex-wall)" stroke="#17191e" stroke-width="7" rx="4"/>
+    <path fill="url(#ex-roof)" stroke="#17191e" stroke-linejoin="round" stroke-width="7" d="m440 200 46-54 46 54Z"/>
+    <line x1="486" x2="486" y1="146" y2="118" stroke="#17191e" stroke-linecap="round" stroke-width="6"/>
+    <circle cx="486" cy="114" r="7" fill="#ff6a24" stroke="#17191e" stroke-width="4"/>
+    <path fill="#17191e" d="M466 254v-24c0-12 40-12 40 0v24Z"/>
+    <path fill="#d9f04a" stroke="#17191e" stroke-width="3.5" d="m475 248 5-18h12l5 18Z"/>
+  </g>
+  <g id="ex-vault" stroke="#17191e">
+    <path fill="url(#ex-roof)" stroke-width="8" d="M196 258c0-82 56-110 126-110s126 28 126 110Z"/>
+    <path stroke-width="5" d="M250 164v94m72-110v110m72-94v94"/>
+    <rect width="276" height="264" x="184" y="254" fill="url(#ex-wall)" stroke-width="8"/>
+    <path fill="url(#ex-glow)" stroke-width="6" d="M210 410V310c0-20 54-20 54 0v100Z"/>
+    <path fill="url(#ex-glow)" stroke-width="6" d="M294 410V298c0-22 56-22 56 0v112Z"/>
+    <path fill="url(#ex-glow)" stroke-width="6" d="M380 410V310c0-20 54-20 54 0v100Z"/>
+    <line x1="237" x2="237" y1="296" y2="410" stroke-width="4"/>
+    <line x1="322" x2="322" y1="282" y2="410" stroke-width="4"/>
+    <line x1="407" x2="407" y1="296" y2="410" stroke-width="4"/>
+  </g>
+  <g id="ex-ticker">
+    <rect width="468" height="58" x="86" y="408" fill="#17191e" stroke="#17191e" stroke-width="8" rx="8"/>
+    <rect width="448" height="38" x="96" y="418" fill="#20232a" stroke="#ff6a24" stroke-width="3.5" rx="4"/>
+    <polyline stroke="#d9f04a" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.5" points="118,444 152,434 180,440 218,424 252,430 292,422"/>
+    <rect width="58" height="18" x="318" y="427" fill="#ff6a24" rx="3"/>
+    <rect width="66" height="18" x="390" y="427" fill="#d9f04a" rx="3"/>
+    <rect width="56" height="18" x="470" y="427" fill="#f1eee6" rx="3"/>
+  </g>
+  <g id="ex-base" stroke="#17191e">
+    <rect width="424" height="68" x="108" y="466" fill="#20232a" stroke-width="7"/>
+    <path fill="url(#ex-glow)" stroke-width="6" d="M276 534v-44c0-16 92-16 92 0v44Z"/>
+    <line x1="322" x2="322" y1="478" y2="534" stroke-width="5"/>
+    <rect width="492" height="24" x="74" y="532" fill="#81858d" stroke-width="7" rx="5"/>
+    <rect width="532" height="20" x="54" y="554" fill="#464d5b" stroke-width="7" rx="4"/>
+  </g>
+</svg>
+

@@ -87,7 +87,13 @@ test('CRAFT manifests exist, match, and have unique IDs and paths', () => {
 test('all SVG masters are well-formed, have viewBox & title, and zero forbidden legacy branding', () => {
   const manifest = loadManifest();
   const svgs = manifest.assets.filter((a) => a.format === 'svg');
-  assert.ok(svgs.length >= 160, `Expected at least 160 SVGs, got ${svgs.length}`);
+  assert.ok(svgs.length >= 230, `Expected at least 230 SVGs for 27 Worlds, got ${svgs.length}`);
+
+  const districts = svgs.filter((a) => a.category === 'illustrations-districts');
+  assert.equal(districts.length, 27, `Expected exactly 27 standalone World SVGs, got ${districts.length}`);
+
+  const destIcons = svgs.filter((a) => a.category === 'icons-destinations');
+  assert.equal(destIcons.length, 81, `Expected 81 destination icon SVGs (27 × 3 variants), got ${destIcons.length}`);
 
   const districtIds = new Set<string>();
 
@@ -111,7 +117,7 @@ test('all SVG masters are well-formed, have viewBox & title, and zero forbidden 
 test('all PNG exports and preview sheets have valid headers and meet resolution minimums', () => {
   const manifest = loadManifest();
   const pngs = manifest.assets.filter((a) => a.format === 'png');
-  assert.ok(pngs.length >= 90, `Expected at least 90 PNGs, got ${pngs.length}`);
+  assert.ok(pngs.length >= 125, `Expected at least 125 PNGs for 27 Worlds, got ${pngs.length}`);
 
   for (const entry of pngs) {
     const buf = fs.readFileSync(path.join(ROOT, entry.filePath));
@@ -137,11 +143,13 @@ test('all PNG exports and preview sheets have valid headers and meet resolution 
     assert.equal(dims.height, size);
   }
 
-  // Verify all 5 required preview sheets exist
+  // Verify all 7 required preview sheets exist (including Continent II Business & Continent III Frontier)
   for (const name of [
     'branding-preview.png',
     'icon-preview-sheet.png',
     'destination-asset-sheet.png',
+    'business-worlds-sheet.png',
+    'frontier-worlds-sheet.png',
     'texture-preview-sheet.png',
     'full-brand-overview.png',
   ]) {

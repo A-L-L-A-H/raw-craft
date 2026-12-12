@@ -209,10 +209,10 @@ export function buildPreviewSheets(input: PreviewBuildInput): PreviewSheetSpec[]
       { key: 'controls', label: 'UI CONTROLS' },
     ];
 
-    // Layout 9 Destination Icons across 1 full-width 9-column row showing Primary, Active, and Mono variants!
+    // Layout Continent I (The Core) 9 Destination Icons across 1 full-width 9-column row showing Primary, Active, and Mono variants!
     const destTileW = 208;
     const destGap = 11;
-    const destRowXml = DESTINATION_DEFS.map((d, i) => {
+    const destRowXml = DESTINATION_DEFS.slice(0, 9).map((d, i) => {
       const x = 44 + i * (destTileW + destGap);
       const y = 232;
       return `<g transform="translate(${x}, ${y})">
@@ -321,7 +321,7 @@ export function buildPreviewSheets(input: PreviewBuildInput): PreviewSheetSpec[]
     const districts = [
       { id: 'district-01-headquarters', num: '01', name: 'THE HEADQUARTERS', os: 'Company OS · Dome Citadel' },
       { id: 'district-02-mission-yard', num: '02', name: 'THE MISSION YARD', os: 'Work OS · Command Canopy' },
-      { id: 'district-03-garage', num: '03', name: 'THE GARAGE', os: 'Build OS · Heavy Workshop Bay' },
+      { id: 'district-03-garage', num: '03', name: 'THE GARAGE', os: 'Engineering OS · Heavy Workshop Bay' },
       { id: 'district-04-crew-district', num: '04', name: 'THE CREW DISTRICT', os: 'Agent OS · Multi-Tier Quarter' },
       { id: 'district-05-workshop', num: '05', name: 'THE WORKSHOP', os: 'Coding Studio · Dev Shack' },
       { id: 'district-06-circuit-lab', num: '06', name: 'THE CIRCUIT LAB', os: 'Automation OS · Bio-Reactor Dome' },
@@ -667,8 +667,8 @@ export function buildPreviewSheets(input: PreviewBuildInput): PreviewSheetSpec[]
     </g>`;
     })
     .join('\n')}
-  <!-- 9 Destination Icons row -->
-  ${DESTINATION_DEFS.map((d, i) => {
+  <!-- 9 Core Destination Icons row -->
+  ${DESTINATION_DEFS.slice(0, 9).map((d, i) => {
     const x = 1566 + i * 86;
     return `<g transform="translate(${x}, 854)">
       <g transform="scale(2.3)">
@@ -680,7 +680,7 @@ export function buildPreviewSheets(input: PreviewBuildInput): PreviewSheetSpec[]
       <text x="36" y="102" text-anchor="middle" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-weight="700" font-size="11">${d.number}</text>
     </g>`;
   }).join('\n')}
-  <text x="1566" y="996" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">9 DESTINATION ICONS (×3 VARIANTS) + 64 CORE APPLICATION ICONS = 91 VECTOR ICONS</text>
+  <text x="1566" y="996" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13">27 WORLD ICONS (×3 VARIANTS) + 64 CORE APPLICATION ICONS = 145 VECTOR ICONS</text>
 
   <!-- Sample Textures & Patterns + Asset Inventory Summary -->
   ${sectionHeader(1548, 1044, 808, '05', 'TEXTURES, PATTERNS & SIGNAGE')}
@@ -710,9 +710,9 @@ export function buildPreviewSheets(input: PreviewBuildInput): PreviewSheetSpec[]
   ${[
     { k: String(totalSvgCount), label: 'EDITABLE SVG MASTERS', sub: 'src/assets/** · SVGO verified', accent: '#FF6A24' },
     { k: String(totalPngCount), label: 'HIGH-RES PNG EXPORTS', sub: 'public/assets/** · Transparent', accent: '#D9F04A' },
-    { k: '9', label: 'STANDALONE DISTRICTS', sub: '1600×1600 PNG + Modular SVG', accent: '#FF6A24' },
-    { k: '91', label: 'ORIGINAL VECTOR ICONS', sub: '27 Destination + 64 Core App', accent: '#F1EEE6' },
-    { k: '5', label: 'PREVIEW SHEETS', sub: '2048px–2400px QA Catalogs', accent: '#D9F04A' },
+    { k: '27', label: 'STANDALONE WORLDS', sub: '3 Continents · 1600×1600 PNG + SVG', accent: '#FF6A24' },
+    { k: '145', label: 'ORIGINAL VECTOR ICONS', sub: '81 World + 64 Core App SVGs', accent: '#F1EEE6' },
+    { k: '7', label: 'PREVIEW SHEETS', sub: '2048px–2400px QA Catalogs', accent: '#D9F04A' },
   ]
     .map((stat, idx) => {
       const sw = 432;
@@ -734,7 +734,123 @@ export function buildPreviewSheets(input: PreviewBuildInput): PreviewSheetSpec[]
       fileName: 'full-brand-overview.png',
       width: W,
       height: H,
-      intendedUse: 'Executive visual summary of the complete CRAFT brand identity, districts, icons, characters, textures, and production inventory',
+      intendedUse: 'Executive visual summary of the complete CRAFT 27-World brand identity, districts, icons, characters, textures, and production inventory',
+      svg,
+    });
+  }
+
+  // =========================================================================
+  // 6 & 7. CONTINENT II (THE BUSINESS) & CONTINENT III (THE FRONTIER) SHEETS
+  // =========================================================================
+  const continentSheets = [
+    {
+      id: 'preview-business-worlds',
+      name: 'Continent II — The Business Worlds Sheet',
+      fileName: 'business-worlds-sheet.png',
+      subtitle: 'CONTINENT II — THE BUSINESS (WORLDS 10–18)',
+      badge: 'PREVIEW 06 / 07',
+      headerTitle: 'NINE STANDALONE BUSINESS ARCHITECTURAL WORLDS (640×640 SVG · 1600×1600 PNG)',
+      iconSliceStart: 9,
+      worlds: [
+        { id: 'district-10-exchange', num: '10', name: 'THE EXCHANGE', os: 'CRM & Sales OS · Trading Hall' },
+        { id: 'district-11-treasury', num: '11', name: 'THE TREASURY', os: 'Finance OS · Vault Fortress' },
+        { id: 'district-12-people-commons', num: '12', name: 'THE PEOPLE COMMONS', os: 'HR & Workforce OS · Courtyard' },
+        { id: 'district-13-market-square', num: '13', name: 'THE MARKET SQUARE', os: 'Marketing OS · Punk-Zine Plaza' },
+        { id: 'district-14-commerce-harbor', num: '14', name: 'THE COMMERCE HARBOR', os: 'Commerce OS · PILOT #2 HERO' },
+        { id: 'district-15-service-quarter', num: '15', name: 'THE SERVICE QUARTER', os: 'Customer Service OS · Care Hub' },
+        { id: 'district-16-supply-yard', num: '16', name: 'THE SUPPLY YARD', os: 'Supply Chain OS · Rail Gantry' },
+        { id: 'district-17-product-foundry', num: '17', name: 'THE PRODUCT FOUNDRY', os: 'Product OS · Drafting Loft' },
+        { id: 'district-18-town-square', num: '18', name: 'THE TOWN SQUARE', os: 'Communication OS · Clock Spire' },
+      ],
+    },
+    {
+      id: 'preview-frontier-worlds',
+      name: 'Continent III — The Frontier Worlds Sheet',
+      fileName: 'frontier-worlds-sheet.png',
+      subtitle: 'CONTINENT III — THE FRONTIER (WORLDS 19–27)',
+      badge: 'PREVIEW 07 / 07',
+      headerTitle: 'NINE STANDALONE FRONTIER ARCHITECTURAL WORLDS (640×640 SVG · 1600×1600 PNG)',
+      iconSliceStart: 18,
+      worlds: [
+        { id: 'district-19-observatory', num: '19', name: 'THE OBSERVATORY', os: 'Data & Intelligence OS · Split Dome' },
+        { id: 'district-20-guardian-citadel', num: '20', name: 'THE GUARDIAN CITADEL', os: 'Security & Governance OS · Bastion' },
+        { id: 'district-21-cloudworks', num: '21', name: 'THE CLOUDWORKS', os: 'Cloud & Infra OS · Server Monoliths' },
+        { id: 'district-22-operations-plant', num: '22', name: 'THE OPERATIONS PLANT', os: 'Physical Ops OS · Twin-Stack Plant' },
+        { id: 'district-23-legal-hall', num: '23', name: 'THE LEGAL HALL', os: 'Legal & Contract OS · 6-Column Hall' },
+        { id: 'district-24-bazaar', num: '24', name: 'THE BAZAAR', os: 'Marketplace OS · Night Arcade' },
+        { id: 'district-25-academy', num: '25', name: 'THE ACADEMY', os: 'Learning OS · Clock Campanile' },
+        { id: 'district-26-research-lab', num: '26', name: 'THE RESEARCH LAB', os: 'R&D OS · Geodesic Sphere Lab' },
+        { id: 'district-27-network', num: '27', name: 'THE NETWORK', os: 'Ecosystem OS · Horizon Hub' },
+      ],
+    },
+  ];
+
+  for (const cs of continentSheets) {
+    const W = 2400;
+    const H = 1920;
+    const cardW = 754;
+    const cardH = 440;
+    const gap = 25;
+    const cardsXml = cs.worlds
+      .map((d, idx) => {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const x = 44 + col * (cardW + gap);
+        const y = 230 + row * (cardH + gap);
+        return `<g transform="translate(${x}, ${y})">
+        <rect x="0" y="0" width="${cardW}" height="${cardH}" rx="12" fill="#20232A" stroke="#343844" stroke-width="2"/>
+        <rect x="14" y="14" width="${cardW - 28}" height="354" rx="8" fill="#17191E" stroke="#2D313B" stroke-width="1.5"/>
+        ${imgTag(pngMap.get(d.id), 14 + (cardW - 28 - 348) / 2, 17, 348, 348)}
+        <rect x="16" y="376" width="52" height="44" rx="6" fill="#FF6A24"/>
+        <text x="42" y="406" text-anchor="middle" fill="#17191E" font-family="JetBrains Mono, monospace" font-weight="800" font-size="22">${d.num}</text>
+        <text x="82" y="397" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="20">${escXml(d.name)}</text>
+        <text x="82" y="418" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="13">${escXml(d.os)}</text>
+        <text x="${cardW - 20}" y="405" text-anchor="end" fill="#D9F04A" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">SVG + 1600PX PNG</text>
+      </g>`;
+      })
+      .join('\n');
+
+    const iconRowXml = DESTINATION_DEFS.slice(cs.iconSliceStart, cs.iconSliceStart + 9)
+      .map((d, idx) => {
+        const tw = 244;
+        const tGap = 14;
+        const x = 44 + idx * (tw + tGap);
+        return `<g transform="translate(${x}, 1690)">
+          <rect x="0" y="0" width="${tw}" height="176" rx="10" fill="#20232A" stroke="#343844" stroke-width="1.5"/>
+          <g transform="translate(26, 22) scale(2.4)">
+            <rect x="2" y="2" width="28" height="28" rx="6" fill="#FF6A24" stroke="#17191E" stroke-width="2.2"/>
+            <g transform="translate(4, 4)" color="#17191E" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              ${d.glyphPaths}
+            </g>
+          </g>
+          <g transform="translate(132, 22) scale(2.4)">
+            <rect x="2" y="2" width="28" height="28" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="2.2"/>
+            <g transform="translate(4, 4)" color="#D9F04A" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              ${d.glyphPaths}
+            </g>
+          </g>
+          <text x="16" y="136" fill="#FF6A24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14">${d.number}</text>
+          <text x="44" y="136" fill="#FAF8F2" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="13">${escXml(d.name.replace('The ', '').toUpperCase())}</text>
+          <text x="16" y="158" fill="#A5A9B3" font-family="JetBrains Mono, monospace" font-size="11">${escXml(d.osLabel)}</text>
+        </g>`;
+      })
+      .join('\n');
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+  ${sheetFrame(W, H, cs.subtitle, cs.badge)}
+  ${sectionHeader(44, 170, W - 88, '01', cs.headerTitle)}
+  ${cardsXml}
+  ${sectionHeader(44, 1626, W - 88, '02', 'CONTINENT DESTINATION ICONS — PRIMARY & ACTIVE VARIANTS (27 SVGS + 9 PNGS)')}
+  ${iconRowXml}
+</svg>`;
+
+    sheets.push({
+      id: cs.id,
+      name: cs.name,
+      fileName: cs.fileName,
+      width: W,
+      height: H,
+      intendedUse: `Visual quality-control gallery for ${cs.subtitle}`,
       svg,
     });
   }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>16 The Supply Yard Icon</title>
+  <desc>CRAFT primary destination icon for The Supply Yard (Supply Chain OS).</desc>
+  <rect x="2" y="2" width="28" height="28" rx="6" fill="#FF6A24" stroke="#17191E" stroke-width="2.2"/>
+  <g transform="translate(4, 4)" color="#17191E" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 6H20"/><path d="M6 6V19M18 6V19"/><path d="M12 6V10"/><rect x="8" y="11.5" width="8" height="6.5" rx="1"/><path d="M10.5 11.5V18M13.5 11.5V18"/>
+  </g>
+</svg>

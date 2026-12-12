@@ -6,19 +6,21 @@
 
 | Metric | Count |
 | --- | ---: |
-| Total Manifest Entries | 261 |
-| Editable & Published SVGs | 165 |
-| High-Resolution PNG Exports & Previews | 94 |
+| Total Manifest Entries | 371 |
+| Editable & Published SVGs | 237 |
+| High-Resolution PNG Exports & Previews | 132 |
 | Favicon ICO Bundles | 2 |
 | Asset Categories | 24 |
 
 ## Visual Preview Sheets
 
 - `public/assets/previews/branding-preview.png` — Logo variations, brand symbols, app icon ladder (1024px–16px), and palette tokens.
-- `public/assets/previews/icon-preview-sheet.png` — All 9 destination icons (primary, active, mono) and 64 core application icons.
-- `public/assets/previews/destination-asset-sheet.png` — All 9 standalone architectural district illustrations, 5 characters, and reusable environmental props.
+- `public/assets/previews/icon-preview-sheet.png` — Core destination icons (primary, active, mono) and 64 core application icons.
+- `public/assets/previews/destination-asset-sheet.png` — Continent I (The Core, Worlds 01–09) architectural illustrations, 5 characters, and reusable environmental props.
+- `public/assets/previews/business-worlds-sheet.png` — Continent II (The Business, Worlds 10–18) architectural illustrations & 9 destination icons.
+- `public/assets/previews/frontier-worlds-sheet.png` — Continent III (The Frontier, Worlds 19–27) architectural illustrations & 9 destination icons.
 - `public/assets/previews/texture-preview-sheet.png` — All 10 tileable textures, 8 seamless graphic patterns, and 12 punk-zine signage/sticker elements.
-- `public/assets/previews/full-brand-overview.png` — Executive brand and vector ecosystem summary sheet.
+- `public/assets/previews/full-brand-overview.png` — Executive brand and 27-World vector ecosystem summary sheet.
 
 ## branding-app-icons (10)
 
@@ -151,7 +153,7 @@
 | `icon-controls-more-svg` | More Icon | SVG | 24×24 | both | `src/assets/icons/controls/more.svg` |
 | `icon-controls-external-link-svg` | External Link Icon | SVG | 24×24 | both | `src/assets/icons/controls/external-link.svg` |
 
-## icons-destinations (36)
+## icons-destinations (108)
 
 | ID | Name | Format | Dimensions | Theme | File Path |
 | --- | --- | --- | --- | --- | --- |
@@ -191,6 +193,78 @@
 | `icon-dest-portal-gate-primary-png` | 09 The Portal Gate Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/portal-gate.png` |
 | `icon-dest-portal-gate-active-svg` | 09 The Portal Gate Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/portal-gate-active.svg` |
 | `icon-dest-portal-gate-mono-svg` | 09 The Portal Gate Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/portal-gate-mono.svg` |
+| `icon-dest-exchange-primary-svg` | 10 The Exchange Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/exchange.svg` |
+| `icon-dest-exchange-primary-png` | 10 The Exchange Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/exchange.png` |
+| `icon-dest-exchange-active-svg` | 10 The Exchange Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/exchange-active.svg` |
+| `icon-dest-exchange-mono-svg` | 10 The Exchange Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/exchange-mono.svg` |
+| `icon-dest-treasury-primary-svg` | 11 The Treasury Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/treasury.svg` |
+| `icon-dest-treasury-primary-png` | 11 The Treasury Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/treasury.png` |
+| `icon-dest-treasury-active-svg` | 11 The Treasury Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/treasury-active.svg` |
+| `icon-dest-treasury-mono-svg` | 11 The Treasury Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/treasury-mono.svg` |
+| `icon-dest-people-commons-primary-svg` | 12 The People Commons Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/people-commons.svg` |
+| `icon-dest-people-commons-primary-png` | 12 The People Commons Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/people-commons.png` |
+| `icon-dest-people-commons-active-svg` | 12 The People Commons Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/people-commons-active.svg` |
+| `icon-dest-people-commons-mono-svg` | 12 The People Commons Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/people-commons-mono.svg` |
+| `icon-dest-market-square-primary-svg` | 13 The Market Square Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/market-square.svg` |
+| `icon-dest-market-square-primary-png` | 13 The Market Square Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/market-square.png` |
+| `icon-dest-market-square-active-svg` | 13 The Market Square Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/market-square-active.svg` |
+| `icon-dest-market-square-mono-svg` | 13 The Market Square Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/market-square-mono.svg` |
+| `icon-dest-commerce-harbor-primary-svg` | 14 The Commerce Harbor Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/commerce-harbor.svg` |
+| `icon-dest-commerce-harbor-primary-png` | 14 The Commerce Harbor Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/commerce-harbor.png` |
+| `icon-dest-commerce-harbor-active-svg` | 14 The Commerce Harbor Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/commerce-harbor-active.svg` |
+| `icon-dest-commerce-harbor-mono-svg` | 14 The Commerce Harbor Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/commerce-harbor-mono.svg` |
+| `icon-dest-service-quarter-primary-svg` | 15 The Service Quarter Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/service-quarter.svg` |
+| `icon-dest-service-quarter-primary-png` | 15 The Service Quarter Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/service-quarter.png` |
+| `icon-dest-service-quarter-active-svg` | 15 The Service Quarter Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/service-quarter-active.svg` |
+| `icon-dest-service-quarter-mono-svg` | 15 The Service Quarter Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/service-quarter-mono.svg` |
+| `icon-dest-supply-yard-primary-svg` | 16 The Supply Yard Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/supply-yard.svg` |
+| `icon-dest-supply-yard-primary-png` | 16 The Supply Yard Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/supply-yard.png` |
+| `icon-dest-supply-yard-active-svg` | 16 The Supply Yard Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/supply-yard-active.svg` |
+| `icon-dest-supply-yard-mono-svg` | 16 The Supply Yard Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/supply-yard-mono.svg` |
+| `icon-dest-product-foundry-primary-svg` | 17 The Product Foundry Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/product-foundry.svg` |
+| `icon-dest-product-foundry-primary-png` | 17 The Product Foundry Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/product-foundry.png` |
+| `icon-dest-product-foundry-active-svg` | 17 The Product Foundry Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/product-foundry-active.svg` |
+| `icon-dest-product-foundry-mono-svg` | 17 The Product Foundry Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/product-foundry-mono.svg` |
+| `icon-dest-town-square-primary-svg` | 18 The Town Square Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/town-square.svg` |
+| `icon-dest-town-square-primary-png` | 18 The Town Square Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/town-square.png` |
+| `icon-dest-town-square-active-svg` | 18 The Town Square Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/town-square-active.svg` |
+| `icon-dest-town-square-mono-svg` | 18 The Town Square Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/town-square-mono.svg` |
+| `icon-dest-observatory-primary-svg` | 19 The Observatory Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/observatory.svg` |
+| `icon-dest-observatory-primary-png` | 19 The Observatory Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/observatory.png` |
+| `icon-dest-observatory-active-svg` | 19 The Observatory Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/observatory-active.svg` |
+| `icon-dest-observatory-mono-svg` | 19 The Observatory Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/observatory-mono.svg` |
+| `icon-dest-guardian-citadel-primary-svg` | 20 The Guardian Citadel Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/guardian-citadel.svg` |
+| `icon-dest-guardian-citadel-primary-png` | 20 The Guardian Citadel Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/guardian-citadel.png` |
+| `icon-dest-guardian-citadel-active-svg` | 20 The Guardian Citadel Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/guardian-citadel-active.svg` |
+| `icon-dest-guardian-citadel-mono-svg` | 20 The Guardian Citadel Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/guardian-citadel-mono.svg` |
+| `icon-dest-cloudworks-primary-svg` | 21 The Cloudworks Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/cloudworks.svg` |
+| `icon-dest-cloudworks-primary-png` | 21 The Cloudworks Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/cloudworks.png` |
+| `icon-dest-cloudworks-active-svg` | 21 The Cloudworks Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/cloudworks-active.svg` |
+| `icon-dest-cloudworks-mono-svg` | 21 The Cloudworks Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/cloudworks-mono.svg` |
+| `icon-dest-operations-plant-primary-svg` | 22 The Operations Plant Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/operations-plant.svg` |
+| `icon-dest-operations-plant-primary-png` | 22 The Operations Plant Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/operations-plant.png` |
+| `icon-dest-operations-plant-active-svg` | 22 The Operations Plant Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/operations-plant-active.svg` |
+| `icon-dest-operations-plant-mono-svg` | 22 The Operations Plant Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/operations-plant-mono.svg` |
+| `icon-dest-legal-hall-primary-svg` | 23 The Legal Hall Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/legal-hall.svg` |
+| `icon-dest-legal-hall-primary-png` | 23 The Legal Hall Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/legal-hall.png` |
+| `icon-dest-legal-hall-active-svg` | 23 The Legal Hall Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/legal-hall-active.svg` |
+| `icon-dest-legal-hall-mono-svg` | 23 The Legal Hall Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/legal-hall-mono.svg` |
+| `icon-dest-bazaar-primary-svg` | 24 The Bazaar Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/bazaar.svg` |
+| `icon-dest-bazaar-primary-png` | 24 The Bazaar Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/bazaar.png` |
+| `icon-dest-bazaar-active-svg` | 24 The Bazaar Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/bazaar-active.svg` |
+| `icon-dest-bazaar-mono-svg` | 24 The Bazaar Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/bazaar-mono.svg` |
+| `icon-dest-academy-primary-svg` | 25 The Academy Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/academy.svg` |
+| `icon-dest-academy-primary-png` | 25 The Academy Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/academy.png` |
+| `icon-dest-academy-active-svg` | 25 The Academy Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/academy-active.svg` |
+| `icon-dest-academy-mono-svg` | 25 The Academy Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/academy-mono.svg` |
+| `icon-dest-research-lab-primary-svg` | 26 The Research Lab Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/research-lab.svg` |
+| `icon-dest-research-lab-primary-png` | 26 The Research Lab Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/research-lab.png` |
+| `icon-dest-research-lab-active-svg` | 26 The Research Lab Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/research-lab-active.svg` |
+| `icon-dest-research-lab-mono-svg` | 26 The Research Lab Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/research-lab-mono.svg` |
+| `icon-dest-network-primary-svg` | 27 The Network Primary Icon | SVG | 32×32 | both | `src/assets/icons/destinations/network.svg` |
+| `icon-dest-network-primary-png` | 27 The Network Primary Icon (PNG) | PNG | 256×256 | both | `public/assets/icons/destinations/network.png` |
+| `icon-dest-network-active-svg` | 27 The Network Active Icon | SVG | 32×32 | both | `src/assets/icons/destinations/network-active.svg` |
+| `icon-dest-network-mono-svg` | 27 The Network Monochrome Icon | SVG | 24×24 | both | `src/assets/icons/destinations/network-mono.svg` |
 
 ## icons-knowledge (5)
 
@@ -241,7 +315,7 @@
 | `char-rocks-mascot-svg` | Rocks (The Mascot) | SVG | 512×512 | both | `src/assets/illustrations/characters/rocks-mascot.svg` |
 | `char-rocks-mascot-png` | Rocks (The Mascot) (PNG) | PNG | 1024×1024 | both | `public/assets/illustrations/characters/rocks-mascot.png` |
 
-## illustrations-districts (18)
+## illustrations-districts (54)
 
 | ID | Name | Format | Dimensions | Theme | File Path |
 | --- | --- | --- | --- | --- | --- |
@@ -249,8 +323,8 @@
 | `district-01-headquarters-png` | 01 The Headquarters (Company OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/headquarters.png` |
 | `district-02-mission-yard-svg` | 02 The Mission Yard (Work OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/mission-yard/mission-yard.svg` |
 | `district-02-mission-yard-png` | 02 The Mission Yard (Work OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/mission-yard.png` |
-| `district-03-garage-svg` | 03 The Garage (Build OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/garage/garage.svg` |
-| `district-03-garage-png` | 03 The Garage (Build OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/garage.png` |
+| `district-03-garage-svg` | 03 The Garage (Engineering OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/garage/garage.svg` |
+| `district-03-garage-png` | 03 The Garage (Engineering OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/garage.png` |
 | `district-04-crew-district-svg` | 04 The Crew District (Agent OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/crew-district/crew-district.svg` |
 | `district-04-crew-district-png` | 04 The Crew District (Agent OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/crew-district.png` |
 | `district-05-workshop-svg` | 05 The Workshop (Coding Studio) | SVG | 640×640 | both | `src/assets/illustrations/districts/workshop/workshop.svg` |
@@ -263,6 +337,42 @@
 | `district-08-archive-png` | 08 The Archive (Knowledge OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/archive.png` |
 | `district-09-portal-gate-svg` | 09 The Portal Gate (Integration OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/portal-gate/portal-gate.svg` |
 | `district-09-portal-gate-png` | 09 The Portal Gate (Integration OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/portal-gate.png` |
+| `district-10-exchange-svg` | 10 The Exchange (CRM & Sales OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/exchange/exchange.svg` |
+| `district-10-exchange-png` | 10 The Exchange (CRM & Sales OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/exchange.png` |
+| `district-11-treasury-svg` | 11 The Treasury (Finance OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/treasury/treasury.svg` |
+| `district-11-treasury-png` | 11 The Treasury (Finance OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/treasury.png` |
+| `district-12-people-commons-svg` | 12 The People Commons (HR & Workforce OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/people-commons/people-commons.svg` |
+| `district-12-people-commons-png` | 12 The People Commons (HR & Workforce OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/people-commons.png` |
+| `district-13-market-square-svg` | 13 The Market Square (Marketing & Growth OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/market-square/market-square.svg` |
+| `district-13-market-square-png` | 13 The Market Square (Marketing & Growth OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/market-square.png` |
+| `district-14-commerce-harbor-svg` | 14 The Commerce Harbor (Commerce OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/commerce-harbor/commerce-harbor.svg` |
+| `district-14-commerce-harbor-png` | 14 The Commerce Harbor (Commerce OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/commerce-harbor.png` |
+| `district-15-service-quarter-svg` | 15 The Service Quarter (Customer Service OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/service-quarter/service-quarter.svg` |
+| `district-15-service-quarter-png` | 15 The Service Quarter (Customer Service OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/service-quarter.png` |
+| `district-16-supply-yard-svg` | 16 The Supply Yard (Supply Chain OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/supply-yard/supply-yard.svg` |
+| `district-16-supply-yard-png` | 16 The Supply Yard (Supply Chain OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/supply-yard.png` |
+| `district-17-product-foundry-svg` | 17 The Product Foundry (Product OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/product-foundry/product-foundry.svg` |
+| `district-17-product-foundry-png` | 17 The Product Foundry (Product OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/product-foundry.png` |
+| `district-18-town-square-svg` | 18 The Town Square (Communication OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/town-square/town-square.svg` |
+| `district-18-town-square-png` | 18 The Town Square (Communication OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/town-square.png` |
+| `district-19-observatory-svg` | 19 The Observatory (Data & Intelligence OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/observatory/observatory.svg` |
+| `district-19-observatory-png` | 19 The Observatory (Data & Intelligence OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/observatory.png` |
+| `district-20-guardian-citadel-svg` | 20 The Guardian Citadel (Security & Governance OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/guardian-citadel/guardian-citadel.svg` |
+| `district-20-guardian-citadel-png` | 20 The Guardian Citadel (Security & Governance OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/guardian-citadel.png` |
+| `district-21-cloudworks-svg` | 21 The Cloudworks (Cloud & Infrastructure OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/cloudworks/cloudworks.svg` |
+| `district-21-cloudworks-png` | 21 The Cloudworks (Cloud & Infrastructure OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/cloudworks.png` |
+| `district-22-operations-plant-svg` | 22 The Operations Plant (Physical Operations OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/operations-plant/operations-plant.svg` |
+| `district-22-operations-plant-png` | 22 The Operations Plant (Physical Operations OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/operations-plant.png` |
+| `district-23-legal-hall-svg` | 23 The Legal Hall (Legal & Contract OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/legal-hall/legal-hall.svg` |
+| `district-23-legal-hall-png` | 23 The Legal Hall (Legal & Contract OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/legal-hall.png` |
+| `district-24-bazaar-svg` | 24 The Bazaar (Marketplace & Extensions OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/bazaar/bazaar.svg` |
+| `district-24-bazaar-png` | 24 The Bazaar (Marketplace & Extensions OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/bazaar.png` |
+| `district-25-academy-svg` | 25 The Academy (Learning & Enablement OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/academy/academy.svg` |
+| `district-25-academy-png` | 25 The Academy (Learning & Enablement OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/academy.png` |
+| `district-26-research-lab-svg` | 26 The Research Lab (Research & Development OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/research-lab/research-lab.svg` |
+| `district-26-research-lab-png` | 26 The Research Lab (Research & Development OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/research-lab.png` |
+| `district-27-network-svg` | 27 The Network (External Ecosystem OS) | SVG | 640×640 | both | `src/assets/illustrations/districts/network/network.svg` |
+| `district-27-network-png` | 27 The Network (External Ecosystem OS) (PNG) | PNG | 1600×1600 | both | `public/assets/illustrations/districts/network.png` |
 
 ## illustrations-environmental (32)
 
@@ -322,7 +432,7 @@
 | `pattern-circuit-trace-svg` | Circuit Lab PCB Trace Pattern | SVG | 512×512 | both | `src/assets/patterns/circuit-trace.svg` |
 | `pattern-circuit-trace-png` | Circuit Lab PCB Trace Pattern (PNG) | PNG | 1024×1024 | both | `public/assets/textures/pattern-circuit-trace.png` |
 
-## previews (5)
+## previews (7)
 
 | ID | Name | Format | Dimensions | Theme | File Path |
 | --- | --- | --- | --- | --- | --- |
@@ -331,6 +441,8 @@
 | `preview-destinations` | Destination & World Asset Sheet | PNG | 2400×2320 | dark | `public/assets/previews/destination-asset-sheet.png` |
 | `preview-textures` | Texture & Pattern Preview Sheet | PNG | 2048×1920 | dark | `public/assets/previews/texture-preview-sheet.png` |
 | `preview-full-overview` | Full Brand Overview Sheet | PNG | 2400×1800 | dark | `public/assets/previews/full-brand-overview.png` |
+| `preview-business-worlds` | Continent II — The Business Worlds Sheet | PNG | 2400×1920 | dark | `public/assets/previews/business-worlds-sheet.png` |
+| `preview-frontier-worlds` | Continent III — The Frontier Worlds Sheet | PNG | 2400×1920 | dark | `public/assets/previews/frontier-worlds-sheet.png` |
 
 ## signage (24)
 

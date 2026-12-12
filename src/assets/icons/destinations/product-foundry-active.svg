@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>17 The Product Foundry Active Icon</title>
+  <desc>High-visibility Acid Yellow active destination icon for The Product Foundry.</desc>
+  <rect x="2" y="2" width="28" height="28" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="2.2"/>
+  <g transform="translate(4, 4)" color="#D9F04A" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="12,3.5 20,8 12,12.5 4,8"/><path d="M4 8V16L12 20.5L20 16V8"/><path d="M12 12.5V20.5"/>
+  </g>
+</svg>

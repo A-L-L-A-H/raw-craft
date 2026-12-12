@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>21 The Cloudworks — Cloud &amp; Infrastructure OS</title>
+  <desc>Three staggered tall slatted server monolith towers bridged by glowing fiber sky-bridges, twin cylindrical cooling turbines, and Acid Yellow rack telemetry bands.</desc>
+  <defs>
+    <linearGradient id="cw-tower" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#585F6D"/>
+      <stop offset="100%" stop-color="#222630"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Stylized Steam Cloud Rings behind towers -->
+  <g id="cw-clouds">
+    <path d="M124 176 C124 148 164 136 184 156 C204 128 260 132 272 162 C298 158 318 176 312 198 H124 Z" fill="#F1EEE6" opacity="0.22" stroke="#81858D" stroke-width="4"/>
+    <path d="M356 154 C356 126 396 116 418 136 C442 110 498 118 508 148 C532 148 544 168 534 188 H356 Z" fill="#F1EEE6" opacity="0.22" stroke="#81858D" stroke-width="4"/>
+  </g>
+
+  <!-- Twin Horizontal Fiber Sky-Bridges -->
+  <g id="cw-bridges">
+    <rect x="194" y="252" width="252" height="28" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <line x1="202" y1="266" x2="438" y2="266" stroke="#D9F04A" stroke-width="5" stroke-dasharray="14 8"/>
+    <rect x="194" y="384" width="252" height="28" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <line x1="202" y1="398" x2="438" y2="398" stroke="#FF6A24" stroke-width="5" stroke-dasharray="14 8"/>
+  </g>
+
+  <!-- Three Staggered Slatted Server Monolith Towers -->
+  <g id="cw-monoliths">
+    <!-- Left Tower -->
+    <rect x="108" y="188" width="114" height="346" rx="8" fill="url(#cw-tower)" stroke="#17191E" stroke-width="8"/>
+    <rect x="124" y="216" width="82" height="12" rx="3" fill="#D9F04A"/>
+    <rect x="124" y="246" width="82" height="12" rx="3" fill="#81858D"/>
+    <rect x="124" y="276" width="82" height="12" rx="3" fill="#FF6A24"/>
+    <rect x="124" y="306" width="82" height="12" rx="3" fill="#81858D"/>
+    <rect x="124" y="336" width="82" height="12" rx="3" fill="#D9F04A"/>
+    <rect x="124" y="366" width="82" height="12" rx="3" fill="#81858D"/>
+    <rect x="124" y="426" width="82" height="12" rx="3" fill="#FF6A24"/>
+
+    <!-- Center Tallest Monolith -->
+    <rect x="256" y="114" width="128" height="420" rx="8" fill="url(#cw-tower)" stroke="#17191E" stroke-width="8"/>
+    <rect x="280" y="96" width="80" height="22" rx="4" fill="#FF6A24" stroke="#17191E" stroke-width="6"/>
+    <rect x="274" y="142" width="92" height="14" rx="3" fill="#D9F04A"/>
+    <rect x="274" y="176" width="92" height="14" rx="3" fill="#81858D"/>
+    <rect x="274" y="210" width="92" height="14" rx="3" fill="#FF6A24"/>
+    <rect x="274" y="294" width="92" height="14" rx="3" fill="#D9F04A"/>
+    <rect x="274" y="328" width="92" height="14" rx="3" fill="#81858D"/>
+    <rect x="274" y="428" width="92" height="14" rx="3" fill="#D9F04A"/>
+    <rect x="274" y="462" width="92" height="14" rx="3" fill="#FF6A24"/>
+
+    <!-- Right Tower -->
+    <rect x="418" y="164" width="114" height="370" rx="8" fill="url(#cw-tower)" stroke="#17191E" stroke-width="8"/>
+    <rect x="434" y="194" width="82" height="12" rx="3" fill="#FF6A24"/>
+    <rect x="434" y="224" width="82" height="12" rx="3" fill="#D9F04A"/>
+    <rect x="434" y="284" width="82" height="12" rx="3" fill="#81858D"/>
+    <rect x="434" y="314" width="82" height="12" rx="3" fill="#D9F04A"/>
+    <rect x="434" y="344" width="82" height="12" rx="3" fill="#81858D"/>
+    <rect x="434" y="424" width="82" height="12" rx="3" fill="#D9F04A"/>
+  </g>
+
+  <!-- Cooling Turbine Pods at Base -->
+  <g id="cw-turbines">
+    <circle cx="165" cy="492" r="24" fill="#17191E" stroke="#81858D" stroke-width="5"/>
+    <circle cx="165" cy="492" r="9" fill="#FF6A24"/>
+    <circle cx="475" cy="492" r="24" fill="#17191E" stroke="#81858D" stroke-width="5"/>
+    <circle cx="475" cy="492" r="9" fill="#D9F04A"/>
+    <rect x="64" y="532" width="512" height="24" rx="5" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="48" y="556" width="544" height="18" rx="4" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

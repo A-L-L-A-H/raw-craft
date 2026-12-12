@@ -4,12 +4,10 @@ use loco_rs::{
     bgworker::Queue,
     boot::{create_app, BootResult, StartMode},
     controller::AppRoutes,
-    db::truncate_table,
     environment::Environment,
     task::Tasks,
     Result,
 };
-use migration::Migrator;
 use std::path::Path;
 
 pub mod controllers;
@@ -20,7 +18,7 @@ pub struct App;
 #[async_trait]
 impl Hooks for App {
     fn app_name() -> &'static str {
-        "craft-server"
+        "craft-universe-kernel"
     }
 
     fn app_version() -> String {
@@ -28,7 +26,7 @@ impl Hooks for App {
     }
 
     async fn boot(mode: StartMode, environment: &Environment) -> Result<BootResult> {
-        create_app::<Self, Migrator>(mode, environment).await
+        create_app::<Self>(mode, environment).await
     }
 
     fn routes(_ctx: &AppContext) -> AppRoutes {
@@ -36,6 +34,9 @@ impl Hooks for App {
             .prefix("/api")
             .add_route(controllers::health::routes())
             .add_route(controllers::meta::routes())
+            .add_route(controllers::addons::routes())
+            .add_route(controllers::orm::routes())
+            .add_route(controllers::workspaces::routes())
     }
 
     async fn initializers(_ctx: &AppContext) -> Result<Vec<Box<dyn Initializer>>> {

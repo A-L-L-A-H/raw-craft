@@ -1,39 +1,97 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
 import {
-  buildCommandEntries,
-  filterCommandEntries,
-  type CommandEntry,
-  type DestinationSlug,
-} from '../destinations';
+  buildUniverseCommandEntries,
+  filterUniverseCommandEntries,
+  getWorldBySlug,
+  type ContinentId,
+  type UniverseCommandEntry,
+  type WorldSlug,
+} from '../universeRegistry';
+import type { WorkItemRecord } from '../../../kernel/types';
 
 interface CommandPaletteProps {
   open: boolean;
+  workItems?: WorkItemRecord[];
   onClose: () => void;
-  onNavigateWorld: () => void;
-  onNavigateDestination: (slug: DestinationSlug) => void;
+  onNavigateUniverse: () => void;
+  onNavigateContinent: (continentId: ContinentId) => void;
+  onNavigateWorld: (slug: WorldSlug) => void;
+  onTraceWorkflow: (workflowCode: string) => void;
+  onOpenNexus: () => void;
   onOpenAtlas: () => void;
   onOpenQuickCreate: () => void;
   onOpenInbox: () => void;
   onOpenSystem: () => void;
+  onToggleFocus: () => void;
 }
+
+const GROUPS: ReadonlyArray<UniverseCommandEntry['group']> = [
+  'Live Work Items (SQLite)',
+  'Continents',
+  'Worlds',
+  'Workflows (A–J)',
+  'Universe & Actions',
+];
 
 export function CommandPalette({
   open,
+  workItems = [],
   onClose,
+  onNavigateUniverse,
+  onNavigateContinent,
   onNavigateWorld,
-  onNavigateDestination,
+  onTraceWorkflow,
+  onOpenNexus,
   onOpenAtlas,
   onOpenQuickCreate,
   onOpenInbox,
   onOpenSystem,
+  onToggleFocus,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const allEntries = useMemo(() => buildCommandEntries(), []);
-  const filtered = useMemo(() => filterCommandEntries(allEntries, query), [allEntries, query]);
+  const staticEntries = useMemo(() => buildUniverseCommandEntries(), []);
+  const workItemEntries = useMemo<UniverseCommandEntry[]>(
+    () =>
+      workItems.map((item) => {
+        const ownerWorld = getWorldBySlug(item.destinationSlug);
+        const worldLabel = ownerWorld
+          ? `${ownerWorld.number} ${ownerWorld.name}`
+          : item.destinationSlug;
+        return {
+          id: `work-item-${item.id}`,
+          group: 'Live Work Items (SQLite)',
+          label: item.title,
+          subtitle: `${item.kind.replace('_', ' ')} · ${item.status.replace('_', ' ')} · ${item.priority} · ${worldLabel}`,
+          keywords: [
+            item.title,
+            item.kind,
+            item.status,
+            item.priority,
+            item.assignee,
+            item.destinationSlug,
+            worldLabel,
+          ]
+            .join(' ')
+            .toLowerCase(),
+          actionType: 'navigate-world',
+          worldSlug: (ownerWorld?.slug ?? 'mission-yard') as WorldSlug,
+        };
+      }),
+    [workItems]
+  );
+
+  const filtered = useMemo(() => {
+    const trimmed = query.trim();
+    const matchedStatic = filterUniverseCommandEntries(staticEntries, trimmed);
+    const matchedWorkItems = trimmed
+      ? filterUniverseCommandEntries(workItemEntries, trimmed)
+      : workItemEntries.slice(0, 4);
+    return [...matchedWorkItems, ...matchedStatic];
+  }, [query, staticEntries, workItemEntries]);
 
   useEffect(() => {
     if (!open) return;
@@ -46,14 +104,23 @@ export function CommandPalette({
     setSelectedIndex(0);
   }, [query]);
 
-  const executeEntry = (entry: CommandEntry) => {
+  const executeEntry = (entry: UniverseCommandEntry) => {
     onClose();
     switch (entry.actionType) {
-      case 'navigate-destination':
-        if (entry.destinationSlug) onNavigateDestination(entry.destinationSlug);
+      case 'navigate-universe':
+        onNavigateUniverse();
+        break;
+      case 'navigate-continent':
+        if (entry.continentId) onNavigateContinent(entry.continentId);
         break;
       case 'navigate-world':
-        onNavigateWorld();
+        if (entry.worldSlug) onNavigateWorld(entry.worldSlug);
+        break;
+      case 'trace-workflow':
+        if (entry.workflowCode) onTraceWorkflow(entry.workflowCode);
+        break;
+      case 'open-nexus':
+        onOpenNexus();
         break;
       case 'open-atlas':
         onOpenAtlas();
@@ -67,30 +134,30 @@ export function CommandPalette({
       case 'open-system':
         onOpenSystem();
         break;
+      case 'toggle-focus':
+        onToggleFocus();
+        break;
     }
   };
 
   if (!open) return null;
 
-  const destinationItems = filtered.filter((e) => e.group === 'Destinations');
-  const actionItems = filtered.filter((e) => e.group === 'World & Actions');
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-[#17191E]/78 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4 bg-[#17191E]/78 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label="CRAFT Command Palette"
+      aria-label="CRAFT 27-World Command Palette"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-[#F1EEE6] text-[#17191E] border-[2px] border-[#17191E] craft-ink-shadow overflow-hidden"
+        className="w-full max-w-2xl bg-[#F1EEE6] text-[#17191E] border-[2px] border-[#17191E] craft-ink-shadow overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 py-3.5 bg-[#17191E] text-[#FAF8F2] border-b-[2px] border-[#17191E]">
           <Search className="w-4 h-4 text-[#FF6A24] shrink-0" aria-hidden="true" />
           <label htmlFor="craft-command-search" className="sr-only">
-            Search CRAFT destinations and actions
+            Search 27 CRAFT Worlds, live SQLite work items, 3 Continents, Workflows A–J, and actions
           </label>
           <input
             ref={inputRef}
@@ -117,7 +184,7 @@ export function CommandPalette({
                 executeEntry(filtered[selectedIndex]);
               }
             }}
-            placeholder="Jump to a district, OS capability, or action…"
+            placeholder="Search live work items, 27 Worlds, 3 Continents, Workflows A–J, or actions…"
             className="w-full bg-transparent text-sm text-[#FAF8F2] placeholder:text-[#81858D] focus:outline-none"
           />
           <kbd className="font-mono text-[11px] text-[#81858D] border border-[#81858D]/40 px-1.5 py-0.5 shrink-0">
@@ -125,19 +192,21 @@ export function CommandPalette({
           </kbd>
         </div>
 
-        <div className="max-h-[58vh] overflow-y-auto divide-y divide-[#17191E]/12">
+        <div className="max-h-[60vh] overflow-y-auto divide-y divide-[#17191E]/12">
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-sm text-[#20232A]/75">
-              No CRAFT district or action matched &ldquo;{query}&rdquo;.
+              No CRAFT World, live work item, Continent, Workflow, or action matched &ldquo;{query}&rdquo;.
             </div>
           ) : (
-            <>
-              {destinationItems.length > 0 && (
-                <div className="py-2">
+            GROUPS.map((group) => {
+              const items = filtered.filter((e) => e.group === group);
+              if (items.length === 0) return null;
+              return (
+                <div key={group} className="py-2">
                   <div className="px-4 py-1 font-mono text-[11px] font-semibold text-[#81858D]">
-                    Destinations
+                    {group} ({items.length})
                   </div>
-                  {destinationItems.map((entry) => {
+                  {items.map((entry) => {
                     const flatIdx = filtered.indexOf(entry);
                     const isSelected = flatIdx === selectedIndex;
                     return (
@@ -146,9 +215,11 @@ export function CommandPalette({
                         type="button"
                         onClick={() => executeEntry(entry)}
                         onMouseEnter={() => setSelectedIndex(flatIdx)}
-                        className={`w-full px-4 py-2.5 text-left flex items-center justify-between gap-4 cursor-pointer transition-colors ${
+                        className={`w-full px-4 py-2 text-left flex items-center justify-between gap-4 cursor-pointer transition-colors ${
                           isSelected
-                            ? 'bg-[#FF6A24] text-[#17191E]'
+                            ? group === 'Workflows (A–J)' || group === 'Universe & Actions'
+                              ? 'bg-[#D9F04A] text-[#17191E]'
+                              : 'bg-[#FF6A24] text-[#17191E]'
                             : 'hover:bg-[#FAF8F2] text-[#17191E]'
                         }`}
                       >
@@ -182,53 +253,14 @@ export function CommandPalette({
                     );
                   })}
                 </div>
-              )}
-
-              {actionItems.length > 0 && (
-                <div className="py-2">
-                  <div className="px-4 py-1 font-mono text-[11px] font-semibold text-[#81858D]">
-                    World &amp; Actions
-                  </div>
-                  {actionItems.map((entry) => {
-                    const flatIdx = filtered.indexOf(entry);
-                    const isSelected = flatIdx === selectedIndex;
-                    return (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        onClick={() => executeEntry(entry)}
-                        onMouseEnter={() => setSelectedIndex(flatIdx)}
-                        className={`w-full px-4 py-2.5 text-left flex items-center justify-between gap-4 cursor-pointer transition-colors ${
-                          isSelected
-                            ? 'bg-[#D9F04A] text-[#17191E]'
-                            : 'hover:bg-[#FAF8F2] text-[#17191E]'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="font-display font-bold text-sm truncate">
-                            {entry.label}
-                          </div>
-                          <div className="text-xs text-[#20232A]/75 truncate">
-                            {entry.subtitle}
-                          </div>
-                        </div>
-                        {entry.shortcut ? (
-                          <kbd className="font-mono text-[11px] px-1.5 py-0.5 border border-[#17191E]/30 text-[#17191E] shrink-0">
-                            {entry.shortcut}
-                          </kbd>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </>
+              );
+            })
           )}
         </div>
 
         <div className="px-4 py-2 bg-[#FAF8F2] border-t border-[#17191E]/15 flex items-center justify-between text-[11px] font-mono text-[#20232A]/70">
           <span>↑↓ Navigate · Enter Open</span>
-          <span>CRAFT Command</span>
+          <span>CRAFT Universe Command · 27 Worlds</span>
         </div>
       </div>
     </div>

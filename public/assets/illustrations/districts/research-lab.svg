@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>26 The Research Lab — Research &amp; Development OS</title>
+  <desc>
+    Cantilevered scientific prototype laboratory cradling a suspended faceted geodesic glass test sphere glowing Acid Yellow, flanked by twin ringed Tesla-coil induction pylons.
+  </desc>
+  <defs>
+    <radialGradient id="rl-sphere" cx="42%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#f6ff9e"/>
+      <stop offset="55%" stop-color="#d9f04a"/>
+      <stop offset="100%" stop-color="#6a8c1e"/>
+    </radialGradient>
+  </defs>
+  <g id="rl-coils" stroke="#17191e">
+    <rect width="30" height="218" x="116" y="182" fill="#464d5b" stroke-width="7"/>
+    <ellipse cx="131" cy="214" fill="#ff6a24" stroke-width="5" rx="34" ry="11"/>
+    <ellipse cx="131" cy="248" fill="#ff6a24" stroke-width="5" rx="34" ry="11"/>
+    <ellipse cx="131" cy="282" fill="#ff6a24" stroke-width="5" rx="34" ry="11"/>
+    <circle cx="131" cy="166" r="18" fill="#f1eee6" stroke-width="6"/>
+    <rect width="30" height="218" x="494" y="182" fill="#464d5b" stroke-width="7"/>
+    <ellipse cx="509" cy="214" fill="#ff6a24" stroke-width="5" rx="34" ry="11"/>
+    <ellipse cx="509" cy="248" fill="#ff6a24" stroke-width="5" rx="34" ry="11"/>
+    <ellipse cx="509" cy="282" fill="#ff6a24" stroke-width="5" rx="34" ry="11"/>
+    <circle cx="509" cy="166" r="18" fill="#f1eee6" stroke-width="6"/>
+  </g>
+  <g id="rl-geodesic" stroke="#17191e">
+    <circle cx="320" cy="238" r="118" fill="url(#rl-sphere)" stroke-width="8"/>
+    <polygon stroke-width="5" points="320,124 222,192 260,330 380,330 418,192"/>
+    <polygon fill="#faf8f2" fill-opacity=".35" stroke-width="5" points="320,174 268,238 320,302 372,238"/>
+    <line x1="320" x2="320" y1="124" y2="174" stroke-width="4.5"/>
+    <line x1="222" x2="268" y1="192" y2="238" stroke-width="4.5"/>
+    <line x1="418" x2="372" y1="192" y2="238" stroke-width="4.5"/>
+    <line x1="260" x2="268" y1="330" y2="238" stroke-width="4.5"/>
+    <line x1="380" x2="372" y1="330" y2="238" stroke-width="4.5"/>
+  </g>
+  <g id="rl-cantilever" stroke="#17191e">
+    <path fill="#20232a" stroke-linejoin="round" stroke-width="8" d="M74 398h492l-30 60H104Z"/>
+    <rect width="368" height="24" x="136" y="414" fill="#ff6a24" stroke-width="5" rx="4"/>
+    <path fill="#525866" stroke-width="7" d="m188 458-36 76h86l28-76ZM452 458l36 76h-86l-28-76Z"/>
+    <rect width="108" height="76" x="266" y="458" fill="#323743" stroke-width="7"/>
+    <rect width="64" height="58" x="288" y="476" fill="#d9f04a" stroke-width="5" rx="4"/>
+  </g>
+  <g id="rl-base" stroke="#17191e" stroke-width="7">
+    <rect width="512" height="24" x="64" y="532" fill="#81858d" rx="5"/>
+    <rect width="548" height="18" x="46" y="556" fill="#20232a" rx="4"/>
+  </g>
+</svg>
+

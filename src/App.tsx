@@ -17,15 +17,22 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import {
-  getDestinationByShortcut,
-  getDestinationBySlug,
-  type DestinationSlug,
-} from './app/world/destinations';
+  INDUSTRY_PACKS,
+  getContinentById,
+  getIndustryPackBySlug,
+  getWorldBySlug,
+  type ContinentId,
+  type WorldSlug,
+} from './app/world/universeRegistry';
 import { craftApi } from './app/providers/apiClient';
-import { CraftWorldScene } from './app/world/scenes/CraftWorldScene';
+import { ShellContext, useShell } from './app/shell/ShellContext';
+import { useShellShortcuts } from './app/shell/useShellShortcuts';
+import { UniverseScene } from './app/world/scenes/UniverseScene';
+import { ContinentScene } from './app/world/scenes/ContinentScene';
 import { FloatingWorldControls } from './app/world/navigation/FloatingWorldControls';
 import { CommandPalette } from './app/world/overlays/CommandPalette';
 import { WorldAtlasOverlay } from './app/world/overlays/WorldAtlasOverlay';
+import { NexusInspectorDrawer } from './app/world/overlays/NexusInspectorDrawer';
 import {
   InboxDrawer,
   QuickCreateDialog,
@@ -33,69 +40,41 @@ import {
 } from './app/world/overlays/UtilityOverlays';
 import { CraftToast } from './components/primitives/CraftPrimitives';
 import { DestinationFrame } from './features/shared/DestinationFrame';
-import {
-  CrewDistrictWorkspace,
-  GarageWorkspace,
-  HeadquartersWorkspace,
-  MissionYardWorkspace,
-  WorkshopWorkspace,
-} from './features/destinations/PrimaryDestinations';
-import {
-  ArchiveWorkspace,
-  CircuitLabWorkspace,
-  PortalGateWorkspace,
-  SignalTowerWorkspace,
-} from './features/destinations/SecondaryDestinations';
-import type { WorkItemRecord } from './server/db';
+import { WorldAddonRenderer } from './features/addons/WorldAddonRenderer';
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: {
-      staleTime: 15_000,
-      retry: 1,
-    },
+    queries: { staleTime: 15_000, retry: 1 },
   },
 });
 
-interface ShellActionsContextValue {
-  activeWorkspaceId: string;
-  activeWorkspaceName: string;
-  openCommand: () => void;
-  openAtlas: () => void;
-  openQuickCreate: (defaultSlug?: DestinationSlug) => void;
-  navigateDestination: (slug: DestinationSlug) => void;
-  returnToWorld: () => void;
-  backendHealthy: boolean | null;
-}
-
-const ShellContext = React.createContext<ShellActionsContextValue | null>(null);
-
-function useShell() {
-  const ctx = React.useContext(ShellContext);
-  if (!ctx) throw new Error('ShellContext missing');
-  return ctx;
-}
+const DEFAULT_ENABLED_WORLDS = INDUSTRY_PACKS[0].requiredWorlds;
 
 function CraftShellLayout() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const slugMatch = pathname.match(/^\/world\/([^/]+)/);
-  const currentDestination = slugMatch ? getDestinationBySlug(slugMatch[1]) ?? null : null;
+  const worldMatch = pathname.match(/^\/world\/([^/]+)/);
+  const continentMatch = pathname.match(/^\/universe\/([^/]+)/);
+
+  const currentWorld = worldMatch ? getWorldBySlug(worldMatch[1]) ?? null : null;
+  const currentContinentId: ContinentId | null = continentMatch
+    ? (getContinentById(continentMatch[1])?.id ?? null)
+    : null;
 
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>('ws-studio-zero');
   const [commandOpen, setCommandOpen] = useState(false);
+  const [nexusOpen, setNexusOpen] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const [atlasWorkflowCode, setAtlasWorkflowCode] = useState<string | null>(null);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
-  const [quickCreateDest, setQuickCreateDest] = useState<DestinationSlug>('mission-yard');
+  const [quickCreateDest, setQuickCreateDest] = useState<WorldSlug>('mission-yard');
   const [inboxOpen, setInboxOpen] = useState(false);
   const [systemOpen, setSystemOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const showToast = useCallback((msg: string) => {
-    setToastMessage(msg);
-  }, []);
+  const showToast = useCallback((msg: string) => setToastMessage(msg), []);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -108,27 +87,48 @@ function CraftShellLayout() {
     queryFn: craftApi.getHealth,
     refetchInterval: 30_000,
   });
-
-  const metaQuery = useQuery({
-    queryKey: ['craft-meta'],
-    queryFn: craftApi.getMeta,
+  const metaQuery = useQuery({ queryKey: ['meta'], queryFn: craftApi.getMeta });
+  const workspacesQuery = useQuery({ queryKey: ['workspaces'], queryFn: craftApi.listWorkspaces });
+  const settingsQuery = useQuery({
+    queryKey: ['settings', activeWorkspaceId],
+    queryFn: () => craftApi.getWorkspaceSettings(activeWorkspaceId),
   });
-
-  const workspacesQuery = useQuery({
-    queryKey: ['craft-workspaces'],
-    queryFn: craftApi.listWorkspaces,
+  const nexusEventsQuery = useQuery({
+    queryKey: ['nexus-events', activeWorkspaceId],
+    queryFn: () => craftApi.listNexusEvents(activeWorkspaceId, 25),
   });
-
   const notificationsQuery = useQuery({
-    queryKey: ['craft-notifications', activeWorkspaceId],
+    queryKey: ['notifications', activeWorkspaceId],
     queryFn: () => craftApi.listNotifications(activeWorkspaceId),
+  });
+  const allWorkItemsQuery = useQuery({
+    queryKey: ['work-items', activeWorkspaceId],
+    queryFn: () => craftApi.listWorkItems({ workspaceId: activeWorkspaceId }),
+  });
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: (payload: {
+      industryPackSlug?: string;
+      enabledWorlds?: string[];
+      focusMode?: boolean;
+    }) => craftApi.updateWorkspaceSettings(activeWorkspaceId, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings', activeWorkspaceId] }),
+  });
+
+  const recordNexusMutation = useMutation({
+    mutationFn: craftApi.recordNexusEvent,
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['nexus-events', activeWorkspaceId] });
+      showToast(`Nexus pulse emitted: ${res.event.summary}`);
+    },
   });
 
   const createWorkItemMutation = useMutation({
     mutationFn: craftApi.createWorkItem,
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['craft-work-items'] });
-      qc.invalidateQueries({ queryKey: ['craft-meta'] });
+      qc.invalidateQueries({ queryKey: ['work-items'] });
+      qc.invalidateQueries({ queryKey: ['orm', 'craft.work_item'] });
+      qc.invalidateQueries({ queryKey: ['meta'] });
       showToast(`Saved "${res.item.title}" to SQLite.`);
     },
   });
@@ -136,76 +136,122 @@ function CraftShellLayout() {
   const markReadMutation = useMutation({
     mutationFn: craftApi.markNotificationRead,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft-notifications'] });
-      qc.invalidateQueries({ queryKey: ['craft-meta'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+      qc.invalidateQueries({ queryKey: ['meta'] });
     },
   });
 
   const markAllReadMutation = useMutation({
     mutationFn: () => craftApi.markAllNotificationsRead(activeWorkspaceId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft-notifications'] });
-      qc.invalidateQueries({ queryKey: ['craft-meta'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+      qc.invalidateQueries({ queryKey: ['meta'] });
       showToast('All workspace notifications marked read.');
     },
   });
 
-  const navigateDestination = useCallback(
-    (slug: DestinationSlug) => {
-      navigate({ to: '/world/$slug', params: { slug } });
-    },
+  const navigateUniverse = useCallback(() => navigate({ to: '/' }), [navigate]);
+  const navigateContinent = useCallback(
+    (continentId: ContinentId) =>
+      navigate({ to: '/universe/$continentId', params: { continentId } }),
+    [navigate]
+  );
+  const navigateWorld = useCallback(
+    (slug: WorldSlug) => navigate({ to: '/world/$slug', params: { slug } }),
     [navigate]
   );
 
-  const returnToWorld = useCallback(() => {
-    navigate({ to: '/' });
-  }, [navigate]);
+  const openAtlas = useCallback((workflowCode?: string) => {
+    setAtlasWorkflowCode(workflowCode ?? null);
+    setAtlasOpen(true);
+  }, []);
 
   const openQuickCreate = useCallback(
-    (dest?: DestinationSlug) => {
-      setQuickCreateDest(dest ?? currentDestination?.slug ?? 'mission-yard');
+    (dest?: WorldSlug) => {
+      setQuickCreateDest(dest ?? currentWorld?.slug ?? 'mission-yard');
       setQuickCreateOpen(true);
     },
-    [currentDestination]
+    [currentWorld]
   );
 
-  // Global keyboard shortcuts (Cmd/Ctrl+K, M for Atlas, 1–9 district jump)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCommandOpen((v) => !v);
-        return;
+  const settings = settingsQuery.data?.settings;
+  const enabledWorlds = settings?.enabledWorlds ?? [...DEFAULT_ENABLED_WORLDS];
+  const industryPackSlug = settings?.industryPackSlug ?? 'software-and-technology';
+  const focusMode = settings?.focusMode ?? false;
+
+  const selectIndustryPack = useCallback(
+    (packSlug: string) => {
+      const pack = getIndustryPackBySlug(packSlug);
+      if (!pack) return;
+      updateSettingsMutation.mutate({
+        industryPackSlug: pack.slug,
+        enabledWorlds: [...pack.requiredWorlds],
+      });
+      showToast(`Industry Pack → ${pack.name} (${pack.requiredWorlds.length} active Worlds).`);
+    },
+    [showToast, updateSettingsMutation]
+  );
+
+  const toggleWorldActive = useCallback(
+    (slug: WorldSlug) => {
+      const world = getWorldBySlug(slug);
+      const isEnabled = enabledWorlds.includes(slug);
+      const next = isEnabled
+        ? enabledWorlds.filter((w) => w !== slug)
+        : [...enabledWorlds, slug];
+      updateSettingsMutation.mutate({ enabledWorlds: next });
+      if (world) {
+        showToast(
+          isEnabled
+            ? `${world.name} switched to blueprint mode.`
+            : `${world.name} Add-On activated in workspace.`
+        );
       }
+    },
+    [enabledWorlds, showToast, updateSettingsMutation]
+  );
 
-      const target = e.target as HTMLElement | null;
-      const isTyping =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable);
+  const toggleFocusMode = useCallback(() => {
+    const next = !focusMode;
+    updateSettingsMutation.mutate({ focusMode: next });
+    showToast(next ? 'Focus & Stillness mode enabled.' : 'Ambient world motion resumed.');
+  }, [focusMode, showToast, updateSettingsMutation]);
 
-      if (isTyping || commandOpen || atlasOpen || quickCreateOpen || inboxOpen || systemOpen) {
-        return;
-      }
+  const emitNexusEvent = useCallback(
+    async (payload: {
+      fromWorldSlug: WorldSlug;
+      toWorldSlug: WorldSlug;
+      workflowCode?: string;
+      eventType: string;
+      summary: string;
+    }) => {
+      await recordNexusMutation.mutateAsync({ workspaceId: activeWorkspaceId, ...payload });
+    },
+    [activeWorkspaceId, recordNexusMutation]
+  );
 
-      if (e.key.toLowerCase() === 'm') {
-        e.preventDefault();
-        setAtlasOpen(true);
-        return;
-      }
+  const anyOverlayOpen =
+    commandOpen || nexusOpen || atlasOpen || quickCreateOpen || inboxOpen || systemOpen;
 
-      const shortcutDest = getDestinationByShortcut(e.key);
-      if (shortcutDest) {
-        e.preventDefault();
-        navigateDestination(shortcutDest.slug);
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [atlasOpen, commandOpen, inboxOpen, navigateDestination, quickCreateOpen, systemOpen]);
+  useShellShortcuts({
+    anyOverlayOpen,
+    currentWorld,
+    currentContinentId,
+    onToggleCommand: () => setCommandOpen((v) => !v),
+    onCloseAllOverlays: () => {
+      setCommandOpen(false);
+      setNexusOpen(false);
+      setAtlasOpen(false);
+      setQuickCreateOpen(false);
+      setInboxOpen(false);
+      setSystemOpen(false);
+    },
+    onOpenAtlas: () => openAtlas(),
+    onOpenNexus: () => setNexusOpen(true),
+    onNavigateUniverse: navigateUniverse,
+    onNavigateContinent: navigateContinent,
+    onNavigateWorld: navigateWorld,
+  });
 
   const workspaces = workspacesQuery.data?.workspaces ?? [
     {
@@ -216,45 +262,60 @@ function CraftShellLayout() {
       createdAt: '',
     },
   ];
-  const activeWorkspace =
-    workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0];
+  const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0];
   const notifications = notificationsQuery.data?.notifications ?? [];
+  const allWorkItems = allWorkItemsQuery.data?.items ?? [];
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   const backendHealthy = healthQuery.isError
     ? false
     : healthQuery.data
-    ? healthQuery.data.status === 'ok'
-    : null;
+      ? healthQuery.data.status === 'ok'
+      : null;
 
   return (
     <ShellContext.Provider
       value={{
         activeWorkspaceId: activeWorkspace.id,
         activeWorkspaceName: activeWorkspace.name,
+        enabledWorlds,
+        industryPackSlug,
+        focusMode,
+        nexusEvents: nexusEventsQuery.data?.events ?? [],
+        allWorkItems,
+        showToast,
         openCommand: () => setCommandOpen(true),
-        openAtlas: () => setAtlasOpen(true),
+        openNexus: () => setNexusOpen(true),
+        openAtlas,
         openQuickCreate,
-        navigateDestination,
-        returnToWorld,
-        backendHealthy,
+        navigateUniverse,
+        navigateContinent,
+        navigateWorld,
+        selectIndustryPack,
+        toggleWorldActive,
+        toggleFocusMode,
+        emitNexusEvent,
       }}
     >
       <FloatingWorldControls
-        currentDestination={currentDestination}
+        currentWorld={currentWorld}
+        currentContinentId={currentContinentId}
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspace.id}
         unreadCount={unreadCount}
+        focusMode={focusMode}
         backendHealthy={backendHealthy}
         onSelectWorkspace={(id) => {
           setActiveWorkspaceId(id);
           const next = workspaces.find((w) => w.id === id);
           if (next) showToast(`Switched workspace to ${next.name}.`);
         }}
-        onReturnToWorld={returnToWorld}
+        onReturnToUniverse={navigateUniverse}
+        onSelectContinent={navigateContinent}
+        onToggleFocusMode={toggleFocusMode}
         onOpenCommand={() => setCommandOpen(true)}
         onOpenQuickCreate={() => openQuickCreate()}
         onOpenInbox={() => setInboxOpen(true)}
-        onOpenAtlas={() => setAtlasOpen(true)}
+        onOpenAtlas={() => openAtlas()}
         onOpenSystem={() => setSystemOpen(true)}
       />
 
@@ -262,21 +323,40 @@ function CraftShellLayout() {
 
       <CommandPalette
         open={commandOpen}
+        workItems={allWorkItems}
         onClose={() => setCommandOpen(false)}
-        onNavigateWorld={returnToWorld}
-        onNavigateDestination={navigateDestination}
-        onOpenAtlas={() => setAtlasOpen(true)}
+        onNavigateUniverse={navigateUniverse}
+        onNavigateContinent={navigateContinent}
+        onNavigateWorld={navigateWorld}
+        onTraceWorkflow={(code) => openAtlas(code)}
+        onOpenNexus={() => setNexusOpen(true)}
+        onOpenAtlas={() => openAtlas()}
         onOpenQuickCreate={() => openQuickCreate()}
         onOpenInbox={() => setInboxOpen(true)}
         onOpenSystem={() => setSystemOpen(true)}
+        onToggleFocus={toggleFocusMode}
+      />
+
+      <NexusInspectorDrawer
+        open={nexusOpen}
+        nexusEvents={nexusEventsQuery.data?.events ?? []}
+        onClose={() => setNexusOpen(false)}
+        onNavigateWorld={navigateWorld}
+        onTraceWorkflow={(code) => openAtlas(code)}
       />
 
       <WorldAtlasOverlay
         open={atlasOpen}
-        currentSlug={currentDestination?.slug ?? null}
+        currentSlug={currentWorld?.slug ?? null}
+        activeContinentId={currentWorld?.continent ?? currentContinentId}
+        enabledWorlds={enabledWorlds}
+        industryPackSlug={industryPackSlug}
+        initialWorkflowCode={atlasWorkflowCode}
         onClose={() => setAtlasOpen(false)}
-        onSelectDestination={navigateDestination}
-        onReturnToWorld={returnToWorld}
+        onSelectDestination={navigateWorld}
+        onSelectContinent={navigateContinent}
+        onSelectIndustryPack={selectIndustryPack}
+        onReturnToUniverse={navigateUniverse}
       />
 
       <QuickCreateDialog
@@ -296,7 +376,7 @@ function CraftShellLayout() {
         onClose={() => setInboxOpen(false)}
         onMarkRead={(id) => markReadMutation.mutate(id)}
         onMarkAllRead={() => markAllReadMutation.mutate()}
-        onJumpToDestination={navigateDestination}
+        onJumpToDestination={navigateWorld}
       />
 
       <SystemProfileDrawer
@@ -310,7 +390,7 @@ function CraftShellLayout() {
           metaQuery.refetch();
         }}
         onClose={() => setSystemOpen(false)}
-        onOpenPortalGate={() => navigateDestination('portal-gate')}
+        onOpenPortalGate={() => navigateWorld('portal-gate')}
       />
 
       <CraftToast message={toastMessage} onDismiss={() => setToastMessage(null)} />
@@ -318,174 +398,182 @@ function CraftShellLayout() {
   );
 }
 
-function WorldHomePage() {
+function UniverseHomePage() {
   const {
-    navigateDestination,
+    enabledWorlds,
+    industryPackSlug,
+    focusMode,
+    nexusEvents,
+    allWorkItems,
+    navigateContinent,
+    navigateWorld,
+    selectIndustryPack,
+    toggleWorldActive,
     openAtlas,
-    openCommand,
-    backendHealthy,
-    activeWorkspaceName,
+    openNexus,
   } = useShell();
 
   return (
-    <CraftWorldScene
-      onEnterDestination={navigateDestination}
+    <UniverseScene
+      enabledWorlds={enabledWorlds}
+      industryPackSlug={industryPackSlug}
+      focusMode={focusMode}
+      nexusEvents={nexusEvents}
+      workItems={allWorkItems}
+      onSelectContinent={navigateContinent}
+      onSelectWorld={navigateWorld}
+      onSelectIndustryPack={selectIndustryPack}
+      onToggleWorldActive={toggleWorldActive}
       onOpenAtlas={openAtlas}
-      onOpenCommand={openCommand}
-      backendHealthy={backendHealthy}
-      activeWorkspaceName={activeWorkspaceName}
+      onOpenNexus={openNexus}
+    />
+  );
+}
+
+function ContinentPage() {
+  const { continentId } = useParams({ from: '/universe/$continentId' });
+  const {
+    enabledWorlds,
+    focusMode,
+    navigateWorld,
+    navigateContinent,
+    toggleWorldActive,
+    navigateUniverse,
+  } = useShell();
+
+  const continent = getContinentById(continentId);
+  if (!continent) {
+    return (
+      <main className="min-h-[100dvh] bg-[#17191E] text-[#FAF8F2] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <h1 className="font-display text-3xl font-extrabold">Continent Not Found</h1>
+        <button
+          type="button"
+          onClick={navigateUniverse}
+          className="px-4 py-2 bg-[#FF6A24] text-[#17191E] font-bold border border-[#17191E] cursor-pointer"
+        >
+          Return to CRAFT Universe
+        </button>
+      </main>
+    );
+  }
+
+  return (
+    <ContinentScene
+      continentId={continent.id}
+      enabledWorlds={enabledWorlds}
+      focusMode={focusMode}
+      onSelectWorld={navigateWorld}
+      onSelectContinent={navigateContinent}
+      onToggleWorldActive={toggleWorldActive}
+      onReturnUniverse={navigateUniverse}
     />
   );
 }
 
 function DestinationPage() {
   const { slug } = useParams({ from: '/world/$slug' });
-  const qc = useQueryClient();
   const {
     activeWorkspaceId,
     activeWorkspaceName,
-    navigateDestination,
-    returnToWorld,
+    enabledWorlds,
+    focusMode,
+    allWorkItems,
+    showToast,
+    navigateWorld,
+    navigateContinent,
+    navigateUniverse,
+    toggleWorldActive,
     openQuickCreate,
+    openAtlas,
   } = useShell();
 
-  const destination = getDestinationBySlug(slug);
+  const world = getWorldBySlug(slug);
+  const [activeWing, setActiveWing] = useState<string>(
+    slug === 'commerce-harbor' ? 'catalog' : 'org'
+  );
 
-  const workItemsQuery = useQuery({
-    queryKey: ['craft-work-items', activeWorkspaceId],
-    queryFn: () => craftApi.listWorkItems({ workspaceId: activeWorkspaceId }),
-    enabled: slug === 'mission-yard',
-  });
+  useEffect(() => {
+    setActiveWing(slug === 'commerce-harbor' ? 'catalog' : 'org');
+  }, [slug]);
 
   const healthQuery = useQuery({
     queryKey: ['craft-health'],
     queryFn: craftApi.getHealth,
     enabled: slug === 'portal-gate',
   });
-
   const metaQuery = useQuery({
-    queryKey: ['craft-meta'],
+    queryKey: ['meta'],
     queryFn: craftApi.getMeta,
     enabled: slug === 'portal-gate',
   });
 
-  const cycleStatusMutation = useMutation({
-    mutationFn: ({ id, nextStatus }: { id: string; nextStatus: WorkItemRecord['status'] }) =>
-      craftApi.updateWorkItemStatus(id, nextStatus),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft-work-items'] });
-    },
-  });
-
-  if (!destination) {
+  if (!world) {
     return (
       <main className="min-h-[100dvh] bg-[#17191E] text-[#FAF8F2] flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <h1 className="font-display text-3xl font-extrabold">District Not Found</h1>
-        <p className="text-sm text-[#F1EEE6]/75">
-          No CRAFT destination exists at &ldquo;/world/{slug}&rdquo;.
-        </p>
+        <h1 className="font-display text-3xl font-extrabold">World Not Found</h1>
         <button
           type="button"
-          onClick={returnToWorld}
+          onClick={navigateUniverse}
           className="px-4 py-2 bg-[#FF6A24] text-[#17191E] font-bold border border-[#17191E] cursor-pointer"
         >
-          Return to CRAFT World
+          Return to CRAFT Universe
         </button>
       </main>
     );
   }
 
-  const handleCycleStatus = (item: WorkItemRecord) => {
-    const nextStatus: WorkItemRecord['status'] =
-      item.status === 'open'
-        ? 'in_progress'
-        : item.status === 'in_progress'
-        ? 'done'
-        : 'open';
-    cycleStatusMutation.mutate({ id: item.id, nextStatus });
-  };
-
-  const renderContent = () => {
-    switch (destination.slug) {
-      case 'headquarters':
-        return <HeadquartersWorkspace />;
-      case 'mission-yard':
-        return (
-          <MissionYardWorkspace
-            items={workItemsQuery.data?.items ?? []}
-            isLoading={workItemsQuery.isLoading}
-            onCycleStatus={handleCycleStatus}
-            onOpenQuickCreate={() => openQuickCreate('mission-yard')}
-          />
-        );
-      case 'garage':
-        return <GarageWorkspace />;
-      case 'crew-district':
-        return <CrewDistrictWorkspace />;
-      case 'workshop':
-        return <WorkshopWorkspace />;
-      case 'circuit-lab':
-        return <CircuitLabWorkspace />;
-      case 'signal-tower':
-        return <SignalTowerWorkspace />;
-      case 'archive':
-        return <ArchiveWorkspace />;
-      case 'portal-gate':
-        return (
-          <PortalGateWorkspace
-            health={healthQuery.data}
-            meta={metaQuery.data}
-            isError={healthQuery.isError}
-            isFetching={healthQuery.isFetching || metaQuery.isFetching}
-            onRefresh={() => {
-              healthQuery.refetch();
-              metaQuery.refetch();
-            }}
-          />
-        );
-    }
-  };
-
   return (
     <DestinationFrame
-      destination={destination}
+      world={world}
       workspaceName={activeWorkspaceName}
-      liveDataLabel={
-        destination.slug === 'mission-yard'
-          ? 'Live SQLite Work Items'
-          : destination.slug === 'portal-gate'
-          ? 'Live Backend Health'
-          : 'Phase 01 Preview'
-      }
-      onReturnToWorld={returnToWorld}
-      onNavigateDestination={navigateDestination}
-      onQuickCreate={() => openQuickCreate(destination.slug)}
+      liveDataLabel="Odoo-Style SQLite ORM"
+      isWorldActive={enabledWorlds.includes(world.slug)}
+      focusMode={focusMode}
+      activeWing={activeWing}
+      onSelectWing={world.isPilotHero ? setActiveWing : undefined}
+      onToggleWorldActive={toggleWorldActive}
+      onReturnToContinent={navigateContinent}
+      onReturnToUniverse={navigateUniverse}
+      onNavigateDestination={navigateWorld}
+      onQuickCreate={() => openQuickCreate(world.slug)}
     >
-      {renderContent()}
+      <WorldAddonRenderer
+        world={world}
+        workspaceId={activeWorkspaceId}
+        items={allWorkItems}
+        activeWing={world.isPilotHero ? activeWing : undefined}
+        onSelectWing={world.isPilotHero ? setActiveWing : undefined}
+        health={healthQuery.data}
+        meta={metaQuery.data}
+        isHealthError={healthQuery.isError}
+        isHealthFetching={healthQuery.isFetching || metaQuery.isFetching}
+        onRefreshHealth={() => {
+          healthQuery.refetch();
+          metaQuery.refetch();
+        }}
+        onNotify={showToast}
+        onNavigateWorld={navigateWorld}
+        onTraceWorkflow={(code) => openAtlas(code)}
+      />
     </DestinationFrame>
   );
 }
 
-const rootRoute = createRootRoute({
-  component: CraftShellLayout,
-});
-
-const indexRoute = createRoute({
+const rootRoute = createRootRoute({ component: CraftShellLayout });
+const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: UniverseHomePage });
+const continentRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/',
-  component: WorldHomePage,
+  path: '/universe/$continentId',
+  component: ContinentPage,
 });
-
 const destinationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/world/$slug',
   component: DestinationPage,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, destinationRoute]);
-
 const router = createRouter({
-  routeTree,
+  routeTree: rootRoute.addChildren([indexRoute, continentRoute, destinationRoute]),
   defaultPreload: 'intent',
 });
 

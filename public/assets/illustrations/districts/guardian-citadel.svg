@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>20 The Guardian Citadel — Security &amp; Governance OS</title>
+  <desc>
+    Fortified octagonal angular steel security bastion with sloped armored ramparts, twin crenelated gatehouse pylons, and a glowing Acid Yellow shield-seal portcullis.
+  </desc>
+  <defs>
+    <linearGradient id="gc-steel" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#59606f"/>
+      <stop offset="100%" stop-color="#242831"/>
+    </linearGradient>
+  </defs>
+  <g id="gc-keep">
+    <polygon fill="url(#gc-steel)" stroke="#17191e" stroke-linejoin="round" stroke-width="8" points="216,136 254,104 386,104 424,136 444,332 196,332"/>
+    <rect width="28" height="24" x="242" y="88" fill="#81858d" stroke="#17191e" stroke-width="6"/>
+    <rect width="28" height="30" x="306" y="82" fill="#ff6a24" stroke="#17191e" stroke-width="6"/>
+    <rect width="28" height="24" x="370" y="88" fill="#81858d" stroke="#17191e" stroke-width="6"/>
+    <path fill="#17191e" stroke="#d9f04a" stroke-linejoin="round" stroke-width="6" d="m320 156 44 20v42c0 34-20 58-44 70-24-12-44-36-44-70v-42Z"/>
+    <path stroke="#d9f04a" stroke-linecap="round" stroke-linejoin="round" stroke-width="7" d="m302 222 13 14 27-32"/>
+  </g>
+  <g id="gc-ramparts" stroke="#17191e">
+    <path fill="url(#gc-steel)" stroke-linejoin="round" stroke-width="8" d="m92 534 34-228h388l34 228Z"/>
+    <rect width="84" height="318" x="118" y="216" fill="#373d4a" stroke-width="8" rx="4"/>
+    <rect width="84" height="318" x="438" y="216" fill="#373d4a" stroke-width="8" rx="4"/>
+    <rect width="100" height="24" x="110" y="206" fill="#ff6a24" stroke-width="6" rx="3"/>
+    <rect width="100" height="24" x="430" y="206" fill="#ff6a24" stroke-width="6" rx="3"/>
+    <rect width="16" height="62" x="152" y="264" fill="#d9f04a" stroke-width="4" rx="3"/>
+    <rect width="16" height="62" x="152" y="362" fill="#ff6a24" stroke-width="4" rx="3"/>
+    <rect width="16" height="62" x="472" y="264" fill="#d9f04a" stroke-width="4" rx="3"/>
+    <rect width="16" height="62" x="472" y="362" fill="#ff6a24" stroke-width="4" rx="3"/>
+  </g>
+  <g id="gc-gate">
+    <path fill="#17191e" stroke="#d9f04a" stroke-linejoin="round" stroke-width="7" d="M242 534V392l30-36h96l30 36v142Z"/>
+    <line x1="278" x2="278" y1="364" y2="534" stroke="#81858d" stroke-width="6"/>
+    <line x1="320" x2="320" y1="364" y2="534" stroke="#81858d" stroke-width="6"/>
+    <line x1="362" x2="362" y1="364" y2="534" stroke="#81858d" stroke-width="6"/>
+    <line x1="246" x2="394" y1="422" y2="422" stroke="#81858d" stroke-width="6"/>
+    <line x1="246" x2="394" y1="478" y2="478" stroke="#81858d" stroke-width="6"/>
+  </g>
+  <g id="gc-base" stroke="#17191e" stroke-width="7">
+    <rect width="512" height="24" x="64" y="532" fill="#81858d" rx="4"/>
+    <rect width="548" height="18" x="46" y="556" fill="#20232a" rx="4"/>
+  </g>
+</svg>
+

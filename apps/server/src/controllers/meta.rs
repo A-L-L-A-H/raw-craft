@@ -1,28 +1,22 @@
-use axum::{routing::get, Json};
-use loco_rs::controller::Routes;
-use serde::Serialize;
+use crate::domain::orm_sync;
+use loco_rs::prelude::*;
+use serde_json::json;
 
-#[derive(Serialize)]
-pub struct MetaResponse {
-    pub product: &'static str,
-    pub tagline: &'static str,
-    pub vision: &'static str,
-    pub version: &'static str,
-    pub architecture: &'static str,
-    pub destinations_count: u8,
-    pub desktop_ready: &'static str,
-}
-
-pub async fn meta() -> Json<MetaResponse> {
-    Json(MetaResponse {
-        product: "CRAFT",
-        tagline: "MAKE WORK MOVE.",
-        vision: "One workspace. Humans and agents. One delivery system.",
-        version: env!("CARGO_PKG_VERSION"),
-        architecture: "Modular Monolith (Loco.rs + SeaORM · SQLite Dev · PostgreSQL Ready)",
-        destinations_count: 9,
-        desktop_ready: "Tauri 2 Compatible",
-    })
+pub async fn meta(_ctx: State<AppContext>) -> Result<Response> {
+    format::json(json!({
+        "product": "CRAFT",
+        "tagline": "One Workspace. Every Tool. All Built Around You.",
+        "vision": "All-in-One Modular Business & Company Operating System",
+        "version": "0.2.5",
+        "architecture": "Add-On Kernel · Odoo-Style Auto-Sync ORM · Rust Loco.rs Parity · 27-World Spatial OS",
+        "continentsCount": 3,
+        "worldsCount": 27,
+        "nexusCapabilitiesCount": 15,
+        "destinationsCount": 27,
+        "addonsCount": orm_sync::DEFAULT_ADDONS_COUNT,
+        "modelsCount": orm_sync::DEFAULT_MODELS_COUNT,
+        "databaseEngine": "SQLite (Odoo-Style Declarative Auto-Sync)"
+    }))
 }
 
 pub fn routes() -> Routes {

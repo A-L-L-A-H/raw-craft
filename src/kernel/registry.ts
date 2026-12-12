@@ -1,0 +1,214 @@
+import { isValidWorldSlug, type WorldSlug } from '../app/world/universeRegistry.ts';
+import type {
+  AddonDefinition,
+  FieldDefinition,
+  ModelActionDefinition,
+  ModelDefinition,
+} from './types.ts';
+
+const SAFE_IDENTIFIER_RE = /^[a-z][a-z0-9_]*$/;
+
+export function assertSafeIdentifier(value: string, kind: string): string {
+  if (!SAFE_IDENTIFIER_RE.test(value)) {
+    throw new Error(`Unsafe ${kind} identifier: ${value}`);
+  }
+  return value;
+}
+
+export class AddonKernelRegistry {
+  private addons = new Map<string, AddonDefinition>();
+  private worldAddonIndex = new Map<WorldSlug, string>();
+  private resolvedModelsCache: Map<string, ModelDefinition> | null = null;
+
+  public registerAddon(addon: AddonDefinition): this {
+    if (this.addons.has(addon.id)) {
+      throw new Error(`Duplicate Add-On registration: ${addon.id}`);
+    }
+    this.addons.set(addon.id, addon);
+    if (addon.worldSlug) {
+      this.worldAddonIndex.set(addon.worldSlug, addon.id);
+    }
+    this.resolvedModelsCache = null;
+    return this;
+  }
+
+  public listAddons(): AddonDefinition[] {
+    return Array.from(this.addons.values());
+  }
+
+  public getAddon(id: string): AddonDefinition | undefined {
+    return this.addons.get(id);
+  }
+
+  public getAddonByWorldSlug(slug: WorldSlug): AddonDefinition | undefined {
+    const id = this.worldAddonIndex.get(slug);
+    return id ? this.addons.get(id) : undefined;
+  }
+
+  /** Topological dependency check ensuring every declared `depends` exists */
+  public verifyDependencies(): string[] {
+    const missing: string[] = [];
+    for (const addon of this.addons.values()) {
+      for (const dep of addon.depends) {
+        if (!this.addons.has(dep)) {
+          missing.push(`${addon.id} depends on missing add-on "${dep}"`);
+        }
+      }
+    }
+    return missing;
+  }
+
+  /**
+   * Resolves all base models + applies Odoo-style `_inherit` extensions across
+   * every registered Add-On in deterministic order.
+   */
+  public resolveModels(): Map<string, ModelDefinition> {
+    if (this.resolvedModelsCache) {
+      return this.resolvedModelsCache;
+    }
+
+    const map = new Map<string, ModelDefinition>();
+
+    for (const addon of this.addons.values()) {
+      for (const model of addon.models ?? []) {
+        assertSafeIdentifier(model.tableName, 'table');
+        for (const col of Object.keys(model.fields)) {
+          assertSafeIdentifier(col, 'column');
+        }
+        map.set(model.name, {
+          ...model,
+          fields: { ...model.fields },
+          actions: [...(model.actions ?? [])],
+        });
+      }
+    }
+
+    for (const addon of this.addons.values()) {
+      for (const ext of addon.extensions ?? []) {
+        const target = map.get(ext.inherit);
+        if (!target) {
+          throw new Error(`Add-On "${addon.id}" cannot extend unknown model "${ext.inherit}"`);
+        }
+        if (ext.fields) {
+          for (const [col, def] of Object.entries(ext.fields)) {
+            assertSafeIdentifier(col, 'column');
+            target.fields[col] = def;
+          }
+        }
+        if (ext.actions?.length) {
+          const existingNames = new Set((target.actions ?? []).map((a) => a.name));
+          const merged: ModelActionDefinition[] = [...(target.actions ?? [])];
+          for (const act of ext.actions) {
+            if (!existingNames.has(act.name)) {
+              merged.push(act);
+            }
+          }
+          target.actions = merged;
+        }
+      }
+    }
+
+    this.resolvedModelsCache = map;
+    return map;
+  }
+
+  public getModel(name: string): ModelDefinition | undefined {
+    return this.resolveModels().get(name);
+  }
+
+  public listModels(): ModelDefinition[] {
+    return Array.from(this.resolveModels().values());
+  }
+
+  /** Validates and normalizes create/write field values against declarative FieldDefinitions */
+  public validatePayload(
+    model: ModelDefinition,
+    raw: Record<string, unknown>,
+    mode: 'create' | 'write'
+  ): Record<string, string | number | boolean> {
+    const clean: Record<string, string | number | boolean> = {};
+
+    for (const [fieldName, def] of Object.entries(model.fields)) {
+      const provided = raw[fieldName];
+
+      if (provided === undefined || provided === null || provided === '') {
+        if (mode === 'create') {
+          if (def.default !== undefined) {
+            clean[fieldName] = def.default;
+          } else if (def.required) {
+            throw new Error(`Field "${def.label}" (${fieldName}) is required.`);
+          } else {
+            clean[fieldName] = defaultZeroValue(def);
+          }
+        }
+        continue;
+      }
+
+      clean[fieldName] = coerceFieldValue(fieldName, def, provided);
+    }
+
+    return clean;
+  }
+}
+
+function defaultZeroValue(def: FieldDefinition): string | number | boolean {
+  switch (def.type) {
+    case 'integer':
+      return 0;
+    case 'boolean':
+      return false;
+    default:
+      return '';
+  }
+}
+
+function coerceFieldValue(
+  fieldName: string,
+  def: FieldDefinition,
+  value: unknown
+): string | number | boolean {
+  switch (def.type) {
+    case 'char':
+    case 'text':
+    case 'currency': {
+      const text = String(value).trim();
+      if (def.required && !text) {
+        throw new Error(`Field "${def.label}" (${fieldName}) cannot be empty.`);
+      }
+      return text;
+    }
+    case 'integer': {
+      const num = typeof value === 'number' ? value : Number(value);
+      if (!Number.isFinite(num) || !Number.isInteger(num)) {
+        throw new Error(`Field "${def.label}" (${fieldName}) must be a valid integer.`);
+      }
+      if (num < -1_000_000 || num > 1_000_000_000) {
+        throw new Error(`Field "${def.label}" (${fieldName}) is out of allowed bounds.`);
+      }
+      return num;
+    }
+    case 'boolean': {
+      if (typeof value === 'boolean') return value;
+      if (value === 1 || value === '1' || value === 'true') return true;
+      if (value === 0 || value === '0' || value === 'false') return false;
+      throw new Error(`Field "${def.label}" (${fieldName}) must be a boolean.`);
+    }
+    case 'selection': {
+      const str = String(value).trim();
+      const allowed = (def.options ?? []).map((o) => o.value);
+      if (allowed.length > 0 && !allowed.includes(str)) {
+        throw new Error(
+          `Invalid value "${str}" for "${def.label}". Expected one of: ${allowed.join(', ')}`
+        );
+      }
+      return str;
+    }
+    case 'world_ref': {
+      const slug = String(value).trim();
+      if (!isValidWorldSlug(slug)) {
+        throw new Error(`Invalid World slug "${slug}" for "${def.label}".`);
+      }
+      return slug;
+    }
+  }
+}

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>22 The Operations Plant — Physical Operations OS</title>
+  <desc>Heavy manufacturing factory complex with twin tall banded Signal Orange smokestacks, multi-bay clerestory assembly halls, and a giant exposed interlocking gear drum.</desc>
+  <defs>
+    <linearGradient id="op-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5BA"/>
+      <stop offset="100%" stop-color="#FF9A3C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Twin Tall Banded Smokestacks -->
+  <g id="op-stacks">
+    <path d="M126 322 L144 98 H194 L212 322 Z" fill="#C94D2B" stroke="#17191E" stroke-width="8"/>
+    <rect x="140" y="138" width="58" height="22" fill="#F1EEE6" stroke="#17191E" stroke-width="4"/>
+    <rect x="136" y="192" width="66" height="22" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+
+    <path d="M226 322 L242 126 H288 L304 322 Z" fill="#C94D2B" stroke="#17191E" stroke-width="8"/>
+    <rect x="238" y="162" width="54" height="22" fill="#F1EEE6" stroke="#17191E" stroke-width="4"/>
+    <rect x="234" y="212" width="62" height="22" fill="#FF6A24" stroke="#17191E" stroke-width="4"/>
+  </g>
+
+  <!-- Multi-Bay Clerestory Assembly Hall -->
+  <g id="op-hall">
+    <path d="M90 322 H418 L434 276 H540 V534 H90 Z" fill="#464D5B" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="82" y="314" width="346" height="22" rx="3" fill="#FF6A24" stroke="#17191E" stroke-width="6"/>
+    <!-- Clerestory warm bays -->
+    <rect x="114" y="360" width="84" height="58" rx="4" fill="url(#op-glow)" stroke="#17191E" stroke-width="6"/>
+    <rect x="218" y="360" width="84" height="58" rx="4" fill="url(#op-glow)" stroke="#17191E" stroke-width="6"/>
+    <!-- Fleet Loading Bay Door -->
+    <rect x="114" y="446" width="188" height="88" rx="4" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <rect x="122" y="454" width="172" height="16" fill="#D9F04A"/>
+  </g>
+
+  <!-- Giant Exposed Interlocking Gear Drum Assembly -->
+  <g id="op-gears">
+    <!-- Main Large Gear -->
+    <circle cx="448" cy="414" r="88" fill="#20232A" stroke="#17191E" stroke-width="8"/>
+    <circle cx="448" cy="414" r="68" fill="#FF6A24" stroke="#17191E" stroke-width="6" stroke-dasharray="22 14"/>
+    <circle cx="448" cy="414" r="46" fill="#81858D" stroke="#17191E" stroke-width="6"/>
+    <circle cx="448" cy="414" r="18" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+    <!-- Upper Interlocking Secondary Gear -->
+    <circle cx="386" cy="316" r="46" fill="#C94D2B" stroke="#17191E" stroke-width="6" stroke-dasharray="14 10"/>
+    <circle cx="386" cy="316" r="24" fill="#F1EEE6" stroke="#17191E" stroke-width="5"/>
+    <circle cx="386" cy="316" r="9" fill="#17191E"/>
+  </g>
+
+  <g id="op-base">
+    <rect x="62" y="532" width="516" height="24" rx="4" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="46" y="556" width="548" height="18" rx="4" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

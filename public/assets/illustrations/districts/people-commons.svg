@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>12 The People Commons — HR &amp; Workforce OS</title>
+  <desc>
+    Inviting terraced brick-and-timber courtyard neighborhood with warm gabled pavilions, arched colonnade walkway, illuminated rooftop community garden, and welcoming lanterns.
+  </desc>
+  <defs>
+    <linearGradient id="pc-brick" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#d96846"/>
+      <stop offset="100%" stop-color="#9a3e27"/>
+    </linearGradient>
+    <linearGradient id="pc-warm" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff5bd"/>
+      <stop offset="100%" stop-color="#ffaa40"/>
+    </linearGradient>
+  </defs>
+  <g id="pc-garden" stroke="#17191e">
+    <path fill="#90b93e" stroke-width="7" d="M180 232c-4-48 52-70 86-42 22-38 90-38 114-2 36-20 82 4 76 44Z"/>
+    <path fill="#d9f04a" stroke-width="5" d="M214 228c4-30 44-40 64-22 22-24 66-24 86 0 24-14 58-2 60 22Z"/>
+    <rect width="240" height="24" x="200" y="222" fill="#f1eee6" stroke-width="6" rx="4"/>
+  </g>
+  <g id="pc-left-wing" stroke="#17191e">
+    <path fill="#ff6a24" stroke-linejoin="round" stroke-width="7" d="m84 260 74-68 74 68Z"/>
+    <rect width="124" height="274" x="96" y="260" fill="url(#pc-brick)" stroke-width="7"/>
+    <rect width="34" height="44" x="118" y="286" fill="url(#pc-warm)" stroke-width="5" rx="4"/>
+    <rect width="34" height="44" x="166" y="286" fill="url(#pc-warm)" stroke-width="5" rx="4"/>
+    <rect width="82" height="46" x="118" y="356" fill="url(#pc-warm)" stroke-width="5" rx="4"/>
+    <line x1="159" x2="159" y1="356" y2="402" stroke-width="4"/>
+  </g>
+  <g id="pc-right-wing" stroke="#17191e">
+    <path fill="#ff6a24" stroke-linejoin="round" stroke-width="7" d="m408 260 74-68 74 68Z"/>
+    <rect width="124" height="274" x="420" y="260" fill="url(#pc-brick)" stroke-width="7"/>
+    <rect width="34" height="44" x="440" y="286" fill="url(#pc-warm)" stroke-width="5" rx="4"/>
+    <rect width="34" height="44" x="488" y="286" fill="url(#pc-warm)" stroke-width="5" rx="4"/>
+    <rect width="82" height="46" x="440" y="356" fill="url(#pc-warm)" stroke-width="5" rx="4"/>
+    <line x1="481" x2="481" y1="356" y2="402" stroke-width="4"/>
+  </g>
+  <g id="pc-courtyard" stroke="#17191e">
+    <rect width="204" height="290" x="218" y="244" fill="#464d5b" stroke-width="7"/>
+    <path stroke-width="4" d="M222 288q98 38 196 0"/>
+    <circle cx="256" cy="300" r="7" fill="#d9f04a" stroke-width="3"/>
+    <circle cx="298" cy="308" r="7" fill="#fff5bd" stroke-width="3"/>
+    <circle cx="342" cy="308" r="7" fill="#ff6a24" stroke-width="3"/>
+    <circle cx="384" cy="300" r="7" fill="#d9f04a" stroke-width="3"/>
+    <rect width="136" height="62" x="252" y="334" fill="#f1eee6" stroke-width="6" rx="6"/>
+    <circle cx="284" cy="364" r="12" fill="#ff6a24" stroke-width="3.5"/>
+    <circle cx="320" cy="364" r="12" fill="#d9f04a" stroke-width="3.5"/>
+    <circle cx="356" cy="364" r="12" fill="#c94d2b" stroke-width="3.5"/>
+    <path fill="url(#pc-warm)" stroke-width="6" d="M116 534v-70c0-22 68-22 68 0v70Z"/>
+    <path fill="url(#pc-warm)" stroke-width="7" d="M242 534v-82c0-26 156-26 156 0v82Z"/>
+    <path fill="url(#pc-warm)" stroke-width="6" d="M456 534v-70c0-22 68-22 68 0v70Z"/>
+    <line x1="320" x2="320" y1="432" y2="534" stroke-width="5"/>
+  </g>
+  <g id="pc-base" stroke="#17191e" stroke-width="7">
+    <rect width="500" height="24" x="70" y="532" fill="#81858d" rx="4"/>
+    <rect width="536" height="18" x="52" y="556" fill="#3c424f" rx="4"/>
+  </g>
+</svg>
+

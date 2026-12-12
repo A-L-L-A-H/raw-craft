@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>17 The Product Foundry — Product OS</title>
+  <desc>
+    Expressive drafting studio loft with angled sawtooth north-light skylight, glowing conical Signal Orange idea-forge flue chimney, and cantilevered glass blueprint projection bay.
+  </desc>
+  <defs>
+    <linearGradient id="pf-glow" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff5ba"/>
+      <stop offset="60%" stop-color="#ffca4b"/>
+      <stop offset="100%" stop-color="#ff882e"/>
+    </linearGradient>
+    <linearGradient id="pf-flue" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#ff6a24"/>
+      <stop offset="100%" stop-color="#c94d2b"/>
+    </linearGradient>
+  </defs>
+  <g id="pf-flue-chimney" stroke="#17191e">
+    <path fill="url(#pf-flue)" stroke-linejoin="round" stroke-width="8" d="m424 316 24-208h48l24 208Z"/>
+    <rect width="68" height="22" x="438" y="96" fill="#20232a" stroke-width="6" rx="5"/>
+    <circle cx="472" cy="72" r="14" fill="#d9f04a" stroke-width="5"/>
+    <circle cx="500" cy="54" r="9" fill="#ff6a24" stroke-width="4"/>
+  </g>
+  <g id="pf-loft" stroke="#17191e">
+    <path fill="#ff6a24" stroke-linejoin="round" stroke-width="8" d="m112 284 70-122 214 78 28 44Z"/>
+    <polygon fill="url(#pf-glow)" stroke-width="6" points="184,180 374,248 184,264"/>
+    <line x1="244" x2="244" y1="202" y2="258" stroke-width="4"/>
+    <line x1="306" x2="306" y1="224" y2="254" stroke-width="4"/>
+    <rect width="408" height="254" x="112" y="280" fill="#464d5b" stroke-width="8"/>
+  </g>
+  <g id="pf-blueprint-bay">
+    <rect width="276" height="128" x="74" y="316" fill="#20232a" stroke="#17191e" stroke-width="8" rx="8"/>
+    <rect width="244" height="96" x="90" y="332" fill="#17191e" stroke="#d9f04a" stroke-width="4" rx="4"/>
+    <path stroke="#343a47" stroke-width="2" d="M130 332v96m40-96v96m40-96v96m40-96v96m40-96v96M90 364h244M90 396h244"/>
+    <rect width="94" height="62" x="110" y="348" stroke="#d9f04a" stroke-width="4" rx="4"/>
+    <circle cx="268" cy="378" r="24" stroke="#ff6a24" stroke-width="5"/>
+    <line x1="204" x2="244" y1="378" y2="378" stroke="#faf8f2" stroke-width="4"/>
+    <rect width="118" height="98" x="376" y="324" fill="url(#pf-glow)" stroke="#17191e" stroke-width="6" rx="5"/>
+    <rect width="36" height="28" x="394" y="342" fill="#faf8f2" stroke="#17191e" stroke-width="3.5" rx="2"/>
+    <rect width="36" height="28" x="440" y="342" fill="#ff6a24" stroke="#17191e" stroke-width="3.5" rx="2"/>
+    <rect width="82" height="26" x="394" y="380" fill="#d9f04a" stroke="#17191e" stroke-width="3.5" rx="2"/>
+    <rect width="112" height="76" x="268" y="458" fill="url(#pf-glow)" stroke="#17191e" stroke-width="6" rx="4"/>
+    <line x1="324" x2="324" y1="458" y2="534" stroke="#17191e" stroke-width="5"/>
+  </g>
+  <g id="pf-base" stroke="#17191e" stroke-width="7">
+    <rect width="512" height="24" x="64" y="532" fill="#81858d" rx="4"/>
+    <rect width="544" height="18" x="48" y="556" fill="#363b47" rx="4"/>
+  </g>
+</svg>
+

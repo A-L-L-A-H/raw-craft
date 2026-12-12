@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>26 The Research Lab — Research &amp; Development OS</title>
+  <desc>Cantilevered scientific prototype laboratory cradling a suspended faceted geodesic glass test sphere glowing Acid Yellow, flanked by twin ringed Tesla-coil induction pylons.</desc>
+  <defs>
+    <radialGradient id="rl-sphere" cx="42%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#F6FF9E"/>
+      <stop offset="55%" stop-color="#D9F04A"/>
+      <stop offset="100%" stop-color="#6A8C1E"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Twin Ringed Tesla-Coil Induction Pylons -->
+  <g id="rl-coils">
+    <!-- Left Coil -->
+    <rect x="116" y="182" width="30" height="218" fill="#464D5B" stroke="#17191E" stroke-width="7"/>
+    <ellipse cx="131" cy="214" rx="34" ry="11" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <ellipse cx="131" cy="248" rx="34" ry="11" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <ellipse cx="131" cy="282" rx="34" ry="11" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <circle cx="131" cy="166" r="18" fill="#F1EEE6" stroke="#17191E" stroke-width="6"/>
+
+    <!-- Right Coil -->
+    <rect x="494" y="182" width="30" height="218" fill="#464D5B" stroke="#17191E" stroke-width="7"/>
+    <ellipse cx="509" cy="214" rx="34" ry="11" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <ellipse cx="509" cy="248" rx="34" ry="11" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <ellipse cx="509" cy="282" rx="34" ry="11" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <circle cx="509" cy="166" r="18" fill="#F1EEE6" stroke="#17191E" stroke-width="6"/>
+  </g>
+
+  <!-- Suspended Faceted Geodesic Glass Test Sphere -->
+  <g id="rl-geodesic">
+    <circle cx="320" cy="238" r="118" fill="url(#rl-sphere)" stroke="#17191E" stroke-width="8"/>
+    <!-- Geodesic triangular lattice struts -->
+    <polygon points="320,124 222,192 260,330 380,330 418,192" fill="none" stroke="#17191E" stroke-width="5"/>
+    <polygon points="320,174 268,238 320,302 372,238" fill="#FAF8F2" fill-opacity="0.35" stroke="#17191E" stroke-width="5"/>
+    <line x1="320" y1="124" x2="320" y2="174" stroke="#17191E" stroke-width="4.5"/>
+    <line x1="222" y1="192" x2="268" y2="238" stroke="#17191E" stroke-width="4.5"/>
+    <line x1="418" y1="192" x2="372" y2="238" stroke="#17191E" stroke-width="4.5"/>
+    <line x1="260" y1="330" x2="268" y2="238" stroke="#17191E" stroke-width="4.5"/>
+    <line x1="380" y1="330" x2="372" y2="238" stroke="#17191E" stroke-width="4.5"/>
+  </g>
+
+  <!-- Cantilevered Steel Laboratory Deck & Cradle -->
+  <g id="rl-cantilever">
+    <path d="M74 398 H566 L536 458 H104 Z" fill="#20232A" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="136" y="414" width="368" height="24" rx="4" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <!-- Angled Support Piers -->
+    <path d="M188 458 L152 534 H238 L266 458 Z" fill="#525866" stroke="#17191E" stroke-width="7"/>
+    <path d="M452 458 L488 534 H402 L374 458 Z" fill="#525866" stroke="#17191E" stroke-width="7"/>
+    <!-- Central Lab Atrium -->
+    <rect x="266" y="458" width="108" height="76" fill="#323743" stroke="#17191E" stroke-width="7"/>
+    <rect x="288" y="476" width="64" height="58" rx="4" fill="#D9F04A" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <g id="rl-base">
+    <rect x="64" y="532" width="512" height="24" rx="5" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="46" y="556" width="548" height="18" rx="4" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

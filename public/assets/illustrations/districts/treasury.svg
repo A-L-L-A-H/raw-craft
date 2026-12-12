@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>11 The Treasury — Finance OS</title>
+  <desc>
+    Monolithic armored granite-and-iron fortress bank anchored by deep fluted stone piers, brass clerestory slits, and a giant circular spoked steel vault wheel door.
+  </desc>
+  <defs>
+    <linearGradient id="tr-stone" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#767d8b"/>
+      <stop offset="100%" stop-color="#3c424f"/>
+    </linearGradient>
+    <linearGradient id="tr-vault" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#f1eee6"/>
+      <stop offset="50%" stop-color="#81858d"/>
+      <stop offset="100%" stop-color="#3c424f"/>
+    </linearGradient>
+    <linearGradient id="tr-gold" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fff3ad"/>
+      <stop offset="100%" stop-color="#ff9a3c"/>
+    </linearGradient>
+  </defs>
+  <g id="tr-crown">
+    <path fill="#c94d2b" stroke="#17191e" stroke-linejoin="round" stroke-width="8" d="m132 168 32-40h312l32 40Z"/>
+    <rect width="208" height="32" x="216" y="102" fill="#20232a" stroke="#17191e" stroke-width="7" rx="4"/>
+    <rect width="156" height="12" x="242" y="112" fill="#ff6a24" rx="2"/>
+    <rect width="432" height="34" x="104" y="168" fill="#81858d" stroke="#17191e" stroke-width="7" rx="4"/>
+  </g>
+  <g id="tr-body">
+    <path fill="url(#tr-stone)" stroke="#17191e" stroke-linejoin="round" stroke-width="8" d="M114 202h412l26 334H88Z"/>
+    <rect width="46" height="334" x="128" y="202" fill="#525866" stroke="#17191e" stroke-width="6"/>
+    <rect width="38" height="334" x="192" y="202" fill="#464c59" stroke="#17191e" stroke-width="6"/>
+    <rect width="38" height="334" x="410" y="202" fill="#464c59" stroke="#17191e" stroke-width="6"/>
+    <rect width="46" height="334" x="466" y="202" fill="#525866" stroke="#17191e" stroke-width="6"/>
+    <rect width="14" height="68" x="144" y="242" fill="url(#tr-gold)" stroke="#17191e" stroke-width="4" rx="3"/>
+    <rect width="14" height="68" x="144" y="340" fill="url(#tr-gold)" stroke="#17191e" stroke-width="4" rx="3"/>
+    <rect width="14" height="68" x="482" y="242" fill="url(#tr-gold)" stroke="#17191e" stroke-width="4" rx="3"/>
+    <rect width="14" height="68" x="482" y="340" fill="url(#tr-gold)" stroke="#17191e" stroke-width="4" rx="3"/>
+    <rect width="148" height="32" x="246" y="226" fill="#17191e" stroke="#17191e" stroke-width="5" rx="4"/>
+    <rect width="28" height="16" x="256" y="234" fill="url(#tr-gold)"/>
+    <rect width="52" height="16" x="294" y="234" fill="url(#tr-gold)"/>
+    <rect width="28" height="16" x="356" y="234" fill="url(#tr-gold)"/>
+  </g>
+  <g id="tr-vault-door">
+    <circle cx="320" cy="402" r="118" fill="#20232a" stroke="#17191e" stroke-width="9"/>
+    <circle cx="320" cy="402" r="96" fill="url(#tr-vault)" stroke="#17191e" stroke-width="7"/>
+    <circle cx="320" cy="402" r="74" fill="#20232a" stroke="#ff6a24" stroke-width="5"/>
+    <circle cx="320" cy="316" r="6" fill="#d9f04a" stroke="#17191e" stroke-width="3"/>
+    <circle cx="406" cy="402" r="6" fill="#d9f04a" stroke="#17191e" stroke-width="3"/>
+    <circle cx="320" cy="488" r="6" fill="#d9f04a" stroke="#17191e" stroke-width="3"/>
+    <circle cx="234" cy="402" r="6" fill="#d9f04a" stroke="#17191e" stroke-width="3"/>
+    <line x1="320" x2="320" y1="340" y2="464" stroke="#ff6a24" stroke-linecap="round" stroke-width="11"/>
+    <line x1="258" x2="382" y1="402" y2="402" stroke="#ff6a24" stroke-linecap="round" stroke-width="11"/>
+    <line x1="276" x2="364" y1="358" y2="446" stroke="#f1eee6" stroke-linecap="round" stroke-width="7"/>
+    <line x1="364" x2="276" y1="358" y2="446" stroke="#f1eee6" stroke-linecap="round" stroke-width="7"/>
+    <circle cx="320" cy="402" r="24" fill="#ff6a24" stroke="#17191e" stroke-width="6"/>
+    <circle cx="320" cy="402" r="8" fill="#faf8f2"/>
+  </g>
+  <g id="tr-plinth" stroke="#17191e" stroke-width="7">
+    <rect width="512" height="22" x="64" y="534" fill="#81858d" rx="4"/>
+    <rect width="552" height="20" x="44" y="556" fill="#3c424f" rx="4"/>
+  </g>
+</svg>
+

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 640 640">
+  <title>21 The Cloudworks — Cloud &amp; Infrastructure OS</title>
+  <desc>
+    Three staggered tall slatted server monolith towers bridged by glowing fiber sky-bridges, twin cylindrical cooling turbines, and Acid Yellow rack telemetry bands.
+  </desc>
+  <defs>
+    <linearGradient id="cw-tower" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#585f6d"/>
+      <stop offset="100%" stop-color="#222630"/>
+    </linearGradient>
+  </defs>
+  <g id="cw-clouds" fill="#f1eee6" stroke="#81858d" stroke-width="4">
+    <path d="M124 176c0-28 40-40 60-20 20-28 76-24 88 6 26-4 46 14 40 36H124ZM356 154c0-28 40-38 62-18 24-26 80-18 90 12 24 0 36 20 26 40H356Z" opacity=".22"/>
+  </g>
+  <g id="cw-bridges">
+    <rect width="252" height="28" x="194" y="252" fill="#20232a" stroke="#17191e" stroke-width="6"/>
+    <line x1="202" x2="438" y1="266" y2="266" stroke="#d9f04a" stroke-dasharray="14 8" stroke-width="5"/>
+    <rect width="252" height="28" x="194" y="384" fill="#20232a" stroke="#17191e" stroke-width="6"/>
+    <line x1="202" x2="438" y1="398" y2="398" stroke="#ff6a24" stroke-dasharray="14 8" stroke-width="5"/>
+  </g>
+  <g id="cw-monoliths">
+    <rect width="114" height="346" x="108" y="188" fill="url(#cw-tower)" stroke="#17191e" stroke-width="8" rx="8"/>
+    <rect width="82" height="12" x="124" y="216" fill="#d9f04a" rx="3"/>
+    <rect width="82" height="12" x="124" y="246" fill="#81858d" rx="3"/>
+    <rect width="82" height="12" x="124" y="276" fill="#ff6a24" rx="3"/>
+    <rect width="82" height="12" x="124" y="306" fill="#81858d" rx="3"/>
+    <rect width="82" height="12" x="124" y="336" fill="#d9f04a" rx="3"/>
+    <rect width="82" height="12" x="124" y="366" fill="#81858d" rx="3"/>
+    <rect width="82" height="12" x="124" y="426" fill="#ff6a24" rx="3"/>
+    <rect width="128" height="420" x="256" y="114" fill="url(#cw-tower)" stroke="#17191e" stroke-width="8" rx="8"/>
+    <rect width="80" height="22" x="280" y="96" fill="#ff6a24" stroke="#17191e" stroke-width="6" rx="4"/>
+    <rect width="92" height="14" x="274" y="142" fill="#d9f04a" rx="3"/>
+    <rect width="92" height="14" x="274" y="176" fill="#81858d" rx="3"/>
+    <rect width="92" height="14" x="274" y="210" fill="#ff6a24" rx="3"/>
+    <rect width="92" height="14" x="274" y="294" fill="#d9f04a" rx="3"/>
+    <rect width="92" height="14" x="274" y="328" fill="#81858d" rx="3"/>
+    <rect width="92" height="14" x="274" y="428" fill="#d9f04a" rx="3"/>
+    <rect width="92" height="14" x="274" y="462" fill="#ff6a24" rx="3"/>
+    <rect width="114" height="370" x="418" y="164" fill="url(#cw-tower)" stroke="#17191e" stroke-width="8" rx="8"/>
+    <rect width="82" height="12" x="434" y="194" fill="#ff6a24" rx="3"/>
+    <rect width="82" height="12" x="434" y="224" fill="#d9f04a" rx="3"/>
+    <rect width="82" height="12" x="434" y="284" fill="#81858d" rx="3"/>
+    <rect width="82" height="12" x="434" y="314" fill="#d9f04a" rx="3"/>
+    <rect width="82" height="12" x="434" y="344" fill="#81858d" rx="3"/>
+    <rect width="82" height="12" x="434" y="424" fill="#d9f04a" rx="3"/>
+  </g>
+  <g id="cw-turbines">
+    <circle cx="165" cy="492" r="24" fill="#17191e" stroke="#81858d" stroke-width="5"/>
+    <circle cx="165" cy="492" r="9" fill="#ff6a24"/>
+    <circle cx="475" cy="492" r="24" fill="#17191e" stroke="#81858d" stroke-width="5"/>
+    <circle cx="475" cy="492" r="9" fill="#d9f04a"/>
+    <rect width="512" height="24" x="64" y="532" fill="#81858d" stroke="#17191e" stroke-width="7" rx="5"/>
+    <rect width="544" height="18" x="48" y="556" fill="#20232a" stroke="#17191e" stroke-width="7" rx="4"/>
+  </g>
+</svg>
+

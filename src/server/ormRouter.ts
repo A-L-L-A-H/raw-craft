@@ -1,0 +1,295 @@
+import { Router } from 'express';
+import type { CraftDatabase } from './db.ts';
+
+function defaultWs(val: unknown): string {
+  return typeof val === 'string' && val.trim() ? val.trim() : 'ws-studio-zero';
+}
+
+export function createKernelRouter(db: CraftDatabase): Router {
+  const router = Router();
+
+  router.get('/api/health', (_req, res) => {
+    const health = db.getHealth();
+    res.status(health.status === 'ok' ? 200 : 503).json(health);
+  });
+
+  router.get('/api/meta', (_req, res) => {
+    res.json(db.getMeta());
+  });
+
+  /* === ADD-ON KERNEL ROUTES === */
+  router.get('/api/addons', (req, res) => {
+    const workspaceId = defaultWs(req.query.workspaceId);
+    const settings = db.getWorkspaceSettings(workspaceId);
+    const enabledSet = new Set(settings.enabledWorlds);
+    const addons = db.kernel.listAddons().map((a) => ({
+      id: a.id,
+      name: a.name,
+      version: a.version,
+      worldSlug: a.worldSlug ?? null,
+      continent: a.continent ?? null,
+      depends: a.depends,
+      layoutPreset: a.layoutPreset,
+      modelsCount: a.models?.length ?? 0,
+      viewsCount: a.views?.length ?? 0,
+      installed: a.worldSlug ? enabledSet.has(a.worldSlug) : true,
+    }));
+    res.json({ addons });
+  });
+
+  router.post('/api/addons/:slug/toggle', (req, res) => {
+    try {
+      const workspaceId = defaultWs(req.body?.workspaceId);
+      const settings = db.toggleWorldAddon(workspaceId, req.params.slug);
+      res.json({ settings });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to toggle add-on' });
+    }
+  });
+
+  /* === GENERIC ODOO-STYLE ORM ROUTES === */
+  router.get('/api/orm/models', (_req, res) => {
+    res.json({ models: db.kernel.listModels() });
+  });
+
+  router.get('/api/orm/:model', (req, res) => {
+    try {
+      const workspaceId =
+        typeof req.query.workspaceId === 'string' && req.query.workspaceId.trim()
+          ? req.query.workspaceId.trim()
+          : undefined;
+      const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+      const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
+      const filters: Record<string, string> = {};
+      for (const [k, v] of Object.entries(req.query)) {
+        if (k === 'workspaceId' || k === 'search' || k === 'limit') continue;
+        if (typeof v === 'string' && v.trim()) filters[k] = v.trim();
+      }
+      const records = db.orm.search(req.params.model, {
+        workspaceId,
+        search,
+        filters,
+        limit: Number.isFinite(limit) ? limit : undefined,
+      });
+      res.json({ records });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'ORM query failed' });
+    }
+  });
+
+  router.post('/api/orm/:model', (req, res) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const workspaceId =
+        typeof body.workspaceId === 'string'
+          ? body.workspaceId
+          : typeof body.workspace_id === 'string'
+            ? body.workspace_id
+            : 'ws-studio-zero';
+      const data =
+        body.values && typeof body.values === 'object'
+          ? (body.values as Record<string, unknown>)
+          : body;
+      const record = db.orm.create(req.params.model, data, { workspaceId });
+      res.status(201).json({ record });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'ORM create failed' });
+    }
+  });
+
+  router.patch('/api/orm/:model/:id', (req, res) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const workspaceId =
+        typeof body.workspaceId === 'string' ? body.workspaceId : undefined;
+      const data =
+        body.values && typeof body.values === 'object'
+          ? (body.values as Record<string, unknown>)
+          : body;
+      const record = db.orm.write(req.params.model, req.params.id, data, workspaceId);
+      if (!record) {
+        res.status(404).json({ error: 'Record not found.' });
+        return;
+      }
+      res.json({ record });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'ORM write failed' });
+    }
+  });
+
+  router.delete('/api/orm/:model/:id', (req, res) => {
+    try {
+      const workspaceId =
+        typeof req.query.workspaceId === 'string' ? req.query.workspaceId : undefined;
+      const ok = db.orm.unlink(req.params.model, req.params.id, workspaceId);
+      if (!ok) {
+        res.status(404).json({ error: 'Record not found.' });
+        return;
+      }
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'ORM delete failed' });
+    }
+  });
+
+  router.post('/api/orm/:model/:id/action/:action', (req, res) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const workspaceId =
+        typeof body.workspaceId === 'string' ? body.workspaceId : undefined;
+      const result = db.orm.executeAction(
+        req.params.model,
+        req.params.id,
+        req.params.action,
+        body,
+        workspaceId
+      );
+      if (!result) {
+        res.status(404).json({ error: 'Record not found.' });
+        return;
+      }
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'ORM action failed' });
+    }
+  });
+
+  /* === WORKSPACE, WORK ITEM, NEXUS & NOTIFICATION FACADES === */
+  router.get('/api/workspaces', (_req, res) => {
+    res.json({ workspaces: db.listWorkspaces() });
+  });
+
+  router.get('/api/workspaces/:id/settings', (req, res) => {
+    res.json({ settings: db.getWorkspaceSettings(req.params.id) });
+  });
+
+  router.patch('/api/workspaces/:id/settings', (req, res) => {
+    try {
+      const { industryPackSlug, enabledWorlds, focusMode } = req.body ?? {};
+      const settings = db.updateWorkspaceSettings(req.params.id, {
+        industryPackSlug: typeof industryPackSlug === 'string' ? industryPackSlug : undefined,
+        enabledWorlds: Array.isArray(enabledWorlds) ? enabledWorlds : undefined,
+        focusMode: typeof focusMode === 'boolean' ? focusMode : undefined,
+      });
+      res.json({ settings });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid settings update' });
+    }
+  });
+
+  router.get('/api/work-items', (req, res) => {
+    const workspaceId = defaultWs(req.query.workspaceId);
+    const destinationSlug =
+      typeof req.query.destinationSlug === 'string' ? req.query.destinationSlug : undefined;
+    res.json({ items: db.listWorkItems(workspaceId, destinationSlug) });
+  });
+
+  router.post('/api/work-items', (req, res) => {
+    try {
+      const { workspaceId, destinationSlug, title, kind, priority, assignee } = req.body ?? {};
+      const item = db.createWorkItem({
+        workspaceId: defaultWs(workspaceId),
+        destinationSlug: String(destinationSlug ?? ''),
+        title: String(title ?? ''),
+        kind,
+        priority,
+        assignee,
+      });
+      res.status(201).json({ item });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to create item' });
+    }
+  });
+
+  router.patch('/api/work-items/:id', (req, res) => {
+    try {
+      const { title, status, priority, kind, assignee, destinationSlug, workspaceId } = req.body ?? {};
+      const updated = db.updateWorkItem(
+        req.params.id,
+        { title, status, priority, kind, assignee, destinationSlug },
+        typeof workspaceId === 'string' ? workspaceId : undefined
+      );
+      if (!updated) {
+        res.status(404).json({ error: 'Work item not found.' });
+        return;
+      }
+      res.json({ item: updated });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid update' });
+    }
+  });
+
+  router.delete('/api/work-items/:id', (req, res) => {
+    const workspaceId =
+      typeof req.query.workspaceId === 'string' ? req.query.workspaceId : undefined;
+    const ok = db.deleteWorkItem(req.params.id, workspaceId);
+    if (!ok) {
+      res.status(404).json({ error: 'Work item not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  router.post('/api/work-items/:id/handoff', (req, res) => {
+    try {
+      const { toWorldSlug, workspaceId, note, workflowCode } = req.body ?? {};
+      const result = db.handoffWorkItem(req.params.id, String(toWorldSlug ?? ''), {
+        workspaceId: typeof workspaceId === 'string' ? workspaceId : undefined,
+        note: typeof note === 'string' ? note : undefined,
+        workflowCode: typeof workflowCode === 'string' ? workflowCode : undefined,
+      });
+      if (!result) {
+        res.status(404).json({ error: 'Work item not found.' });
+        return;
+      }
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Handoff failed' });
+    }
+  });
+
+  router.get('/api/nexus/events', (req, res) => {
+    const workspaceId = defaultWs(req.query.workspaceId);
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 25;
+    res.json({ events: db.listNexusEvents(workspaceId, Number.isFinite(limit) ? limit : 25) });
+  });
+
+  router.post('/api/nexus/events', (req, res) => {
+    try {
+      const { workspaceId, fromWorldSlug, toWorldSlug, workflowCode, eventType, summary } =
+        req.body ?? {};
+      const event = db.emitNexusEvent({
+        workspaceId: defaultWs(workspaceId),
+        fromWorldSlug: String(fromWorldSlug ?? ''),
+        toWorldSlug: String(toWorldSlug ?? ''),
+        workflowCode: typeof workflowCode === 'string' ? workflowCode : 'A',
+        eventType: typeof eventType === 'string' ? eventType : 'world.handoff',
+        summary: String(summary ?? ''),
+      });
+      res.status(201).json({ event });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to emit event' });
+    }
+  });
+
+  router.get('/api/notifications', (req, res) => {
+    const workspaceId = defaultWs(req.query.workspaceId);
+    res.json({ notifications: db.listNotifications(workspaceId) });
+  });
+
+  router.patch('/api/notifications/:id/read', (req, res) => {
+    const updated = db.markNotificationRead(req.params.id);
+    if (!updated) {
+      res.status(404).json({ error: 'Notification not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  router.post('/api/notifications/read-all', (req, res) => {
+    const workspaceId = defaultWs(req.body?.workspaceId);
+    res.json({ updated: db.markAllNotificationsRead(workspaceId) });
+  });
+
+  return router;
+}

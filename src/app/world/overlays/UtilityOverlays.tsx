@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { ArrowRight, CheckCheck, RefreshCw } from 'lucide-react';
-import { WORLD_DESTINATIONS, type DestinationSlug } from '../destinations';
-import type { HealthStatus, MetaInfo, NotificationRecord, WorkItemRecord } from '../../../server/db';
+import {
+  CONTINENTS,
+  getWorldsByContinent,
+  type WorldSlug,
+} from '../universeRegistry';
+import type { HealthStatus, MetaInfo, NotificationRecord, WorkItemRecord } from '../../../kernel/types';
 import {
   CraftButton,
   CraftDialog,
@@ -12,11 +16,11 @@ import {
 interface QuickCreateDialogProps {
   open: boolean;
   workspaceId: string;
-  defaultDestination: DestinationSlug;
+  defaultDestination: WorldSlug;
   onClose: () => void;
   onCreate: (payload: {
     workspaceId: string;
-    destinationSlug: DestinationSlug;
+    destinationSlug: WorldSlug;
     title: string;
     kind: WorkItemRecord['kind'];
     priority: WorkItemRecord['priority'];
@@ -32,7 +36,7 @@ export function QuickCreateDialog({
   onCreate,
 }: QuickCreateDialogProps) {
   const [title, setTitle] = useState('');
-  const [destinationSlug, setDestinationSlug] = useState<DestinationSlug>(defaultDestination);
+  const [destinationSlug, setDestinationSlug] = useState<WorldSlug>(defaultDestination);
   const [kind, setKind] = useState<WorkItemRecord['kind']>('task');
   const [priority, setPriority] = useState<WorkItemRecord['priority']>('normal');
   const [assignee, setAssignee] = useState('Mina K.');
@@ -70,8 +74,8 @@ export function QuickCreateDialog({
     <CraftDialog
       open={open}
       onClose={onClose}
-      title="Quick Create"
-      subtitle="Dispatch a work item directly into SQLite storage"
+      title="Quick Create (27 Worlds)"
+      subtitle="Dispatch a work item directly into SQLite and emit a live Nexus event"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
@@ -86,7 +90,7 @@ export function QuickCreateDialog({
               setTitle(e.target.value);
               if (error) setError(null);
             }}
-            placeholder="e.g. Ship Portal Gate webhook retries"
+            placeholder="e.g. Ship Commerce Harbor freight sync to Supply Yard"
             className="w-full px-3 py-2 bg-[#FAF8F2] text-[#17191E] border-[1.5px] border-[#17191E] text-sm"
           />
           {error ? <p className="text-xs font-semibold text-[#C94D2B]">{error}</p> : null}
@@ -95,18 +99,25 @@ export function QuickCreateDialog({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <label htmlFor="qc-dest" className="block text-xs font-mono font-semibold text-[#17191E]">
-              District
+              Target World (01–27)
             </label>
             <select
               id="qc-dest"
               value={destinationSlug}
-              onChange={(e) => setDestinationSlug(e.target.value as DestinationSlug)}
+              onChange={(e) => setDestinationSlug(e.target.value as WorldSlug)}
               className="w-full px-3 py-2 bg-[#FAF8F2] text-[#17191E] border-[1.5px] border-[#17191E] text-sm"
             >
-              {WORLD_DESTINATIONS.map((d) => (
-                <option key={d.slug} value={d.slug}>
-                  {d.number} {d.name} ({d.osLabel})
-                </option>
+              {CONTINENTS.map((continent) => (
+                <optgroup
+                  key={continent.id}
+                  label={`Continent ${continent.roman} — ${continent.name} (${continent.worldRange})`}
+                >
+                  {getWorldsByContinent(continent.id).map((w) => (
+                    <option key={w.slug} value={w.slug}>
+                      {w.number} {w.name} ({w.category})
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>
@@ -180,7 +191,7 @@ interface InboxDrawerProps {
   onClose: () => void;
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
-  onJumpToDestination: (slug: DestinationSlug) => void;
+  onJumpToDestination: (slug: WorldSlug) => void;
 }
 
 export function InboxDrawer({
@@ -202,9 +213,17 @@ export function InboxDrawer({
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between pb-2 border-b border-[#17191E]/15">
-          <span className="font-mono text-xs text-[#20232A]/75">
-            Live SQLite notifications
-          </span>
+          <div className="flex items-center gap-2">
+            <img
+              src="/assets/illustrations/characters/craft-bot.svg"
+              alt="Craft-Bot Nexus Relay"
+              referrerPolicy="no-referrer"
+              className="w-6 h-6 bg-[#17191E] border border-[#17191E] object-contain"
+            />
+            <span className="font-mono text-xs text-[#20232A]/75">
+              Live SQLite notifications
+            </span>
+          </div>
           {unreadCount > 0 ? (
             <CraftButton variant="paper" size="sm" onClick={onMarkAllRead}>
               <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -239,7 +258,7 @@ export function InboxDrawer({
                     onClick={() => {
                       if (!n.isRead) onMarkRead(n.id);
                       onClose();
-                      onJumpToDestination(n.destinationSlug as DestinationSlug);
+                      onJumpToDestination(n.destinationSlug as WorldSlug);
                     }}
                     className="inline-flex items-center gap-1 text-[#17191E] font-semibold hover:text-[#FF6A24] cursor-pointer"
                   >
@@ -334,9 +353,9 @@ export function SystemProfileDrawer({
               <dl className="grid grid-cols-2 gap-y-2 gap-x-3 pt-2 border-t border-[#FAF8F2]/15 text-[11px]">
                 <dt className="text-[#81858D]">Service</dt>
                 <dd className="text-right">{health.service}</dd>
-                <dt className="text-[#81858D]">Database</dt>
-                <dd className="text-right">
-                  {health.database.engine} ({health.database.migrationsApplied} migration)
+                <dt className="text-[#81858D]">Database (ORM)</dt>
+                <dd className="text-right tabular-nums">
+                  {health.database.engine} · {health.database.modelsSynced} models · {health.database.addonsLoaded} add-ons
                 </dd>
                 <dt className="text-[#81858D]">Active Runtime</dt>
                 <dd className="text-right">{health.runtime.activeServer}</dd>
@@ -359,6 +378,12 @@ export function SystemProfileDrawer({
               <div className="px-3 py-2 flex justify-between gap-2">
                 <dt className="text-[#20232A]/75">Version</dt>
                 <dd className="font-mono font-semibold">{meta.version}</dd>
+              </div>
+              <div className="px-3 py-2 flex justify-between gap-2">
+                <dt className="text-[#20232A]/75">Universe Topology</dt>
+                <dd className="font-mono font-semibold text-[#C94D2B]">
+                  {meta.continentsCount} Continents · {meta.worldsCount} Worlds · {meta.nexusCapabilitiesCount} Nexus
+                </dd>
               </div>
               <div className="px-3 py-2 flex justify-between gap-2">
                 <dt className="text-[#20232A]/75">Architecture</dt>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <title>25 The Academy — Learning &amp; Enablement OS</title>
+  <desc>Stepped slate-and-orange lecture amphitheater hall paired with a slender square guild clock campanile bell tower on the right flank.</desc>
+  <defs>
+    <linearGradient id="ac-glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5BD"/>
+      <stop offset="100%" stop-color="#FF9A3C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Slender Square Guild Clock Campanile (Right Flank) -->
+  <g id="ac-campanile">
+    <rect x="434" y="162" width="96" height="372" rx="4" fill="#525866" stroke="#17191E" stroke-width="8"/>
+    <path d="M422 164 L482 88 L542 164 Z" fill="#FF6A24" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <line x1="482" y1="88" x2="482" y2="62" stroke="#17191E" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="482" cy="58" r="7" fill="#D9F04A" stroke="#17191E" stroke-width="4"/>
+    <!-- Campanile Clock -->
+    <circle cx="482" cy="228" r="32" fill="#F1EEE6" stroke="#17191E" stroke-width="6"/>
+    <path d="M482 228 V208 M482 228 L498 234" stroke="#FF6A24" stroke-width="5" stroke-linecap="round"/>
+    <!-- Tall Lancet Window -->
+    <path d="M464 388 V304 C464 286 500 286 500 304 V388 Z" fill="url(#ac-glow)" stroke="#17191E" stroke-width="5"/>
+  </g>
+
+  <!-- Stepped Sawtooth Lecture Amphitheater Hall (Left/Center) -->
+  <g id="ac-amphitheater">
+    <!-- Stepped ascending roof silhouette -->
+    <path d="M90 358 L90 296 L204 238 L204 278 L322 214 L322 260 L434 260 V534 H90 Z" fill="#3D4352" stroke="#17191E" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M84 300 L206 236 L206 256 L92 316 Z" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <path d="M200 278 L324 212 L324 234 L208 296 Z" fill="#FF6A24" stroke="#17191E" stroke-width="5"/>
+    <!-- Stepped Classroom Windows -->
+    <rect x="116" y="336" width="66" height="62" rx="5" fill="url(#ac-glow)" stroke="#17191E" stroke-width="6"/>
+    <rect x="204" y="314" width="84" height="84" rx="5" fill="url(#ac-glow)" stroke="#17191E" stroke-width="6"/>
+    <rect x="310" y="294" width="96" height="104" rx="5" fill="url(#ac-glow)" stroke="#17191E" stroke-width="6"/>
+    <!-- Courtyard Arched Breezeways -->
+    <path d="M116 534 V464 C116 440 184 440 184 464 V534 Z" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+    <path d="M214 534 V452 C214 426 302 426 302 452 V534 Z" fill="url(#ac-glow)" stroke="#17191E" stroke-width="6"/>
+    <path d="M332 534 V464 C332 440 400 440 400 464 V534 Z" fill="#20232A" stroke="#17191E" stroke-width="6"/>
+  </g>
+
+  <g id="ac-base">
+    <rect x="64" y="532" width="512" height="24" rx="4" fill="#81858D" stroke="#17191E" stroke-width="7"/>
+    <rect x="46" y="556" width="548" height="18" rx="4" fill="#20232A" stroke="#17191E" stroke-width="7"/>
+  </g>
+</svg>

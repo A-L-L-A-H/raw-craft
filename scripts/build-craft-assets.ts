@@ -6,6 +6,8 @@ import { optimize as svgoOptimize } from 'svgo';
 import { buildBrandingAssets, type SvgAssetSpec } from './assets/branding';
 import { buildIconAssets } from './assets/icons';
 import { buildDistrictAssets } from './assets/districts';
+import { buildBusinessDistrictAssets } from './assets/districtsBusiness';
+import { buildFrontierDistrictAssets } from './assets/districtsFrontier';
 import { buildCharacterAndEnvAssets } from './assets/worldExtras';
 import { buildResourcePackAssets } from './assets/resources';
 import { buildPreviewSheets } from './assets/previewSheets';
@@ -125,10 +127,12 @@ function writeAssetCatalog(entries: ManifestEntry[]): void {
     '## Visual Preview Sheets',
     '',
     '- `public/assets/previews/branding-preview.png` — Logo variations, brand symbols, app icon ladder (1024px–16px), and palette tokens.',
-    '- `public/assets/previews/icon-preview-sheet.png` — All 9 destination icons (primary, active, mono) and 64 core application icons.',
-    '- `public/assets/previews/destination-asset-sheet.png` — All 9 standalone architectural district illustrations, 5 characters, and reusable environmental props.',
+    '- `public/assets/previews/icon-preview-sheet.png` — Core destination icons (primary, active, mono) and 64 core application icons.',
+    '- `public/assets/previews/destination-asset-sheet.png` — Continent I (The Core, Worlds 01–09) architectural illustrations, 5 characters, and reusable environmental props.',
+    '- `public/assets/previews/business-worlds-sheet.png` — Continent II (The Business, Worlds 10–18) architectural illustrations & 9 destination icons.',
+    '- `public/assets/previews/frontier-worlds-sheet.png` — Continent III (The Frontier, Worlds 19–27) architectural illustrations & 9 destination icons.',
     '- `public/assets/previews/texture-preview-sheet.png` — All 10 tileable textures, 8 seamless graphic patterns, and 12 punk-zine signage/sticker elements.',
-    '- `public/assets/previews/full-brand-overview.png` — Executive brand and vector ecosystem summary sheet.',
+    '- `public/assets/previews/full-brand-overview.png` — Executive brand and 27-World vector ecosystem summary sheet.',
     '',
   ];
 
@@ -158,6 +162,8 @@ async function main(): Promise<void> {
     ...buildBrandingAssets(),
     ...buildIconAssets(),
     ...buildDistrictAssets(),
+    ...buildBusinessDistrictAssets(),
+    ...buildFrontierDistrictAssets(),
     ...buildCharacterAndEnvAssets(),
     ...buildResourcePackAssets(),
   ];
@@ -294,9 +300,9 @@ async function main(): Promise<void> {
     });
   }
 
-  // 3. Render 5 High-Resolution Visual Preview Sheets
+  // 3. Render 7 High-Resolution Visual Preview Sheets (including Business & Frontier Continent sheets)
   const preliminarySvgCount = manifestEntries.filter((e) => e.format === 'svg').length;
-  const preliminaryPngCount = manifestEntries.filter((e) => e.format === 'png').length + 5;
+  const preliminaryPngCount = manifestEntries.filter((e) => e.format === 'png').length + 7;
   const previewSheets = buildPreviewSheets({
     pngMap: previewPngDataUris,
     totalSvgCount: preliminarySvgCount,

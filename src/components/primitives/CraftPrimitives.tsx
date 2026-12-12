@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { AgentAvatarGlyph } from '../../design/illustration/CraftBrandMarks';
 
 export interface CraftButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'ink' | 'paper' | 'ghost';
+  variant?: 'primary' | 'ink' | 'paper' | 'acid' | 'ghost';
   size?: 'sm' | 'md';
 }
 
@@ -21,6 +21,8 @@ export function CraftButton({
       'bg-[#17191E] text-[#FAF8F2] border-[1.5px] border-[#17191E] hover:bg-[#20232A] active:translate-y-[1px] craft-ink-shadow-sm',
     paper:
       'bg-[#FAF8F2] text-[#17191E] border-[1.5px] border-[#17191E] hover:bg-[#F1EEE6] active:translate-y-[1px] craft-ink-shadow-sm',
+    acid:
+      'bg-[#D9F04A] text-[#17191E] border-[1.5px] border-[#17191E] hover:bg-[#e4f768] active:translate-y-[1px] craft-ink-shadow-sm',
     ghost:
       'bg-transparent text-current border border-transparent hover:bg-black/10',
   }[variant];
@@ -249,10 +251,14 @@ export function DataTable<T>({
   columns,
   rows,
   rowKey,
+  isLoading = false,
+  emptyText = 'No records match this view yet.',
 }: {
   columns: Array<{ key: string; header: string; align?: 'left' | 'right'; render: (row: T) => React.ReactNode }>;
   rows: T[];
   rowKey: (row: T) => string;
+  isLoading?: boolean;
+  emptyText?: string;
 }) {
   return (
     <div className="w-full overflow-x-auto border-[1.5px] border-[#17191E] bg-[#FAF8F2]">
@@ -262,7 +268,7 @@ export function DataTable<T>({
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`py-2.5 px-3 font-mono text-xs font-semibold text-[#17191E] ${
+                className={`py-2.5 px-3 font-mono text-xs font-semibold text-[#17191E] whitespace-nowrap ${
                   col.align === 'right' ? 'text-right' : 'text-left'
                 }`}
               >
@@ -272,23 +278,41 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr
-              key={rowKey(row)}
-              className="border-b border-[#17191E]/12 last:border-b-0 hover:bg-[#F1EEE6]/60 transition-colors"
-            >
-              {columns.map((col) => (
-                <td
-                  key={col.key}
-                  className={`py-2.5 px-3 text-sm text-[#17191E] ${
-                    col.align === 'right' ? 'text-right font-mono tabular-nums' : ''
-                  }`}
-                >
-                  {col.render(row)}
-                </td>
-              ))}
+          {isLoading ? (
+            [0, 1, 2].map((idx) => (
+              <tr key={`skel-${idx}`} className="border-b border-[#17191E]/12">
+                {columns.map((col) => (
+                  <td key={col.key} className="py-3 px-3">
+                    <div className="h-3.5 w-24 bg-[#17191E]/10 rounded-[2px] animate-pulse" />
+                  </td>
+                ))}
+              </tr>
+            ))
+          ) : rows.length === 0 ? (
+            <tr>
+              <td colSpan={columns.length} className="py-8 px-4 text-center text-sm text-[#20232A]/65">
+                {emptyText}
+              </td>
             </tr>
-          ))}
+          ) : (
+            rows.map((row) => (
+              <tr
+                key={rowKey(row)}
+                className="border-b border-[#17191E]/12 last:border-b-0 hover:bg-[#F1EEE6]/60 transition-colors"
+              >
+                {columns.map((col) => (
+                  <td
+                    key={col.key}
+                    className={`py-2.5 px-3 text-sm text-[#17191E] ${
+                      col.align === 'right' ? 'text-right font-mono tabular-nums' : ''
+                    }`}
+                  >
+                    {col.render(row)}
+                  </td>
+                ))}
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>26 The Research Lab Active Icon</title>
+  <desc>High-visibility Acid Yellow active destination icon for The Research Lab.</desc>
+  <rect x="2" y="2" width="28" height="28" rx="6" fill="#17191E" stroke="#D9F04A" stroke-width="2.2"/>
+  <g transform="translate(4, 4)" color="#D9F04A" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="8.5" ry="3.8" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="8.5" ry="3.8" transform="rotate(-35 12 12)"/>
+  </g>
+</svg>

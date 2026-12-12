@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 32 32">
+  <title>23 The Legal Hall Icon</title>
+  <desc>
+    CRAFT primary destination icon for The Legal Hall (Legal &amp; Contract OS).
+  </desc>
+  <rect width="28" height="28" x="2" y="2" fill="#ff6a24" stroke="#17191e" stroke-width="2.2" rx="6"/>
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.95" color="#17191e">
+    <path d="m8 13 8-4.5 8 4.5zM10.5 13v8.5M14 13v8.5m4-8.5v8.5m3.5-8.5v8.5M7.5 21.5h17M7 24h18"/>
+  </g>
+</svg>
+

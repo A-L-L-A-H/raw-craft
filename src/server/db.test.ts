@@ -1,56 +1,136 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CraftDatabase } from './db';
+import test from 'node:test';
+import { createCraftKernel } from '../kernel/addons/index.ts';
+import { fields } from '../kernel/types.ts';
+import { CraftDatabase } from './db.ts';
+import { syncDeclarativeModels } from './orm/schemaSync.ts';
 
-test('CraftDatabase applies SQLite migration, seeds workspaces, and reports healthy status', () => {
+test('Odoo-style Auto-Sync ORM boots without SQL migrations and seeds all core models', () => {
   const db = new CraftDatabase(':memory:');
   try {
     const health = db.getHealth();
     assert.equal(health.status, 'ok');
+    assert.equal(health.database.engine, 'sqlite');
     assert.equal(health.database.connected, true);
-    assert.equal(health.database.migrationsApplied, 1);
+    assert.ok(health.database.modelsSynced >= 13);
+    assert.equal(health.database.addonsLoaded, 28);
+    assert.equal(health.runtime.kernelMode, 'odoo-style-orm-auto-sync');
 
     const meta = db.getMeta();
-    assert.equal(meta.product, 'CRAFT');
-    assert.equal(meta.tagline, 'MAKE WORK MOVE.');
-    assert.equal(meta.destinationsCount, 9);
+    assert.equal(meta.worldsCount, 27);
+    assert.equal(meta.addonsCount, 28);
     assert.ok(meta.workspacesCount >= 2);
+    assert.ok(meta.workItemsCount >= 10);
   } finally {
     db.close();
   }
 });
 
-test('CraftDatabase creates, validates, and updates work items and notifications', () => {
+test('Additive auto-sync adds newly extended _inherit columns via ALTER TABLE safely', () => {
+  const kernel = createCraftKernel();
+  const db = new CraftDatabase(':memory:', kernel);
+  try {
+    // Verify Pilot #2 Commerce Harbor _inherit extension added `freight_dock` to craft.work_item
+    const workModel = kernel.getModel('craft.work_item')!;
+    assert.ok(workModel.fields.freight_dock, '_inherit field freight_dock must be merged');
+
+    // Now simulate hot-installing a new Add-On extending `harbor.sku` with a new column
+    kernel.registerAddon({
+      id: 'addon.test_customs',
+      name: 'Customs Extension',
+      version: '1.0.0',
+      depends: ['addon.commerce_harbor'],
+      layoutPreset: 'main-rail',
+      extensions: [
+        {
+          inherit: 'harbor.sku',
+          fields: {
+            hs_code: fields.char('HS Customs Code', { default: '8471.30' }),
+          },
+        },
+      ],
+    });
+
+    const report = syncDeclarativeModels(db.getRawDb(), kernel);
+    assert.equal(report.columnsAdded, 1);
+
+    const sku = db.orm.create(
+      'harbor.sku',
+      { sku: 'TEST-99', name: 'Customs Kit', hs_code: '9001.10' },
+      { workspaceId: 'ws-studio-zero' }
+    );
+    assert.equal(sku.hs_code, '9001.10');
+  } finally {
+    db.close();
+  }
+});
+
+test('Full ORM CRUD + persistent Commerce Harbor restock & channel toggle + Crew approval', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const skus = db.orm.search('harbor.sku', { workspaceId: 'ws-studio-zero' });
+    const lowStock = skus.find((s) => s.sku === 'CRF-ZINE-01');
+    assert.ok(lowStock);
+    assert.equal(lowStock.stock, 12);
+    assert.equal(lowStock.status, 'Low Stock');
+
+    // Restock +25 persists and flips status to Live + emits Nexus event
+    const restocked = db.orm.executeAction('harbor.sku', lowStock.id, 'restock', {}, 'ws-studio-zero');
+    assert.ok(restocked);
+    assert.equal(restocked.record.stock, 37);
+    assert.equal(restocked.record.status, 'Live');
+    assert.ok(restocked.nexusEvent);
+
+    // Toggle storefront channel online -> paused
+    const channels = db.orm.search('harbor.channel', { workspaceId: 'ws-studio-zero' });
+    const ch = channels[0]!;
+    assert.equal(ch.online, true);
+    const toggled = db.orm.executeAction('harbor.channel', ch.id, 'toggle_online', {}, 'ws-studio-zero');
+    assert.equal(toggled?.record.online, false);
+
+    // Crew approval toggle persists
+    const approvals = db.orm.search('crew.approval', { workspaceId: 'ws-studio-zero' });
+    const pending = approvals.find((a) => a.approved === false);
+    assert.ok(pending);
+    const approved = db.orm.executeAction('crew.approval', pending.id, 'toggle_approve', {}, 'ws-studio-zero');
+    assert.equal(approved?.record.approved, true);
+  } finally {
+    db.close();
+  }
+});
+
+test('Atomic cross-world handoff updates destination, records Nexus pulse, and creates notification', () => {
   const db = new CraftDatabase(':memory:');
   try {
     const created = db.createWorkItem({
       workspaceId: 'ws-studio-zero',
-      destinationSlug: 'mission-yard',
-      title: 'Ship Portal Gate webhooks',
-      kind: 'task',
-      priority: 'high',
-      assignee: 'Mina K.',
+      destinationSlug: 'commerce-harbor',
+      title: 'Ship express crate #991',
+      priority: 'urgent',
     });
 
-    assert.equal(created.status, 'open');
-    assert.equal(created.title, 'Ship Portal Gate webhooks');
+    const edited = db.updateWorkItem(
+      created.id,
+      { title: 'Ship express crate #991 (Verified)', priority: 'high' },
+      'ws-studio-zero'
+    );
+    assert.equal(edited?.title, 'Ship express crate #991 (Verified)');
 
-    const updated = db.updateWorkItemStatus(created.id, 'in_progress');
-    assert.equal(updated?.status, 'in_progress');
+    const handoff = db.handoffWorkItem(created.id, 'supply-yard', {
+      workspaceId: 'ws-studio-zero',
+      workflowCode: 'B',
+      note: 'Dock #3 cleared',
+    });
+    assert.ok(handoff);
+    assert.equal(handoff.item.destinationSlug, 'supply-yard');
+    assert.equal(handoff.item.status, 'in_progress');
+    assert.equal(handoff.nexusEvent.fromWorldSlug, 'commerce-harbor');
+    assert.equal(handoff.nexusEvent.toWorldSlug, 'supply-yard');
+    assert.equal(handoff.notification.destinationSlug, 'supply-yard');
 
-    assert.throws(() => {
-      db.createWorkItem({
-        workspaceId: 'ws-studio-zero',
-        destinationSlug: 'mission-yard',
-        title: '   ',
-      });
-    }, /Title is required/);
-
-    const beforeUnread = db.listNotifications('ws-studio-zero').filter((n) => !n.isRead).length;
-    assert.ok(beforeUnread > 0);
-    db.markAllNotificationsRead('ws-studio-zero');
-    const afterUnread = db.listNotifications('ws-studio-zero').filter((n) => !n.isRead).length;
-    assert.equal(afterUnread, 0);
+    const deleted = db.deleteWorkItem(created.id, 'ws-studio-zero');
+    assert.equal(deleted, true);
+    assert.equal(db.orm.read('craft.work_item', created.id, 'ws-studio-zero'), null);
   } finally {
     db.close();
   }

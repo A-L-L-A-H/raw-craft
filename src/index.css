@@ -11,7 +11,8 @@
   --color-steel: #81858D;
 
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-tech: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -29,6 +30,10 @@
   h3,
   .font-display {
     font-family: var(--font-display);
+  }
+
+  .font-tech {
+    font-family: var(--font-tech);
   }
 
   code,
@@ -117,6 +122,26 @@
   }
 }
 
+@keyframes craft-pulse-dash {
+  from {
+    stroke-dashoffset: 64;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes craft-water-shimmer {
+  0%, 100% {
+    opacity: 0.85;
+    transform: translateX(0px);
+  }
+  50% {
+    opacity: 0.52;
+    transform: translateX(4px);
+  }
+}
+
 .animate-craft-signal {
   animation: craft-signal-ring 3.6s ease-in-out infinite;
   transform-box: fill-box;
@@ -129,14 +154,35 @@
   transform-origin: center;
 }
 
-.animate-craft-airship {
+.animate-craft-airship,
+.animate-craft-drift {
   animation: craft-airship-drift 6s ease-in-out infinite;
+}
+
+.animate-craft-pulse {
+  animation: craft-pulse-dash 2.8s linear infinite;
+}
+
+.animate-craft-water {
+  animation: craft-water-shimmer 4.4s ease-in-out infinite;
+}
+
+[data-focus-mode="true"] .animate-craft-signal,
+[data-focus-mode="true"] .animate-craft-portal,
+[data-focus-mode="true"] .animate-craft-airship,
+[data-focus-mode="true"] .animate-craft-drift,
+[data-focus-mode="true"] .animate-craft-pulse,
+[data-focus-mode="true"] .animate-craft-water {
+  animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-craft-signal,
   .animate-craft-portal,
-  .animate-craft-airship {
+  .animate-craft-airship,
+  .animate-craft-drift,
+  .animate-craft-pulse,
+  .animate-craft-water {
     animation: none !important;
   }
 

@@ -1,76 +1,49 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import {
+  getIndustryPackBySlug,
+  isValidWorldSlug,
+  UNIVERSE_WORLDS,
+} from '../app/world/universeRegistry.ts';
+import { craftKernel } from '../kernel/addons/index.ts';
+import type { AddonKernelRegistry } from '../kernel/registry.ts';
+import type {
+  HealthStatus,
+  MetaInfo,
+  NexusEventRecord,
+  NotificationRecord,
+  OrmRecord,
+  WorkItemRecord,
+  WorkspaceRecord,
+  WorkspaceSettingsRecord,
+} from '../kernel/types.ts';
+import { CraftOrmEngine } from './orm/ormEngine.ts';
+import { syncDeclarativeModels, type SyncReport } from './orm/schemaSync.ts';
 
-export interface WorkspaceRecord {
-  id: string;
-  slug: string;
-  name: string;
-  motto: string;
-  createdAt: string;
-}
-
-export interface WorkItemRecord {
-  id: string;
-  workspaceId: string;
-  destinationSlug: string;
-  title: string;
-  kind: 'task' | 'issue' | 'agent-run' | 'note';
-  status: 'open' | 'in_progress' | 'done';
-  priority: 'low' | 'normal' | 'high' | 'urgent';
-  assignee: string;
-  createdAt: string;
-}
-
-export interface NotificationRecord {
-  id: string;
-  workspaceId: string;
-  destinationSlug: string;
-  title: string;
-  body: string;
-  isRead: boolean;
-  createdAt: string;
-}
-
-export interface HealthStatus {
-  status: 'ok' | 'degraded';
-  service: string;
-  database: {
-    engine: 'sqlite';
-    connected: boolean;
-    migrationsApplied: number;
-    path: string;
-  };
-  runtime: {
-    activeServer: string;
-    rustScaffoldPath: string;
-    uptimeSeconds: number;
-  };
-  timestamp: string;
-}
-
-export interface MetaInfo {
-  product: string;
-  tagline: string;
-  vision: string;
-  version: string;
-  architecture: string;
-  destinationsCount: number;
-  desktopReady: string;
-  databaseEngine: string;
-  workspacesCount: number;
-  workItemsCount: number;
-  unreadNotificationsCount: number;
-}
+export type {
+  HealthStatus,
+  MetaInfo,
+  NexusEventRecord,
+  NotificationRecord,
+  WorkItemRecord,
+  WorkspaceRecord,
+  WorkspaceSettingsRecord,
+};
 
 export class CraftDatabase {
+  public readonly orm: CraftOrmEngine;
+  public readonly kernel: AddonKernelRegistry;
   private db: DatabaseSync;
   private dbPath: string;
   private startedAt: number;
+  private syncReport: SyncReport;
 
-  constructor(dbPath?: string) {
+  constructor(dbPath?: string, kernel: AddonKernelRegistry = craftKernel) {
     this.startedAt = Date.now();
-    this.dbPath = dbPath ?? process.env.CRAFT_DB_PATH ?? path.resolve(process.cwd(), 'data', 'craft.sqlite');
+    this.kernel = kernel;
+    this.dbPath =
+      dbPath ?? process.env.CRAFT_DB_PATH ?? path.resolve(process.cwd(), 'data', 'craft.sqlite');
 
     if (this.dbPath !== ':memory:') {
       fs.mkdirSync(path.dirname(this.dbPath), { recursive: true });
@@ -78,112 +51,42 @@ export class CraftDatabase {
 
     this.db = new DatabaseSync(this.dbPath);
     this.db.exec('PRAGMA foreign_keys = ON;');
-    this.runMigrations();
-    this.seedDefaults();
+    this.syncReport = syncDeclarativeModels(this.db, this.kernel);
+    this.orm = new CraftOrmEngine(this.db, this.kernel);
+    this.orm.seedAll();
   }
 
-  private runMigrations(): void {
-    const migrationFile = path.resolve(process.cwd(), 'migrations', '001_init.sql');
-    const sql = fs.readFileSync(migrationFile, 'utf8');
-    this.db.exec(sql);
-
-    const existing = this.db
-      .prepare('SELECT version FROM schema_migrations WHERE version = ?')
-      .get('001_init') as { version: string } | undefined;
-
-    if (!existing) {
-      this.db
-        .prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')
-        .run('001_init', new Date().toISOString());
-    }
+  public getRawDb(): DatabaseSync {
+    return this.db;
   }
 
-  private seedDefaults(): void {
-    const row = this.db.prepare('SELECT COUNT(*) as count FROM workspaces').get() as { count: number };
-    if (row.count > 0) {
-      return;
-    }
-
-    const now = new Date().toISOString();
-
-    const insertWorkspace = this.db.prepare(
-      'INSERT INTO workspaces (id, slug, name, motto, created_at) VALUES (?, ?, ?, ?, ?)'
-    );
-    insertWorkspace.run('ws-studio-zero', 'studio-zero', 'Studio Zero', 'Riot in the visuals. Order in the system.', now);
-    insertWorkspace.run('ws-foundry-nine', 'foundry-nine', 'Foundry Nine', 'Ship fast, break silos, keep receipts.', now);
-
-    const insertItem = this.db.prepare(
-      'INSERT INTO work_items (id, workspace_id, destination_slug, title, kind, status, priority, assignee, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    );
-    const starterItems: Array<[string, string, string, string, string, string, string, string, string]> = [
-      ['wi-101', 'ws-studio-zero', 'mission-yard', 'Lock Cycle 04 world routing contract', 'task', 'in_progress', 'high', 'Mina K.', now],
-      ['wi-102', 'ws-studio-zero', 'garage', 'Verify SQLite migration runner on cold start', 'issue', 'done', 'normal', 'Kade R.', now],
-      ['wi-103', 'ws-studio-zero', 'crew-district', 'Approve Patchbot PR triage schedule', 'agent-run', 'open', 'high', 'Patchbot-04', now],
-      ['wi-104', 'ws-studio-zero', 'signal-tower', 'Configure fallback route for primary coding model', 'task', 'open', 'normal', 'Sora T.', now],
-      ['wi-105', 'ws-studio-zero', 'archive', 'Publish CRAFT Design System zine spec v1', 'note', 'in_progress', 'low', 'Rina V.', now],
-      ['wi-106', 'ws-foundry-nine', 'mission-yard', 'Prepare release cut for Foundry CLI', 'task', 'open', 'urgent', 'Devon L.', now],
-    ];
-    for (const item of starterItems) {
-      insertItem.run(item[0], item[1], item[2], item[3], item[4], item[5], item[6], item[7], item[8]);
-    }
-
-    const insertNotif = this.db.prepare(
-      'INSERT INTO notifications (id, workspace_id, destination_slug, title, body, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    );
-    insertNotif.run(
-      'nt-01',
-      'ws-studio-zero',
-      'crew-district',
-      'Patchbot-04 requested approval',
-      'Ready to archive 3 merged release branches in craft-core.',
-      0,
-      now
-    );
-    insertNotif.run(
-      'nt-02',
-      'ws-studio-zero',
-      'garage',
-      'Build #412 passed checks',
-      'All workspace schema migrations and API contract checks succeeded.',
-      0,
-      now
-    );
-    insertNotif.run(
-      'nt-03',
-      'ws-studio-zero',
-      'signal-tower',
-      'Routing rule updated',
-      'Fallback lane verified for low-latency coding workspace completions.',
-      1,
-      now
-    );
+  public getSyncReport(): SyncReport {
+    return this.syncReport;
   }
 
   public getHealth(): HealthStatus {
     let connected = false;
-    let migrationsApplied = 0;
-
     try {
-      const ping = this.db.prepare('SELECT 1 as ok').get() as { ok: number } | undefined;
-      connected = ping?.ok === 1;
-      const mig = this.db.prepare('SELECT COUNT(*) as count FROM schema_migrations').get() as { count: number };
-      migrationsApplied = mig.count;
+      const check = this.db.prepare('SELECT 1 as ok').get() as { ok: number };
+      connected = check?.ok === 1;
     } catch {
       connected = false;
     }
 
     return {
       status: connected ? 'ok' : 'degraded',
-      service: 'craft-api',
+      service: 'craft-universe-kernel',
       database: {
         engine: 'sqlite',
         connected,
-        migrationsApplied,
-        path: this.dbPath === ':memory:' ? ':memory:' : path.relative(process.cwd(), this.dbPath),
+        modelsSynced: this.syncReport.modelsSynced,
+        addonsLoaded: this.kernel.listAddons().length,
+        path: this.dbPath === ':memory:' ? ':memory:' : path.basename(this.dbPath),
       },
       runtime: {
-        activeServer: 'express-sqlite-monolith',
+        activeServer: 'express-node-sqlite (Loco.rs canonical parity)',
         rustScaffoldPath: 'apps/server',
+        kernelMode: 'odoo-style-orm-auto-sync',
         uptimeSeconds: Math.floor((Date.now() - this.startedAt) / 1000),
       },
       timestamp: new Date().toISOString(),
@@ -191,87 +94,134 @@ export class CraftDatabase {
   }
 
   public getMeta(): MetaInfo {
-    const workspacesCount = (
-      this.db.prepare('SELECT COUNT(*) as count FROM workspaces').get() as { count: number }
-    ).count;
-    const workItemsCount = (
-      this.db.prepare('SELECT COUNT(*) as count FROM work_items').get() as { count: number }
-    ).count;
-    const unreadNotificationsCount = (
-      this.db.prepare('SELECT COUNT(*) as count FROM notifications WHERE is_read = 0').get() as { count: number }
-    ).count;
-
+    const unread = this.orm.search('craft.notification', { filters: { is_read: false } }).length;
     return {
       product: 'CRAFT',
-      tagline: 'MAKE WORK MOVE.',
-      vision: 'One workspace. Humans and agents. One delivery system.',
-      version: '0.1.0-world',
-      architecture: 'Modular Monolith (SQLite Dev · PostgreSQL Ready)',
-      destinationsCount: 9,
-      desktopReady: 'Tauri 2 Compatible',
-      databaseEngine: 'SQLite',
-      workspacesCount,
-      workItemsCount,
-      unreadNotificationsCount,
+      tagline: 'One Workspace. Every Tool. All Built Around You.',
+      vision: 'All-in-One Modular Business & Company Operating System',
+      version: '0.2.5',
+      architecture: 'Add-On Kernel · Odoo-Style Auto-Sync ORM · Rust Loco.rs Parity · 27-World Spatial OS',
+      continentsCount: 3,
+      worldsCount: 27,
+      nexusCapabilitiesCount: 15,
+      destinationsCount: 27,
+      addonsCount: this.kernel.listAddons().length,
+      modelsCount: this.kernel.listModels().length,
+      desktopReady: 'Tauri-compatible static frontend + portable SQLite kernel',
+      databaseEngine: 'SQLite (Odoo-Style Declarative Auto-Sync)',
+      workspacesCount: this.orm.count('craft.workspace'),
+      workItemsCount: this.orm.count('craft.work_item'),
+      unreadNotificationsCount: unread,
+      nexusEventsCount: this.orm.count('craft.nexus_event'),
     };
   }
 
   public listWorkspaces(): WorkspaceRecord[] {
-    const rows = this.db
-      .prepare('SELECT id, slug, name, motto, created_at FROM workspaces ORDER BY created_at ASC')
-      .all() as Array<{ id: string; slug: string; name: string; motto: string; created_at: string }>;
-
-    return rows.map((r) => ({
+    return this.orm.search('craft.workspace').map((r) => ({
       id: r.id,
-      slug: r.slug,
-      name: r.name,
-      motto: r.motto,
+      slug: String(r.slug),
+      name: String(r.name),
+      motto: String(r.motto),
       createdAt: r.created_at,
     }));
   }
 
-  public listWorkItems(filters?: { workspaceId?: string; destinationSlug?: string }): WorkItemRecord[] {
-    const clauses: string[] = [];
-    const params: string[] = [];
-
-    if (filters?.workspaceId) {
-      clauses.push('workspace_id = ?');
-      params.push(filters.workspaceId);
+  public getWorkspaceSettings(workspaceId: string): WorkspaceSettingsRecord {
+    const rec = this.orm.read('craft.workspace_setting', workspaceId, workspaceId);
+    if (!rec) {
+      const pack = getIndustryPackBySlug('software-and-technology');
+      const enabled = pack ? [...pack.requiredWorlds] : UNIVERSE_WORLDS.slice(0, 9).map((w) => w.slug);
+      const created = this.orm.create(
+        'craft.workspace_setting',
+        {
+          industry_pack_slug: pack?.slug ?? 'software-and-technology',
+          enabled_worlds_json: JSON.stringify(enabled),
+          focus_mode: false,
+        },
+        { id: workspaceId, workspaceId }
+      );
+      return toSettings(created);
     }
-    if (filters?.destinationSlug) {
-      clauses.push('destination_slug = ?');
-      params.push(filters.destinationSlug);
+    return toSettings(rec);
+  }
+
+  public updateWorkspaceSettings(
+    workspaceId: string,
+    input: { industryPackSlug?: string; enabledWorlds?: string[]; focusMode?: boolean }
+  ): WorkspaceSettingsRecord {
+    const current = this.getWorkspaceSettings(workspaceId);
+    let nextPack = current.industryPackSlug;
+    let nextWorlds = current.enabledWorlds;
+
+    if (input.industryPackSlug !== undefined) {
+      const pack = getIndustryPackBySlug(input.industryPackSlug);
+      if (!pack) throw new Error(`Unknown industry pack: ${input.industryPackSlug}`);
+      nextPack = pack.slug;
+      if (input.enabledWorlds === undefined) {
+        nextWorlds = [...pack.requiredWorlds];
+      }
     }
 
-    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
-    const rows = this.db
-      .prepare(
-        `SELECT id, workspace_id, destination_slug, title, kind, status, priority, assignee, created_at
-         FROM work_items ${where} ORDER BY created_at DESC`
-      )
-      .all(...params) as Array<{
-      id: string;
-      workspace_id: string;
-      destination_slug: string;
-      title: string;
-      kind: WorkItemRecord['kind'];
-      status: WorkItemRecord['status'];
-      priority: WorkItemRecord['priority'];
-      assignee: string;
-      created_at: string;
-    }>;
+    if (input.enabledWorlds !== undefined) {
+      const valid = Array.from(new Set(input.enabledWorlds.filter((s) => isValidWorldSlug(s))));
+      nextWorlds = valid.length > 0 ? valid : ['headquarters', 'mission-yard'];
+    }
 
-    return rows.map((r) => ({
-      id: r.id,
-      workspaceId: r.workspace_id,
-      destinationSlug: r.destination_slug,
-      title: r.title,
-      kind: r.kind,
-      status: r.status,
-      priority: r.priority,
-      assignee: r.assignee,
-      createdAt: r.created_at,
-    }));
+    const updated = this.orm.write(
+      'craft.workspace_setting',
+      workspaceId,
+      {
+        industry_pack_slug: nextPack,
+        enabled_worlds_json: JSON.stringify(nextWorlds),
+        focus_mode: input.focusMode !== undefined ? input.focusMode : current.focusMode,
+      },
+      workspaceId
+    )!;
+    return toSettings(updated);
+  }
+
+  public toggleWorldAddon(workspaceId: string, worldSlug: string): WorkspaceSettingsRecord {
+    if (!isValidWorldSlug(worldSlug)) {
+      throw new Error(`Invalid world slug: ${worldSlug}`);
+    }
+    const current = this.getWorkspaceSettings(workspaceId);
+    const has = current.enabledWorlds.includes(worldSlug);
+    const nextWorlds = has
+      ? current.enabledWorlds.filter((s) => s !== worldSlug)
+      : [...current.enabledWorlds, worldSlug];
+    return this.updateWorkspaceSettings(workspaceId, { enabledWorlds: nextWorlds });
+  }
+
+  public listNexusEvents(workspaceId: string, limit = 25): NexusEventRecord[] {
+    return this.orm.search('craft.nexus_event', { workspaceId, limit }).map(toNexusEvent);
+  }
+
+  public emitNexusEvent(input: {
+    workspaceId: string;
+    fromWorldSlug: string;
+    toWorldSlug: string;
+    workflowCode?: string;
+    eventType?: string;
+    summary: string;
+  }): NexusEventRecord {
+    const rec = this.orm.create(
+      'craft.nexus_event',
+      {
+        from_world_slug: input.fromWorldSlug,
+        to_world_slug: input.toWorldSlug,
+        workflow_code: input.workflowCode?.trim().toUpperCase().slice(0, 4) || 'A',
+        event_type: input.eventType?.trim() || 'handoff.dispatched',
+        summary: input.summary,
+      },
+      { workspaceId: input.workspaceId }
+    );
+    return toNexusEvent(rec);
+  }
+
+  public listWorkItems(workspaceId: string, destinationSlug?: string): WorkItemRecord[] {
+    const filters: Record<string, string> = {};
+    if (destinationSlug) filters.destination_slug = destinationSlug;
+    return this.orm.search('craft.work_item', { workspaceId, filters }).map(toWorkItem);
   }
 
   public createWorkItem(input: {
@@ -282,134 +232,149 @@ export class CraftDatabase {
     priority?: WorkItemRecord['priority'];
     assignee?: string;
   }): WorkItemRecord {
-    const cleanTitle = input.title.trim();
-    if (!cleanTitle) {
-      throw new Error('Title is required');
-    }
+    const rec = this.orm.create(
+      'craft.work_item',
+      {
+        destination_slug: input.destinationSlug,
+        title: input.title,
+        kind: input.kind ?? 'task',
+        status: 'open',
+        priority: input.priority ?? 'normal',
+        assignee: input.assignee ?? 'Mina K.',
+      },
+      { workspaceId: input.workspaceId }
+    );
+    return toWorkItem(rec);
+  }
 
-    const id = `wi-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    const now = new Date().toISOString();
-    const kind = input.kind ?? 'task';
-    const priority = input.priority ?? 'normal';
-    const assignee = (input.assignee?.trim() || 'Studio Crew');
-
-    this.db
-      .prepare(
-        `INSERT INTO work_items (id, workspace_id, destination_slug, title, kind, status, priority, assignee, created_at)
-         VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?)`
-      )
-      .run(id, input.workspaceId, input.destinationSlug, cleanTitle, kind, priority, assignee, now);
-
-    return {
-      id,
-      workspaceId: input.workspaceId,
-      destinationSlug: input.destinationSlug,
-      title: cleanTitle,
-      kind,
-      status: 'open',
-      priority,
-      assignee,
-      createdAt: now,
-    };
+  public updateWorkItem(
+    id: string,
+    patch: Partial<{
+      title: string;
+      status: WorkItemRecord['status'];
+      priority: WorkItemRecord['priority'];
+      kind: WorkItemRecord['kind'];
+      assignee: string;
+      destinationSlug: string;
+    }>,
+    workspaceId?: string
+  ): WorkItemRecord | null {
+    const payload: Record<string, unknown> = {};
+    if (patch.title !== undefined) payload.title = patch.title;
+    if (patch.status !== undefined) payload.status = patch.status;
+    if (patch.priority !== undefined) payload.priority = patch.priority;
+    if (patch.kind !== undefined) payload.kind = patch.kind;
+    if (patch.assignee !== undefined) payload.assignee = patch.assignee;
+    if (patch.destinationSlug !== undefined) payload.destination_slug = patch.destinationSlug;
+    const updated = this.orm.write('craft.work_item', id, payload, workspaceId);
+    return updated ? toWorkItem(updated) : null;
   }
 
   public updateWorkItemStatus(id: string, status: WorkItemRecord['status']): WorkItemRecord | null {
-    const valid: WorkItemRecord['status'][] = ['open', 'in_progress', 'done'];
-    if (!valid.includes(status)) {
-      throw new Error('Invalid status');
-    }
+    return this.updateWorkItem(id, { status });
+  }
 
-    const res = this.db.prepare('UPDATE work_items SET status = ? WHERE id = ?').run(status, id);
-    if (res.changes === 0) {
-      return null;
-    }
+  public deleteWorkItem(id: string, workspaceId?: string): boolean {
+    return this.orm.unlink('craft.work_item', id, workspaceId);
+  }
 
-    const row = this.db
-      .prepare(
-        'SELECT id, workspace_id, destination_slug, title, kind, status, priority, assignee, created_at FROM work_items WHERE id = ?'
-      )
-      .get(id) as
-      | {
-          id: string;
-          workspace_id: string;
-          destination_slug: string;
-          title: string;
-          kind: WorkItemRecord['kind'];
-          status: WorkItemRecord['status'];
-          priority: WorkItemRecord['priority'];
-          assignee: string;
-          created_at: string;
-        }
-      | undefined;
-
-    if (!row) return null;
-
+  public handoffWorkItem(
+    id: string,
+    toWorldSlug: string,
+    opts?: { workspaceId?: string; note?: string; workflowCode?: string }
+  ): { item: WorkItemRecord; nexusEvent: NexusEventRecord; notification: NotificationRecord } | null {
+    const res = this.orm.executeAction(
+      'craft.work_item',
+      id,
+      'handoff',
+      { toWorldSlug, note: opts?.note, workflowCode: opts?.workflowCode },
+      opts?.workspaceId
+    );
+    if (!res || !res.nexusEvent || !res.notification) return null;
     return {
-      id: row.id,
-      workspaceId: row.workspace_id,
-      destinationSlug: row.destination_slug,
-      title: row.title,
-      kind: row.kind,
-      status: row.status,
-      priority: row.priority,
-      assignee: row.assignee,
-      createdAt: row.created_at,
+      item: toWorkItem(res.record),
+      nexusEvent: toNexusEvent(res.nexusEvent),
+      notification: toNotification(res.notification),
     };
   }
 
-  public listNotifications(workspaceId?: string): NotificationRecord[] {
-    const rows = workspaceId
-      ? (this.db
-          .prepare(
-            'SELECT id, workspace_id, destination_slug, title, body, is_read, created_at FROM notifications WHERE workspace_id = ? ORDER BY created_at DESC'
-          )
-          .all(workspaceId) as Array<{
-          id: string;
-          workspace_id: string;
-          destination_slug: string;
-          title: string;
-          body: string;
-          is_read: number;
-          created_at: string;
-        }>)
-      : (this.db
-          .prepare(
-            'SELECT id, workspace_id, destination_slug, title, body, is_read, created_at FROM notifications ORDER BY created_at DESC'
-          )
-          .all() as Array<{
-          id: string;
-          workspace_id: string;
-          destination_slug: string;
-          title: string;
-          body: string;
-          is_read: number;
-          created_at: string;
-        }>);
-
-    return rows.map((r) => ({
-      id: r.id,
-      workspaceId: r.workspace_id,
-      destinationSlug: r.destination_slug,
-      title: r.title,
-      body: r.body,
-      isRead: r.is_read === 1,
-      createdAt: r.created_at,
-    }));
+  public listNotifications(workspaceId: string): NotificationRecord[] {
+    return this.orm.search('craft.notification', { workspaceId }).map(toNotification);
   }
 
-  public markNotificationRead(id: string): boolean {
-    const res = this.db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ?').run(id);
-    return Number(res.changes) > 0;
+  public markNotificationRead(id: string): NotificationRecord | null {
+    const res = this.orm.executeAction('craft.notification', id, 'mark_read');
+    return res ? toNotification(res.record) : null;
   }
 
-  public markAllNotificationsRead(workspaceId?: string): number {
-    const res = workspaceId
-      ? this.db.prepare('UPDATE notifications SET is_read = 1 WHERE workspace_id = ?').run(workspaceId)
-      : this.db.prepare('UPDATE notifications SET is_read = 1').run();
-    return Number(res.changes);
+  public markAllNotificationsRead(workspaceId: string): number {
+    const unread = this.orm.search('craft.notification', {
+      workspaceId,
+      filters: { is_read: false },
+    });
+    for (const n of unread) {
+      this.orm.write('craft.notification', n.id, { is_read: true }, workspaceId);
+    }
+    return unread.length;
   }
 
   public close(): void {
     this.db.close();
   }
+}
+
+function toSettings(r: OrmRecord): WorkspaceSettingsRecord {
+  let parsed: string[] = [];
+  try {
+    const raw = JSON.parse(String(r.enabled_worlds_json ?? '[]'));
+    if (Array.isArray(raw)) parsed = raw.map(String);
+  } catch {
+    parsed = [];
+  }
+  return {
+    workspaceId: String(r.workspace_id ?? r.id),
+    industryPackSlug: String(r.industry_pack_slug),
+    enabledWorlds: parsed,
+    focusMode: Boolean(r.focus_mode),
+    updatedAt: r.updated_at,
+  };
+}
+
+function toNexusEvent(r: OrmRecord): NexusEventRecord {
+  return {
+    id: r.id,
+    workspaceId: String(r.workspace_id ?? ''),
+    fromWorldSlug: String(r.from_world_slug),
+    toWorldSlug: String(r.to_world_slug),
+    workflowCode: String(r.workflow_code),
+    eventType: String(r.event_type),
+    summary: String(r.summary),
+    createdAt: r.created_at,
+  };
+}
+
+function toWorkItem(r: OrmRecord): WorkItemRecord {
+  return {
+    id: r.id,
+    workspaceId: String(r.workspace_id ?? ''),
+    destinationSlug: String(r.destination_slug),
+    title: String(r.title),
+    kind: String(r.kind) as WorkItemRecord['kind'],
+    status: String(r.status) as WorkItemRecord['status'],
+    priority: String(r.priority) as WorkItemRecord['priority'],
+    assignee: String(r.assignee),
+    createdAt: r.created_at,
+  };
+}
+
+function toNotification(r: OrmRecord): NotificationRecord {
+  return {
+    id: r.id,
+    workspaceId: String(r.workspace_id ?? ''),
+    destinationSlug: String(r.destination_slug),
+    title: String(r.title),
+    body: String(r.body),
+    isRead: Boolean(r.is_read),
+    createdAt: r.created_at,
+  };
 }
