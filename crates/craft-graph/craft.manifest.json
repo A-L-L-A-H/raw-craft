@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "craft-graph",
+  "kind": "crate",
+  "role": "crate-domain",
+  "owner": "team-rust-core"
+}

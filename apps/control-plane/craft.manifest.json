@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/control-plane",
+  "kind": "app",
+  "category": "plane-control",
+  "runtime": "go",
+  "owner": "team-control-plane",
+  "port": 8080,
+  "strictUiGovernance": false,
+  "description": "Isolated Go 1.23 Control Plane microservice (OIDC PKCE, HMAC Webhooks, OTLP, HLC Brain Sync)."
+}

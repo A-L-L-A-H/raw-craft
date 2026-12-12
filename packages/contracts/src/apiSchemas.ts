@@ -1,0 +1,1286 @@
+import { z } from 'zod';
+
+export type FastifyHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export interface FastifyZodRouteContract {
+  method: FastifyHttpMethod;
+  path: string;
+  params?: z.ZodType;
+  query?: z.ZodType;
+  body?: z.ZodType;
+  response: z.ZodType;
+  /** Keep raw parsed body object intact without key stripping (e.g. HMAC webhook verification). */
+  preserveRawBody?: boolean;
+  /** Endpoint returns Server-Sent Events stream instead of a JSON object. */
+  isSseStream?: boolean;
+}
+
+/* ========================================================================= */
+/* SHARED PRIMITIVE SCHEMAS                                                  */
+/* ========================================================================= */
+
+const AnyRecord = z.record(z.string(), z.unknown());
+const NonEmptyId = z.string().trim().min(1);
+const WorkspaceQuery = z.looseObject({
+  workspaceId: z.string().trim().min(1).optional(),
+});
+const WorkspaceBody = z.object({
+  workspaceId: z.string().trim().min(1).optional(),
+});
+const IdParams = z.object({ id: NonEmptyId });
+const SlugParams = z.object({ slug: NonEmptyId });
+const ModelParams = z.object({ model: NonEmptyId });
+const ModelIdParams = z.object({ model: NonEmptyId, id: NonEmptyId });
+const ModelIdActionParams = z.object({
+  model: NonEmptyId,
+  id: NonEmptyId,
+  action: NonEmptyId,
+});
+const SourceParams = z.object({ source: NonEmptyId });
+
+const AllowlistedCheckEnum = z.enum([
+  'lint',
+  'boundaries',
+  'brain_verify',
+  'contracts_test',
+  'git_status',
+  'git_diff',
+]);
+
+const WorkItemKindEnum = z.enum(['task', 'issue', 'agent-run', 'note']);
+const WorkItemPriorityEnum = z.enum(['low', 'normal', 'high', 'urgent']);
+const WorkItemStatusEnum = z.enum(['open', 'in_progress', 'done']);
+
+const HealthResponseSchema = z.looseObject({
+  status: z.enum(['ok', 'degraded']),
+  service: z.string(),
+  database: z.looseObject({
+    engine: z.string(),
+    connected: z.boolean(),
+    modelsSynced: z.number().int().nonnegative(),
+    addonsLoaded: z.number().int().nonnegative(),
+    path: z.string(),
+  }),
+  runtime: z.looseObject({
+    activeServer: z.string(),
+    rustScaffoldPath: z.string(),
+    kernelMode: z.string(),
+    uptimeSeconds: z.number().nonnegative(),
+  }),
+  timestamp: z.string(),
+});
+
+const AuthUserResponseSchema = z.looseObject({
+  id: z.string(),
+  email: z.string(),
+  name: z.string(),
+  role: z.string(),
+});
+
+const AuthSessionResponseSchema = z.looseObject({
+  token: z.string().min(16),
+  user: AuthUserResponseSchema,
+});
+
+const WorkspaceSettingsResponseSchema = z.looseObject({
+  settings: z.looseObject({
+    workspaceId: z.string(),
+    enabledWorlds: z.array(z.string()),
+  }),
+});
+
+const WorkItemResponseSchema = z.looseObject({
+  id: z.string(),
+  workspaceId: z.string(),
+  destinationSlug: z.string(),
+  title: z.string(),
+});
+
+/* ========================================================================= */
+/* CANONICAL 119-ROUTE FASTIFY API ZOD CONTRACT REGISTRY                     */
+/* ========================================================================= */
+
+export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> = {
+  /* === FASTIFY NATIVE DATA PLANE (2) === */
+  'GET /api/data-plane/health': {
+    method: 'GET',
+    path: '/api/data-plane/health',
+    response: HealthResponseSchema.extend({
+      plane: z.literal('data-plane'),
+      runtime: z.literal('fastify'),
+      isolatedWorkspace: z.literal('apps/api'),
+    }),
+  },
+  'GET /api/planes/topology': {
+    method: 'GET',
+    path: '/api/planes/topology',
+    response: z.looseObject({
+      rootSrcRemoved: z.boolean(),
+      pureRustCoreServer: z.boolean(),
+      contracts: z.looseObject({
+        schemaVersion: z.string(),
+        masterChecksum: z.string(),
+        totalContractedRoutes: z.number().int().positive(),
+        registeredApps: z.number().int().positive(),
+        registeredPackages: z.number().int().positive(),
+        registeredCrates: z.number().int().positive(),
+      }),
+      planes: z.looseObject({
+        web: z.looseObject({ workspace: z.literal('apps/web') }),
+        apiDataPlane: z.looseObject({ workspace: z.literal('apps/api') }),
+        controlPlane: z.looseObject({ workspace: z.literal('apps/control-plane') }),
+        coreServer: z.looseObject({ workspace: z.literal('apps/server') }),
+      }),
+    }),
+  },
+  'GET /api/openapi.json': {
+    method: 'GET',
+    path: '/api/openapi.json',
+    response: z.looseObject({
+      openapi: z.literal('3.1.0'),
+      info: z.looseObject({
+        title: z.string(),
+        version: z.string(),
+      }),
+      paths: AnyRecord,
+    }),
+  },
+  'GET /api/docs': {
+    method: 'GET',
+    path: '/api/docs',
+    response: z.any(),
+  },
+  'GET /api/bootstrap': {
+    method: 'GET',
+    path: '/api/bootstrap',
+    query: WorkspaceQuery,
+    response: z.looseObject({
+      workspaceId: z.string(),
+      health: HealthResponseSchema,
+      meta: AnyRecord,
+      workspaces: z.array(AnyRecord),
+      settings: AnyRecord,
+      workItems: z.array(AnyRecord),
+      notifications: z.array(AnyRecord),
+      nexusEvents: z.array(AnyRecord),
+      demoUsers: z.array(AnyRecord),
+      generatedAt: z.string(),
+    }),
+  },
+  'GET /api/events/stream': {
+    method: 'GET',
+    path: '/api/events/stream',
+    query: WorkspaceQuery,
+    isSseStream: true,
+    response: z.any(),
+  },
+
+  /* === DATA PLANE ORM, AUTH, WORKSPACE, WORKFLOW & AI ROUTES (42) === */
+  'GET /api/health': {
+    method: 'GET',
+    path: '/api/health',
+    response: HealthResponseSchema,
+  },
+  'GET /api/meta': {
+    method: 'GET',
+    path: '/api/meta',
+    response: z.looseObject({
+      product: z.string(),
+      worldsCount: z.number().int().positive(),
+      nexusCapabilitiesCount: z.number().int().positive(),
+      addonsCount: z.number().int().positive(),
+    }),
+  },
+  'GET /api/auth/demo-users': {
+    method: 'GET',
+    path: '/api/auth/demo-users',
+    response: z.object({ users: z.array(AuthUserResponseSchema) }),
+  },
+  'POST /api/auth/demo-login': {
+    method: 'POST',
+    path: '/api/auth/demo-login',
+    body: z.object({
+      userId: z.string().trim().min(1).optional(),
+    }),
+    response: AuthSessionResponseSchema,
+  },
+  'POST /api/auth/register': {
+    method: 'POST',
+    path: '/api/auth/register',
+    body: z.object({
+      email: z.string().email(),
+      name: z.string().trim().min(1).max(120),
+      password: z.string().min(4).max(256),
+      title: z.string().max(120).optional(),
+      department: z.string().max(120).optional(),
+      homeWorldSlug: z.string().max(120).optional(),
+    }),
+    response: AuthSessionResponseSchema,
+  },
+  'POST /api/auth/login': {
+    method: 'POST',
+    path: '/api/auth/login',
+    body: z.object({
+      email: z.string().trim().min(1),
+      password: z.string().min(1),
+    }),
+    response: AuthSessionResponseSchema,
+  },
+  'POST /api/auth/logout': {
+    method: 'POST',
+    path: '/api/auth/logout',
+    body: z.looseObject({}).optional(),
+    response: z.object({ ok: z.literal(true) }),
+  },
+  'GET /api/auth/me': {
+    method: 'GET',
+    path: '/api/auth/me',
+    response: z.looseObject({ user: AuthUserResponseSchema }),
+  },
+  'PATCH /api/auth/profile': {
+    method: 'PATCH',
+    path: '/api/auth/profile',
+    body: z.looseObject({
+      name: z.string().trim().min(1).max(120).optional(),
+      title: z.string().max(120).optional(),
+      department: z.string().max(120).optional(),
+      bio: z.string().max(1000).optional(),
+      homeWorldSlug: z.string().max(120).optional(),
+    }),
+    response: z.object({ user: AuthUserResponseSchema }),
+  },
+  'GET /api/addons': {
+    method: 'GET',
+    path: '/api/addons',
+    query: WorkspaceQuery,
+    response: z.object({
+      addons: z.array(
+        z.looseObject({
+          id: z.string(),
+          name: z.string(),
+          version: z.string(),
+          installed: z.boolean(),
+        })
+      ),
+    }),
+  },
+  'POST /api/addons/:slug/toggle': {
+    method: 'POST',
+    path: '/api/addons/:slug/toggle',
+    params: SlugParams,
+    body: WorkspaceBody,
+    response: WorkspaceSettingsResponseSchema,
+  },
+  'GET /api/orm/models': {
+    method: 'GET',
+    path: '/api/orm/models',
+    response: z.object({ models: z.array(z.looseObject({ name: z.string() })) }),
+  },
+  'GET /api/orm/:model': {
+    method: 'GET',
+    path: '/api/orm/:model',
+    params: ModelParams,
+    query: z.looseObject({
+      workspaceId: z.string().optional(),
+      search: z.string().optional(),
+      limit: z.union([z.string(), z.number()]).optional(),
+    }),
+    response: z.object({ records: z.array(AnyRecord) }),
+  },
+  'POST /api/orm/:model': {
+    method: 'POST',
+    path: '/api/orm/:model',
+    params: ModelParams,
+    body: z.looseObject({
+      workspaceId: z.string().optional(),
+      workspace_id: z.string().optional(),
+      values: AnyRecord.optional(),
+    }),
+    response: z.object({ record: AnyRecord }),
+  },
+  'PATCH /api/orm/:model/:id': {
+    method: 'PATCH',
+    path: '/api/orm/:model/:id',
+    params: ModelIdParams,
+    body: z.looseObject({
+      workspaceId: z.string().optional(),
+      values: AnyRecord.optional(),
+    }),
+    response: z.object({ record: AnyRecord }),
+  },
+  'DELETE /api/orm/:model/:id': {
+    method: 'DELETE',
+    path: '/api/orm/:model/:id',
+    params: ModelIdParams,
+    query: WorkspaceQuery,
+    response: z.object({ ok: z.literal(true) }),
+  },
+  'POST /api/orm/:model/:id/action/:action': {
+    method: 'POST',
+    path: '/api/orm/:model/:id/action/:action',
+    params: ModelIdActionParams,
+    body: z.looseObject({
+      workspaceId: z.string().optional(),
+    }),
+    response: z.looseObject({ record: AnyRecord }),
+  },
+  'GET /api/workspaces': {
+    method: 'GET',
+    path: '/api/workspaces',
+    response: z.object({
+      workspaces: z.array(z.looseObject({ id: z.string(), name: z.string() })),
+    }),
+  },
+  'GET /api/workspaces/:id/settings': {
+    method: 'GET',
+    path: '/api/workspaces/:id/settings',
+    params: IdParams,
+    response: WorkspaceSettingsResponseSchema,
+  },
+  'PATCH /api/workspaces/:id/settings': {
+    method: 'PATCH',
+    path: '/api/workspaces/:id/settings',
+    params: IdParams,
+    body: z.object({
+      industryPackSlug: z.string().optional(),
+      enabledWorlds: z.array(z.string()).optional(),
+      enabledSubWorlds: z.array(z.string()).optional(),
+      focusMode: z.boolean().optional(),
+      progressiveMode: z.enum(['focused', 'full-99']).optional(),
+    }),
+    response: WorkspaceSettingsResponseSchema,
+  },
+  'GET /api/work-items': {
+    method: 'GET',
+    path: '/api/work-items',
+    query: WorkspaceQuery.extend({
+      destinationSlug: z.string().optional(),
+    }),
+    response: z.object({ items: z.array(WorkItemResponseSchema) }),
+  },
+  'POST /api/work-items': {
+    method: 'POST',
+    path: '/api/work-items',
+    body: z.object({
+      workspaceId: z.string().optional(),
+      destinationSlug: z.string().trim().min(1),
+      title: z.string().trim().min(1),
+      kind: WorkItemKindEnum.optional(),
+      priority: WorkItemPriorityEnum.optional(),
+      assignee: z.string().optional(),
+    }),
+    response: z.object({ item: WorkItemResponseSchema }),
+  },
+  'PATCH /api/work-items/:id': {
+    method: 'PATCH',
+    path: '/api/work-items/:id',
+    params: IdParams,
+    body: z.object({
+      workspaceId: z.string().optional(),
+      destinationSlug: z.string().optional(),
+      title: z.string().trim().min(1).optional(),
+      status: WorkItemStatusEnum.optional(),
+      priority: WorkItemPriorityEnum.optional(),
+      kind: WorkItemKindEnum.optional(),
+      assignee: z.string().optional(),
+    }),
+    response: z.object({ item: WorkItemResponseSchema }),
+  },
+  'DELETE /api/work-items/:id': {
+    method: 'DELETE',
+    path: '/api/work-items/:id',
+    params: IdParams,
+    query: WorkspaceQuery,
+    response: z.object({ ok: z.literal(true) }),
+  },
+  'POST /api/work-items/:id/handoff': {
+    method: 'POST',
+    path: '/api/work-items/:id/handoff',
+    params: IdParams,
+    body: z.object({
+      toWorldSlug: z.string().trim().min(1),
+      workspaceId: z.string().optional(),
+      note: z.string().optional(),
+      workflowCode: z.string().optional(),
+    }),
+    response: z.looseObject({ item: WorkItemResponseSchema }),
+  },
+  'GET /api/bellum': {
+    method: 'GET',
+    path: '/api/bellum',
+    query: WorkspaceQuery,
+    response: z.looseObject({
+      stats: AnyRecord,
+      totalWorlds: z.number().int().positive(),
+      itemCounts: z.record(z.string(), z.number()),
+      recordCounts: z.record(z.string(), z.number()),
+      sensitiveWorlds: z.array(z.string()),
+    }),
+  },
+  'GET /api/nexus/events': {
+    method: 'GET',
+    path: '/api/nexus/events',
+    query: WorkspaceQuery.extend({
+      limit: z.union([z.string(), z.number()]).optional(),
+    }),
+    response: z.object({ events: z.array(AnyRecord) }),
+  },
+  'POST /api/nexus/events': {
+    method: 'POST',
+    path: '/api/nexus/events',
+    body: z.object({
+      workspaceId: z.string().optional(),
+      fromWorldSlug: z.string().trim().min(1),
+      toWorldSlug: z.string().trim().min(1),
+      workflowCode: z.string().optional(),
+      eventType: z.string().optional(),
+      summary: z.string().trim().min(1),
+    }),
+    response: z.object({ event: AnyRecord }),
+  },
+  'GET /api/notifications': {
+    method: 'GET',
+    path: '/api/notifications',
+    query: WorkspaceQuery,
+    response: z.object({ notifications: z.array(AnyRecord) }),
+  },
+  'PATCH /api/notifications/:id/read': {
+    method: 'PATCH',
+    path: '/api/notifications/:id/read',
+    params: IdParams,
+    response: z.object({ ok: z.literal(true) }),
+  },
+  'POST /api/notifications/read-all': {
+    method: 'POST',
+    path: '/api/notifications/read-all',
+    body: WorkspaceBody.optional(),
+    response: z.object({ updated: z.number().int().nonnegative() }),
+  },
+  'GET /api/workflows/runs': {
+    method: 'GET',
+    path: '/api/workflows/runs',
+    query: WorkspaceQuery,
+    response: z.object({ runs: z.array(AnyRecord) }),
+  },
+  'POST /api/workflows/runs': {
+    method: 'POST',
+    path: '/api/workflows/runs',
+    body: z.object({
+      workspaceId: z.string().optional(),
+      workflowCode: z.string().trim().min(1).optional(),
+      mode: z.enum(['preview', 'live']).optional(),
+    }),
+    response: z.object({ run: AnyRecord }),
+  },
+  'POST /api/workflows/runs/:id/step': {
+    method: 'POST',
+    path: '/api/workflows/runs/:id/step',
+    params: IdParams,
+    body: z.looseObject({}).optional(),
+    response: AnyRecord,
+  },
+  'POST /api/workflows/runs/:id/reset': {
+    method: 'POST',
+    path: '/api/workflows/runs/:id/reset',
+    params: IdParams,
+    body: z.looseObject({}).optional(),
+    response: z.object({ run: AnyRecord }),
+  },
+  'GET /api/ai/status': {
+    method: 'GET',
+    path: '/api/ai/status',
+    response: z.object({
+      configured: z.boolean(),
+      model: z.string(),
+    }),
+  },
+  'GET /api/ai/sessions': {
+    method: 'GET',
+    path: '/api/ai/sessions',
+    query: WorkspaceQuery,
+    response: z.object({ sessions: z.array(AnyRecord) }),
+  },
+  'POST /api/ai/stream': {
+    method: 'POST',
+    path: '/api/ai/stream',
+    body: z.object({
+      workspaceId: z.string().optional(),
+      worldSlug: z.string().optional(),
+      prompt: z.string().trim().min(1),
+      sessionId: z.string().optional(),
+    }),
+    response: z.string(),
+    isSseStream: true,
+  },
+  'GET /api/ai/proposals': {
+    method: 'GET',
+    path: '/api/ai/proposals',
+    query: WorkspaceQuery,
+    response: z.object({ proposals: z.array(AnyRecord) }),
+  },
+  'POST /api/ai/agent-plan': {
+    method: 'POST',
+    path: '/api/ai/agent-plan',
+    body: z.object({
+      workspaceId: z.string().optional(),
+      agentPersona: z.string().max(120).optional(),
+      missionPrompt: z.string().trim().min(1),
+    }),
+    response: AnyRecord,
+  },
+  'POST /api/ai/proposals/:id/approve': {
+    method: 'POST',
+    path: '/api/ai/proposals/:id/approve',
+    params: IdParams,
+    body: z.looseObject({}).optional(),
+    response: z.object({ proposal: AnyRecord }),
+  },
+  'POST /api/ai/proposals/:id/reject': {
+    method: 'POST',
+    path: '/api/ai/proposals/:id/reject',
+    params: IdParams,
+    body: z.looseObject({}).optional(),
+    response: z.object({ proposal: AnyRecord }),
+  },
+
+  /* === CONTROL PLANE MIRROR: OIDC, WEBHOOKS, OTEL, BRAIN, EDGE (21) === */
+  'GET /api/control-plane/.well-known/openid-configuration': {
+    method: 'GET',
+    path: '/api/control-plane/.well-known/openid-configuration',
+    response: z.looseObject({
+      issuer: z.string(),
+      authorization_endpoint: z.string(),
+      token_endpoint: z.string(),
+      code_challenge_methods_supported: z.array(z.string()),
+    }),
+  },
+  'GET /api/control-plane/.well-known/jwks.json': {
+    method: 'GET',
+    path: '/api/control-plane/.well-known/jwks.json',
+    response: z.looseObject({ keys: z.array(AnyRecord) }),
+  },
+  'POST /api/control-plane/oauth/authorize': {
+    method: 'POST',
+    path: '/api/control-plane/oauth/authorize',
+    body: z.object({
+      clientId: z.string().trim().min(1),
+      redirectUri: z.string().trim().min(1),
+      codeChallenge: z.string().trim().min(1),
+      codeChallengeMethod: z.string().optional(),
+      scope: z.string().optional(),
+      demoUserId: z.string().optional(),
+    }),
+    response: z.looseObject({ code: z.string() }),
+  },
+  'POST /api/control-plane/oauth/token': {
+    method: 'POST',
+    path: '/api/control-plane/oauth/token',
+    body: z.object({
+      code: z.string().trim().min(1),
+      clientId: z.string().trim().min(1),
+      redirectUri: z.string().trim().min(1),
+      codeVerifier: z.string().trim().min(1),
+    }),
+    response: z.looseObject({ access_token: z.string() }),
+  },
+  'GET /api/control-plane/oauth/userinfo': {
+    method: 'GET',
+    path: '/api/control-plane/oauth/userinfo',
+    response: z.looseObject({
+      sub: z.string(),
+      email: z.string(),
+      name: z.string(),
+      role: z.string(),
+    }),
+  },
+  'POST /api/control-plane/webhooks/endpoints': {
+    method: 'POST',
+    path: '/api/control-plane/webhooks/endpoints',
+    body: z.object({
+      workspaceId: z.string().optional(),
+      url: z.string().trim().min(1),
+      events: z.array(z.string()).optional(),
+    }),
+    response: z.looseObject({ endpoint: AnyRecord }),
+  },
+  'GET /api/control-plane/webhooks/endpoints': {
+    method: 'GET',
+    path: '/api/control-plane/webhooks/endpoints',
+    query: WorkspaceQuery,
+    response: z.object({ endpoints: z.array(AnyRecord) }),
+  },
+  'POST /api/control-plane/webhooks/dispatch': {
+    method: 'POST',
+    path: '/api/control-plane/webhooks/dispatch',
+    body: z.object({
+      workspaceId: z.string().optional(),
+      eventType: z.string().optional(),
+      payload: AnyRecord.optional(),
+    }),
+    response: z.looseObject({ deliveries: z.array(AnyRecord) }),
+  },
+  'POST /api/control-plane/webhooks/inbound/:source': {
+    method: 'POST',
+    path: '/api/control-plane/webhooks/inbound/:source',
+    params: SourceParams,
+    body: z.union([z.string(), AnyRecord]),
+    preserveRawBody: true,
+    response: z.object({ accepted: z.literal(true), delivery: AnyRecord }),
+  },
+  'GET /api/control-plane/webhooks/deliveries': {
+    method: 'GET',
+    path: '/api/control-plane/webhooks/deliveries',
+    response: z.object({ deliveries: z.array(AnyRecord) }),
+  },
+  'POST /api/control-plane/v1/traces': {
+    method: 'POST',
+    path: '/api/control-plane/v1/traces',
+    body: z.looseObject({
+      resourceSpans: z.array(AnyRecord).optional(),
+    }),
+    response: AnyRecord,
+  },
+  'POST /api/control-plane/v1/metrics': {
+    method: 'POST',
+    path: '/api/control-plane/v1/metrics',
+    body: z.looseObject({
+      metrics: z.array(AnyRecord).optional(),
+      resourceMetrics: z.array(AnyRecord).optional(),
+    }),
+    response: AnyRecord,
+  },
+  'GET /api/control-plane/v1/dx/summary': {
+    method: 'GET',
+    path: '/api/control-plane/v1/dx/summary',
+    response: z.looseObject({
+      edgeUpstreamConfigured: z.boolean(),
+    }),
+  },
+  'POST /api/control-plane/v1/brain/sync/push': {
+    method: 'POST',
+    path: '/api/control-plane/v1/brain/sync/push',
+    body: z.object({
+      tasks: z.array(AnyRecord),
+    }),
+    response: z.looseObject({ synced: z.literal(true) }),
+  },
+  'GET /api/control-plane/v1/brain/sync/pull': {
+    method: 'GET',
+    path: '/api/control-plane/v1/brain/sync/pull',
+    query: z.looseObject({
+      sinceHlc: z.string().optional(),
+    }),
+    response: z.object({
+      tasks: z.array(AnyRecord),
+      count: z.number().int().nonnegative(),
+    }),
+  },
+  'GET /api/control-plane/v1/brain/status': {
+    method: 'GET',
+    path: '/api/control-plane/v1/brain/status',
+    response: z.looseObject({
+      syncedTasksCount: z.number().int().nonnegative(),
+      dx: AnyRecord,
+      contracts: AnyRecord,
+    }),
+  },
+  'POST /api/control-plane/v1/brain/sync/local': {
+    method: 'POST',
+    path: '/api/control-plane/v1/brain/sync/local',
+    body: z.looseObject({}).optional(),
+    response: z.looseObject({
+      synced: z.literal(true),
+      applied: z.number().int().nonnegative(),
+      checksum: z.string(),
+    }),
+  },
+  'GET /api/control-plane/edge/status': {
+    method: 'GET',
+    path: '/api/control-plane/edge/status',
+    response: z.looseObject({
+      mode: z.string(),
+    }),
+  },
+  'POST /api/control-plane/edge/probe': {
+    method: 'POST',
+    path: '/api/control-plane/edge/probe',
+    body: z.object({ forceDryRun: z.boolean().optional() }).optional(),
+    response: z.looseObject({ status: AnyRecord }),
+  },
+  'POST /api/control-plane/edge/push': {
+    method: 'POST',
+    path: '/api/control-plane/edge/push',
+    body: z.looseObject({}).optional(),
+    response: z.looseObject({ status: AnyRecord }),
+  },
+  'POST /api/control-plane/edge/pull': {
+    method: 'POST',
+    path: '/api/control-plane/edge/pull',
+    body: z.object({ sinceHlc: z.string().optional() }).optional(),
+    response: z.looseObject({ status: AnyRecord }),
+  },
+
+  /* === LOCAL-FIRST HLC SYNC & SSE (3) === */
+  'POST /api/sync/push': {
+    method: 'POST',
+    path: '/api/sync/push',
+    body: z.object({
+      mutations: z.array(AnyRecord),
+    }),
+    response: z.looseObject({ cursorHlc: z.string() }),
+  },
+  'GET /api/sync/pull': {
+    method: 'GET',
+    path: '/api/sync/pull',
+    query: WorkspaceQuery.extend({
+      sinceHlc: z.string().optional(),
+      limit: z.union([z.string(), z.number()]).optional(),
+    }),
+    response: z.looseObject({ deltas: z.array(AnyRecord) }),
+  },
+  'GET /api/sync/stream': {
+    method: 'GET',
+    path: '/api/sync/stream',
+    response: z.string(),
+    isSseStream: true,
+  },
+
+  /* === COMPUTE BRIDGE, DESKTOP HARNESS & AUDIT CHAIN (8) === */
+  'GET /api/compute/status': {
+    method: 'GET',
+    path: '/api/compute/status',
+    response: z.looseObject({
+      mode: z.string(),
+      activeEngine: z.string(),
+      rustReachable: z.boolean(),
+      contractChecksum: z.string(),
+      contracts: AnyRecord,
+    }),
+  },
+  'POST /api/compute/rbac/evaluate': {
+    method: 'POST',
+    path: '/api/compute/rbac/evaluate',
+    body: z.object({
+      role: z.string().optional(),
+      worldSlug: z.string().optional(),
+      mode: z.enum(['read', 'write']).optional(),
+    }),
+    response: AnyRecord,
+  },
+  'POST /api/compute/reconcile': {
+    method: 'POST',
+    path: '/api/compute/reconcile',
+    body: z.object({
+      entries: z.array(
+        z.looseObject({
+          refCode: z.string(),
+          debitCents: z.number(),
+          creditCents: z.number(),
+          currency: z.string(),
+        })
+      ),
+    }),
+    response: z.looseObject({
+      balanced: z.boolean(),
+      varianceCents: z.number(),
+    }),
+  },
+  'POST /api/compute/workflow/plan': {
+    method: 'POST',
+    path: '/api/compute/workflow/plan',
+    body: z.object({ code: z.string().trim().min(1).optional() }),
+    response: AnyRecord,
+  },
+  'POST /api/compute/graph/analyze': {
+    method: 'POST',
+    path: '/api/compute/graph/analyze',
+    body: z.object({
+      edges: z.array(z.object({ from: z.string(), to: z.string() })).optional(),
+      queueDepths: z.record(z.string(), z.number()).optional(),
+    }),
+    response: AnyRecord,
+  },
+  'POST /api/compute/benchmark': {
+    method: 'POST',
+    path: '/api/compute/benchmark',
+    body: z.looseObject({}).optional(),
+    response: AnyRecord,
+  },
+  'GET /api/desktop/harness': {
+    method: 'GET',
+    path: '/api/desktop/harness',
+    response: z.looseObject({
+      contractChecksum: z.string(),
+      desktop: z.looseObject({
+        commands: z.array(z.string()).length(18),
+      }),
+      surfaces: z.array(AnyRecord),
+      isolatedPackages: z.array(z.string()),
+    }),
+  },
+  'GET /api/audit/chain': {
+    method: 'GET',
+    path: '/api/audit/chain',
+    response: z.object({ entries: z.array(AnyRecord) }),
+  },
+
+  /* === FORGE LOOM WORKBENCH, AGENT, PATCHES, BATCHES, EXPLORER, MCP, SKILLS, EVALS (43) === */
+  'GET /api/control-plane/agent/status': {
+    method: 'GET',
+    path: '/api/control-plane/agent/status',
+    response: z.looseObject({ providers: z.array(AnyRecord) }),
+  },
+  'GET /api/control-plane/agent/stream': {
+    method: 'GET',
+    path: '/api/control-plane/agent/stream',
+    response: z.string(),
+    isSseStream: true,
+  },
+  'POST /api/control-plane/agent/verify': {
+    method: 'POST',
+    path: '/api/control-plane/agent/verify',
+    body: z
+      .object({
+        checks: z.array(AllowlistedCheckEnum).optional(),
+        taskId: z.string().optional(),
+        inspectQuery: z.string().optional(),
+        pinnedFiles: z.array(z.string()).optional(),
+      })
+      .optional(),
+    response: z.looseObject({ session: AnyRecord, dx: AnyRecord }),
+  },
+  'POST /api/control-plane/agent/sessions': {
+    method: 'POST',
+    path: '/api/control-plane/agent/sessions',
+    body: z.object({
+      prompt: z.string().trim().min(1),
+      provider: z.enum(['gemini', 'openai-compatible']).optional(),
+      taskId: z.string().nullable().optional(),
+      pinnedFiles: z.array(z.string()).optional(),
+    }),
+    response: z.looseObject({
+      session: AnyRecord,
+      stagedPatches: z.array(AnyRecord),
+      dx: AnyRecord,
+    }),
+  },
+  'GET /api/control-plane/agent/pipelines': {
+    method: 'GET',
+    path: '/api/control-plane/agent/pipelines',
+    response: z.object({ pipelines: z.array(AnyRecord) }),
+  },
+  'POST /api/control-plane/agent/pipelines': {
+    method: 'POST',
+    path: '/api/control-plane/agent/pipelines',
+    body: z.object({
+      goal: z.string().trim().min(1),
+      taskId: z.string().nullable().optional(),
+      provider: z.enum(['gemini', 'openai-compatible']).optional(),
+      pinnedFiles: z.array(z.string()).optional(),
+      checks: z.array(AllowlistedCheckEnum).optional(),
+      stagePatch: z
+        .object({
+          filePath: z.string().trim().min(1),
+          oldSnippet: z.string(),
+          newSnippet: z.string(),
+          rationale: z.string(),
+        })
+        .optional(),
+    }),
+    response: z.looseObject({ pipeline: AnyRecord }),
+  },
+  'POST /api/control-plane/agent/pipelines/:id/resume': {
+    method: 'POST',
+    path: '/api/control-plane/agent/pipelines/:id/resume',
+    params: IdParams,
+    body: z.object({ checks: z.array(AllowlistedCheckEnum).optional() }).optional(),
+    response: z.looseObject({ pipeline: AnyRecord, dx: AnyRecord }),
+  },
+  'POST /api/control-plane/agent/pipelines/:id/abort': {
+    method: 'POST',
+    path: '/api/control-plane/agent/pipelines/:id/abort',
+    params: IdParams,
+    body: z.object({ reason: z.string().optional() }).optional(),
+    response: z.object({ pipeline: AnyRecord }),
+  },
+  'POST /api/control-plane/agent/patches/stage': {
+    method: 'POST',
+    path: '/api/control-plane/agent/patches/stage',
+    body: z.object({
+      filePath: z.string().trim().min(1),
+      oldSnippet: z.string(),
+      newSnippet: z.string(),
+      rationale: z.string().optional(),
+      subAgent: z.string().optional(),
+    }),
+    response: z.object({ patch: AnyRecord }),
+  },
+  'POST /api/control-plane/agent/patches/:id/approve': {
+    method: 'POST',
+    path: '/api/control-plane/agent/patches/:id/approve',
+    params: IdParams,
+    body: z.looseObject({}).optional(),
+    response: z.looseObject({ patch: AnyRecord }),
+  },
+  'POST /api/control-plane/agent/patches/:id/reject': {
+    method: 'POST',
+    path: '/api/control-plane/agent/patches/:id/reject',
+    params: IdParams,
+    body: z.looseObject({}).optional(),
+    response: z.object({ patch: AnyRecord }),
+  },
+  'POST /api/control-plane/agent/patches/:id/rollback': {
+    method: 'POST',
+    path: '/api/control-plane/agent/patches/:id/rollback',
+    params: IdParams,
+    body: z.object({ reason: z.string().optional() }).optional(),
+    response: z.object({ patch: AnyRecord }),
+  },
+  'GET /api/control-plane/agent/batches': {
+    method: 'GET',
+    path: '/api/control-plane/agent/batches',
+    response: z.object({ batches: z.array(AnyRecord) }),
+  },
+  'POST /api/control-plane/agent/batches/stage': {
+    method: 'POST',
+    path: '/api/control-plane/agent/batches/stage',
+    body: z.object({
+      title: z.string().optional(),
+      subAgent: z.string().optional(),
+      edits: z
+        .array(
+          z.object({
+            filePath: z.string().trim().min(1),
+            oldSnippet: z.string(),
+            newSnippet: z.string(),
+            rationale: z.string().optional(),
+          })
+        )
+        .min(1),
+    }),
+    response: z.looseObject({ batch: AnyRecord }),
+  },
+  'POST /api/control-plane/agent/batches/:id/approve': {
+    method: 'POST',
+    path: '/api/control-plane/agent/batches/:id/approve',
+    params: IdParams,
+    body: z.looseObject({}).optional(),
+    response: z.looseObject({ batch: AnyRecord }),
+  },
+  'POST /api/control-plane/agent/batches/:id/reject': {
+    method: 'POST',
+    path: '/api/control-plane/agent/batches/:id/reject',
+    params: IdParams,
+    body: z.looseObject({}).optional(),
+    response: z.looseObject({ batch: AnyRecord }),
+  },
+  'POST /api/control-plane/agent/batches/:id/rollback': {
+    method: 'POST',
+    path: '/api/control-plane/agent/batches/:id/rollback',
+    params: IdParams,
+    body: z.object({ reason: z.string().optional() }).optional(),
+    response: z.looseObject({ batch: AnyRecord }),
+  },
+  'GET /api/control-plane/explorer/tree': {
+    method: 'GET',
+    path: '/api/control-plane/explorer/tree',
+    query: z.looseObject({ dir: z.string().optional() }),
+    response: z.object({
+      directory: z.string(),
+      entries: z.array(
+        z.looseObject({
+          path: z.string(),
+          kind: z.enum(['file', 'dir']),
+        })
+      ),
+    }),
+  },
+  'GET /api/control-plane/explorer/file': {
+    method: 'GET',
+    path: '/api/control-plane/explorer/file',
+    query: z.looseObject({
+      path: z.string().optional(),
+      start: z.union([z.string(), z.number()]).optional(),
+      end: z.union([z.string(), z.number()]).optional(),
+    }),
+    response: z.looseObject({ content: z.string() }),
+  },
+  'GET /api/control-plane/explorer/grep': {
+    method: 'GET',
+    path: '/api/control-plane/explorer/grep',
+    query: z.looseObject({
+      q: z.string().optional(),
+      dir: z.string().optional(),
+    }),
+    response: z.object({
+      query: z.string(),
+      matches: z.array(
+        z.object({
+          filePath: z.string(),
+          line: z.number(),
+          preview: z.string(),
+        })
+      ),
+    }),
+  },
+  'GET /api/control-plane/mcp/servers': {
+    method: 'GET',
+    path: '/api/control-plane/mcp/servers',
+    response: z.object({ servers: z.array(AnyRecord) }),
+  },
+  'PATCH /api/control-plane/mcp/servers/:id': {
+    method: 'PATCH',
+    path: '/api/control-plane/mcp/servers/:id',
+    params: IdParams,
+    body: z.object({
+      enabled: z.boolean().optional(),
+      assignedSubAgents: z.array(z.string()).optional(),
+    }),
+    response: z.object({ server: AnyRecord }),
+  },
+  'POST /api/control-plane/mcp/rpc': {
+    method: 'POST',
+    path: '/api/control-plane/mcp/rpc',
+    body: z.object({
+      jsonrpc: z.literal('2.0').optional(),
+      id: z.union([z.string(), z.number()]).optional(),
+      method: z.enum(['tools/list', 'tools/call']).optional(),
+      params: AnyRecord.optional(),
+    }),
+    response: z.looseObject({ jsonrpc: z.literal('2.0') }),
+  },
+  'GET /api/control-plane/skills': {
+    method: 'GET',
+    path: '/api/control-plane/skills',
+    response: z.object({ skills: z.array(AnyRecord) }),
+  },
+  'POST /api/control-plane/skills': {
+    method: 'POST',
+    path: '/api/control-plane/skills',
+    body: z.object({
+      name: z.string().trim().min(1),
+      instructionPrompt: z.string().trim().min(1),
+      slug: z.string().optional(),
+      category: z
+        .enum(['architecture', 'security', 'verification', 'planning', 'ui-craft'])
+        .optional(),
+      version: z.string().optional(),
+      description: z.string().optional(),
+      requiredMcpUris: z.array(z.string()).optional(),
+      mountedSubAgents: z.array(z.string()).optional(),
+      safetyTier: z.enum(['read-only', 'staged-diff', 'governance']).optional(),
+      enabled: z.boolean().optional(),
+    }),
+    response: z.object({ skill: AnyRecord }),
+  },
+  'PATCH /api/control-plane/skills/:id': {
+    method: 'PATCH',
+    path: '/api/control-plane/skills/:id',
+    params: IdParams,
+    body: z.object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+      instructionPrompt: z.string().optional(),
+      enabled: z.boolean().optional(),
+      mountedSubAgents: z.array(z.string()).optional(),
+    }),
+    response: z.object({ skill: AnyRecord }),
+  },
+  'DELETE /api/control-plane/skills/:id': {
+    method: 'DELETE',
+    path: '/api/control-plane/skills/:id',
+    params: IdParams,
+    response: z.object({ deleted: z.literal(true), id: z.string() }),
+  },
+  'GET /api/control-plane/cartridges/catalog': {
+    method: 'GET',
+    path: '/api/control-plane/cartridges/catalog',
+    response: z.object({ catalog: z.array(AnyRecord) }),
+  },
+  'POST /api/control-plane/cartridges/install': {
+    method: 'POST',
+    path: '/api/control-plane/cartridges/install',
+    body: z.object({ packId: z.string().trim().min(1) }),
+    response: z.looseObject({ packId: z.string() }),
+  },
+  'GET /api/control-plane/cartridges/export': {
+    method: 'GET',
+    path: '/api/control-plane/cartridges/export',
+    query: z.looseObject({ name: z.string().optional() }),
+    response: z.looseObject({ checksumSha256: z.string() }),
+  },
+  'POST /api/control-plane/cartridges/import': {
+    method: 'POST',
+    path: '/api/control-plane/cartridges/import',
+    body: z.looseObject({
+      checksumSha256: z.string().trim().min(1),
+    }),
+    response: AnyRecord,
+  },
+  'GET /api/control-plane/policy': {
+    method: 'GET',
+    path: '/api/control-plane/policy',
+    response: z.object({ policy: AnyRecord }),
+  },
+  'PUT /api/control-plane/policy': {
+    method: 'PUT',
+    path: '/api/control-plane/policy',
+    body: z.object({
+      protectedReadOnlyGlobs: z.array(z.string()).optional(),
+      adminOnlyWriteGlobs: z.array(z.string()).optional(),
+      maxDiffLinesPerPatch: z.number().int().positive().optional(),
+      allowedApprovalRoles: z.array(z.string()).optional(),
+      autoVerifyOnApprove: z.boolean().optional(),
+      autoRollbackOnFail: z.boolean().optional(),
+      autoVerifyChecks: z.array(AllowlistedCheckEnum).optional(),
+    }),
+    response: z.object({ policy: AnyRecord }),
+  },
+  'POST /api/control-plane/policy/evaluate': {
+    method: 'POST',
+    path: '/api/control-plane/policy/evaluate',
+    body: z.object({
+      filePath: z.string(),
+      unifiedDiff: z.string().optional(),
+      actorRole: z.string().optional(),
+    }),
+    response: z.object({ evaluation: AnyRecord }),
+  },
+  'GET /api/control-plane/snapshot/export': {
+    method: 'GET',
+    path: '/api/control-plane/snapshot/export',
+    response: z.looseObject({ checksumSha256: z.string() }),
+  },
+  'POST /api/control-plane/snapshot/import': {
+    method: 'POST',
+    path: '/api/control-plane/snapshot/import',
+    body: z.looseObject({
+      checksumSha256: z.string().trim().min(1),
+    }),
+    response: AnyRecord,
+  },
+  'GET /api/control-plane/brain/dag': {
+    method: 'GET',
+    path: '/api/control-plane/brain/dag',
+    response: z.looseObject({
+      index: AnyRecord,
+      graph: AnyRecord,
+    }),
+  },
+  'POST /api/control-plane/brain/tasks': {
+    method: 'POST',
+    path: '/api/control-plane/brain/tasks',
+    body: z.looseObject({
+      id: z.string().optional(),
+      title: z.string().trim().min(1),
+    }),
+    response: z.looseObject({ task: AnyRecord, index: AnyRecord }),
+  },
+  'DELETE /api/control-plane/brain/tasks/:id': {
+    method: 'DELETE',
+    path: '/api/control-plane/brain/tasks/:id',
+    params: IdParams,
+    response: z.looseObject({ deletedId: z.string() }),
+  },
+  'GET /api/control-plane/doctor': {
+    method: 'GET',
+    path: '/api/control-plane/doctor',
+    response: z.looseObject({
+      overallStatus: z.enum(['pass', 'warn', 'fail']),
+      checkedAt: z.string(),
+      durationMs: z.number().nonnegative(),
+      passedCount: z.number().int().nonnegative(),
+      warnCount: z.number().int().nonnegative(),
+      failedCount: z.number().int().nonnegative(),
+      checks: z.array(
+        z.looseObject({
+          id: z.string(),
+          pillar: z.string(),
+          status: z.enum(['pass', 'warn', 'fail']),
+          summary: z.string(),
+        })
+      ),
+    }),
+  },
+  'GET /api/control-plane/agent/evals': {
+    method: 'GET',
+    path: '/api/control-plane/agent/evals',
+    response: z.object({
+      cases: z.array(AnyRecord),
+      runs: z.array(AnyRecord),
+      replays: z.array(AnyRecord),
+      scorecard: z.array(AnyRecord),
+    }),
+  },
+  'POST /api/control-plane/agent/evals/run': {
+    method: 'POST',
+    path: '/api/control-plane/agent/evals/run',
+    body: z
+      .object({
+        mode: z.enum(['deterministic', 'live_hybrid']).optional(),
+        provider: z.enum(['deterministic', 'gemini', 'openai-compatible']).optional(),
+        caseIds: z.array(z.string()).optional(),
+        label: z.string().optional(),
+      })
+      .optional(),
+    response: z.looseObject({ run: AnyRecord, scorecard: z.array(AnyRecord) }),
+  },
+  'POST /api/control-plane/agent/evals/replay': {
+    method: 'POST',
+    path: '/api/control-plane/agent/evals/replay',
+    body: z.object({
+      sessionId: z.string().trim().min(1),
+    }),
+    response: z.object({ replay: AnyRecord }),
+  },
+  'GET /api/control-plane/agent/swarm': {
+    method: 'GET',
+    path: '/api/control-plane/agent/swarm',
+    response: z.looseObject({
+      runs: z.array(AnyRecord),
+      activeLocks: z.array(AnyRecord),
+      blackboardCount: z.number().int().nonnegative(),
+    }),
+  },
+  'POST /api/control-plane/agent/swarm/run': {
+    method: 'POST',
+    path: '/api/control-plane/agent/swarm/run',
+    body: z.object({
+      objective: z.string().trim().min(3),
+      lanes: z
+        .array(
+          z.object({
+            id: z.string().trim().min(1).optional(),
+            title: z.string().trim().min(1),
+            targetPaths: z.array(z.string().trim().min(1)).optional(),
+            role: z.enum(['architect', 'coder', 'reviewer', 'verifier']).optional(),
+          })
+        )
+        .min(1)
+        .max(8)
+        .optional(),
+      provider: z.enum(['deterministic', 'gemini', 'openai-compatible']).optional(),
+      brainTaskId: z.string().trim().min(1).optional(),
+    }),
+    response: z.looseObject({
+      run: AnyRecord,
+    }),
+  },
+  'GET /api/control-plane/agent/swarm/:id': {
+    method: 'GET',
+    path: '/api/control-plane/agent/swarm/:id',
+    params: IdParams,
+    response: z.looseObject({
+      run: AnyRecord,
+      blackboard: z.array(AnyRecord),
+      fileLocks: z.array(AnyRecord),
+    }),
+  },
+};
+
+export function getFastifyZodContract(
+  method: string,
+  routePattern: string
+): FastifyZodRouteContract | undefined {
+  return FASTIFY_API_ZOD_CONTRACTS[`${method.toUpperCase()} ${routePattern}`];
+}

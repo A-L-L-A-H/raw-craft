@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/landing",
+  "kind": "app",
+  "category": "surface-web",
+  "runtime": "static-html",
+  "owner": "team-growth-web",
+  "port": null,
+  "strictUiGovernance": false,
+  "description": "Public CRAFT marketing and Cloudflare Pages landing surface."
+}

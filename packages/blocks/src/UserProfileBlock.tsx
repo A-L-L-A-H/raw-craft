@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, KeyRound, LogOut, Shield, UserCheck } from 'lucide-react';
-import { CraftButton, SegmentedTabs } from '@craft/ui';
+import {
+  CraftButton,
+  CraftField,
+  CraftInput,
+  CraftPanel,
+  CraftSelect,
+  CraftTextarea,
+  SegmentedTabs,
+} from '@craft/ui';
 import { useSfx } from '@craft/sfx';
 import {
   getWorldBySlug,
@@ -89,17 +97,16 @@ export function UserProfileBlock({
   return (
     <main className="min-h-[calc(100dvh-3.5rem)] bg-[var(--craft-canvas)] text-[var(--craft-text)] px-4 sm:px-8 py-6">
       <div className="max-w-5xl mx-auto space-y-6">
-        {/* Profile Hero Card */}
         <section className="bg-[var(--craft-surface)] border-[2px] border-[var(--craft-border)] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
             <img
               src={user.avatarUrl}
               alt={user.name}
-              className="w-16 h-16 border-[2px] border-[var(--craft-border)] bg-[#17191E] object-contain p-1 shrink-0"
+              className="w-16 h-16 border-[2px] border-[var(--craft-border)] bg-ink object-contain p-1 shrink-0"
             />
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap font-mono text-xs text-[var(--craft-muted)]">
-                <span className="font-bold text-[#C94D2B] dark:text-[#D9F04A]">{user.role}</span>
+                <span className="font-bold text-rust dark:text-acid">{user.role}</span>
                 <span aria-hidden="true">·</span>
                 <span>{user.email}</span>
                 {user.isDemoAccount ? (
@@ -161,114 +168,100 @@ export function UserProfileBlock({
         />
 
         {tab === 'account' ? (
-          <form
-            onSubmit={handleSave}
-            className="bg-[var(--craft-surface)] border-[1.5px] border-[var(--craft-border)] p-6 space-y-5"
-          >
-            <div className="space-y-2">
-              <div className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--craft-muted)]">
-                Operator Avatar
+          <CraftPanel>
+            <form onSubmit={handleSave} className="space-y-5">
+              <div className="space-y-2">
+                <div className="font-mono text-xs font-semibold text-[var(--craft-muted)]">
+                  Operator Avatar
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  {AVATAR_OPTIONS.map((opt) => {
+                    const selected = avatarUrl === opt.path;
+                    return (
+                      <button
+                        key={opt.path}
+                        type="button"
+                        onClick={() => {
+                          sfx.play('click');
+                          setAvatarUrl(opt.path);
+                        }}
+                        className={`p-2 border-[1.5px] flex items-center gap-2 cursor-pointer transition-colors ${
+                          selected
+                            ? 'bg-acid text-ink border-ink'
+                            : 'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[var(--craft-border)]/40 hover:border-signal'
+                        }`}
+                      >
+                        <img
+                          src={opt.path}
+                          alt={opt.label}
+                          className="w-8 h-8 bg-ink object-contain p-0.5"
+                        />
+                        <span className="font-mono text-xs font-semibold">{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2.5">
-                {AVATAR_OPTIONS.map((opt) => {
-                  const selected = avatarUrl === opt.path;
-                  return (
-                    <button
-                      key={opt.path}
-                      type="button"
-                      onClick={() => {
-                        sfx.play('click');
-                        setAvatarUrl(opt.path);
-                      }}
-                      className={`p-2 border-[1.5px] flex items-center gap-2 cursor-pointer transition-colors ${
-                        selected
-                          ? 'bg-[#D9F04A] text-[#17191E] border-[#17191E]'
-                          : 'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[var(--craft-border)]/40 hover:border-[#FF6A24]'
-                      }`}
-                    >
-                      <img
-                        src={opt.path}
-                        alt={opt.label}
-                        className="w-8 h-8 bg-[#17191E] object-contain p-0.5"
-                      />
-                      <span className="font-mono text-xs font-semibold">{opt.label}</span>
-                    </button>
-                  );
-                })}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <CraftField label="Display Name" required>
+                  <CraftInput
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </CraftField>
+                <CraftField label="Role Title">
+                  <CraftInput
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
+                </CraftField>
+                <CraftField label="Department / Continent">
+                  <CraftInput
+                    type="text"
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value)}
+                  />
+                </CraftField>
+                <CraftField label="Home World">
+                  <CraftSelect
+                    value={homeWorldSlug}
+                    onChange={(e) => setHomeWorldSlug(e.target.value as WorldSlug)}
+                    options={UNIVERSE_WORLDS.map((w) => ({
+                      value: w.slug,
+                      label: `${w.number} · ${w.name}`,
+                    }))}
+                  />
+                </CraftField>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="block space-y-1">
-                <span className="font-mono text-xs font-semibold">Display Name</span>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)]/50 focus:outline-none focus:border-[#FF6A24]"
+              <CraftField label="Operator Bio">
+                <CraftTextarea
+                  rows={3}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
                 />
-              </label>
-              <label className="block space-y-1">
-                <span className="font-mono text-xs font-semibold">Role Title</span>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)]/50 focus:outline-none focus:border-[#FF6A24]"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="font-mono text-xs font-semibold">Department / Continent</span>
-                <input
-                  type="text"
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)]/50 focus:outline-none focus:border-[#FF6A24]"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="font-mono text-xs font-semibold">Home World</span>
-                <select
-                  value={homeWorldSlug}
-                  onChange={(e) => setHomeWorldSlug(e.target.value as WorldSlug)}
-                  className="w-full px-3 py-2 text-sm bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)]/50 focus:outline-none focus:border-[#FF6A24]"
-                >
-                  {UNIVERSE_WORLDS.map((w) => (
-                    <option key={w.slug} value={w.slug}>
-                      {w.number} · {w.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+              </CraftField>
 
-            <label className="block space-y-1">
-              <span className="font-mono text-xs font-semibold">Operator Bio</span>
-              <textarea
-                rows={3}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)]/50 focus:outline-none focus:border-[#FF6A24]"
-              />
-            </label>
-
-            <div className="flex items-center justify-end">
-              <CraftButton type="submit" variant="primary" disabled={saving}>
-                <Check className="w-4 h-4" aria-hidden="true" />
-                <span>{saving ? 'Saving to SQLite…' : 'Save Profile'}</span>
-              </CraftButton>
-            </div>
-          </form>
+              <div className="flex items-center justify-end">
+                <CraftButton type="submit" variant="primary" disabled={saving}>
+                  <Check className="w-4 h-4" aria-hidden="true" />
+                  <span>{saving ? 'Saving to SQLite…' : 'Save Profile'}</span>
+                </CraftButton>
+              </div>
+            </form>
+          </CraftPanel>
         ) : null}
 
         {tab === 'security' ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <section className="bg-[var(--craft-surface)] border-[1.5px] border-[var(--craft-border)] p-5 space-y-3">
-              <h2 className="font-display font-bold text-base flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#FF6A24]" aria-hidden="true" />
-                <span>Active SQLite Sessions</span>
-              </h2>
+            <CraftPanel
+              title="Active SQLite Sessions"
+              headerAction={<Shield className="w-4 h-4 text-signal" aria-hidden="true" />}
+            >
               <div className="divide-y divide-[var(--craft-border)]/15">
                 {sessions.map((s) => (
                   <div key={s.tokenPrefix} className="py-2.5 flex items-center justify-between gap-3">
@@ -279,20 +272,19 @@ export function UserProfileBlock({
                       </div>
                     </div>
                     {s.current ? (
-                      <span className="font-mono text-xs font-bold text-[#C94D2B] dark:text-[#D9F04A]">
+                      <span className="font-mono text-xs font-bold text-rust dark:text-acid">
                         Current
                       </span>
                     ) : null}
                   </div>
                 ))}
               </div>
-            </section>
+            </CraftPanel>
 
-            <section className="bg-[var(--craft-surface)] border-[1.5px] border-[var(--craft-border)] p-5 space-y-3">
-              <h2 className="font-display font-bold text-base flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-[#FF6A24]" aria-hidden="true" />
-                <span>Quick-Switch Demo Operator</span>
-              </h2>
+            <CraftPanel
+              title="Quick-Switch Demo Operator"
+              headerAction={<UserCheck className="w-4 h-4 text-signal" aria-hidden="true" />}
+            >
               <div className="space-y-2">
                 {demoUsers.map((du) => {
                   const isMe = du.id === user.id;
@@ -305,7 +297,7 @@ export function UserProfileBlock({
                         <img
                           src={du.avatarUrl}
                           alt={du.name}
-                          className="w-9 h-9 bg-[#17191E] object-contain p-0.5 shrink-0"
+                          className="w-9 h-9 bg-ink object-contain p-0.5 shrink-0"
                         />
                         <div className="min-w-0">
                           <div className="text-sm font-bold truncate">{du.name}</div>
@@ -330,14 +322,13 @@ export function UserProfileBlock({
                   );
                 })}
               </div>
-            </section>
+            </CraftPanel>
           </div>
         ) : null}
 
         {tab === 'activity' ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <section className="bg-[var(--craft-surface)] border-[1.5px] border-[var(--craft-border)] p-5 space-y-3">
-              <h2 className="font-display font-bold text-base">Assigned Work Items</h2>
+            <CraftPanel title="Assigned Work Items">
               {assignedItems.length === 0 ? (
                 <p className="text-sm text-[var(--craft-muted)]">
                   No work items currently assigned to {user.name}.
@@ -358,7 +349,7 @@ export function UserProfileBlock({
                           <button
                             type="button"
                             onClick={() => onNavigateWorld(w.slug)}
-                            className="font-mono text-xs text-[#FF6A24] hover:underline shrink-0 cursor-pointer"
+                            className="font-mono text-xs text-signal hover:underline shrink-0 cursor-pointer"
                           >
                             Open →
                           </button>
@@ -368,21 +359,20 @@ export function UserProfileBlock({
                   })}
                 </ul>
               )}
-            </section>
+            </CraftPanel>
 
-            <section className="bg-[var(--craft-surface)] border-[1.5px] border-[var(--craft-border)] p-5 space-y-3">
-              <h2 className="font-display font-bold text-base">Recent Workspace Pulses</h2>
+            <CraftPanel title="Recent Workspace Pulses">
               <ul className="divide-y divide-[var(--craft-border)]/15">
                 {nexusEvents.slice(0, 6).map((ev) => (
                   <li key={ev.id} className="py-2.5 space-y-0.5">
-                    <div className="font-mono text-[11px] font-bold text-[#C94D2B] dark:text-[#D9F04A]">
+                    <div className="font-mono text-[11px] font-bold text-rust dark:text-acid">
                       WF-{ev.workflowCode} · {ev.fromWorldSlug} → {ev.toWorldSlug}
                     </div>
                     <p className="text-sm">{ev.summary}</p>
                   </li>
                 ))}
               </ul>
-            </section>
+            </CraftPanel>
           </div>
         ) : null}
       </div>

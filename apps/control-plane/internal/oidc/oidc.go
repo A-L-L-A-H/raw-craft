@@ -1,0 +1,239 @@
+package oidc
+
+import (
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"strings"
+	"sync"
+	"time"
+)
+
+type Principal struct {
+	ID    string `json:"id"`
+	Email string `json:"email"`
+	Name  string `json:"name"`
+	Role  string `json:"role"`
+}
+
+type Claims struct {
+	Iss   string `json:"iss"`
+	Sub   string `json:"sub"`
+	Aud   string `json:"aud"`
+	Jti   string `json:"jti"`
+	Email string `json:"email"`
+	Name  string `json:"name"`
+	Role  string `json:"role"`
+	Scope string `json:"scope"`
+	Iat   int64  `json:"iat"`
+	Exp   int64  `json:"exp"`
+}
+
+type authCodeRecord struct {
+	Code          string
+	ClientID      string
+	RedirectURI   string
+	CodeChallenge string
+	Scope         string
+	User          Principal
+	ExpiresAt     time.Time
+}
+
+type Provider struct {
+	mu         sync.RWMutex
+	issuer     string
+	signingKey []byte
+	codes      map[string]authCodeRecord
+	revoked    map[string]time.Time
+}
+
+func NewProvider(issuer string, signingKey []byte) *Provider {
+	return &Provider{
+		issuer:     strings.TrimRight(issuer, "/"),
+		signingKey: append([]byte(nil), signingKey...),
+		codes:      make(map[string]authCodeRecord),
+		revoked:    make(map[string]time.Time),
+	}
+}
+
+func (p *Provider) Discovery() map[string]any {
+	return map[string]any{
+		"issuer":                           p.issuer,
+		"authorization_endpoint":           p.issuer + "/oauth/authorize",
+		"token_endpoint":                   p.issuer + "/oauth/token",
+		"userinfo_endpoint":                p.issuer + "/oauth/userinfo",
+		"revocation_endpoint":              p.issuer + "/oauth/revoke",
+		"jwks_uri":                         p.issuer + "/.well-known/jwks.json",
+		"response_types_supported":         []string{"code"},
+		"grant_types_supported":            []string{"authorization_code"},
+		"code_challenge_methods_supported": []string{"S256"},
+		"scopes_supported": []string{
+			"openid", "profile", "craft:role", "craft:brain:read", "craft:brain:write", "craft:otel:write",
+		},
+	}
+}
+
+func (p *Provider) JWKS() map[string]any {
+	return map[string]any{
+		"keys": []map[string]string{
+			{
+				"kid": "craft-go-control-plane-1",
+				"kty": "oct",
+				"alg": "HS256",
+				"use": "sig",
+			},
+		},
+	}
+}
+
+func randomHex(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func computePkceS256(verifier string) string {
+	sum := sha256.Sum256([]byte(verifier))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}
+
+func (p *Provider) IssueAuthorizationCode(clientID, redirectURI, challenge, method, scope string, user Principal) (string, error) {
+	if strings.TrimSpace(clientID) == "" || strings.TrimSpace(redirectURI) == "" {
+		return "", errors.New("clientId and redirectUri are required")
+	}
+	if method != "" && method != "S256" {
+		return "", errors.New("only PKCE S256 code_challenge_method is supported")
+	}
+	if len(strings.TrimSpace(challenge)) < 16 {
+		return "", errors.New("valid PKCE S256 code_challenge is required")
+	}
+	if strings.TrimSpace(scope) == "" {
+		scope = "openid profile craft:role"
+	}
+
+	code := "craft_code_" + randomHex(16)
+	p.mu.Lock()
+	p.codes[code] = authCodeRecord{
+		Code:          code,
+		ClientID:      clientID,
+		RedirectURI:   redirectURI,
+		CodeChallenge: challenge,
+		Scope:         scope,
+		User:          user,
+		ExpiresAt:     time.Now().Add(5 * time.Minute),
+	}
+	p.mu.Unlock()
+	return code, nil
+}
+
+func (p *Provider) SignJWT(c Claims) (string, error) {
+	headerBytes, _ := json.Marshal(map[string]string{"alg": "HS256", "typ": "JWT", "kid": "craft-go-control-plane-1"})
+	payloadBytes, err := json.Marshal(c)
+	if err != nil {
+		return "", err
+	}
+	signingInput := base64.RawURLEncoding.EncodeToString(headerBytes) + "." + base64.RawURLEncoding.EncodeToString(payloadBytes)
+	mac := hmac.New(sha256.New, p.signingKey)
+	mac.Write([]byte(signingInput))
+	sig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+	return signingInput + "." + sig, nil
+}
+
+func (p *Provider) ExchangeCode(code, clientID, redirectURI, verifier string) (map[string]any, error) {
+	p.mu.Lock()
+	rec, ok := p.codes[code]
+	if ok {
+		delete(p.codes, code)
+	}
+	p.mu.Unlock()
+
+	if !ok {
+		return nil, errors.New("invalid, expired, or already consumed authorization code")
+	}
+	if time.Now().After(rec.ExpiresAt) {
+		return nil, errors.New("authorization code expired")
+	}
+	if rec.ClientID != clientID || rec.RedirectURI != redirectURI {
+		return nil, errors.New("clientId or redirectUri mismatch")
+	}
+	computed := computePkceS256(verifier)
+	if subtle.ConstantTimeCompare([]byte(computed), []byte(rec.CodeChallenge)) != 1 {
+		return nil, errors.New("PKCE S256 code_verifier mismatch")
+	}
+
+	now := time.Now().Unix()
+	accessClaims := Claims{
+		Iss:   p.issuer,
+		Sub:   rec.User.ID,
+		Aud:   rec.ClientID,
+		Jti:   "at_" + randomHex(12),
+		Email: rec.User.Email,
+		Name:  rec.User.Name,
+		Role:  rec.User.Role,
+		Scope: rec.Scope,
+		Iat:   now,
+		Exp:   now + 3600,
+	}
+	accessToken, err := p.SignJWT(accessClaims)
+	if err != nil {
+		return nil, err
+	}
+	idClaims := accessClaims
+	idClaims.Jti = "id_" + randomHex(12)
+	idToken, err := p.SignJWT(idClaims)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]any{
+		"token_type":   "Bearer",
+		"expires_in":   3600,
+		"scope":        rec.Scope,
+		"access_token": accessToken,
+		"id_token":     idToken,
+	}, nil
+}
+
+func (p *Provider) VerifyJWT(token string) (*Claims, error) {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return nil, errors.New("malformed JWT")
+	}
+	signingInput := parts[0] + "." + parts[1]
+	mac := hmac.New(sha256.New, p.signingKey)
+	mac.Write([]byte(signingInput))
+	expectedSig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+	if subtle.ConstantTimeCompare([]byte(expectedSig), []byte(parts[2])) != 1 {
+		return nil, errors.New("invalid JWT signature")
+	}
+	rawPayload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return nil, errors.New("invalid JWT payload encoding")
+	}
+	var claims Claims
+	if err := json.Unmarshal(rawPayload, &claims); err != nil {
+		return nil, errors.New("invalid JWT claims JSON")
+	}
+	if time.Now().Unix() >= claims.Exp {
+		return nil, errors.New("JWT expired")
+	}
+
+	p.mu.RLock()
+	_, isRevoked := p.revoked[claims.Jti]
+	p.mu.RUnlock()
+	if isRevoked {
+		return nil, errors.New("JWT has been revoked")
+	}
+	return &claims, nil
+}
+
+func (p *Provider) Revoke(jti string) {
+	p.mu.Lock()
+	p.revoked[jti] = time.Now().UTC()
+	p.mu.Unlock()
+}

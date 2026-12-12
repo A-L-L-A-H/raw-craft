@@ -4,6 +4,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import { buildBrainIndex } from '../packages/brain-engine/src/index.ts';
 import {
   checkControlPlaneRouteParity,
+  checkDataPlaneRouteParity,
+  LEGACY_SHIM_PATHS,
   runArchitectureBoundaryCheck,
 } from './boundary-check.ts';
 
@@ -83,6 +85,7 @@ export function runCraftDoctor(options?: {
         '@craft/ui',
         '@craft/sfx',
         '@craft/theme',
+        '@craft/sdk',
         '@craft/blocks',
       ];
       const missing: string[] = [];
@@ -111,59 +114,73 @@ export function runCraftDoctor(options?: {
       }
       return {
         status: 'pass',
-        summary: `All ${requiredAliases.length}/10 @craft/* workspace aliases resolved identically in TypeScript and Vite.`,
+        summary: `All ${requiredAliases.length}/${requiredAliases.length} @craft/* workspace aliases resolved identically in TypeScript and Vite.`,
         remediation: 'No action required.',
       };
     })
   );
 
-  // 2. Layer Boundaries, Zero Reverse Imports & 100% @craft/ui Consumer Parity
+  // 2. Layer Boundaries, Workspace Inventory, 4-Tier DAG & Zero Root src/
   checks.push(
-    timedCheck('layer-boundaries', 'Layer Boundaries & One-Way UI DAG', () => {
+    timedCheck('layer-boundaries', 'Layer Boundaries, Inventory & 4-Tier Package DAG', () => {
       const result = runArchitectureBoundaryCheck(rootDir);
       const boundaryErrors = result.errors.filter(
         (e) =>
           e.includes('Boundary violation') ||
           e.includes('Reverse-dependency violation') ||
           e.includes('UI consumer parity violation') ||
+          e.includes('Multi-web UI governance violation') ||
+          e.includes('Root isolation violation') ||
+          e.includes('Pure Rust server violation') ||
+          e.includes('Workspace inventory violation') ||
+          e.includes('Package DAG violation') ||
+          e.includes('Missing isolated polyglot plane') ||
           e.includes('Hardcoded credential')
       );
       if (boundaryErrors.length > 0) {
         return {
           status: 'fail',
-          summary: `${boundaryErrors.length} boundary/UI parity violation(s): ${boundaryErrors[0]}`,
-          remediation: 'Migrate legacy UI shim imports to @craft/ui, remove forbidden cross-layer imports, and rerun `npm run boundaries:check`.',
+          summary: `${boundaryErrors.length} boundary/isolation violation(s): ${boundaryErrors[0]}`,
+          remediation: 'Keep zero root src/, keep apps/server pure Rust, register every workspace with craft.manifest.json, respect 4-tier DAG, and rerun `npm run boundaries:check`.',
         };
       }
+      const regDoc = JSON.parse(
+        fs.readFileSync(path.join(rootDir, 'contracts', 'workspace-registry.json'), 'utf8')
+      ) as { apps: unknown[]; packages: unknown[]; crates: unknown[] };
+      const totalWorkspaces = regDoc.apps.length + regDoc.packages.length + regDoc.crates.length;
       return {
         status: 'pass',
-        summary: 'Zero frontend->server leaks, zero reverse-imports across all 10 packages/*, and 100% @craft/ui consumer parity across src/.',
+        summary: `Zero root src/, pure Rust apps/server, ${totalWorkspaces}/${totalWorkspaces} workspaces manifested in registry, 4-tier DAG clean, and 100% @craft/ui consumer parity.`,
         remediation: 'No action required.',
       };
     })
   );
 
-  // 3. Contract & API Route Parity (TS <-> JSON <-> Rust)
+  // 3. 3-Language Contract & Full API Route Parity (TS <-> Rust <-> Go)
   checks.push(
-    timedCheck('contract-parity', 'Contract & API Route Parity (TS <-> Rust)', () => {
-      const parity = checkControlPlaneRouteParity(rootDir);
+    timedCheck('contract-parity', '3-Language Contract & Full API Parity (TS <-> Rust <-> Go)', () => {
+      const bridgeParity = checkControlPlaneRouteParity(rootDir);
+      const dataPlaneParity = checkDataPlaneRouteParity(rootDir);
       const boundary = runArchitectureBoundaryCheck(rootDir);
       const contractErrors = boundary.errors.filter(
         (e) =>
           e.includes('Contract') ||
           e.includes('API route parity') ||
-          e.includes('contract parity')
+          e.includes('contract parity') ||
+          e.includes('Env contract violation')
       );
       if (contractErrors.length > 0) {
         return {
           status: 'fail',
           summary: `${contractErrors.length} parity issue(s): ${contractErrors[0]}`,
-          remediation: 'Update contracts/api-routes.json or crates/craft-contracts and run `npm run contracts:sync`.',
+          remediation: 'Update contracts/*.json, sync TS/Rust/Go bundles, and run `npm run contracts:sync`.',
         };
       }
+      const totalMounted = bridgeParity.mountedCount + dataPlaneParity.mountedCount;
+      const totalContracted = bridgeParity.contractedCount + dataPlaneParity.contractedCount;
       return {
         status: 'pass',
-        summary: `${parity.mountedCount}/${parity.contractedCount} gateway routes match contracts/api-routes.json; TS & Rust forge-loom contracts aligned.`,
+        summary: `${totalMounted}/${totalContracted} Data Plane + Bridge routes match contracts/api-routes.json; TS, Rust & Go contracts + Env Schema 100% aligned.`,
         remediation: 'No action required.',
       };
     })
@@ -384,6 +401,125 @@ export function runCraftDoctor(options?: {
       return {
         status: 'pass',
         summary: '7/7 Rust Compute Sidecar endpoints aligned with TS bridge; Desktop Tauri v2 (18 commands, Batches + Cartridges + Pipeline) & local CSP verified.',
+        remediation: 'No action required.',
+      };
+    })
+  );
+
+  // 9. Zero Legacy Shims & Canonical @craft/* Imports (v1.0 Release Lock)
+  checks.push(
+    timedCheck('zero-legacy-shims', 'Zero Legacy Shims & Canonical @craft/* Imports', () => {
+      const surviving = LEGACY_SHIM_PATHS.filter((rel) => fs.existsSync(path.join(rootDir, rel)));
+      const boundary = runArchitectureBoundaryCheck(rootDir);
+      const shimErrors = boundary.errors.filter(
+        (e) => e.includes('Legacy shim regression') || e.includes('UI consumer parity violation')
+      );
+      if (surviving.length > 0 || shimErrors.length > 0) {
+        return {
+          status: 'fail',
+          summary: `${surviving.length} legacy shim file(s) present, ${shimErrors.length} import violation(s).`,
+          remediation: 'Delete legacy shim files and import directly from @craft/ui, @craft/kernel, and @craft/addons.',
+        };
+      }
+      return {
+        status: 'pass',
+        summary: `0/${LEGACY_SHIM_PATHS.length} legacy shim files remain on disk; 100% canonical @craft/* imports locked.`,
+        remediation: 'No action required.',
+      };
+    })
+  );
+
+  // 10. Phase 2 Cloudflare Edge Control Plane Readiness (D1 + Worker + Hybrid Sync Bridge)
+  checks.push(
+    timedCheck('edge-control-plane-readiness', 'Phase 2 Edge Control Plane (D1 + OIDC + Sync)', () => {
+      const requiredFiles = [
+        'apps/edge-cloudflare/src/d1Store.ts',
+        'apps/edge-cloudflare/src/worker.ts',
+        'apps/edge-cloudflare/migrations/0001_control_plane.sql',
+        'apps/edge-cloudflare/wrangler.toml',
+        'apps/api/src/bridge/edgeSyncBridge.ts',
+      ];
+      const missing = requiredFiles.filter((f) => !fs.existsSync(path.join(rootDir, f)));
+      if (missing.length > 0) {
+        return {
+          status: 'fail',
+          summary: `Missing Phase 2 Edge artifacts: ${missing.join(', ')}`,
+          remediation: 'Restore Cloudflare D1 adapter, Worker handler, migration SQL, and Hybrid Edge Sync Bridge.',
+        };
+      }
+
+      const workerSrc = fs.readFileSync(
+        path.join(rootDir, 'apps', 'edge-cloudflare', 'src', 'worker.ts'),
+        'utf8'
+      );
+      if (!workerSrc.includes('D1ControlPlaneStore')) {
+        return {
+          status: 'fail',
+          summary: 'Cloudflare Worker is not wired to D1ControlPlaneStore.',
+          remediation: 'Wire apps/edge-cloudflare/src/worker.ts to D1ControlPlaneStore when env.CONTROL_PLANE_DB is bound.',
+        };
+      }
+
+      const wranglerSrc = fs.readFileSync(
+        path.join(rootDir, 'apps', 'edge-cloudflare', 'wrangler.toml'),
+        'utf8'
+      );
+      const hasPlaceholders = wranglerSrc.includes('00000000-0000-0000-0000-000000000000');
+      const edgeUrlSet = Boolean(process.env.CRAFT_EDGE_URL?.trim());
+
+      if (!edgeUrlSet || hasPlaceholders) {
+        return {
+          status: 'warn',
+          summary:
+            'Cloudflare D1 adapter, SQL migration, and Hybrid Sync Bridge ready (Local-Only mode; deploy wrangler D1/KV IDs and set CRAFT_EDGE_URL for live edge sync).',
+          remediation:
+            'Follow docs/operations/v1-local-first-ops-guide.md Phase 2 section to provision Cloudflare D1 & set CRAFT_EDGE_URL.',
+        };
+      }
+
+      return {
+        status: 'pass',
+        summary: 'Cloudflare Worker D1 adapter, Wrangler bindings, and live CRAFT_EDGE_URL Hybrid Sync Bridge configured.',
+        remediation: 'No action required.',
+      };
+    })
+  );
+
+  // 11. Client SDK Single-Gate, @craft/ui Pack, Promoted ORM Blocks & Zero-Hex Governance
+  checks.push(
+    timedCheck('client-sdk-ui-parity', 'Client SDK Single-Gate, @craft/ui & Zero-Hex Governance', () => {
+      const requiredModules = [
+        'packages/sdk/src/index.ts',
+        'packages/sdk/src/client.ts',
+        'packages/sdk/src/transport.ts',
+        'packages/sdk/src/react.tsx',
+        'packages/ui/src/FormPrimitives.tsx',
+        'packages/ui/src/SurfacePrimitives.tsx',
+        'packages/ui/src/FeedbackPrimitives.tsx',
+        'packages/blocks/src/model-views/ModelListView.tsx',
+        'packages/blocks/src/model-views/ModelCardGridView.tsx',
+        'packages/blocks/src/model-views/ModelFormDialog.tsx',
+        'packages/blocks/src/model-views/RecordInspectorDrawer.tsx',
+        'packages/blocks/src/model-views/WorldOperationsQueue.tsx',
+      ];
+      const missingModules = requiredModules.filter((rel) => !fs.existsSync(path.join(rootDir, rel)));
+      const boundary = runArchitectureBoundaryCheck(rootDir);
+      const sdkOrHexErrors = boundary.errors.filter(
+        (e) => e.includes('SDK single-gate violation') || e.includes('Design token hex violation')
+      );
+
+      if (missingModules.length > 0 || sdkOrHexErrors.length > 0) {
+        return {
+          status: 'fail',
+          summary: `${missingModules.length} missing SDK/UI/Block module(s), ${sdkOrHexErrors.length} raw-transport/hex violation(s): ${sdkOrHexErrors[0] ?? missingModules[0]}`,
+          remediation:
+            'Route all client HTTP/SSE calls through @craft/sdk, replace hardcoded hex colors with semantic tokens, and rerun `npm run boundaries:check`.',
+        };
+      }
+      return {
+        status: 'pass',
+        summary:
+          'Single-gate @craft/sdk verified (0 raw client fetch/EventSource), 5 promoted ORM blocks in @craft/blocks, complete @craft/ui pack, and 0 hardcoded #HEX in features/UI/blocks.',
         remediation: 'No action required.',
       };
     })

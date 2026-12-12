@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/sfx",
+  "kind": "package",
+  "tier": 0,
+  "owner": "platform-design-systems",
+  "description": "Lightweight Web Audio micro-interaction cues shared across web surfaces."
+}

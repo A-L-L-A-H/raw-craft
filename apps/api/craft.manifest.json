@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/api",
+  "kind": "app",
+  "category": "plane-data",
+  "runtime": "fastify-ts",
+  "owner": "team-data-plane",
+  "port": 3000,
+  "strictUiGovernance": false,
+  "description": "Fastify 5 Data Plane API, SQLite ORM Kernel, Workflows, AI Service, and local fallback bridge."
+}

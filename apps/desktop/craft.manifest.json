@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/desktop",
+  "kind": "app",
+  "category": "surface-native",
+  "runtime": "tauri-rust",
+  "owner": "team-native-surfaces",
+  "port": null,
+  "strictUiGovernance": false,
+  "description": "Desktop Tauri v2 local-first shell with SQLite outbox and agent bridge."
+}

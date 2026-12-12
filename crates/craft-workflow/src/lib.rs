@@ -19,12 +19,13 @@ pub fn build_workflow_plan(code: &str) -> Option<WorkflowPlanResponse> {
         .workflows
         .into_iter()
         .find(|wf| wf.code.eq_ignore_ascii_case(code))?;
+    let step_slugs: Vec<String> = chain.steps.into_iter().map(|s| s.world_slug).collect();
     let mut seen = HashSet::new();
-    let acyclic = chain.steps.iter().all(|s| seen.insert(s.as_str()));
+    let acyclic = step_slugs.iter().all(|s| seen.insert(s.as_str()));
     Some(WorkflowPlanResponse {
         code: chain.code,
         name: chain.name,
         acyclic,
-        steps: chain.steps,
+        steps: step_slugs,
     })
 }

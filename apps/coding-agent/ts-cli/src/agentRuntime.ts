@@ -2,8 +2,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import { CodingAgentEvalArena } from './evalArena.ts';
 import {
   ForgeDurableStore,
+  type DurableEvalReplayRecord,
+  type DurableEvalRunRecord,
   type DurablePatchBatchRecord,
   type DurablePatchRecord,
   type DurablePipelineRecord,
@@ -123,7 +126,9 @@ export interface LiveForgeEvent {
     | 'pipeline.stage'
     | 'pipeline.checkpoint'
     | 'pipeline.completed'
-    | 'pipeline.aborted';
+    | 'pipeline.aborted'
+    | 'eval.completed'
+    | 'eval.replayed';
   sessionId: string;
   timestamp: string;
   data: Record<string, unknown>;
@@ -246,6 +251,7 @@ export class CodingAgentOrchestrator {
   public readonly store: ForgeDurableStore;
   public readonly mcpBroker: LocalMcpBroker;
   public readonly pipelines: PipelineOrchestrator;
+  public readonly evalArena: CodingAgentEvalArena;
   private readonly emitter?: OtelSpanEmitter;
   private readonly onLiveEvent?: (ev: LiveForgeEvent) => void;
 
@@ -263,6 +269,7 @@ export class CodingAgentOrchestrator {
     this.pipelines = new PipelineOrchestrator(this, (type, sessionId, data) =>
       this.emitLive(type, sessionId, data)
     );
+    this.evalArena = new CodingAgentEvalArena(this);
   }
 
   private emitLive(type: LiveForgeEvent['type'], sessionId: string, data: Record<string, unknown>) {
@@ -310,6 +317,8 @@ export class CodingAgentOrchestrator {
       recentPipelines: this.store.listPipelines(15) as DurablePipelineRecord[],
       stagedPatches: this.store.listPatches(40),
       patchBatches: this.store.listPatchBatches(20),
+      evalRuns: this.store.listEvalRuns(15) as DurableEvalRunRecord[],
+      evalReplays: this.store.listEvalReplays(15) as DurableEvalReplayRecord[],
     };
   }
 

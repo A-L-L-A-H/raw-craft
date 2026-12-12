@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/coding-agent",
+  "kind": "app",
+  "category": "surface-agent",
+  "runtime": "node-ts",
+  "owner": "team-forge-loom",
+  "port": null,
+  "strictUiGovernance": false,
+  "description": "Forge Loom Coding Agent CLI, Eval Arena, Policy Guard, MCP Broker, and Ratatui TUI v2."
+}

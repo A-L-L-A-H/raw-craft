@@ -15,14 +15,14 @@ import { runCraftDoctor } from '../../tooling/craft-doctor.ts';
 
 const ROOT = process.cwd();
 
-test('zero reverse-imports into src/ across ALL 10 packages in packages/*', () => {
+test('zero reverse-imports into src/ across ALL 11 packages in packages/*', () => {
   const packagesDir = path.join(ROOT, 'packages');
   const pkgDirs = fs
     .readdirSync(packagesDir, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name);
 
-  assert.equal(pkgDirs.length, 10, `Expected 10 shared packages, got ${pkgDirs.length}`);
+  assert.equal(pkgDirs.length, 11, `Expected 11 shared packages, got ${pkgDirs.length}`);
 
   const boundary = runArchitectureBoundaryCheck(ROOT);
   const reverseViolations = boundary.errors.filter((e) =>
@@ -115,9 +115,9 @@ test('Desktop Tauri v2 local harness is modularized with zero unsafe/unwrap and 
   assert.ok(csp.includes('http://localhost:4000'), 'CSP must allow local Rust Compute localhost:4000');
 });
 
-test('Polyglot Monorepo Doctor reports 8 diagnostic pillars with 0 failures', () => {
+test('Polyglot Monorepo Doctor reports 8+ diagnostic pillars with 0 failures', () => {
   const report = runCraftDoctor({ rootDir: ROOT });
-  assert.equal(report.checks.length, 8);
+  assert.ok(report.checks.length >= 8, `Expected >= 8 Doctor pillars, got ${report.checks.length}`);
   assert.equal(
     report.failedCount,
     0,

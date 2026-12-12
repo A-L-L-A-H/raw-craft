@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config ../../vite.config.ts",
-    "build": "vite build --config ../../vite.config.ts"
+    "build": "vite build --config ../../vite.config.ts",
+    "dev:next": "next dev -p 3001",
+    "build:next": "next build",
+    "start:next": "next start -p 3001"
   }
 }

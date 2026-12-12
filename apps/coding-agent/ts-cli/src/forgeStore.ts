@@ -156,6 +156,68 @@ export interface AgentSkillRecord {
   updatedAt: string;
 }
 
+export type EvalRunMode = 'deterministic' | 'live_hybrid';
+export type EvalProviderId = 'deterministic' | 'gemini' | 'openai-compatible';
+
+export interface EvalCaseResult {
+  caseId: string;
+  caseName: string;
+  category: 'patch-accuracy' | 'policy-guard' | 'auto-verify' | 'atomic-batch' | 'brain-mcp';
+  passed: boolean;
+  patchAccuracyPct: number;
+  autoVerifyChecked: boolean;
+  autoVerifyPassed: boolean;
+  policyCompliant: boolean;
+  latencyMs: number;
+  tokenCount: number;
+  evidence: string;
+}
+
+export interface DurableEvalRunRecord {
+  id: string;
+  label: string;
+  mode: EvalRunMode;
+  provider: EvalProviderId;
+  model: string;
+  status: 'passed' | 'partial' | 'failed';
+  totalCases: number;
+  passedCases: number;
+  overallScorePct: number;
+  patchAccuracyPct: number;
+  autoVerifyPassRatePct: number;
+  avgLatencyMs: number;
+  totalDurationMs: number;
+  totalTokens: number;
+  results: EvalCaseResult[];
+  createdAt: string;
+}
+
+export interface EvalReplayStep {
+  stepIndex: number;
+  toolCallId: string;
+  subAgent: string;
+  toolName: string;
+  originalOk: boolean;
+  replayOk: boolean;
+  originalDurationMs: number;
+  replayDurationMs: number;
+  driftStatus: 'identical' | 'latency_shift' | 'output_drift' | 'non_deterministic_skipped';
+  notes: string;
+}
+
+export interface DurableEvalReplayRecord {
+  id: string;
+  sourceSessionId: string;
+  sourceProvider: 'gemini' | 'openai-compatible' | 'deterministic';
+  sourceModel: string;
+  replayedStepsCount: number;
+  driftCount: number;
+  reproducibilityScorePct: number;
+  durationMs: number;
+  steps: EvalReplayStep[];
+  createdAt: string;
+}
+
 export interface OfflineWorkspaceSnapshot {
   formatVersion: 'craft-forge-snapshot-v1';
   exportedAt: string;
@@ -166,6 +228,8 @@ export interface OfflineWorkspaceSnapshot {
     skills: AgentSkillRecord[];
     sessions: DurableSessionRecord[];
     patches: DurablePatchRecord[];
+    evalRuns?: DurableEvalRunRecord[];
+    evalReplays?: DurableEvalReplayRecord[];
     brainChecksum: string;
     brainTasksCount: number;
   };
@@ -459,6 +523,19 @@ export class ForgeDurableStore {
         payload_json TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS forge_eval_runs (
+        id TEXT PRIMARY KEY,
+        mode TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS forge_eval_replays (
+        id TEXT PRIMARY KEY,
+        source_session_id TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
     `);
   }
 
@@ -589,6 +666,48 @@ export class ForgeDurableStore {
       .prepare('SELECT payload_json FROM forge_patch_batches WHERE id = ?')
       .get(id) as { payload_json: string } | undefined;
     return row ? (JSON.parse(row.payload_json) as DurablePatchBatchRecord) : null;
+  }
+
+  /* === EVAL ARENA & DETERMINISTIC REPLAY === */
+  public saveEvalRun(run: DurableEvalRunRecord): DurableEvalRunRecord {
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO forge_eval_runs (id, mode, provider, payload_json, created_at)
+         VALUES (?, ?, ?, ?, ?)`
+      )
+      .run(run.id, run.mode, run.provider, JSON.stringify(run), run.createdAt);
+    return run;
+  }
+
+  public listEvalRuns(limit = 40): DurableEvalRunRecord[] {
+    const rows = this.db
+      .prepare('SELECT payload_json FROM forge_eval_runs ORDER BY created_at DESC LIMIT ?')
+      .all(limit) as Array<{ payload_json: string }>;
+    return rows.map((r) => JSON.parse(r.payload_json) as DurableEvalRunRecord);
+  }
+
+  public getEvalRun(id: string): DurableEvalRunRecord | null {
+    const row = this.db
+      .prepare('SELECT payload_json FROM forge_eval_runs WHERE id = ?')
+      .get(id) as { payload_json: string } | undefined;
+    return row ? (JSON.parse(row.payload_json) as DurableEvalRunRecord) : null;
+  }
+
+  public saveEvalReplay(replay: DurableEvalReplayRecord): DurableEvalReplayRecord {
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO forge_eval_replays (id, source_session_id, payload_json, created_at)
+         VALUES (?, ?, ?, ?)`
+      )
+      .run(replay.id, replay.sourceSessionId, JSON.stringify(replay), replay.createdAt);
+    return replay;
+  }
+
+  public listEvalReplays(limit = 40): DurableEvalReplayRecord[] {
+    const rows = this.db
+      .prepare('SELECT payload_json FROM forge_eval_replays ORDER BY created_at DESC LIMIT ?')
+      .all(limit) as Array<{ payload_json: string }>;
+    return rows.map((r) => JSON.parse(r.payload_json) as DurableEvalReplayRecord);
   }
 
   /* === POLICY GUARD === */
@@ -801,6 +920,8 @@ export class ForgeDurableStore {
       skills: this.listSkills(),
       sessions: this.listSessions(50),
       patches: this.listPatches(100),
+      evalRuns: this.listEvalRuns(40),
+      evalReplays: this.listEvalReplays(40),
       brainChecksum,
       brainTasksCount,
     };
@@ -854,6 +975,12 @@ export class ForgeDurableStore {
     for (const p of snapshot.payload.patches ?? []) {
       this.savePatch(p);
       patchCount += 1;
+    }
+    for (const run of snapshot.payload.evalRuns ?? []) {
+      this.saveEvalRun(run);
+    }
+    for (const rep of snapshot.payload.evalReplays ?? []) {
+      this.saveEvalReplay(rep);
     }
 
     return {

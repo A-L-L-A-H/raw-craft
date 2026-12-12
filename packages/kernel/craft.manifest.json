@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/kernel",
+  "kind": "package",
+  "tier": 1,
+  "owner": "platform-architecture",
+  "description": "99-World registry, RBAC policies, canonical Workflow A-J chains, ORM model metadata, and shell layout."
+}

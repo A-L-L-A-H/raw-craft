@@ -8,8 +8,12 @@ pub const RBAC_POLICIES_RAW: &str = include_str!("../../../contracts/rbac-polici
 pub const WORKFLOWS_AJ_RAW: &str = include_str!("../../../contracts/workflows-a-j.json");
 pub const SCHEMA_VERSION_RAW: &str = include_str!("../../../contracts/schema-version.json");
 pub const SYNC_PROTOCOL_RAW: &str = include_str!("../../../contracts/sync-protocol.json");
+pub const CONTROL_PLANE_RAW: &str = include_str!("../../../contracts/control-plane.json");
 pub const API_ROUTES_RAW: &str = include_str!("../../../contracts/api-routes.json");
 pub const FORGE_LOOM_SCHEMA_RAW: &str = include_str!("../../../contracts/forge-loom.schema.json");
+pub const WORKSPACE_REGISTRY_RAW: &str = include_str!("../../../contracts/workspace-registry.json");
+pub const ENV_SCHEMA_RAW: &str = include_str!("../../../contracts/env-schema.json");
+pub const DESIGN_TOKENS_RAW: &str = include_str!("../../../contracts/design-tokens.json");
 
 #[derive(Debug, Error)]
 pub enum ContractError {
@@ -45,16 +49,41 @@ pub struct RbacContract {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct WorkflowStep {
+    pub world_slug: String,
+    pub action: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct WorkflowChain {
     pub code: String,
     pub name: String,
-    pub steps: Vec<String>,
+    pub steps: Vec<WorkflowStep>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkflowsContract {
     pub version: String,
     pub workflows: Vec<WorkflowChain>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceEntry {
+    pub id: String,
+    pub path: String,
+    pub category: String,
+    pub runtime: String,
+    pub owner: String,
+    pub description: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WorkspaceRegistryContract {
+    pub version: String,
+    pub owner: String,
+    pub apps: Vec<WorkspaceEntry>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -93,4 +122,8 @@ pub fn load_workflows_contract() -> Result<WorkflowsContract, ContractError> {
 
 pub fn load_forge_loom_contract() -> Result<ForgeLoomContract, ContractError> {
     Ok(serde_json::from_str(FORGE_LOOM_SCHEMA_RAW)?)
+}
+
+pub fn load_workspace_registry() -> Result<WorkspaceRegistryContract, ContractError> {
+    Ok(serde_json::from_str(WORKSPACE_REGISTRY_RAW)?)
 }

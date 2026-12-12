@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "craft-contracts",
+  "kind": "crate",
+  "role": "crate-contracts",
+  "owner": "platform-architecture"
+}

@@ -5,13 +5,18 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const repoRoot = import.meta.dirname;
+  const webRoot = path.resolve(repoRoot, 'apps/web');
+  const distDir = path.resolve(repoRoot, 'dist');
+
   return {
+    root: webRoot,
+    publicDir: path.resolve(repoRoot, 'public'),
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies apps/web/src/assets into dist/ so root-relative URLs like
+      // "/src/assets/images/..." still resolve in production builds.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -19,8 +24,7 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(import.meta.dirname, 'dist');
-          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
+          const srcAssets = path.resolve(webRoot, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -29,6 +33,8 @@ export default defineConfig(() => {
       },
     ],
     build: {
+      outDir: distDir,
+      emptyOutDir: true,
       rolldownOptions: {
         output: {
           codeSplitting: {
@@ -60,17 +66,18 @@ export default defineConfig(() => {
     },
     resolve: {
       alias: {
-        '@': path.resolve(import.meta.dirname, '.'),
-        '@craft/contracts': path.resolve(import.meta.dirname, 'packages/contracts/src/index.ts'),
-        '@craft/kernel': path.resolve(import.meta.dirname, 'packages/kernel/src/index.ts'),
-        '@craft/addons': path.resolve(import.meta.dirname, 'packages/addons/src/index.ts'),
-        '@craft/sync-client': path.resolve(import.meta.dirname, 'packages/sync-client/src/index.ts'),
-        '@craft/compute-bridge': path.resolve(import.meta.dirname, 'packages/compute-bridge/src/index.ts'),
-        '@craft/brain-engine': path.resolve(import.meta.dirname, 'packages/brain-engine/src/index.ts'),
-        '@craft/ui': path.resolve(import.meta.dirname, 'packages/ui/src/index.ts'),
-        '@craft/sfx': path.resolve(import.meta.dirname, 'packages/sfx/src/index.ts'),
-        '@craft/theme': path.resolve(import.meta.dirname, 'packages/theme/src/index.ts'),
-        '@craft/blocks': path.resolve(import.meta.dirname, 'packages/blocks/src/index.ts'),
+        '@': webRoot,
+        '@craft/contracts': path.resolve(repoRoot, 'packages/contracts/src/index.ts'),
+        '@craft/kernel': path.resolve(repoRoot, 'packages/kernel/src/index.ts'),
+        '@craft/addons': path.resolve(repoRoot, 'packages/addons/src/index.ts'),
+        '@craft/sync-client': path.resolve(repoRoot, 'packages/sync-client/src/index.ts'),
+        '@craft/compute-bridge': path.resolve(repoRoot, 'packages/compute-bridge/src/index.ts'),
+        '@craft/brain-engine': path.resolve(repoRoot, 'packages/brain-engine/src/index.ts'),
+        '@craft/ui': path.resolve(repoRoot, 'packages/ui/src/index.ts'),
+        '@craft/sfx': path.resolve(repoRoot, 'packages/sfx/src/index.ts'),
+        '@craft/theme': path.resolve(repoRoot, 'packages/theme/src/index.ts'),
+        '@craft/sdk': path.resolve(repoRoot, 'packages/sdk/src/index.ts'),
+        '@craft/blocks': path.resolve(repoRoot, 'packages/blocks/src/index.ts'),
       },
     },
     server: {

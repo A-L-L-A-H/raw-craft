@@ -1,4 +1,3 @@
-import React from 'react';
 
 export function CraftCrownMark({
   className = 'w-6 h-5',

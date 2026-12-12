@@ -133,3 +133,10 @@ export function resolveSyncConflict(params: {
     reason: 'Local/server HLC is newer than incoming offline mutation.',
   };
 }
+
+export {
+  CraftOfflineOutbox,
+  type QueuedOutboxItem,
+  type SyncConflictItem,
+} from './offlineOutbox.ts';
+

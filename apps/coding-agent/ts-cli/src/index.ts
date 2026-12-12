@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { buildBrainIndex } from '../../../../packages/brain-engine/src/index.ts';
+import { createCraftSdk } from '../../../../packages/sdk/src/index.ts';
 import { HybridLogicalClock } from '../../../../packages/sync-client/src/index.ts';
 import { computePkceS256 } from '../../../edge-cloudflare/src/controlPlaneCore.ts';
 import {
@@ -20,12 +21,25 @@ import {
   type StarterCartridgeCatalogEntry,
 } from './cartridgeMarketplace.ts';
 import {
+  CodingAgentEvalArena,
+  EVAL_BENCHMARK_CASES,
+  type EvalBenchmarkCaseSpec,
+  type EvalProviderScorecardEntry,
+  type RunEvalSuiteInput,
+} from './evalArena.ts';
+import {
   ForgeDurableStore,
   type AgentSkillRecord,
+  type DurableEvalReplayRecord,
+  type DurableEvalRunRecord,
   type DurablePatchBatchRecord,
   type DurablePatchRecord,
   type DurablePipelineRecord,
   type DurableSessionRecord,
+  type EvalCaseResult,
+  type EvalProviderId,
+  type EvalReplayStep,
+  type EvalRunMode,
   type McpServerRecord,
   type OfflineWorkspaceSnapshot,
   type PipelineRunStatus,
@@ -51,18 +65,32 @@ import {
   type ProviderStatusInfo,
 } from './providers.ts';
 import { CodingToolSandbox, type AllowlistedCheckName } from './toolSandbox.ts';
+import {
+  SwarmDagOrchestrator,
+  type SwarmBlackboardEntry,
+  type SwarmDagNode,
+  type SwarmEventPayload,
+  type SwarmFileLockRecord,
+  type SwarmLaneInput,
+  type SwarmNodeRole,
+  type SwarmNodeStatus,
+  type SwarmRunRecord,
+} from './swarmOrchestrator.ts';
 
 export {
   CODING_AGENT_MODEL,
+  CodingAgentEvalArena,
   CodingAgentOrchestrator,
   CodingToolSandbox,
   DEFAULT_POLICY_GUARD_CONFIG,
+  EVAL_BENCHMARK_CASES,
   ForgeDurableStore,
   GEMINI_CODING_MODEL,
   LocalMcpBroker,
   PipelineOrchestrator,
   STARTER_CARTRIDGE_CATALOG,
   SUB_AGENT_REGISTRY,
+  SwarmDagOrchestrator,
   buildPortableCartridgeFromStore,
   computeCartridgeChecksum,
   countDiffLines,
@@ -78,10 +106,18 @@ export type {
   AgentSkillRecord,
   AllowlistedCheckName,
   DualProviderId,
+  DurableEvalReplayRecord,
+  DurableEvalRunRecord,
   DurablePatchBatchRecord,
   DurablePatchRecord,
   DurablePipelineRecord,
   DurableSessionRecord,
+  EvalBenchmarkCaseSpec,
+  EvalCaseResult,
+  EvalProviderId,
+  EvalProviderScorecardEntry,
+  EvalReplayStep,
+  EvalRunMode,
   LaunchPipelineInput,
   LiveForgeEvent,
   McpJsonRpcRequest,
@@ -96,7 +132,16 @@ export type {
   PolicyGuardConfig,
   PortableCartridgePack,
   ProviderStatusInfo,
+  RunEvalSuiteInput,
   StarterCartridgeCatalogEntry,
+  SwarmBlackboardEntry,
+  SwarmDagNode,
+  SwarmEventPayload,
+  SwarmFileLockRecord,
+  SwarmLaneInput,
+  SwarmNodeRole,
+  SwarmNodeStatus,
+  SwarmRunRecord,
 };
 
 export interface CodingAgentSyncReport {
@@ -131,51 +176,41 @@ export async function runCodingAgentEdgeSync(options?: {
   const { index } = buildBrainIndex(brainDir);
   const hlc = new HybridLogicalClock('coding-agent-cli');
 
+  // Single-gate SDK configured to target the active edge/control-plane URL
+  const sdk = createCraftSdk({
+    baseUrl: edgeUrl,
+    controlPlanePrefix: '',
+  });
+
   // 1. Authenticate via OIDC PKCE S256
   const codeVerifier = crypto.randomBytes(32).toString('hex');
   const codeChallenge = computePkceS256(codeVerifier);
   const redirectUri = 'http://localhost:4319/callback';
 
-  const authzRes = await fetch(`${edgeUrl}/oauth/authorize`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      clientId: 'craft-coding-agent-tui',
-      redirectUri,
-      codeChallenge,
-      codeChallengeMethod: 'S256',
-      scope: 'openid profile craft:role craft:brain:read craft:brain:write craft:otel:write',
-      demoUserId: options?.demoUserId ?? 'usr-mina',
-    }),
+  const { code } = await sdk.controlPlane.oidcAuthorize({
+    clientId: 'craft-coding-agent-tui',
+    redirectUri,
+    codeChallenge,
+    codeChallengeMethod: 'S256',
+    scope: 'openid profile craft:role craft:brain:read craft:brain:write craft:otel:write',
+    demoUserId: options?.demoUserId ?? 'usr-mina',
   });
-  if (!authzRes.ok) {
-    throw new Error(`OIDC authorize failed (${authzRes.status}): ${await authzRes.text()}`);
-  }
-  const { code } = (await authzRes.json()) as { code: string };
 
-  const tokenRes = await fetch(`${edgeUrl}/oauth/token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      code,
-      clientId: 'craft-coding-agent-tui',
-      redirectUri,
-      codeVerifier,
-    }),
+  const tokens = await sdk.controlPlane.oidcExchangeToken({
+    code,
+    clientId: 'craft-coding-agent-tui',
+    redirectUri,
+    codeVerifier,
   });
-  if (!tokenRes.ok) {
-    throw new Error(`OIDC token exchange failed (${tokenRes.status}): ${await tokenRes.text()}`);
-  }
-  const tokens = (await tokenRes.json()) as { access_token: string };
-  const authHeaders = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${tokens.access_token}`,
-  };
+  sdk.auth.setToken(tokens.access_token);
 
-  const userinfoRes = await fetch(`${edgeUrl}/oauth/userinfo`, { headers: authHeaders });
-  const userinfo = userinfoRes.ok
-    ? ((await userinfoRes.json()) as { sub: string; role: string })
-    : null;
+  let userinfo: { sub: string; role: string } | null = null;
+  try {
+    const info = await sdk.controlPlane.oidcUserinfo(tokens.access_token);
+    userinfo = { sub: info.sub, role: info.role };
+  } catch {
+    userinfo = null;
+  }
 
   // 2. Push indexed brain tasks to Control Plane
   const syncedTasks = index.tasks.map((t) => ({
@@ -194,22 +229,15 @@ export async function runCodingAgentEdgeSync(options?: {
     updatedAt: t.updatedAt,
   }));
 
-  const pushRes = await fetch(`${edgeUrl}/v1/brain/sync/push`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: JSON.stringify({ tasks: syncedTasks }),
-  });
-  if (!pushRes.ok) {
-    throw new Error(`Brain sync push failed (${pushRes.status}): ${await pushRes.text()}`);
-  }
-  const pushJson = (await pushRes.json()) as { applied: number };
+  const pushJson = await sdk.controlPlane.pushBrainTasks(
+    { tasks: syncedTasks },
+    tokens.access_token
+  );
 
   // 3. Emit OTLP/HTTP Traces & Metrics to DX Tracker
   const durationMs = Math.max(1, Date.now() - startedMs);
-  const traceRes = await fetch(`${edgeUrl}/v1/traces`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: JSON.stringify({
+  const traceJson = await sdk.controlPlane.ingestTraces(
+    {
       resourceSpans: [
         {
           resource: {
@@ -237,14 +265,12 @@ export async function runCodingAgentEdgeSync(options?: {
           ],
         },
       ],
-    }),
-  });
-  const traceJson = (await traceRes.json()) as { acceptedSpans: number };
+    },
+    tokens.access_token
+  );
 
-  const metricRes = await fetch(`${edgeUrl}/v1/metrics`, {
-    method: 'POST',
-    headers: authHeaders,
-    body: JSON.stringify({
+  const metricJson = await sdk.controlPlane.ingestMetrics(
+    {
       metrics: [
         {
           serviceName: 'craft-coding-agent',
@@ -259,12 +285,16 @@ export async function runCodingAgentEdgeSync(options?: {
           unit: 'tokens',
         },
       ],
-    }),
-  });
-  const metricJson = (await metricRes.json()) as { acceptedMetrics: number };
+    },
+    tokens.access_token
+  );
 
-  const dxRes = await fetch(`${edgeUrl}/v1/dx/summary`);
-  const dxSummary = dxRes.ok ? await dxRes.json() : null;
+  let dxSummary: unknown = null;
+  try {
+    dxSummary = await sdk.controlPlane.getDxSummary();
+  } catch {
+    dxSummary = null;
+  }
 
   return {
     edgeUrl,
@@ -381,6 +411,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       })
       .catch((err) => {
         console.error('[coding-agent] Pipeline failed:', err instanceof Error ? err.message : err);
+        process.exit(1);
+      });
+  } else if (cmd === 'eval') {
+    const orchestrator = new CodingAgentOrchestrator({ workspaceRoot: process.cwd() });
+    orchestrator.evalArena
+      .runEvaluationSuite({ mode: 'deterministic' })
+      .then((run) => {
+        console.log(JSON.stringify(run, null, 2));
+        if (run.status === 'failed') process.exit(1);
+      })
+      .catch((err) => {
+        console.error('[coding-agent] Eval Arena failed:', err instanceof Error ? err.message : err);
         process.exit(1);
       });
   } else if (cmd === 'doctor') {

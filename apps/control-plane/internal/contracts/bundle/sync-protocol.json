@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "protocolVersion": "1.0.0",
+  "name": "CRAFT Local-First HLC Sync Protocol",
+  "clock": {
+    "type": "hybrid-logical-clock",
+    "format": "<iso-utc-ms>#<4-digit-counter>@<device-id>",
+    "maxDriftMs": 60000
+  },
+  "recordMetadataFields": [
+    { "name": "_hlc", "sqlType": "TEXT NOT NULL DEFAULT ''", "purpose": "Monotonic Hybrid Logical Clock for causal ordering" },
+    { "name": "_rev", "sqlType": "INTEGER NOT NULL DEFAULT 1", "purpose": "Optimistic concurrency revision counter" },
+    { "name": "_deleted_at", "sqlType": "TEXT", "purpose": "Tombstone timestamp for offline soft-delete propagation" },
+    { "name": "_device_id", "sqlType": "TEXT NOT NULL DEFAULT 'server'", "purpose": "Originating desktop/mobile/web/agent node" }
+  ],
+  "conflictPolicies": {
+    "collaborative_lww": {
+      "strategy": "last-write-wins-by-hlc",
+      "tieBreaker": "lexicographical-device-id",
+      "appliesToSensitivity": ["standard"]
+    },
+    "financial_authoritative": {
+      "strategy": "server-authoritative-rust-reconcile",
+      "emitAuditEvent": true,
+      "appliesToSensitivity": ["restricted", "privileged"],
+      "protectedWorldSlugs": [
+        "treasury",
+        "general-ledger",
+        "billing-mint",
+        "fpa-vault",
+        "tax-bureau",
+        "payroll-mint",
+        "identity-keep",
+        "threat-watch"
+      ]
+    }
+  },
+  "endpoints": {
+    "push": { "method": "POST", "path": "/api/sync/push", "idempotencyKeyHeader": "X-Craft-Sync-Batch-Id" },
+    "pull": { "method": "GET", "path": "/api/sync/pull", "queryParams": ["workspaceId", "sinceHlc", "limit"] },
+    "stream": { "method": "GET", "path": "/api/sync/stream", "transport": "text/event-stream" }
+  }
+}

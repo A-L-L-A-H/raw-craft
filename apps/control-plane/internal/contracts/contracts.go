@@ -1,0 +1,94 @@
+package contracts
+
+import (
+	"crypto/sha256"
+	"embed"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strings"
+)
+
+//go:embed bundle/*.json
+var embeddedBundle embed.FS
+
+type SchemaVersion struct {
+	SchemaVersion  string            `json:"schemaVersion"`
+	MasterChecksum string            `json:"masterChecksum"`
+	Files          map[string]string `json:"files"`
+}
+
+type WorkspaceApp struct {
+	ID       string `json:"id"`
+	Path     string `json:"path"`
+	Category string `json:"category"`
+	Runtime  string `json:"runtime"`
+	Owner    string `json:"owner"`
+}
+
+type WorkspaceRegistry struct {
+	Version string         `json:"version"`
+	Owner   string         `json:"owner"`
+	Apps    []WorkspaceApp `json:"apps"`
+}
+
+func LoadSchemaVersion() (*SchemaVersion, error) {
+	raw, err := embeddedBundle.ReadFile("bundle/schema-version.json")
+	if err != nil {
+		return nil, fmt.Errorf("read embedded schema-version.json: %w", err)
+	}
+	var out SchemaVersion
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("parse schema-version.json: %w", err)
+	}
+	return &out, nil
+}
+
+func LoadWorkspaceRegistry() (*WorkspaceRegistry, error) {
+	raw, err := embeddedBundle.ReadFile("bundle/workspace-registry.json")
+	if err != nil {
+		return nil, fmt.Errorf("read embedded workspace-registry.json: %w", err)
+	}
+	var out WorkspaceRegistry
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("parse workspace-registry.json: %w", err)
+	}
+	return &out, nil
+}
+
+// VerifyBundleIntegrity verifies every embedded JSON contract against schema-version.json
+// and recomputes the canonical SHA-256 masterChecksum identically to TypeScript and Rust.
+func VerifyBundleIntegrity() (*SchemaVersion, error) {
+	sv, err := LoadSchemaVersion()
+	if err != nil {
+		return nil, err
+	}
+
+	keys := make([]string, 0, len(sv.Files))
+	for name := range sv.Files {
+		keys = append(keys, name)
+	}
+	sort.Strings(keys)
+
+	var lines []string
+	for _, name := range keys {
+		expected := sv.Files[name]
+		raw, err := embeddedBundle.ReadFile("bundle/" + name)
+		if err != nil {
+			return nil, fmt.Errorf("missing embedded contract bundle/%s: %w", name, err)
+		}
+		sum := sha256.Sum256(raw)
+		actual := hex.EncodeToString(sum[:])
+		if actual != expected {
+			return nil, fmt.Errorf("contract checksum mismatch for %s: expected %s got %s", name, expected, actual)
+		}
+		lines = append(lines, fmt.Sprintf("%s:%s", name, actual))
+	}
+
+	master := sha256.Sum256([]byte(strings.Join(lines, "\n")))
+	if hex.EncodeToString(master[:]) != sv.MasterChecksum {
+		return nil, fmt.Errorf("master checksum mismatch in Go embedded contracts bundle")
+	}
+	return sv, nil
+}

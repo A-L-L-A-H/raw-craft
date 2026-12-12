@@ -1,0 +1,1020 @@
+import { getFastifyZodContract } from '@craft/contracts';
+import type {
+  AuthSessionSummary,
+  AuthUserRecord,
+  HealthStatus,
+  MetaInfo,
+  ModelDefinition,
+  NexusEventRecord,
+  NotificationRecord,
+  OrmRecord,
+  WorkItemRecord,
+  WorkspaceRecord,
+  WorkspaceSettingsRecord,
+} from '@craft/kernel';
+import { CraftTransport } from './transport.ts';
+import { createMegaWaveDomains } from './domains/megaWaveDomains.ts';
+import type {
+  AddonSummary,
+  AgentProposalDto,
+  AgentSkillDto,
+  AiSessionDto,
+  BrainDagCompiledDto,
+  BrainTaskDto,
+  CodingAgentSessionDto,
+  CodingAgentStatusDto,
+  ComputeParityBenchmarkDto,
+  ComputeStatusDto,
+  CraftDoctorReportDto,
+  CraftSdkConfig,
+  CraftStreamSubscription,
+  DesktopHarnessManifestDto,
+  DurablePipelineDto,
+  DxTelemetrySummaryDto,
+  EdgeBridgeStatusDto,
+  EdgeSyncLogEntryDto,
+  EvalArenaStateDto,
+  EvalProviderScorecardDto,
+  EvalReplayRecordDto,
+  EvalRunRecordDto,
+  LiveAgentStreamEvent,
+  McpServerDto,
+  OfflineWorkspaceSnapshotDto,
+  OidcDiscoveryDto,
+  OidcUserinfoDto,
+  PatchBatchDto,
+  PolicyEvaluationDto,
+  PolicyGuardConfigDto,
+  PortableCartridgePackDto,
+  StagedPatchDto,
+  StarterCartridgeCatalogItemDto,
+  SyncedBrainTaskDto,
+  WebhookDeliveryDto,
+  WebhookEndpointDto,
+  WorkflowRunDto,
+} from './types.ts';
+
+export function createCraftSdk(config?: CraftSdkConfig) {
+  const transport = new CraftTransport(config);
+
+  const system = {
+    getHealth: () => transport.requestJson<HealthStatus>('/api/health'),
+    getMeta: () => transport.requestJson<MetaInfo>('/api/meta'),
+    getRouteContract: (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', routePath: string) =>
+      getFastifyZodContract(method, routePath),
+  };
+
+  const auth = {
+    setToken: (token: string | null) => transport.setToken(token),
+    getToken: () => transport.getToken(),
+    listDemoUsers: () => transport.requestJson<{ users: AuthUserRecord[] }>('/api/auth/demo-users'),
+    demoLogin: (userId: string) =>
+      transport.requestJson<{ token: string; user: AuthUserRecord }>('/api/auth/demo-login', {
+        method: 'POST',
+        body: JSON.stringify({ userId }),
+      }),
+    register: (payload: {
+      email: string;
+      name: string;
+      password: string;
+      title?: string;
+      department?: string;
+      homeWorldSlug?: string;
+    }) =>
+      transport.requestJson<{ token: string; user: AuthUserRecord }>('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    login: (payload: { email: string; password: string }) =>
+      transport.requestJson<{ token: string; user: AuthUserRecord }>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    logout: () => transport.requestJson<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+    me: () =>
+      transport.requestJson<{ user: AuthUserRecord; sessions: AuthSessionSummary[] }>('/api/auth/me'),
+    updateProfile: (
+      payload: Partial<{
+        name: string;
+        title: string;
+        department: string;
+        homeWorldSlug: string;
+        bio: string;
+        avatarUrl: string;
+      }>
+    ) =>
+      transport.requestJson<{ user: AuthUserRecord }>('/api/auth/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+  };
+
+  const addons = {
+    list: (workspaceId: string) =>
+      transport.requestJson<{ addons: AddonSummary[] }>(
+        `/api/addons?workspaceId=${encodeURIComponent(workspaceId)}`
+      ),
+    toggle: (slug: string, workspaceId: string) =>
+      transport.requestJson<{ settings: WorkspaceSettingsRecord }>(
+        `/api/addons/${encodeURIComponent(slug)}/toggle`,
+        { method: 'POST', body: JSON.stringify({ workspaceId }) }
+      ),
+  };
+
+  const orm = {
+    listModels: () => transport.requestJson<{ models: ModelDefinition[] }>('/api/orm/models'),
+    search: (
+      model: string,
+      params?: { workspaceId?: string; search?: string; filters?: Record<string, string> }
+    ) => {
+      const query = new URLSearchParams();
+      if (params?.workspaceId) query.set('workspaceId', params.workspaceId);
+      if (params?.search) query.set('search', params.search);
+      if (params?.filters) {
+        for (const [k, v] of Object.entries(params.filters)) {
+          if (v) query.set(k, v);
+        }
+      }
+      const qs = query.toString();
+      return transport.requestJson<{ records: OrmRecord[] }>(
+        `/api/orm/${encodeURIComponent(model)}${qs ? `?${qs}` : ''}`
+      );
+    },
+    create: (model: string, workspaceId: string, values: Record<string, unknown>) =>
+      transport.requestJson<{ record: OrmRecord }>(`/api/orm/${encodeURIComponent(model)}`, {
+        method: 'POST',
+        body: JSON.stringify({ workspaceId, values }),
+      }),
+    write: (model: string, id: string, workspaceId: string, values: Record<string, unknown>) =>
+      transport.requestJson<{ record: OrmRecord }>(
+        `/api/orm/${encodeURIComponent(model)}/${encodeURIComponent(id)}`,
+        { method: 'PATCH', body: JSON.stringify({ workspaceId, values }) }
+      ),
+    unlink: (model: string, id: string, workspaceId: string) =>
+      transport.requestJson<{ ok: boolean }>(
+        `/api/orm/${encodeURIComponent(model)}/${encodeURIComponent(id)}?workspaceId=${encodeURIComponent(workspaceId)}`,
+        { method: 'DELETE' }
+      ),
+    action: (
+      model: string,
+      id: string,
+      actionName: string,
+      payload: Record<string, unknown> = {}
+    ) =>
+      transport.requestJson<{ record: OrmRecord; nexusEvent?: OrmRecord; notification?: OrmRecord }>(
+        `/api/orm/${encodeURIComponent(model)}/${encodeURIComponent(id)}/action/${encodeURIComponent(actionName)}`,
+        { method: 'POST', body: JSON.stringify(payload) }
+      ),
+  };
+
+  const workspaces = {
+    list: () => transport.requestJson<{ workspaces: WorkspaceRecord[] }>('/api/workspaces'),
+    getSettings: (workspaceId: string) =>
+      transport.requestJson<{ settings: WorkspaceSettingsRecord }>(
+        `/api/workspaces/${encodeURIComponent(workspaceId)}/settings`
+      ),
+    updateSettings: (
+      workspaceId: string,
+      payload: {
+        industryPackSlug?: string;
+        enabledWorlds?: string[];
+        enabledSubWorlds?: string[];
+        focusMode?: boolean;
+        progressiveMode?: 'focused' | 'full-99';
+      }
+    ) =>
+      transport.requestJson<{ settings: WorkspaceSettingsRecord }>(
+        `/api/workspaces/${encodeURIComponent(workspaceId)}/settings`,
+        { method: 'PATCH', body: JSON.stringify(payload) }
+      ),
+    getBellumOverview: (workspaceId: string) =>
+      transport.requestJson<{
+        stats: { totalWorlds: number; primaryWorlds: number; expansionWorlds: number };
+        totalWorlds: number;
+        itemCounts: Record<string, number>;
+        recordCounts: Record<string, number>;
+        sensitiveWorlds: string[];
+      }>(`/api/bellum?workspaceId=${encodeURIComponent(workspaceId)}`),
+  };
+
+  const nexus = {
+    listEvents: (workspaceId?: string, limit = 25) => {
+      const query = new URLSearchParams();
+      if (workspaceId) query.set('workspaceId', workspaceId);
+      query.set('limit', String(limit));
+      return transport.requestJson<{ events: NexusEventRecord[] }>(
+        `/api/nexus/events?${query.toString()}`
+      );
+    },
+    recordEvent: (payload: {
+      workspaceId: string;
+      fromWorldSlug: string;
+      toWorldSlug: string;
+      workflowCode?: string;
+      eventType: string;
+      summary: string;
+    }) =>
+      transport.requestJson<{ event: NexusEventRecord }>('/api/nexus/events', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+  };
+
+  const workItems = {
+    list: (params?: { workspaceId?: string; destinationSlug?: string }) => {
+      const query = new URLSearchParams();
+      if (params?.workspaceId) query.set('workspaceId', params.workspaceId);
+      if (params?.destinationSlug) query.set('destinationSlug', params.destinationSlug);
+      const qs = query.toString();
+      return transport.requestJson<{ items: WorkItemRecord[] }>(
+        `/api/work-items${qs ? `?${qs}` : ''}`
+      );
+    },
+    create: (payload: {
+      workspaceId: string;
+      destinationSlug: string;
+      title: string;
+      kind: WorkItemRecord['kind'];
+      priority: WorkItemRecord['priority'];
+      assignee?: string;
+    }) =>
+      transport.requestJson<{ item: WorkItemRecord }>('/api/work-items', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    update: (
+      id: string,
+      payload: Partial<{
+        title: string;
+        status: WorkItemRecord['status'];
+        priority: WorkItemRecord['priority'];
+        kind: WorkItemRecord['kind'];
+        assignee: string;
+        destinationSlug: string;
+        workspaceId: string;
+      }>
+    ) =>
+      transport.requestJson<{ item: WorkItemRecord }>(`/api/work-items/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+    updateStatus: (id: string, status: WorkItemRecord['status']) =>
+      transport.requestJson<{ item: WorkItemRecord }>(`/api/work-items/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      }),
+    delete: (id: string, workspaceId: string) =>
+      transport.requestJson<{ ok: boolean }>(
+        `/api/work-items/${encodeURIComponent(id)}?workspaceId=${encodeURIComponent(workspaceId)}`,
+        { method: 'DELETE' }
+      ),
+    handoff: (
+      id: string,
+      payload: { toWorldSlug: string; workspaceId: string; note?: string; workflowCode?: string }
+    ) =>
+      transport.requestJson<{
+        item: WorkItemRecord;
+        nexusEvent: NexusEventRecord;
+        notification: NotificationRecord;
+      }>(`/api/work-items/${encodeURIComponent(id)}/handoff`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+  };
+
+  const notifications = {
+    list: (workspaceId?: string) => {
+      const qs = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : '';
+      return transport.requestJson<{ notifications: NotificationRecord[] }>(
+        `/api/notifications${qs}`
+      );
+    },
+    markRead: (id: string) =>
+      transport.requestJson<{ ok: boolean }>(`/api/notifications/${encodeURIComponent(id)}/read`, {
+        method: 'PATCH',
+      }),
+    markAllRead: (workspaceId?: string) =>
+      transport.requestJson<{ updated: number }>('/api/notifications/read-all', {
+        method: 'POST',
+        body: JSON.stringify({ workspaceId }),
+      }),
+  };
+
+  const workflows = {
+    listRuns: (workspaceId: string) =>
+      transport.requestJson<{ runs: WorkflowRunDto[] }>(
+        `/api/workflows/runs?workspaceId=${encodeURIComponent(workspaceId)}`
+      ),
+    startRun: (payload: {
+      workspaceId: string;
+      workflowCode: string;
+      mode: 'preview' | 'live';
+    }) =>
+      transport.requestJson<{ run: WorkflowRunDto }>('/api/workflows/runs', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    stepRun: (runId: string) =>
+      transport.requestJson<{ run: WorkflowRunDto; committedEventSummary: string | null }>(
+        `/api/workflows/runs/${encodeURIComponent(runId)}/step`,
+        { method: 'POST' }
+      ),
+    resetRun: (runId: string) =>
+      transport.requestJson<{ run: WorkflowRunDto }>(
+        `/api/workflows/runs/${encodeURIComponent(runId)}/reset`,
+        { method: 'POST' }
+      ),
+  };
+
+  const streams = {
+    streamSignalTower: async (
+      payload: {
+        workspaceId: string;
+        worldSlug: string;
+        prompt: string;
+        sessionId?: string;
+      },
+      onChunk: (chunk: string) => void
+    ): Promise<{ sessionId: string; model: string }> => {
+      const done = await transport.streamPostSse<
+        typeof payload,
+        { sessionId?: string; model?: string }
+      >('/api/ai/stream', payload, { onChunk });
+      return {
+        sessionId: done.sessionId ?? payload.sessionId ?? '',
+        model: done.model ?? 'gemini-4-hydrogen',
+      };
+    },
+    subscribeAgentEvents: (handlers: {
+      onEvent: (event: LiveAgentStreamEvent) => void;
+      onOpen?: () => void;
+      onError?: () => void;
+    }): CraftStreamSubscription =>
+      transport.subscribeEventSource<LiveAgentStreamEvent>(
+        transport.resolveControlPlaneUrl('/agent/stream'),
+        {
+          onMessage: handlers.onEvent,
+          onOpen: handlers.onOpen,
+          onError: handlers.onError,
+          eventNames: ['forge.event'],
+          openEventNames: ['connected'],
+        }
+      ),
+    subscribeSyncEvents: (
+      workspaceId: string,
+      handlers: {
+        onEvent: (event: Record<string, unknown>) => void;
+        onOpen?: () => void;
+        onError?: () => void;
+      }
+    ): CraftStreamSubscription =>
+      transport.subscribeEventSource<Record<string, unknown>>(
+        transport.resolveUrl(`/api/sync/stream?workspaceId=${encodeURIComponent(workspaceId)}`),
+        {
+          onMessage: handlers.onEvent,
+          onOpen: handlers.onOpen,
+          onError: handlers.onError,
+        }
+      ),
+  };
+
+  const ai = {
+    getStatus: () => transport.requestJson<{ configured: boolean; model: string }>('/api/ai/status'),
+    listSessions: (workspaceId: string) =>
+      transport.requestJson<{ sessions: AiSessionDto[] }>(
+        `/api/ai/sessions?workspaceId=${encodeURIComponent(workspaceId)}`
+      ),
+    streamSignalTower: streams.streamSignalTower,
+    listProposals: (workspaceId: string) =>
+      transport.requestJson<{ proposals: AgentProposalDto[] }>(
+        `/api/ai/proposals?workspaceId=${encodeURIComponent(workspaceId)}`
+      ),
+    planMission: (payload: {
+      workspaceId: string;
+      agentPersona: string;
+      missionPrompt: string;
+    }) =>
+      transport.requestJson<{ proposals: AgentProposalDto[]; summary: string }>(
+        '/api/ai/agent-plan',
+        { method: 'POST', body: JSON.stringify(payload) }
+      ),
+    approveProposal: (id: string) =>
+      transport.requestJson<{ proposal: AgentProposalDto }>(
+        `/api/ai/proposals/${encodeURIComponent(id)}/approve`,
+        { method: 'POST' }
+      ),
+    rejectProposal: (id: string) =>
+      transport.requestJson<{ proposal: AgentProposalDto }>(
+        `/api/ai/proposals/${encodeURIComponent(id)}/reject`,
+        { method: 'POST' }
+      ),
+  };
+
+  const controlPlane = {
+    getOidcDiscovery: () =>
+      transport.requestControlPlaneJson<OidcDiscoveryDto>('/.well-known/openid-configuration'),
+    getOidcJwks: () =>
+      transport.requestControlPlaneJson<{ keys: Array<Record<string, unknown>> }>(
+        '/.well-known/jwks.json'
+      ),
+    oidcAuthorize: (payload: {
+      clientId: string;
+      redirectUri: string;
+      codeChallenge: string;
+      codeChallengeMethod: 'S256';
+      scope: string;
+      demoUserId?: string;
+    }) =>
+      transport.requestControlPlaneJson<{ code: string; expiresAt: number }>('/oauth/authorize', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    oidcExchangeToken: (payload: {
+      code: string;
+      clientId: string;
+      redirectUri: string;
+      codeVerifier: string;
+    }) =>
+      transport.requestControlPlaneJson<{
+        access_token: string;
+        id_token: string;
+        token_type: string;
+        expires_in: number;
+        scope: string;
+      }>('/oauth/token', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    oidcUserinfo: (accessToken?: string) =>
+      transport.requestControlPlaneJson<OidcUserinfoDto>('/oauth/userinfo', {
+        bearerToken: accessToken,
+      }),
+    listWebhookEndpoints: (workspaceId?: string) =>
+      transport.requestControlPlaneJson<{ endpoints: WebhookEndpointDto[] }>(
+        `/webhooks/endpoints${workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ''}`
+      ),
+    registerWebhookEndpoint: (payload: { workspaceId: string; url: string; events: string[] }) =>
+      transport.requestControlPlaneJson<{
+        endpoint: WebhookEndpointDto;
+        signingSecretPreview: string;
+      }>('/webhooks/endpoints', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    dispatchWebhookEvent: (payload: {
+      workspaceId: string;
+      eventType: string;
+      payload: Record<string, unknown>;
+    }) =>
+      transport.requestControlPlaneJson<{ deliveries: WebhookDeliveryDto[] }>(
+        '/webhooks/dispatch',
+        { method: 'POST', body: JSON.stringify(payload) }
+      ),
+    listWebhookDeliveries: () =>
+      transport.requestControlPlaneJson<{ deliveries: WebhookDeliveryDto[] }>(
+        '/webhooks/deliveries'
+      ),
+    getDxSummary: () => transport.requestControlPlaneJson<DxTelemetrySummaryDto>('/v1/dx/summary'),
+    ingestTraces: (payload: Record<string, unknown>, bearerToken?: string) =>
+      transport.requestControlPlaneJson<{ acceptedSpans: number }>('/v1/traces', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        bearerToken,
+      }),
+    ingestMetrics: (
+      payload: {
+        metrics: Array<{
+          serviceName: string;
+          name: string;
+          value: number;
+          unit?: string;
+        }>;
+      },
+      bearerToken?: string
+    ) =>
+      transport.requestControlPlaneJson<{ acceptedMetrics: number }>('/v1/metrics', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        bearerToken,
+      }),
+    pushBrainTasks: (payload: { tasks: SyncedBrainTaskDto[] }, bearerToken?: string) =>
+      transport.requestControlPlaneJson<{ applied: number; ignoredStale?: number }>(
+        '/v1/brain/sync/push',
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+          bearerToken,
+        }
+      ),
+    pullBrainTasks: () =>
+      transport.requestControlPlaneJson<{ tasks: SyncedBrainTaskDto[]; count: number }>(
+        '/v1/brain/sync/pull'
+      ),
+    getBrainStatus: () =>
+      transport.requestControlPlaneJson<{
+        syncedTasksCount: number;
+        dx: DxTelemetrySummaryDto;
+        contracts: {
+          schemaVersion: string;
+          masterChecksum: string;
+          totalWorlds: number;
+          workflowsCount: number;
+        };
+      }>('/v1/brain/status'),
+    syncLocalBrain: () =>
+      transport.requestControlPlaneJson<{
+        synced: boolean;
+        applied: number;
+        ignoredStale: number;
+        checksum: string;
+        readyQueue: string[];
+        cycles: string[][];
+        tasks: SyncedBrainTaskDto[];
+      }>('/v1/brain/sync/local', { method: 'POST' }),
+    runDoctor: () => transport.requestControlPlaneJson<CraftDoctorReportDto>('/doctor'),
+    getEdgeBridgeStatus: () =>
+      transport.requestControlPlaneJson<EdgeBridgeStatusDto>('/edge/status'),
+    probeEdgeBridge: (forceDryRun = false) =>
+      transport.requestControlPlaneJson<{
+        entry: EdgeSyncLogEntryDto;
+        health: Record<string, unknown>;
+        discoveryIssuer: string | null;
+        status: EdgeBridgeStatusDto;
+      }>('/edge/probe', {
+        method: 'POST',
+        body: JSON.stringify({ forceDryRun }),
+      }),
+    pushEdgeBridge: () =>
+      transport.requestControlPlaneJson<{
+        entry: EdgeSyncLogEntryDto;
+        pushedTasks: number;
+        pushedSpans: number;
+        status: EdgeBridgeStatusDto;
+      }>('/edge/push', { method: 'POST' }),
+    pullEdgeBridge: (sinceHlc?: string) =>
+      transport.requestControlPlaneJson<{
+        entry: EdgeSyncLogEntryDto;
+        applied: number;
+        ignoredStale: number;
+        tasksCount: number;
+        status: EdgeBridgeStatusDto;
+      }>('/edge/pull', {
+        method: 'POST',
+        body: JSON.stringify({ sinceHlc }),
+      }),
+  };
+
+  const forgeLoom = {
+    getStatus: () => transport.requestControlPlaneJson<CodingAgentStatusDto>('/agent/status'),
+    runVerifier: (payload?: {
+      checks?: string[];
+      taskId?: string;
+      inspectQuery?: string;
+      pinnedFiles?: string[];
+    }) =>
+      transport.requestControlPlaneJson<{
+        session: CodingAgentSessionDto;
+        dx: DxTelemetrySummaryDto;
+      }>('/agent/verify', { method: 'POST', body: JSON.stringify(payload ?? {}) }),
+    runSession: (payload: {
+      prompt: string;
+      provider?: 'gemini' | 'openai-compatible';
+      taskId?: string;
+      pinnedFiles?: string[];
+    }) =>
+      transport.requestControlPlaneJson<{
+        session: CodingAgentSessionDto;
+        stagedPatches: StagedPatchDto[];
+        dx: DxTelemetrySummaryDto;
+      }>('/agent/sessions', { method: 'POST', body: JSON.stringify(payload) }),
+    listPipelines: () =>
+      transport.requestControlPlaneJson<{ pipelines: DurablePipelineDto[] }>('/agent/pipelines'),
+    launchPipeline: (payload: {
+      goal: string;
+      taskId?: string | null;
+      provider?: 'gemini' | 'openai-compatible';
+      pinnedFiles?: string[];
+      checks?: string[];
+    }) =>
+      transport.requestControlPlaneJson<{
+        pipeline: DurablePipelineDto;
+        stagedPatches: StagedPatchDto[];
+        dx: DxTelemetrySummaryDto;
+      }>('/agent/pipelines', { method: 'POST', body: JSON.stringify(payload) }),
+    resumePipeline: (pipelineId: string, checks?: string[]) =>
+      transport.requestControlPlaneJson<{
+        pipeline: DurablePipelineDto;
+        dx: DxTelemetrySummaryDto;
+      }>(`/agent/pipelines/${encodeURIComponent(pipelineId)}/resume`, {
+        method: 'POST',
+        body: JSON.stringify({ checks }),
+      }),
+    abortPipeline: (pipelineId: string, reason?: string) =>
+      transport.requestControlPlaneJson<{ pipeline: DurablePipelineDto }>(
+        `/agent/pipelines/${encodeURIComponent(pipelineId)}/abort`,
+        { method: 'POST', body: JSON.stringify({ reason }) }
+      ),
+    stagePatch: (payload: {
+      filePath: string;
+      oldSnippet: string;
+      newSnippet: string;
+      rationale: string;
+      subAgent?: string;
+    }) =>
+      transport.requestControlPlaneJson<{ patch: StagedPatchDto }>('/agent/patches/stage', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    approvePatch: (patchId: string) =>
+      transport.requestControlPlaneJson<{ patch: StagedPatchDto; autoRolledBack?: boolean }>(
+        `/agent/patches/${encodeURIComponent(patchId)}/approve`,
+        { method: 'POST' }
+      ),
+    rejectPatch: (patchId: string) =>
+      transport.requestControlPlaneJson<{ patch: StagedPatchDto }>(
+        `/agent/patches/${encodeURIComponent(patchId)}/reject`,
+        { method: 'POST' }
+      ),
+    rollbackPatch: (patchId: string, reason?: string) =>
+      transport.requestControlPlaneJson<{ patch: StagedPatchDto }>(
+        `/agent/patches/${encodeURIComponent(patchId)}/rollback`,
+        { method: 'POST', body: JSON.stringify({ reason }) }
+      ),
+    listPatchBatches: () =>
+      transport.requestControlPlaneJson<{ batches: PatchBatchDto[] }>('/agent/batches'),
+    stagePatchBatch: (payload: {
+      title: string;
+      subAgent?: string;
+      edits: Array<{
+        filePath: string;
+        oldSnippet: string;
+        newSnippet: string;
+        rationale?: string;
+      }>;
+    }) =>
+      transport.requestControlPlaneJson<{ batch: PatchBatchDto; patches: StagedPatchDto[] }>(
+        '/agent/batches/stage',
+        { method: 'POST', body: JSON.stringify(payload) }
+      ),
+    approvePatchBatch: (batchId: string) =>
+      transport.requestControlPlaneJson<{
+        batch: PatchBatchDto;
+        patches: StagedPatchDto[];
+        autoRolledBack: boolean;
+      }>(`/agent/batches/${encodeURIComponent(batchId)}/approve`, { method: 'POST' }),
+    rejectPatchBatch: (batchId: string) =>
+      transport.requestControlPlaneJson<{ batch: PatchBatchDto; patches: StagedPatchDto[] }>(
+        `/agent/batches/${encodeURIComponent(batchId)}/reject`,
+        { method: 'POST' }
+      ),
+    rollbackPatchBatch: (batchId: string, reason?: string) =>
+      transport.requestControlPlaneJson<{ batch: PatchBatchDto; patches: StagedPatchDto[] }>(
+        `/agent/batches/${encodeURIComponent(batchId)}/rollback`,
+        { method: 'POST', body: JSON.stringify({ reason }) }
+      ),
+    explorerTree: (dir = '.') =>
+      transport.requestControlPlaneJson<{
+        directory: string;
+        entries: Array<{ path: string; kind: 'file' | 'dir'; sizeBytes?: number }>;
+      }>(`/explorer/tree?dir=${encodeURIComponent(dir)}`),
+    explorerReadFile: (filePath: string, start = 1, end = 260) =>
+      transport.requestControlPlaneJson<{
+        filePath: string;
+        totalLines: number;
+        startLine: number;
+        endLine: number;
+        content: string;
+      }>(`/explorer/file?path=${encodeURIComponent(filePath)}&start=${start}&end=${end}`),
+    explorerGrep: (q: string, dir = '.') =>
+      transport.requestControlPlaneJson<{
+        query: string;
+        matches: Array<{ filePath: string; line: number; preview: string }>;
+      }>(`/explorer/grep?q=${encodeURIComponent(q)}&dir=${encodeURIComponent(dir)}`),
+    listMcpServers: () =>
+      transport.requestControlPlaneJson<{ servers: McpServerDto[] }>('/mcp/servers'),
+    updateMcpServer: (
+      id: string,
+      payload: { enabled?: boolean; assignedSubAgents?: string[] }
+    ) =>
+      transport.requestControlPlaneJson<{ server: McpServerDto }>(
+        `/mcp/servers/${encodeURIComponent(id)}`,
+        { method: 'PATCH', body: JSON.stringify(payload) }
+      ),
+    invokeMcpRpc: (payload: {
+      method: 'tools/list' | 'tools/call';
+      params?: { name?: string; arguments?: Record<string, unknown> };
+    }) =>
+      transport.requestControlPlaneJson<{
+        jsonrpc: '2.0';
+        id: string | number;
+        result?: unknown;
+        error?: { code: number; message: string };
+      }>('/mcp/rpc', {
+        method: 'POST',
+        body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), ...payload }),
+      }),
+    listSkills: () => transport.requestControlPlaneJson<{ skills: AgentSkillDto[] }>('/skills'),
+    createSkill: (payload: {
+      name: string;
+      slug?: string;
+      category: AgentSkillDto['category'];
+      description: string;
+      instructionPrompt: string;
+      mountedSubAgents: string[];
+      safetyTier: AgentSkillDto['safetyTier'];
+    }) =>
+      transport.requestControlPlaneJson<{ skill: AgentSkillDto }>('/skills', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    updateSkill: (
+      id: string,
+      payload: Partial<
+        Pick<
+          AgentSkillDto,
+          'name' | 'description' | 'instructionPrompt' | 'enabled' | 'mountedSubAgents'
+        >
+      >
+    ) =>
+      transport.requestControlPlaneJson<{ skill: AgentSkillDto }>(
+        `/skills/${encodeURIComponent(id)}`,
+        { method: 'PATCH', body: JSON.stringify(payload) }
+      ),
+    deleteSkill: (id: string) =>
+      transport.requestControlPlaneJson<{ deleted: boolean; id: string }>(
+        `/skills/${encodeURIComponent(id)}`,
+        { method: 'DELETE' }
+      ),
+    listCartridgeCatalog: () =>
+      transport.requestControlPlaneJson<{ catalog: StarterCartridgeCatalogItemDto[] }>(
+        '/cartridges/catalog'
+      ),
+    installStarterCartridge: (packId: string) =>
+      transport.requestControlPlaneJson<{
+        packId: string;
+        name: string;
+        installedSkills: number;
+        updatedMcpBindings: number;
+      }>('/cartridges/install', { method: 'POST', body: JSON.stringify({ packId }) }),
+    exportCartridgePack: (name?: string) =>
+      transport.requestControlPlaneJson<PortableCartridgePackDto>(
+        name ? `/cartridges/export?name=${encodeURIComponent(name)}` : '/cartridges/export'
+      ),
+    importCartridgePack: (pack: PortableCartridgePackDto) =>
+      transport.requestControlPlaneJson<{
+        packId: string;
+        name: string;
+        installedSkills: number;
+        updatedMcpBindings: number;
+      }>('/cartridges/import', { method: 'POST', body: JSON.stringify(pack) }),
+    getPolicyGuard: () =>
+      transport.requestControlPlaneJson<{ policy: PolicyGuardConfigDto }>('/policy'),
+    updatePolicyGuard: (payload: Partial<PolicyGuardConfigDto>) =>
+      transport.requestControlPlaneJson<{ policy: PolicyGuardConfigDto }>('/policy', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+    evaluatePolicyPath: (payload: {
+      filePath: string;
+      unifiedDiff?: string;
+      actorRole?: string;
+    }) =>
+      transport.requestControlPlaneJson<{ evaluation: PolicyEvaluationDto }>('/policy/evaluate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    exportWorkspaceSnapshot: () =>
+      transport.requestControlPlaneJson<OfflineWorkspaceSnapshotDto>('/snapshot/export'),
+    importWorkspaceSnapshot: (snapshot: OfflineWorkspaceSnapshotDto) =>
+      transport.requestControlPlaneJson<{
+        verified: boolean;
+        restored: {
+          policy: boolean;
+          mcpServers: number;
+          skills: number;
+          sessions: number;
+          patches: number;
+        };
+      }>('/snapshot/import', { method: 'POST', body: JSON.stringify(snapshot) }),
+    getBrainDag: () => transport.requestControlPlaneJson<BrainDagCompiledDto>('/brain/dag'),
+    upsertBrainTask: (payload: {
+      id: string;
+      title: string;
+      status: 'backlog' | 'ready' | 'in_progress' | 'review' | 'blocked' | 'done';
+      priority: 'P0' | 'P1' | 'P2' | 'P3';
+      domain: string;
+      worldSlug: string;
+      owner: string;
+      dependsOn: string[];
+      tags: string[];
+      bodyMarkdown?: string;
+    }) =>
+      transport.requestControlPlaneJson<{
+        task: BrainTaskDto;
+        index: BrainDagCompiledDto['index'];
+        graph: BrainDagCompiledDto['graph'];
+      }>('/brain/tasks', { method: 'POST', body: JSON.stringify(payload) }),
+    deleteBrainTask: (taskId: string) =>
+      transport.requestControlPlaneJson<{
+        deletedId: string;
+        index: BrainDagCompiledDto['index'];
+        graph: BrainDagCompiledDto['graph'];
+      }>(`/brain/tasks/${encodeURIComponent(taskId)}`, { method: 'DELETE' }),
+    getEvals: () => transport.requestControlPlaneJson<EvalArenaStateDto>('/agent/evals'),
+    runEval: (payload: {
+      mode: 'deterministic' | 'live_hybrid';
+      provider?: 'deterministic' | 'gemini' | 'openai-compatible';
+      caseIds?: string[];
+      label?: string;
+    }) =>
+      transport.requestControlPlaneJson<{
+        run: EvalRunRecordDto;
+        scorecard: EvalProviderScorecardDto[];
+      }>('/agent/evals/run', { method: 'POST', body: JSON.stringify(payload) }),
+    replaySession: (sessionId: string) =>
+      transport.requestControlPlaneJson<{ replay: EvalReplayRecordDto }>('/agent/evals/replay', {
+        method: 'POST',
+        body: JSON.stringify({ sessionId }),
+      }),
+  };
+
+  const compute = {
+    getStatus: () => transport.requestJson<ComputeStatusDto>('/api/compute/status'),
+    runBenchmark: () =>
+      transport.requestJson<ComputeParityBenchmarkDto>('/api/compute/benchmark', {
+        method: 'POST',
+      }),
+    getDesktopHarness: () =>
+      transport.requestJson<DesktopHarnessManifestDto>('/api/desktop/harness'),
+    listAuditChain: () =>
+      transport.requestJson<{
+        entries: Array<{
+          id: string;
+          actorId: string;
+          action: string;
+          target: string;
+          entryHash: string;
+          prevHash: string;
+          createdAt: string;
+        }>;
+      }>('/api/audit/chain'),
+  };
+
+  /** Flat convenience facade preserving 1-to-1 ergonomics for screens migrating from craftApi. */
+  const megaWave = createMegaWaveDomains(transport);
+
+  const api = {
+    getHealth: system.getHealth,
+    getMeta: system.getMeta,
+    listDemoUsers: auth.listDemoUsers,
+    demoLogin: auth.demoLogin,
+    register: auth.register,
+    login: auth.login,
+    logout: auth.logout,
+    getAuthMe: auth.me,
+    updateAuthProfile: auth.updateProfile,
+    listAddons: addons.list,
+    toggleAddon: addons.toggle,
+    listOrmModels: orm.listModels,
+    ormSearch: orm.search,
+    ormCreate: orm.create,
+    ormWrite: orm.write,
+    ormUnlink: orm.unlink,
+    ormAction: orm.action,
+    listWorkspaces: workspaces.list,
+    getWorkspaceSettings: workspaces.getSettings,
+    updateWorkspaceSettings: workspaces.updateSettings,
+    getBellumOverview: workspaces.getBellumOverview,
+    listNexusEvents: nexus.listEvents,
+    recordNexusEvent: nexus.recordEvent,
+    listWorkItems: workItems.list,
+    createWorkItem: workItems.create,
+    updateWorkItem: workItems.update,
+    updateWorkItemStatus: workItems.updateStatus,
+    deleteWorkItem: workItems.delete,
+    handoffWorkItem: workItems.handoff,
+    listNotifications: notifications.list,
+    markNotificationRead: notifications.markRead,
+    markAllNotificationsRead: notifications.markAllRead,
+    listWorkflowRuns: workflows.listRuns,
+    startWorkflowRun: workflows.startRun,
+    stepWorkflowRun: workflows.stepRun,
+    resetWorkflowRun: workflows.resetRun,
+    getAiStatus: ai.getStatus,
+    listAiSessions: ai.listSessions,
+    streamSignalTower: ai.streamSignalTower,
+    listAgentProposals: ai.listProposals,
+    planCrewAgentMission: ai.planMission,
+    approveAgentProposal: ai.approveProposal,
+    rejectAgentProposal: ai.rejectProposal,
+    getOidcDiscovery: controlPlane.getOidcDiscovery,
+    getOidcJwks: controlPlane.getOidcJwks,
+    oidcAuthorize: controlPlane.oidcAuthorize,
+    oidcExchangeToken: controlPlane.oidcExchangeToken,
+    oidcUserinfo: controlPlane.oidcUserinfo,
+    listWebhookEndpoints: controlPlane.listWebhookEndpoints,
+    registerWebhookEndpoint: controlPlane.registerWebhookEndpoint,
+    dispatchWebhookEvent: controlPlane.dispatchWebhookEvent,
+    listWebhookDeliveries: controlPlane.listWebhookDeliveries,
+    getDxSummary: controlPlane.getDxSummary,
+    getBrainSyncPull: controlPlane.pullBrainTasks,
+    getBrainControlPlaneStatus: controlPlane.getBrainStatus,
+    syncLocalBrainToControlPlane: controlPlane.syncLocalBrain,
+    runMonorepoDoctor: controlPlane.runDoctor,
+    getEdgeBridgeStatus: controlPlane.getEdgeBridgeStatus,
+    probeEdgeBridge: controlPlane.probeEdgeBridge,
+    pushEdgeBridge: controlPlane.pushEdgeBridge,
+    pullEdgeBridge: controlPlane.pullEdgeBridge,
+    getCodingAgentStatus: forgeLoom.getStatus,
+    runCodingAgentVerifier: forgeLoom.runVerifier,
+    runCodingAgentSession: forgeLoom.runSession,
+    listPipelines: forgeLoom.listPipelines,
+    launchPipeline: forgeLoom.launchPipeline,
+    resumePipeline: forgeLoom.resumePipeline,
+    abortPipeline: forgeLoom.abortPipeline,
+    stageCodingAgentPatch: forgeLoom.stagePatch,
+    approveCodingAgentPatch: forgeLoom.approvePatch,
+    rejectCodingAgentPatch: forgeLoom.rejectPatch,
+    rollbackCodingAgentPatch: forgeLoom.rollbackPatch,
+    listPatchBatches: forgeLoom.listPatchBatches,
+    stagePatchBatch: forgeLoom.stagePatchBatch,
+    approvePatchBatch: forgeLoom.approvePatchBatch,
+    rejectPatchBatch: forgeLoom.rejectPatchBatch,
+    rollbackPatchBatch: forgeLoom.rollbackPatchBatch,
+    explorerTree: forgeLoom.explorerTree,
+    explorerReadFile: forgeLoom.explorerReadFile,
+    explorerGrep: forgeLoom.explorerGrep,
+    listMcpServers: forgeLoom.listMcpServers,
+    updateMcpServer: forgeLoom.updateMcpServer,
+    invokeMcpRpc: forgeLoom.invokeMcpRpc,
+    listSkills: forgeLoom.listSkills,
+    createSkill: forgeLoom.createSkill,
+    updateSkill: forgeLoom.updateSkill,
+    deleteSkill: forgeLoom.deleteSkill,
+    listCartridgeCatalog: forgeLoom.listCartridgeCatalog,
+    installStarterCartridge: forgeLoom.installStarterCartridge,
+    exportCartridgePack: forgeLoom.exportCartridgePack,
+    importCartridgePack: forgeLoom.importCartridgePack,
+    getPolicyGuard: forgeLoom.getPolicyGuard,
+    updatePolicyGuard: forgeLoom.updatePolicyGuard,
+    evaluatePolicyPath: forgeLoom.evaluatePolicyPath,
+    exportWorkspaceSnapshot: forgeLoom.exportWorkspaceSnapshot,
+    importWorkspaceSnapshot: forgeLoom.importWorkspaceSnapshot,
+    getBrainDag: forgeLoom.getBrainDag,
+    upsertBrainTask: forgeLoom.upsertBrainTask,
+    deleteBrainTask: forgeLoom.deleteBrainTask,
+    getAgentEvals: forgeLoom.getEvals,
+    runAgentEval: forgeLoom.runEval,
+    replayAgentSession: forgeLoom.replaySession,
+    getComputeStatus: compute.getStatus,
+    runComputeBenchmark: compute.runBenchmark,
+    getDesktopHarness: compute.getDesktopHarness,
+    listAuditChain: compute.listAuditChain,
+    getBootstrap: megaWave.bootstrap.get,
+    getOpenApiSpec: megaWave.bootstrap.getOpenApiSpec,
+    syncPush: megaWave.sync.push,
+    syncPull: megaWave.sync.pull,
+    listSwarmRuns: megaWave.swarm.list,
+    runSwarmDag: megaWave.swarm.run,
+    getSwarmRun: megaWave.swarm.get,
+  };
+
+  return {
+    transport,
+    system,
+    auth,
+    addons,
+    orm,
+    workspaces,
+    nexus,
+    workItems,
+    notifications,
+    workflows,
+    ai,
+    controlPlane,
+    forgeLoom,
+    compute,
+    streams,
+    bootstrap: megaWave.bootstrap,
+    sync: megaWave.sync,
+    swarm: megaWave.swarm,
+    realtime: megaWave.realtime,
+    api,
+  };
+}
+
+export type CraftSdkClient = ReturnType<typeof createCraftSdk>;
+
+/** Default browser singleton communicating with same-origin Fastify 5 Data Plane. */
+export const craftSdk: CraftSdkClient = createCraftSdk();
+
+/** Flat browser singleton facade for ergonomic calls. */
+export const craftApi = craftSdk.api;
+
+export function setAuthToken(token: string | null): void {
+  craftSdk.auth.setToken(token);
+}
+
+export function getAuthToken(): string | null {
+  return craftSdk.auth.getToken();
+}

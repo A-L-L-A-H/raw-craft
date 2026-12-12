@@ -15,7 +15,10 @@ pub async fn meta(_ctx: State<AppContext>) -> Result<Response> {
         "destinationsCount": 27,
         "addonsCount": orm_sync::DEFAULT_ADDONS_COUNT,
         "modelsCount": orm_sync::DEFAULT_MODELS_COUNT,
-        "databaseEngine": "SQLite (Odoo-Style Declarative Auto-Sync)"
+        "databaseEngine": "SQLite WAL (Odoo-Style Declarative Auto-Sync)",
+        "openApiVersion": "3.1.0",
+        "realtimeTransport": "SSE",
+        "swarmMode": "parallel-dag"
     }))
 }
 

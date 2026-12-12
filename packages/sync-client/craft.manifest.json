@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/sync-client",
+  "kind": "package",
+  "tier": 1,
+  "owner": "team-data-plane",
+  "description": "Hybrid Logical Clock (HLC) and deterministic LWW/financial-review conflict resolver."
+}

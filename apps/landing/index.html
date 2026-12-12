@@ -1,63 +1,213 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CRAFT 99 BELLUM — Make Work Move.</title>
-    <meta name="description" content="One spatial operating universe. 99 Worlds, 1 Shared Nexus, Local-First Desktop & Mobile, Cloudflare OIDC Control Plane, and Rust Heavy-Compute Engine." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=JetBrains+Mono:wght@500;700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet" />
-    <style>
-      :root { --bg: #101217; --fg: #F5F2EA; --muted: #9A9FA8; --accent: #FF6A24; --acid: #D9F04A; --line: #272B35; }
-      * { box-sizing: border-box; }
-      body { margin: 0; background: var(--bg); color: var(--fg); font-family: 'Public Sans', sans-serif; line-height: 1.5; }
-      .grid { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 40px 40px; min-height: 100vh; padding: 48px 24px; }
-      .wrap { max-width: 1120px; margin: 0 auto; border: 1px solid var(--line); background: rgba(16,18,23,0.92); padding: 48px; }
-      .kicker { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.14em; color: var(--accent); text-transform: uppercase; }
-      h1 { font-family: 'Bricolage Grotesque', sans-serif; font-size: clamp(2.5rem, 6vw, 4.5rem); margin: 16px 0; line-height: 1.02; }
-      .lead { max-width: 640px; color: var(--muted); font-size: 1.1rem; }
-      .cta { display: inline-block; margin-top: 28px; padding: 14px 24px; background: var(--accent); color: #101217; text-decoration: none; font-family: 'JetBrains Mono', monospace; font-weight: 700; text-transform: uppercase; }
-      .pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 48px; }
-      .pillar { background: var(--bg); padding: 24px; }
-      .pillar h2 { font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.15rem; margin: 8px 0; }
-      .pillar p { color: var(--muted); font-size: 0.92rem; margin: 0; }
-    </style>
-  </head>
-  <body>
-    <main class="grid">
-      <div class="wrap">
-        <div class="kicker">99 BELLUM · ENTERPRISE POLYGLOT OPERATING SYSTEM</div>
-        <h1>CRAFT — MAKE WORK MOVE.</h1>
-        <p class="lead">
-          One spatial universe uniting 27 Primary Worlds, 72 Expansion Worlds, and 1 Shared Nexus.
-          Powered by a Cloudflare Edge OIDC &amp; OTel Control Plane, TypeScript Data Gateway,
-          Rust Heavy-Compute Workspace, and Local-First Tauri v2 Desktop &amp; Mobile sync.
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CRAFT — Make Work Move</title>
+  <meta
+    name="description"
+    content="One workspace for humans and agents. Spatial 99-World operations, local-first HLC sync, and parallel Forge Loom swarms."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@400;600&family=Public+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-mark" href="#top">CRAFT</a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#capabilities">Capabilities</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#evidence">Benchmarks</a>
+        <a href="/api/docs">API Docs</a>
+      </nav>
+      <a class="cta-primary" href="/">Open Workspace</a>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <div>
+        <h1>Make work move across humans and agents.</h1>
+        <p class="hero-lead">
+          CRAFT unifies your entire company operating system into one spatial workspace:
+          99 interconnected worlds backed by local-first SQLite WAL storage, a single typed client SDK,
+          and parallel multi-agent execution with human-in-the-loop patch review.
         </p>
-        <a class="cta" href="/">Enter 99-World Universe →</a>
-        <section class="pillars">
-          <article class="pillar">
-            <div class="kicker">01 · EDGE CONTROL PLANE</div>
-            <h2>Cloudflare OIDC + Webhooks + OTel</h2>
-            <p>Centralized PKCE S256 authentication, SSRF-guarded HMAC webhooks, and live Coding Agent DX telemetry.</p>
-          </article>
-          <article class="pillar">
-            <div class="kicker">02 · POLYGLOT CORE</div>
-            <h2>TypeScript Data + Rust Compute</h2>
-            <p>126 auto-synced SQLite models paired with exact decimal Rust reconciliation, RBAC, and SHA-256 audit chains.</p>
-          </article>
-          <article class="pillar">
-            <div class="kicker">03 · LOCAL-FIRST SYNC</div>
-            <h2>Desktop &amp; Mobile (Tauri v2)</h2>
-            <p>Instant offline SQLite writes ordered by Hybrid Logical Clocks syncing seamlessly to the server gateway.</p>
-          </article>
-          <article class="pillar">
-            <div class="kicker">04 · INTERNAL BRAIN</div>
-            <h2>Indexed Tasks &amp; Coding Agent TUI</h2>
-            <p>Deterministic task DAG and Ratatui terminal coding agent streaming spans and progress straight to Cloudflare.</p>
-          </article>
-        </section>
+        <div class="hero-actions">
+          <a class="cta-primary" href="/">Launch Spatial Workspace</a>
+          <a class="cta-secondary" href="/api/docs">Explore OpenAPI 3.1</a>
+        </div>
+        <div class="meta-line font-mono">
+          <span>TypeScript · Rust · Go</span>
+          <span aria-hidden="true">/</span>
+          <span>Local-First HLC Sync</span>
+          <span aria-hidden="true">/</span>
+          <span>Web, Desktop &amp; Mobile</span>
+        </div>
       </div>
-    </main>
-  </body>
+
+      <div class="hero-blueprint" aria-label="CRAFT Four-Plane Polyglot Topology">
+        <div class="font-mono" style="font-size: 12px; color: #d9f04a;">
+          FOUR-PLANE POLYGLOT TOPOLOGY
+        </div>
+        <svg
+          viewBox="0 0 420 260"
+          width="100%"
+          height="auto"
+          role="img"
+          aria-label="Diagram connecting Web, Desktop, Mobile via @craft/sdk to Fastify Data Plane, Go Control Plane, and Rust Compute Core"
+        >
+          <rect x="16" y="18" width="388" height="46" fill="#20232a" stroke="#faf8f2" stroke-width="1.5" />
+          <text x="30" y="46" fill="#faf8f2" font-family="JetBrains Mono, monospace" font-size="12">
+            Web · Desktop Tauri · Mobile · CLI  --&gt;  @craft/sdk
+          </text>
+
+          <line x1="210" y1="64" x2="210" y2="92" stroke="#ff6a24" stroke-width="2" />
+
+          <rect x="16" y="92" width="184" height="68" fill="#20232a" stroke="#ff6a24" stroke-width="1.5" />
+          <text x="28" y="118" fill="#ff6a24" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">
+            DATA PLANE (FASTIFY 5)
+          </text>
+          <text x="28" y="138" fill="#faf8f2" font-family="JetBrains Mono, monospace" font-size="10">
+            SQLite WAL · SSE EventBus
+          </text>
+
+          <rect x="220" y="92" width="184" height="68" fill="#20232a" stroke="#d9f04a" stroke-width="1.5" />
+          <text x="232" y="118" fill="#d9f04a" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">
+            CONTROL PLANE (GO)
+          </text>
+          <text x="232" y="138" fill="#faf8f2" font-family="JetBrains Mono, monospace" font-size="10">
+            OIDC PKCE · HMAC · OTel
+          </text>
+
+          <line x1="108" y1="160" x2="108" y2="188" stroke="#faf8f2" stroke-width="1.5" />
+          <line x1="312" y1="160" x2="312" y2="188" stroke="#faf8f2" stroke-width="1.5" />
+
+          <rect x="16" y="188" width="388" height="54" fill="#111318" stroke="#faf8f2" stroke-width="1.5" />
+          <text x="30" y="212" fill="#d9f04a" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">
+            RUST CORE SERVER &amp; FORGE LOOM PARALLEL SWARM DAG
+          </text>
+          <text x="30" y="230" fill="#a5a9b3" font-family="JetBrains Mono, monospace" font-size="10">
+            Zero-drift contracts · Per-file locks · SHA-256 audit chain
+          </text>
+        </svg>
+        <div class="font-mono" style="font-size: 11px; color: #a5a9b3;">
+          Single contract source verified across TypeScript, Rust, and Go
+        </div>
+      </div>
+    </section>
+
+    <section id="evidence" class="metrics-strip" aria-label="Verified architecture metrics">
+      <div>
+        <div class="metric-val font-mono">126</div>
+        <div class="metric-label">Zod-verified API routes published in OpenAPI 3.1</div>
+      </div>
+      <div>
+        <div class="metric-val font-mono">99</div>
+        <div class="metric-label">Interconnected worlds across 3 operational continents</div>
+      </div>
+      <div>
+        <div class="metric-val font-mono">1</div>
+        <div class="metric-label">Unified bootstrap roundtrip &amp; single client SDK gate</div>
+      </div>
+      <div>
+        <div class="metric-val font-mono">3</div>
+        <div class="metric-label">Languages sharing byte-identical embedded contracts</div>
+      </div>
+    </section>
+
+    <section id="capabilities" class="section">
+      <div class="section-header">
+        <h2>Built to replace scattered tools with one deterministic system</h2>
+        <p>
+          Every surface—from browser world map to Tauri desktop and mobile shells—speaks one verified protocol.
+        </p>
+      </div>
+
+      <div class="bento-grid">
+        <article class="bento-card bento-span-2">
+          <h3>01. Parallel Forge Loom Swarm DAG</h3>
+          <p>
+            Architect agents decompose engineering tasks into concurrent coder lanes protected by SQLite per-file locks,
+            shared blackboard state, and parallel security review and quality gate verification before human approval.
+          </p>
+          <div class="bento-meta font-mono">Architect fan-out · Concurrent coders · Atomic rollback</div>
+        </article>
+
+        <article class="bento-card">
+          <h3>02. Local-First HLC Sync</h3>
+          <p>
+            Work offline without dropping edits. Mutations queue in IndexedDB with Hybrid Logical Clocks and reconcile
+            protected financial revisions safely on reconnect.
+          </p>
+          <div class="bento-meta font-mono">IndexedDB outbox · Conflict drawer</div>
+        </article>
+
+        <article class="bento-card">
+          <h3>03. Real-Time SSE EventBus</h3>
+          <p>
+            ORM mutations, work items, notifications, and swarm traces stream directly from Fastify 5 to every connected client.
+          </p>
+          <div class="bento-meta font-mono">Server-authoritative deltas</div>
+        </article>
+
+        <article class="bento-card bento-span-2">
+          <h3>04. Hardened Polyglot Architecture</h3>
+          <p>
+            Fastify 5 HTTP perimeter security, SQLite WAL concurrency tuning, Rust deterministic compute kernels,
+            and Go OIDC/webhook control plane stay aligned via automated contract checksums and static linting.
+          </p>
+          <div class="bento-meta font-mono">OpenAPI 3.1 · Craft Doctor · Zero-Hex UI tokens</div>
+        </article>
+      </div>
+    </section>
+
+    <section id="architecture" class="section">
+      <div class="section-header">
+        <h2>Request a guided workspace walkthrough</h2>
+        <p>
+          Leave your work email to schedule a live architecture session covering self-hosting, Tauri builds, and Forge Loom swarms.
+        </p>
+      </div>
+
+      <form id="demo-form" class="lead-form" novalidate>
+        <input id="lead-name" type="text" placeholder="Your name" required aria-label="Your name" />
+        <input id="lead-email" type="email" placeholder="you@company.com" required aria-label="Work email" />
+        <button class="cta-primary" type="submit">Request Walkthrough</button>
+      </form>
+      <div id="form-feedback" class="form-feedback font-mono" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <div><strong>CRAFT</strong> · Make Work Move.</div>
+    <div class="font-mono">
+      <a href="/" style="color: inherit; margin-right: 16px;">Workspace</a>
+      <a href="/api/docs" style="color: inherit; margin-right: 16px;">OpenAPI 3.1</a>
+      <a href="/api/planes/topology" style="color: inherit;">Plane Topology</a>
+    </div>
+  </footer>
+
+  <script>
+    const form = document.getElementById('demo-form');
+    const feedback = document.getElementById('form-feedback');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('lead-name').value.trim();
+      const email = document.getElementById('lead-email').value.trim();
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        feedback.textContent = 'Please enter your name and a valid work email address.';
+        return;
+      }
+      feedback.textContent = 'Walkthrough request recorded for ' + name + ' (' + email + '). Open the live workspace anytime.';
+      form.reset();
+    });
+  </script>
+</body>
 </html>

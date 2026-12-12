@@ -1,0 +1,205 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+
+export interface ControlPlaneUpstreamStatus {
+  mode: 'go-remote' | 'local-embedded-fallback';
+  configuredUrl: string | null;
+  urlValid: boolean;
+  urlError: string | null;
+  reachable: boolean;
+  latencyMs: number | null;
+}
+
+/**
+ * SSRF guard for CRAFT_CONTROL_PLANE_GO_URL.
+ * Allows https:// public origins or http://localhost / 127.0.0.1 for local Go Control Plane dev,
+ * while strictly blocking RFC1918 LAN ranges and cloud metadata endpoints.
+ */
+export function validateSafeControlPlaneUrl(rawUrl: string):
+  | { ok: true; origin: string; baseUrl: string }
+  | { ok: false; reason: string } {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return { ok: false, reason: 'Invalid CRAFT_CONTROL_PLANE_GO_URL format.' };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const isLocalDev = host === 'localhost' || host === '127.0.0.1';
+
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocalDev)) {
+    return {
+      ok: false,
+      reason:
+        'CRAFT_CONTROL_PLANE_GO_URL must use https:// (or http://localhost for local Go dev).',
+    };
+  }
+
+  if (
+    !isLocalDev &&
+    (host === '::1' ||
+      host === '[::1]' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      /^0\./.test(host) ||
+      /^fc|^fd|^fe80/i.test(host))
+  ) {
+    return {
+      ok: false,
+      reason: `Blocked private or metadata host "${host}" for Go Control Plane upstream.`,
+    };
+  }
+
+  return {
+    ok: true,
+    origin: parsed.origin,
+    baseUrl: parsed.toString().replace(/\/+$/, ''),
+  };
+}
+
+/**
+ * Routes owned by the isolated Go Control Plane (`apps/control-plane`) when deployed externally.
+ */
+const GO_CONTROL_PLANE_PREFIXES = [
+  '/api/control-plane/.well-known/',
+  '/api/control-plane/oauth/',
+  '/api/control-plane/webhooks/',
+  '/api/control-plane/v1/traces',
+  '/api/control-plane/v1/metrics',
+  '/api/control-plane/v1/dx/summary',
+  '/api/control-plane/v1/brain/sync/push',
+  '/api/control-plane/v1/brain/sync/pull',
+];
+
+export function isGoControlPlaneOwnedPath(pathname: string): boolean {
+  return GO_CONTROL_PLANE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+export async function probeGoControlPlane(): Promise<ControlPlaneUpstreamStatus> {
+  const rawUrl = (process.env.CRAFT_CONTROL_PLANE_GO_URL ?? '').trim();
+  if (!rawUrl) {
+    return {
+      mode: 'local-embedded-fallback',
+      configuredUrl: null,
+      urlValid: false,
+      urlError: null,
+      reachable: false,
+      latencyMs: null,
+    };
+  }
+
+  const check = validateSafeControlPlaneUrl(rawUrl);
+  if (!check.ok) {
+    return {
+      mode: 'local-embedded-fallback',
+      configuredUrl: null,
+      urlValid: false,
+      urlError: check.reason,
+      reachable: false,
+      latencyMs: null,
+    };
+  }
+
+  const started = Date.now();
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1200);
+    const res = await fetch(`${check.baseUrl}/health`, { signal: controller.signal });
+    clearTimeout(timer);
+    return {
+      mode: res.ok ? 'go-remote' : 'local-embedded-fallback',
+      configuredUrl: check.origin,
+      urlValid: true,
+      urlError: null,
+      reachable: res.ok,
+      latencyMs: Math.max(1, Date.now() - started),
+    };
+  } catch {
+    return {
+      mode: 'local-embedded-fallback',
+      configuredUrl: check.origin,
+      urlValid: true,
+      urlError: null,
+      reachable: false,
+      latencyMs: Math.max(1, Date.now() - started),
+    };
+  }
+}
+
+/**
+ * Proxies Go-owned Control Plane requests to the external Go service when CRAFT_CONTROL_PLANE_GO_URL
+ * is configured and passes SSRF validation. Returns true if proxied, false to fall back locally.
+ */
+export async function tryProxyToGoControlPlane(
+  request: FastifyRequest,
+  reply: FastifyReply
+): Promise<boolean> {
+  const rawUrl = (process.env.CRAFT_CONTROL_PLANE_GO_URL ?? '').trim();
+  if (!rawUrl) return false;
+
+  const urlPath = request.url.split('?')[0] ?? '';
+  if (!isGoControlPlaneOwnedPath(urlPath)) return false;
+
+  const check = validateSafeControlPlaneUrl(rawUrl);
+  if (!check.ok) return false;
+
+  const targetUrl = `${check.baseUrl}${request.url}`;
+  const headers: Record<string, string> = {};
+  if (typeof request.headers.authorization === 'string') {
+    headers.authorization = request.headers.authorization;
+  }
+  if (typeof request.headers['content-type'] === 'string') {
+    headers['content-type'] = request.headers['content-type'];
+  }
+  for (const h of ['x-craft-event', 'x-craft-timestamp', 'x-craft-signature-256']) {
+    const val = request.headers[h];
+    if (typeof val === 'string') headers[h] = val;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const method = request.method.toUpperCase();
+    const hasBody = method !== 'GET' && method !== 'HEAD';
+    const serializedBody =
+      hasBody && request.body !== undefined
+        ? typeof request.body === 'string'
+          ? request.body
+          : JSON.stringify(request.body)
+        : undefined;
+    const upstream = await fetch(targetUrl, {
+      method,
+      headers,
+      body: serializedBody,
+      signal: controller.signal,
+    });
+    const text = await upstream.text();
+    const ct = upstream.headers.get('content-type') ?? 'application/json';
+    reply
+      .code(upstream.status)
+      .header('content-type', ct)
+      .header('x-craft-plane', 'go-control-plane')
+      .send(text);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Native Fastify preHandler hook that intercepts Go-owned Control Plane routes before local fallback handlers.
+ */
+export function registerGoControlPlaneProxy(fastify: FastifyInstance): void {
+  fastify.addHook('preHandler', async (request, reply) => {
+    const proxied = await tryProxyToGoControlPlane(request, reply);
+    if (proxied) {
+      return reply;
+    }
+  });
+}

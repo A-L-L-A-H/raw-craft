@@ -1,0 +1,159 @@
+import path from 'node:path';
+import Fastify, { type FastifyInstance } from 'fastify';
+import fastifyStatic from '@fastify/static';
+import { createServer as createViteServer } from 'vite';
+import { CraftDatabase } from './db.ts';
+import { registerKernelRoutes } from './ormRouter.ts';
+import { registerControlPlaneRoutes } from './bridge/controlPlaneRouter.ts';
+import { registerDataPlaneRoutes } from './routes/dataPlane.ts';
+import { registerGoControlPlaneProxy } from './routes/controlPlaneProxy.ts';
+import { registerZodContractValidation } from './routes/zodValidationHook.ts';
+import { registerHttpHardening } from './plugins/httpHardening.ts';
+
+export { CraftDatabase } from './db.ts';
+export { registerKernelRoutes } from './ormRouter.ts';
+export { registerControlPlaneRoutes } from './bridge/controlPlaneRouter.ts';
+export {
+  SqliteControlPlaneStore,
+  createSqliteControlPlaneEngine,
+} from './bridge/controlPlaneStore.ts';
+export { HybridEdgeSyncBridge } from './bridge/edgeSyncBridge.ts';
+export { registerZodContractValidation } from './routes/zodValidationHook.ts';
+export { registerHttpHardening } from './plugins/httpHardening.ts';
+export { craftEventBus } from './realtime/eventBus.ts';
+export {
+  isGoControlPlaneOwnedPath,
+  probeGoControlPlane,
+  registerGoControlPlaneProxy,
+  tryProxyToGoControlPlane,
+  validateSafeControlPlaneUrl,
+} from './routes/controlPlaneProxy.ts';
+
+export interface CraftFastifyServerOptions {
+  port?: number;
+  host?: string;
+  dbPath?: string;
+  serveWeb?: boolean;
+  isProduction?: boolean;
+}
+
+export async function createCraftFastifyApp(
+  options: CraftFastifyServerOptions = {}
+): Promise<{ app: FastifyInstance; db: CraftDatabase }> {
+  const isProduction = options.isProduction ?? process.env.NODE_ENV === 'production';
+  const serveWeb = options.serveWeb ?? true;
+
+  const app = Fastify({
+    logger: false,
+    bodyLimit: 2 * 1024 * 1024,
+  });
+
+  // 0. Production HTTP perimeter hardening (Helmet, CORS, Compression, Rate Limit, Correlation Request-ID)
+  await registerHttpHardening(app, { isProduction });
+
+  // Gracefully accept empty JSON payloads while still strictly rejecting malformed JSON
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    const raw = typeof body === 'string' ? body : body.toString('utf8');
+    if (!raw.trim()) {
+      done(null, {});
+      return;
+    }
+    try {
+      done(null, JSON.parse(raw));
+    } catch (err) {
+      const parseErr = err instanceof Error ? err : new Error('Invalid JSON payload.');
+      (parseErr as Error & { statusCode?: number }).statusCode = 400;
+      done(parseErr, undefined);
+    }
+  });
+
+  const db = new CraftDatabase(options.dbPath);
+
+  // 1. Native Fastify 5 Zod contract validation across all contracted /api/* routes
+  registerZodContractValidation(app);
+
+  // 2. Optional live proxy to external Go Control Plane (CRAFT_CONTROL_PLANE_GO_URL) before local handlers
+  registerGoControlPlaneProxy(app);
+
+  // 3. Native Fastify 5 Data Plane routes (/api/data-plane/health, /api/planes/topology, /api/openapi.json, /api/docs, /api/bootstrap, /api/events/stream)
+  await registerDataPlaneRoutes(app, db);
+
+  // 4. Native Fastify 5 SQLite ORM Data Plane & Embedded Local-First Control Plane Bridge
+  registerKernelRoutes(app, db);
+  registerControlPlaneRoutes(app, db);
+
+  // 4. Web surface hosting (apps/web via Vite middleware in dev or @fastify/static dist/ in prod)
+  if (serveWeb) {
+    if (!isProduction) {
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+
+      app.addHook('onClose', async () => {
+        await vite.close();
+      });
+
+      app.setNotFoundHandler(async (request, reply) => {
+        const pathname = request.url.split('?')[0] ?? '';
+        if (pathname.startsWith('/api/')) {
+          return reply.code(404).send({ error: 'Not Found', path: request.url });
+        }
+
+        reply.hijack();
+        await new Promise<void>((resolve) => {
+          vite.middlewares(request.raw, reply.raw, (err?: unknown) => {
+            if (!reply.raw.writableEnded) {
+              reply.raw.statusCode = err ? 500 : 404;
+              reply.raw.end(err ? 'Vite middleware error' : 'Not Found');
+            }
+            resolve();
+          });
+          reply.raw.once('finish', () => resolve());
+          reply.raw.once('close', () => resolve());
+        });
+      });
+    } else {
+      const distDir = path.resolve(process.cwd(), 'dist');
+      await app.register(fastifyStatic, {
+        root: distDir,
+        prefix: '/',
+        wildcard: false,
+      });
+
+      app.setNotFoundHandler((request, reply) => {
+        const pathname = request.url.split('?')[0] ?? '';
+        if (pathname.startsWith('/api/')) {
+          return reply.code(404).send({ error: 'Not Found', path: request.url });
+        }
+        return reply.sendFile('index.html');
+      });
+    }
+  } else {
+    app.setNotFoundHandler((request, reply) => {
+      return reply.code(404).send({ error: 'Not Found', path: request.url });
+    });
+  }
+
+  return { app, db };
+}
+
+export async function startCraftFastifyServer(
+  options: CraftFastifyServerOptions = {}
+): Promise<FastifyInstance> {
+  const port = options.port ?? Number(process.env.PORT ?? 3000);
+  const host = options.host ?? '0.0.0.0';
+  const { app } = await createCraftFastifyApp(options);
+  await app.listen({ port, host });
+  console.log(
+    `[craft:api] Fastify 5 Data Plane listening on http://${host}:${port} (100% pure Fastify · apps/web + apps/api + Go/Rust plane bridges)`
+  );
+  return app;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  startCraftFastifyServer().catch((err) => {
+    console.error('[craft:api] Failed to start CRAFT Fastify Data Plane:', err);
+    process.exit(1);
+  });
+}

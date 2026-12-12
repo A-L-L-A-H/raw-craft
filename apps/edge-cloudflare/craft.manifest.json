@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/edge-cloudflare",
+  "kind": "app",
+  "category": "plane-edge",
+  "runtime": "cloudflare-workers",
+  "owner": "team-edge-platform",
+  "port": 8787,
+  "strictUiGovernance": false,
+  "description": "Cloudflare Workers + D1 Edge Control Plane deployment adhering to contracts/control-plane.json."
+}

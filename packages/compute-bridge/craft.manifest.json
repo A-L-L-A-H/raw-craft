@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/compute-bridge",
+  "kind": "package",
+  "tier": 2,
+  "owner": "team-rust-core",
+  "description": "Polyglot HTTP client for Rust Compute Sidecar with deterministic TS parity kernels."
+}

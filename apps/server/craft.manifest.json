@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/server",
+  "kind": "app",
+  "category": "plane-core",
+  "runtime": "rust",
+  "owner": "team-rust-core",
+  "port": 4000,
+  "strictUiGovernance": false,
+  "description": "100% pure Rust Core Server (Loco.rs + SeaORM) and deterministic Axum Compute Sidecar."
+}

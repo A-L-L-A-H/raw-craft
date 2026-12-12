@@ -1,0 +1,129 @@
+import crypto from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import fastifyCompress from '@fastify/compress';
+import fastifyCors from '@fastify/cors';
+import fastifyHelmet from '@fastify/helmet';
+import fastifyRateLimit from '@fastify/rate-limit';
+
+export interface HttpHardeningOptions {
+  isProduction: boolean;
+  enableStructuredLogs?: boolean;
+  rateLimitMax?: number;
+}
+
+/**
+ * Registers production-grade HTTP perimeter hardening on the Fastify 5 instance:
+ * - Explicit correlation Request-ID on every request/response
+ * - Security headers via @fastify/helmet (iframe-friendly CSP for AI Studio & Tauri)
+ * - Explicit CORS policy via @fastify/cors
+ * - Response compression (gzip/deflate/brotli) via @fastify/compress
+ * - Per-client rate limiting via @fastify/rate-limit (exempting health & SSE streams)
+ * - Structured JSON request telemetry logging (opt-in via CRAFT_HTTP_LOGS=1 or production)
+ */
+export async function registerHttpHardening(
+  app: FastifyInstance,
+  options: HttpHardeningOptions
+): Promise<void> {
+  const allowedOrigins = (process.env.CRAFT_CORS_ORIGINS ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  // 1. Correlation Request-ID & Structured Telemetry Hook
+  app.addHook('onRequest', async (request, reply) => {
+    const incoming = request.headers['x-request-id'];
+    const reqId =
+      typeof incoming === 'string' && incoming.trim().length > 0 && incoming.length <= 64
+        ? incoming.trim()
+        : `req_${crypto.randomBytes(6).toString('hex')}`;
+    (request as unknown as { craftRequestId: string; craftStartMs: number }).craftRequestId = reqId;
+    (request as unknown as { craftStartMs: number }).craftStartMs = Date.now();
+    reply.header('X-Request-Id', reqId);
+  });
+
+  const emitStructuredLogs =
+    options.enableStructuredLogs ??
+    (process.env.CRAFT_HTTP_LOGS === '1' || (options.isProduction && process.env.NODE_ENV !== 'test'));
+
+  if (emitStructuredLogs) {
+    app.addHook('onResponse', async (request, reply) => {
+      if (!request.url.startsWith('/api/')) return;
+      const meta = request as unknown as { craftRequestId?: string; craftStartMs?: number };
+      const durationMs = meta.craftStartMs ? Date.now() - meta.craftStartMs : 0;
+      console.log(
+        JSON.stringify({
+          level: reply.statusCode >= 500 ? 'error' : reply.statusCode >= 400 ? 'warn' : 'info',
+          service: 'craft-api',
+          requestId: meta.craftRequestId ?? request.id,
+          method: request.method,
+          url: request.url,
+          statusCode: reply.statusCode,
+          durationMs,
+          timestamp: new Date().toISOString(),
+        })
+      );
+    });
+  }
+
+  // 2. Security Headers (Helmet with iframe-safe frame-ancestors & Vite/inline style compatibility)
+  await app.register(fastifyHelmet, {
+    contentSecurityPolicy: options.isProduction
+      ? {
+          directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'"],
+            styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+            fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+            imgSrc: ["'self'", 'data:', 'blob:'],
+            connectSrc: ["'self'", 'https:', 'ws:', 'wss:'],
+            frameAncestors: ["'self'", 'https://*.aistudio.google.com', 'https://aistudio.google.com', 'https://*.run.app'],
+          },
+        }
+      : false,
+    crossOriginEmbedderPolicy: false,
+    frameguard: false,
+  });
+
+  // 3. Explicit CORS Policy
+  await app.register(fastifyCors, {
+    origin: allowedOrigins.length > 0 ? allowedOrigins : true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-Craft-Signature'],
+    exposedHeaders: ['X-Request-Id', 'X-Craft-Contract-Checked', 'X-RateLimit-Remaining'],
+    credentials: true,
+    maxAge: 600,
+  });
+
+  // 4. Response Compression (skip SSE streams so chunks flush immediately)
+  await app.register(fastifyCompress, {
+    global: true,
+    threshold: 1024,
+    encodings: ['br', 'gzip', 'deflate'],
+    customTypes: /^text\/|^application\/json|^application\/javascript|^image\/svg\+xml/,
+  });
+
+  // 5. Rate Limiting (generous for interactive workspace & tests, strict protection on abuse)
+  const maxPerMinute =
+    options.rateLimitMax ?? Number(process.env.CRAFT_RATE_LIMIT_MAX ?? (options.isProduction ? 300 : 1200));
+
+  await app.register(fastifyRateLimit, {
+    global: true,
+    max: maxPerMinute,
+    timeWindow: '1 minute',
+    allowList: (request) => {
+      const url = request.url.split('?')[0] ?? '';
+      return (
+        url === '/api/health' ||
+        url === '/api/data-plane/health' ||
+        url === '/api/events/stream' ||
+        url === '/api/control-plane/agent/stream' ||
+        !url.startsWith('/api/')
+      );
+    },
+    errorResponseBuilder: (_request, context) => ({
+      error: 'Too many requests. Please slow down and retry shortly.',
+      code: 'RATE_LIMIT_EXCEEDED',
+      retryAfter: context.after,
+    }),
+  });
+}

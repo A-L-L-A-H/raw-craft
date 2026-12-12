@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/addons",
+  "kind": "package",
+  "tier": 2,
+  "owner": "team-world-ui",
+  "description": "100 declarative World add-on definitions registered onto @craft/kernel."
+}

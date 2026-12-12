@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/sdk",
+  "kind": "package",
+  "tier": 2,
+  "owner": "platform-architecture",
+  "description": "Single-gate isomorphic CRAFT Client SDK encapsulating REST, SSE streaming, Auth/OIDC, React Query keys, and Fastify Zod error contracts."
+}

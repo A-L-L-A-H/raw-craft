@@ -1,0 +1,68 @@
+{
+  "version": "4.3.0",
+  "owner": "platform-design-systems",
+  "identity": {
+    "name": "CRAFT",
+    "tagline": "MAKE WORK MOVE.",
+    "vision": "One workspace. Humans and agents. One delivery system.",
+    "manifesto": "RIOT IN THE VISUALS. ORDER IN THE SYSTEM. FREEDOM IN THE WORKFLOW."
+  },
+  "colors": {
+    "graphiteInk": "#17191E",
+    "deepCharcoal": "#20232A",
+    "bonePaper": "#F3EFE6",
+    "warmWhite": "#FAF8F2",
+    "signalOrange": "#FF6A24",
+    "rust": "#C94D2B",
+    "acidYellow": "#D9F04A",
+    "steelGrey": "#81858D",
+    "statusPass": "#16A34A",
+    "statusWarn": "#D97706",
+    "statusFail": "#DC2626",
+    "statusInfo": "#2563EB"
+  },
+  "semantic": {
+    "dark": {
+      "canvas": "#101217",
+      "surface": "#181B22",
+      "surfaceAlt": "#1E222C",
+      "text": "#F1EEE6",
+      "muted": "#9EA5B5",
+      "border": "#2D3342",
+      "hairline": "rgba(241, 238, 230, 0.12)",
+      "accent": "#FF6A24",
+      "accentInk": "#FF6A24",
+      "highlight": "#D9F04A",
+      "ink": "#101217",
+      "paper": "#F1EEE6",
+      "statusPass": "#4ADE80",
+      "statusWarn": "#FBBF24",
+      "statusFail": "#F87171",
+      "statusInfo": "#60A5FA"
+    },
+    "light": {
+      "canvas": "#F3EFE6",
+      "surface": "#FAF8F2",
+      "surfaceAlt": "#E6E0D3",
+      "text": "#16181D",
+      "muted": "#505561",
+      "border": "#16181D",
+      "hairline": "rgba(22, 24, 29, 0.18)",
+      "accent": "#FF6A24",
+      "accentInk": "#C2431E",
+      "highlight": "#D9F04A",
+      "ink": "#16181D",
+      "paper": "#FAF8F2",
+      "statusPass": "#15803D",
+      "statusWarn": "#B45309",
+      "statusFail": "#B91C1C",
+      "statusInfo": "#1D4ED8"
+    }
+  },
+  "typography": {
+    "display": "\"Bricolage Grotesque\", ui-sans-serif, system-ui, sans-serif",
+    "body": "\"Public Sans\", ui-sans-serif, system-ui, sans-serif",
+    "mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, monospace"
+  },
+  "enforcedWebPackages": ["@craft/theme", "@craft/ui", "@craft/sdk"]
+}

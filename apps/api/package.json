@@ -1,0 +1,12 @@
+{
+  "name": "@craft/api",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "start": "node src/index.ts",
+    "test": "tsx --test src/db.test.ts src/workflowEngine.test.ts src/aiService.test.ts"
+  }
+}

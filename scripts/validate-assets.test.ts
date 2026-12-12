@@ -33,7 +33,7 @@ interface CraftManifest {
 }
 
 const ROOT = process.cwd();
-const SRC_MANIFEST = path.join(ROOT, 'src/assets/manifest.json');
+const SRC_MANIFEST = path.join(ROOT, 'apps/web/src/assets/manifest.json');
 const PUB_MANIFEST = path.join(ROOT, 'public/assets/manifest.json');
 
 function loadManifest(): CraftManifest {
@@ -58,7 +58,7 @@ function readPngHeader(buf: Buffer): { width: number; height: number } {
 }
 
 test('CRAFT manifests exist, match, and have unique IDs and paths', () => {
-  assert.ok(fs.existsSync(SRC_MANIFEST), 'src/assets/manifest.json must exist');
+  assert.ok(fs.existsSync(SRC_MANIFEST), 'apps/web/src/assets/manifest.json must exist');
   assert.ok(fs.existsSync(PUB_MANIFEST), 'public/assets/manifest.json must exist');
 
   const srcText = fs.readFileSync(SRC_MANIFEST, 'utf8');

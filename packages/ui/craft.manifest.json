@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/ui",
+  "kind": "package",
+  "tier": 1,
+  "owner": "platform-design-systems",
+  "description": "Canonical CRAFT UI primitives, brand marks, and layout chrome required across all web apps."
+}

@@ -1,7 +1,0 @@
-{
-  "name": "@craft/server-gateway-ts",
-  "version": "4.0.0",
-  "private": true,
-  "type": "module",
-  "main": "./src/index.ts"
-}

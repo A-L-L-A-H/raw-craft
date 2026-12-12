@@ -1,0 +1,322 @@
+package httpapi
+
+import (
+	"crypto/subtle"
+	"encoding/json"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/craft-universe/craft-control-plane/internal/brain"
+	"github.com/craft-universe/craft-control-plane/internal/config"
+	"github.com/craft-universe/craft-control-plane/internal/contracts"
+	"github.com/craft-universe/craft-control-plane/internal/oidc"
+	"github.com/craft-universe/craft-control-plane/internal/telemetry"
+	"github.com/craft-universe/craft-control-plane/internal/webhook"
+)
+
+type Server struct {
+	cfg      config.Config
+	oidc     *oidc.Provider
+	webhooks *webhook.Hub
+	otel     *telemetry.Collector
+	brain    *brain.SyncStore
+	mux      *http.ServeMux
+}
+
+func NewServer(cfg config.Config) *Server {
+	s := &Server{
+		cfg:      cfg,
+		oidc:     oidc.NewProvider(cfg.OidcIssuer, cfg.OidcSigningKey),
+		webhooks: webhook.NewHub(cfg.WebhookSigningSecret),
+		otel:     telemetry.NewCollector(),
+		brain:    brain.NewSyncStore(),
+		mux:      http.NewServeMux(),
+	}
+	s.registerRoutes()
+	return s
+}
+
+func (s *Server) Handler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reqID := strings.TrimSpace(r.Header.Get("X-Request-Id"))
+		if reqID == "" {
+			reqID = "cp-go-req"
+		}
+		w.Header().Set("X-Request-Id", reqID)
+		s.mux.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("X-Craft-Plane", "go-control-plane")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body)
+}
+
+func bearerToken(r *http.Request) string {
+	auth := r.Header.Get("Authorization")
+	if !strings.HasPrefix(auth, "Bearer ") {
+		return ""
+	}
+	return strings.TrimSpace(strings.TrimPrefix(auth, "Bearer "))
+}
+
+func (s *Server) authenticate(r *http.Request) (*oidc.Claims, bool) {
+	tok := bearerToken(r)
+	if tok == "" {
+		return nil, false
+	}
+	if s.cfg.IngestToken != "" && subtle.ConstantTimeCompare([]byte(tok), []byte(s.cfg.IngestToken)) == 1 {
+		return &oidc.Claims{
+			Sub:  "service:craft-gateway",
+			Name: "CRAFT Gateway Service",
+			Role: "Admin",
+		}, true
+	}
+	claims, err := s.oidc.VerifyJWT(tok)
+	if err != nil {
+		return nil, false
+	}
+	return claims, true
+}
+
+func isPrivilegedRole(role string) bool {
+	return role == "Admin" || role == "Director" || role == "SecOps"
+}
+
+func (s *Server) registerRoutes() {
+	s.mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
+		sv, err := contracts.VerifyBundleIntegrity()
+		schemaVer := "unknown"
+		masterChecksum := ""
+		contractsValid := err == nil
+		if sv != nil {
+			schemaVer = sv.SchemaVersion
+			masterChecksum = sv.MasterChecksum
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"status":         "ok",
+			"plane":          "control-plane",
+			"runtime":        "go",
+			"issuer":         s.cfg.OidcIssuer,
+			"schemaVersion":  schemaVer,
+			"masterChecksum": masterChecksum,
+			"contractsValid": contractsValid,
+			"capabilities":   []string{"oidc-pkce", "hmac-webhooks", "otel-ingest", "hlc-brain-sync", "openapi-3.1"},
+		})
+	})
+
+	// 1. Centralized OIDC Provider
+	s.mux.HandleFunc("GET /api/control-plane/.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, s.oidc.Discovery())
+	})
+	s.mux.HandleFunc("GET /api/control-plane/.well-known/jwks.json", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, s.oidc.JWKS())
+	})
+	s.mux.HandleFunc("POST /api/control-plane/oauth/authorize", func(w http.ResponseWriter, r *http.Request) {
+		claims, ok := s.authenticate(r)
+		if !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required to authorize OIDC client"})
+			return
+		}
+		var req struct {
+			ClientID            string `json:"clientId"`
+			RedirectURI         string `json:"redirectUri"`
+			CodeChallenge       string `json:"codeChallenge"`
+			CodeChallengeMethod string `json:"codeChallengeMethod"`
+			Scope               string `json:"scope"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+			return
+		}
+		code, err := s.oidc.IssueAuthorizationCode(
+			req.ClientID, req.RedirectURI, req.CodeChallenge, req.CodeChallengeMethod, req.Scope,
+			oidc.Principal{ID: claims.Sub, Email: claims.Email, Name: claims.Name, Role: claims.Role},
+		)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusCreated, map[string]any{"code": code})
+	})
+	s.mux.HandleFunc("POST /api/control-plane/oauth/token", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Code         string `json:"code"`
+			ClientID     string `json:"clientId"`
+			RedirectURI  string `json:"redirectUri"`
+			CodeVerifier string `json:"codeVerifier"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+			return
+		}
+		tokens, err := s.oidc.ExchangeCode(req.Code, req.ClientID, req.RedirectURI, req.CodeVerifier)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, tokens)
+	})
+	s.mux.HandleFunc("GET /api/control-plane/oauth/userinfo", func(w http.ResponseWriter, r *http.Request) {
+		claims, ok := s.authenticate(r)
+		if !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid or expired token"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"sub": claims.Sub, "email": claims.Email, "name": claims.Name,
+			"role": claims.Role, "scope": claims.Scope, "iss": claims.Iss,
+		})
+	})
+	s.mux.HandleFunc("POST /api/control-plane/oauth/revoke", func(w http.ResponseWriter, r *http.Request) {
+		claims, ok := s.authenticate(r)
+		if !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid token"})
+			return
+		}
+		s.oidc.Revoke(claims.Jti)
+		writeJSON(w, http.StatusOK, map[string]any{"revoked": true, "jti": claims.Jti})
+	})
+
+	// 2. SSRF-Guarded HMAC-SHA256 Webhook Hub
+	s.mux.HandleFunc("POST /api/control-plane/webhooks/endpoints", func(w http.ResponseWriter, r *http.Request) {
+		claims, ok := s.authenticate(r)
+		if !ok || !isPrivilegedRole(claims.Role) {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Admin, Director, or SecOps role required"})
+			return
+		}
+		var req struct {
+			WorkspaceID string   `json:"workspaceId"`
+			URL         string   `json:"url"`
+			Events      []string `json:"events"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+			return
+		}
+		if req.WorkspaceID == "" {
+			req.WorkspaceID = "ws-studio-zero"
+		}
+		ep, preview, err := s.webhooks.Register(req.WorkspaceID, req.URL, req.Events)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusCreated, map[string]any{"endpoint": ep, "signingSecretPreview": preview})
+	})
+	s.mux.HandleFunc("GET /api/control-plane/webhooks/endpoints", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"endpoints": s.webhooks.ListEndpoints(r.URL.Query().Get("workspaceId"))})
+	})
+	s.mux.HandleFunc("POST /api/control-plane/webhooks/dispatch", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
+		var req struct {
+			WorkspaceID string         `json:"workspaceId"`
+			EventType   string         `json:"eventType"`
+			Payload     map[string]any `json:"payload"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+			return
+		}
+		if req.WorkspaceID == "" {
+			req.WorkspaceID = "ws-studio-zero"
+		}
+		deliveries, sig, ts := s.webhooks.Dispatch(req.WorkspaceID, req.EventType, req.Payload)
+		writeJSON(w, http.StatusAccepted, map[string]any{"deliveries": deliveries, "signatureHeader": sig, "timestamp": ts})
+	})
+	s.mux.HandleFunc("POST /api/control-plane/webhooks/inbound/{source}", func(w http.ResponseWriter, r *http.Request) {
+		raw, err := io.ReadAll(io.LimitReader(r.Body, 2<<20))
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "failed reading webhook body"})
+			return
+		}
+		del, err := s.webhooks.ReceiveInbound(
+			r.PathValue("source"),
+			r.Header.Get("X-Craft-Event"),
+			r.Header.Get("X-Craft-Timestamp"),
+			r.Header.Get("X-Craft-Signature-256"),
+			string(raw),
+		)
+		if err != nil {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"accepted": true, "delivery": del})
+	})
+	s.mux.HandleFunc("GET /api/control-plane/webhooks/deliveries", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"deliveries": s.webhooks.ListDeliveries(50)})
+	})
+
+	// 3. OTel Telemetry & HLC Brain Sync
+	s.mux.HandleFunc("POST /api/control-plane/v1/traces", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
+		var payload map[string]any
+		if err := json.NewDecoder(io.LimitReader(r.Body, 2<<20)).Decode(&payload); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid OTLP JSON"})
+			return
+		}
+		accepted := s.otel.IngestTraces(payload)
+		writeJSON(w, http.StatusAccepted, map[string]any{"acceptedSpans": accepted})
+	})
+	s.mux.HandleFunc("POST /api/control-plane/v1/metrics", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
+		var req struct {
+			Metrics []telemetry.MetricRecord `json:"metrics"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 2<<20)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid metrics JSON"})
+			return
+		}
+		accepted := s.otel.IngestMetrics(req.Metrics)
+		writeJSON(w, http.StatusAccepted, map[string]any{"acceptedMetrics": accepted})
+	})
+	s.mux.HandleFunc("GET /api/control-plane/v1/dx/summary", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, s.otel.Summary())
+	})
+	s.mux.HandleFunc("POST /api/control-plane/v1/brain/sync/push", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
+		var req struct {
+			Tasks []brain.SyncedTask `json:"tasks"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 2<<20)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid Brain sync payload"})
+			return
+		}
+		applied, stale := s.brain.Push(req.Tasks)
+		writeJSON(w, http.StatusOK, map[string]any{"synced": true, "applied": applied, "ignoredStale": stale})
+	})
+	s.mux.HandleFunc("GET /api/control-plane/v1/brain/sync/pull", func(w http.ResponseWriter, r *http.Request) {
+		tasks := s.brain.Pull(r.URL.Query().Get("sinceHlc"))
+		writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks, "count": len(tasks)})
+	})
+	s.mux.HandleFunc("GET /api/control-plane/v1/brain/status", func(w http.ResponseWriter, _ *http.Request) {
+		tasks := s.brain.Pull("")
+		writeJSON(w, http.StatusOK, map[string]any{
+			"syncedTasksCount": len(tasks),
+			"dx":               s.otel.Summary(),
+		})
+	})
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/web",
+  "kind": "app",
+  "category": "surface-web",
+  "runtime": "nextjs",
+  "owner": "team-world-ui",
+  "port": 3000,
+  "strictUiGovernance": true,
+  "description": "Primary CRAFT World OS web application (Next.js App Router + Vite preview parity)."
+}

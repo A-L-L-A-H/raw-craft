@@ -86,7 +86,7 @@ export function SegmentedTabs({
           >
             <span
               className={`text-[10px] tabular-nums ${
-                active ? 'text-[#FF6A24] font-extrabold' : 'opacity-65'
+                active ? 'text-signal font-extrabold' : 'opacity-65'
               }`}
             >
               {tabNum}
@@ -96,7 +96,7 @@ export function SegmentedTabs({
               <span
                 className={`text-[10.5px] tabular-nums font-extrabold px-1.5 py-0.5 ${
                   active
-                    ? 'bg-[#17191E] text-[#D9F04A] dark:bg-[#D9F04A] dark:text-[#17191E]'
+                    ? 'bg-ink text-acid dark:bg-acid dark:text-ink'
                     : 'text-[var(--craft-muted)]'
                 }`}
               >
@@ -146,7 +146,7 @@ export function WorldKpiStrip({ metrics }: { metrics: readonly WorldKpiMetric[] 
           </div>
           <div
             className={`font-display text-2xl sm:text-[28px] font-extrabold tracking-tight tabular-nums leading-none mt-0.5 ${
-              m.accent ? 'text-[#C94D2B] dark:text-[#FF6A24]' : 'text-[var(--craft-text)]'
+              m.accent ? 'text-rust dark:text-signal' : 'text-[var(--craft-text)]'
             }`}
           >
             {m.value}

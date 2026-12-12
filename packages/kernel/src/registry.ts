@@ -1,4 +1,3 @@
-import type { WorldSlug } from './universeRegistry.ts';
 import { isValid99WorldSlug } from './bellumRegistry.ts';
 import type {
   AddonDefinition,

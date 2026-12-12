@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/blocks",
+  "kind": "package",
+  "tier": 3,
+  "owner": "platform-design-systems",
+  "description": "Reusable multi-web feature blocks (Auth, Profile, Settings, Overview) built on @craft/ui and @craft/kernel."
+}

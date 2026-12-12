@@ -1,5 +1,5 @@
 services:
-  compute-rust:
+  server-rust:
     image: rust:1.82-slim
     working_dir: /workspace
     command: cargo run --release -p craft-compute-rust
@@ -11,20 +11,51 @@ services:
     ports:
       - "4000:4000"
 
-  gateway-ts:
+  control-plane-go:
+    image: golang:1.23-alpine
+    working_dir: /workspace/apps/control-plane
+    command: go run ./cmd/control-plane
+    environment:
+      CRAFT_CONTROL_PLANE_PORT: "8080"
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8080/api/control-plane}
+      OIDC_SIGNING_KEY: ${OIDC_SIGNING_KEY:-}
+      WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SIGNING_SECRET:-}
+      CRAFT_INGEST_TOKEN: ${CRAFT_INGEST_TOKEN:-}
+    volumes:
+      - ..:/workspace
+    ports:
+      - "8080:8080"
+
+  api-fastify:
     image: node:22-slim
     working_dir: /workspace
-    command: npm run start
+    command: npm run api:dev
     depends_on:
-      - compute-rust
+      - server-rust
+      - control-plane-go
     environment:
       NODE_ENV: production
       PORT: "3000"
-      CRAFT_RUST_ENGINE_URL: http://compute-rust:4000
+      CRAFT_RUST_ENGINE_URL: http://server-rust:4000
+      CRAFT_CONTROL_PLANE_GO_URL: http://control-plane-go:8080
       CRAFT_EDGE_URL: ${CRAFT_EDGE_URL:-}
+      CRAFT_INGEST_TOKEN: ${CRAFT_INGEST_TOKEN:-}
       OIDC_ISSUER: ${OIDC_ISSUER:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     volumes:
       - ..:/workspace
     ports:
       - "3000:3000"
+
+  web-nextjs:
+    image: node:22-slim
+    working_dir: /workspace
+    command: npm run dev:next
+    depends_on:
+      - api-fastify
+    environment:
+      CRAFT_API_URL: http://api-fastify:3000
+    volumes:
+      - ..:/workspace
+    ports:
+      - "3001:3001"

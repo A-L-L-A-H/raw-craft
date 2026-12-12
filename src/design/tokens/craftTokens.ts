@@ -1,1 +1,0 @@
-export { CRAFT_COLORS, CRAFT_IDENTITY, CRAFT_SEMANTIC_TOKENS } from '@craft/theme';

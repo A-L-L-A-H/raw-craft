@@ -1,0 +1,289 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createCraftKernel } from '@craft/addons';
+import { fields } from '@craft/kernel';
+import { CraftDatabase } from './db.ts';
+import { syncDeclarativeModels } from './orm/schemaSync.ts';
+
+test('Odoo-style Auto-Sync ORM boots without SQL migrations and seeds all core models', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const health = db.getHealth();
+    assert.equal(health.status, 'ok');
+    assert.equal(health.database.engine, 'sqlite');
+    assert.equal(health.database.connected, true);
+    assert.ok(health.database.modelsSynced >= 126);
+    assert.equal(health.database.addonsLoaded, 100);
+    assert.equal(health.runtime.kernelMode, 'odoo-style-orm-auto-sync');
+
+    const meta = db.getMeta();
+    assert.equal(meta.worldsCount, 27);
+    assert.equal(meta.addonsCount, 100);
+    assert.ok(meta.workspacesCount >= 2);
+    assert.ok(meta.workItemsCount >= 10);
+  } finally {
+    db.close();
+  }
+});
+
+test('Additive auto-sync adds newly extended _inherit columns via ALTER TABLE safely', () => {
+  const kernel = createCraftKernel();
+  const db = new CraftDatabase(':memory:', kernel);
+  try {
+    // Verify Pilot #2 Commerce Harbor _inherit extension added `freight_dock` to craft.work_item
+    const workModel = kernel.getModel('craft.work_item')!;
+    assert.ok(workModel.fields.freight_dock, '_inherit field freight_dock must be merged');
+
+    // Now simulate hot-installing a new Add-On extending `harbor.sku` with a new column
+    kernel.registerAddon({
+      id: 'addon.test_customs',
+      name: 'Customs Extension',
+      version: '1.0.0',
+      depends: ['addon.commerce_harbor'],
+      layoutPreset: 'main-rail',
+      extensions: [
+        {
+          inherit: 'harbor.sku',
+          fields: {
+            hs_code: fields.char('HS Customs Code', { default: '8471.30' }),
+          },
+        },
+      ],
+    });
+
+    const report = syncDeclarativeModels(db.getRawDb(), kernel);
+    assert.equal(report.columnsAdded, 1);
+
+    const sku = db.orm.create(
+      'harbor.sku',
+      { sku: 'TEST-99', name: 'Customs Kit', hs_code: '9001.10' },
+      { workspaceId: 'ws-studio-zero' }
+    );
+    assert.equal(sku.hs_code, '9001.10');
+  } finally {
+    db.close();
+  }
+});
+
+test('Full ORM CRUD + persistent Commerce Harbor restock & channel toggle + Crew approval', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const skus = db.orm.search('harbor.sku', { workspaceId: 'ws-studio-zero' });
+    const lowStock = skus.find((s) => s.sku === 'CRF-ZINE-01');
+    assert.ok(lowStock);
+    assert.equal(lowStock.stock, 12);
+    assert.equal(lowStock.status, 'Low Stock');
+
+    // Restock +25 persists and flips status to Live + emits Nexus event
+    const restocked = db.orm.executeAction('harbor.sku', lowStock.id, 'restock', {}, 'ws-studio-zero');
+    assert.ok(restocked);
+    assert.equal(restocked.record.stock, 37);
+    assert.equal(restocked.record.status, 'Live');
+    assert.ok(restocked.nexusEvent);
+
+    // Toggle storefront channel online -> paused
+    const channels = db.orm.search('harbor.channel', { workspaceId: 'ws-studio-zero' });
+    const ch = channels[0]!;
+    assert.equal(ch.online, true);
+    const toggled = db.orm.executeAction('harbor.channel', ch.id, 'toggle_online', {}, 'ws-studio-zero');
+    assert.equal(toggled?.record.online, false);
+
+    // Crew approval toggle persists
+    const approvals = db.orm.search('crew.approval', { workspaceId: 'ws-studio-zero' });
+    const pending = approvals.find((a) => a.approved === false);
+    assert.ok(pending);
+    const approved = db.orm.executeAction('crew.approval', pending.id, 'toggle_approve', {}, 'ws-studio-zero');
+    assert.equal(approved?.record.approved, true);
+  } finally {
+    db.close();
+  }
+});
+
+test('Atomic cross-world handoff updates destination, records Nexus pulse, and creates notification', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const created = db.createWorkItem({
+      workspaceId: 'ws-studio-zero',
+      destinationSlug: 'commerce-harbor',
+      title: 'Ship express crate #991',
+      priority: 'urgent',
+    });
+
+    const edited = db.updateWorkItem(
+      created.id,
+      { title: 'Ship express crate #991 (Verified)', priority: 'high' },
+      'ws-studio-zero'
+    );
+    assert.equal(edited?.title, 'Ship express crate #991 (Verified)');
+
+    const handoff = db.handoffWorkItem(created.id, 'supply-yard', {
+      workspaceId: 'ws-studio-zero',
+      workflowCode: 'B',
+      note: 'Dock #3 cleared',
+    });
+    assert.ok(handoff);
+    assert.equal(handoff.item.destinationSlug, 'supply-yard');
+    assert.equal(handoff.item.status, 'in_progress');
+    assert.equal(handoff.nexusEvent.fromWorldSlug, 'commerce-harbor');
+    assert.equal(handoff.nexusEvent.toWorldSlug, 'supply-yard');
+    assert.equal(handoff.notification.destinationSlug, 'supply-yard');
+
+    const deleted = db.deleteWorkItem(created.id, 'ws-studio-zero');
+    assert.equal(deleted, true);
+    assert.equal(db.orm.read('craft.work_item', created.id, 'ws-studio-zero'), null);
+  } finally {
+    db.close();
+  }
+});
+
+test('All 27 Worlds own live SQLite ORM models and generic declarative actions persist across Business & Frontier', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const health = db.getHealth();
+    assert.equal(health.database.modelsSynced, 126);
+
+    // Business World 10: Exchange advance_stage
+    const deals = db.orm.search('exchange.deal', { workspaceId: 'ws-studio-zero' });
+    const kuroda = deals.find((d) => d.id === 'ex-d1');
+    assert.ok(kuroda);
+    assert.equal(kuroda.stage, 'Negotiation');
+    const advanced = db.orm.executeAction('exchange.deal', kuroda.id, 'advance_stage', {}, 'ws-studio-zero');
+    assert.equal(advanced?.record.stage, 'Closed Won');
+    assert.ok(advanced?.nexusEvent);
+
+    // Business World 11: Treasury mark_resolved
+    const invoices = db.orm.search('treasury.invoice', { workspaceId: 'ws-studio-zero' });
+    const inv = invoices.find((i) => i.status !== 'Paid');
+    assert.ok(inv);
+    const paid = db.orm.executeAction('treasury.invoice', inv.id, 'mark_resolved', {}, 'ws-studio-zero');
+    assert.equal(paid?.record.status, 'Paid');
+
+    // Frontier World 21: Cloudworks bump_metric (+1 Node)
+    const clusters = db.orm.search('cloud.cluster', { workspaceId: 'ws-studio-zero' });
+    const c1 = clusters.find((c) => c.id === 'cw-c1');
+    assert.ok(c1);
+    const prevNodes = Number(c1.nodes);
+    const scaled = db.orm.executeAction('cloud.cluster', c1.id, 'bump_metric', {}, 'ws-studio-zero');
+    assert.equal(scaled?.record.nodes, prevNodes + 1);
+
+    // Frontier World 24: Bazaar toggle_flag
+    const listings = db.orm.search('bazaar.listing', { workspaceId: 'ws-studio-zero' });
+    const plugin = listings.find((l) => l.id === 'bz-l3');
+    assert.ok(plugin);
+    assert.equal(plugin.installed, false);
+    const installed = db.orm.executeAction('bazaar.listing', plugin.id, 'toggle_flag', {}, 'ws-studio-zero');
+    assert.equal(installed?.record.installed, true);
+  } finally {
+    db.close();
+  }
+});
+
+test('CraftAuthService hashes passwords with salted scrypt, verifies sessions, and updates profiles', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const demos = db.auth.listDemoUsers();
+    assert.equal(demos.length, 3);
+
+    const demoSession = db.auth.demoLogin('usr-taro');
+    assert.equal(demoSession.user.id, 'usr-taro');
+    assert.ok(demoSession.token.length >= 32);
+    assert.equal(db.auth.getSessionUser(demoSession.token)?.user.id, 'usr-taro');
+
+    const updated = db.auth.updateProfile(demoSession.token, { title: 'VP Revenue & Ops' });
+    assert.ok(updated);
+    assert.equal(updated.title, 'VP Revenue & Ops');
+
+    const reg = db.auth.register({
+      email: 'new-op@craft.studio',
+      name: 'Sora Lin',
+      password: 'craft-secure-password',
+      homeWorldSlug: 'cloudworks',
+    });
+    assert.equal(reg.user.email, 'new-op@craft.studio');
+
+    assert.throws(() => db.auth.login('new-op@craft.studio', 'wrong-pass'), /Invalid email or password/);
+    const loggedIn = db.auth.login('new-op@craft.studio', 'craft-secure-password');
+    assert.equal(loggedIn.user.id, reg.user.id);
+
+    db.auth.logout(loggedIn.token);
+    assert.equal(db.auth.getSessionUser(loggedIn.token), null);
+  } finally {
+    db.close();
+  }
+});
+
+test('99 Bellum Expansion Worlds persist SQLite work items and hand off atomically to Parent Primary Worlds', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const created = db.createWorkItem({
+      workspaceId: 'ws-studio-zero',
+      destinationSlug: 'billing-mint',
+      title: 'Reconcile Q4 AR batch',
+      priority: 'high',
+    });
+    assert.equal(created.destinationSlug, 'billing-mint');
+
+    const handoff = db.handoffWorkItem(created.id, 'treasury', {
+      workspaceId: 'ws-studio-zero',
+      workflowCode: 'B',
+      note: 'Escalated to parent Treasury ledger',
+    });
+    assert.ok(handoff);
+    assert.equal(handoff.item.destinationSlug, 'treasury');
+    assert.equal(handoff.nexusEvent.fromWorldSlug, 'billing-mint');
+    assert.equal(handoff.nexusEvent.toWorldSlug, 'treasury');
+    assert.ok(handoff.nexusEvent.summary.includes('The Billing Mint'));
+  } finally {
+    db.close();
+  }
+});
+
+test('All 72 Expansion Worlds own dedicated SQLite ORM models with real CRUD, stage actions, and progressiveMode settings', () => {
+  const db = new CraftDatabase(':memory:');
+  try {
+    const counts = db.getAll99WorldRecordCounts('ws-studio-zero');
+    assert.equal(Object.keys(counts).length, 99);
+    assert.ok(counts['billing-mint'] >= 3, 'Billing Mint must seed >= 3 real SQLite rows');
+    assert.ok(counts['payroll-mint'] >= 3, 'Payroll Mint must seed >= 3 real SQLite rows');
+    assert.ok(counts['aiops-deck'] >= 3, 'AIOps Deck must seed >= 3 real SQLite rows');
+
+    const created = db.orm.create(
+      'bellum.billing_mint',
+      {
+        ref_code: 'INV-9901',
+        title: 'Northwind Q1 Usage Billing',
+        stage: 'Draft',
+        owner: 'Mina R.',
+        metric: '$28,400',
+      },
+      { workspaceId: 'ws-studio-zero' }
+    );
+    assert.equal(created.ref_code, 'INV-9901');
+    assert.equal(created.stage, 'Draft');
+
+    const advanced = db.orm.executeAction(
+      'bellum.billing_mint',
+      created.id,
+      'advance_stage',
+      {},
+      'ws-studio-zero'
+    );
+    assert.ok(advanced);
+    assert.equal(advanced.record.stage, 'Audited');
+    assert.ok(advanced.nexusEvent, 'Advancing Expansion World stage must emit a Nexus pulse');
+
+    const deleted = db.orm.unlink('bellum.billing_mint', created.id, 'ws-studio-zero');
+    assert.equal(deleted, true);
+
+    const updatedSettings = db.updateWorkspaceSettings('ws-studio-zero', {
+      progressiveMode: 'full-99',
+      enabledSubWorlds: ['billing-mint', 'deal-desk'],
+    });
+    assert.equal(updatedSettings.progressiveMode, 'full-99');
+    assert.deepEqual(updatedSettings.enabledSubWorlds, ['billing-mint', 'deal-desk']);
+  } finally {
+    db.close();
+  }
+});
+
+

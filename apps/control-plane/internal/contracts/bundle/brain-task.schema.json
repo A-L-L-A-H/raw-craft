@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://craft.bellum/contracts/brain-task.schema.json",
+  "title": "CRAFT Internal Brain Indexed Task",
+  "type": "object",
+  "required": ["id", "title", "status", "priority", "domain", "worldSlug", "owner", "updatedAt"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^TASK-[0-9]{3,5}$" },
+    "title": { "type": "string", "minLength": 4, "maxLength": 160 },
+    "status": { "type": "string", "enum": ["backlog", "ready", "in_progress", "review", "blocked", "done"] },
+    "priority": { "type": "string", "enum": ["P0", "P1", "P2", "P3"] },
+    "epicId": { "type": "string", "pattern": "^EPIC-[0-9]{2,4}$" },
+    "domain": {
+      "type": "string",
+      "enum": ["platform", "edge-cloudflare", "oidc-auth", "webhooks", "dx-otel", "coding-agent", "rust-compute", "local-first-sync", "world-os", "ui-craft"]
+    },
+    "worldSlug": { "type": "string" },
+    "owner": { "type": "string" },
+    "dependsOn": { "type": "array", "items": { "type": "string", "pattern": "^TASK-[0-9]{3,5}$" } },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "filesTouched": { "type": "array", "items": { "type": "string" } },
+    "hlc": { "type": "string" },
+    "updatedAt": { "type": "string" }
+  }
+}

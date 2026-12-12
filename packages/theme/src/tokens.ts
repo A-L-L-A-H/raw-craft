@@ -1,43 +1,32 @@
-export const CRAFT_COLORS = {
-  graphiteInk: '#17191E',
-  deepCharcoal: '#20232A',
-  bonePaper: '#F1EEE6',
-  warmWhite: '#FAF8F2',
-  signalOrange: '#FF6A24',
-  rust: '#C94D2B',
-  acidYellow: '#D9F04A',
-  steelGrey: '#81858D',
-  statusPass: '#16A34A',
-  statusWarn: '#D97706',
-  statusFail: '#DC2626',
-} as const;
+import designTokensJson from '../../../contracts/design-tokens.json' with { type: 'json' };
 
-export const CRAFT_IDENTITY = {
-  name: 'CRAFT',
-  tagline: 'MAKE WORK MOVE.',
-  vision: 'One workspace. Humans and agents. One delivery system.',
-  manifesto: 'RIOT IN THE VISUALS. ORDER IN THE SYSTEM. FREEDOM IN THE WORKFLOW.',
-} as const;
+export const CRAFT_COLORS = designTokensJson.colors;
+export const CRAFT_IDENTITY = designTokensJson.identity;
+export const CRAFT_SEMANTIC_TOKENS = designTokensJson.semantic;
+export const CRAFT_TYPOGRAPHY = designTokensJson.typography;
+export const CRAFT_ENFORCED_WEB_PACKAGES = designTokensJson.enforcedWebPackages;
 
-export const CRAFT_SEMANTIC_TOKENS = {
-  dark: {
-    canvas: CRAFT_COLORS.graphiteInk,
-    surface: CRAFT_COLORS.deepCharcoal,
-    surfaceAlt: '#262A33',
-    text: CRAFT_COLORS.warmWhite,
-    muted: '#A3A8B2',
-    border: '#343A48',
-    accent: CRAFT_COLORS.signalOrange,
-    highlight: CRAFT_COLORS.acidYellow,
-  },
-  light: {
-    canvas: CRAFT_COLORS.bonePaper,
-    surface: CRAFT_COLORS.warmWhite,
-    surfaceAlt: '#E9E4D8',
-    text: CRAFT_COLORS.graphiteInk,
-    muted: '#585D66',
-    border: CRAFT_COLORS.graphiteInk,
-    accent: CRAFT_COLORS.signalOrange,
-    highlight: CRAFT_COLORS.acidYellow,
-  },
+export const CRAFT_CSS_VARS = {
+  canvas: 'var(--craft-canvas)',
+  surface: 'var(--craft-surface)',
+  surfaceAlt: 'var(--craft-surface-alt)',
+  text: 'var(--craft-text)',
+  muted: 'var(--craft-muted)',
+  border: 'var(--craft-border)',
+  hairline: 'var(--craft-hairline)',
+  accent: 'var(--craft-accent)',
+  accentInk: 'var(--craft-accent-ink)',
+  highlight: 'var(--craft-highlight)',
+  ink: 'var(--craft-ink)',
+  paper: 'var(--craft-paper)',
+  statusPass: 'var(--craft-status-pass)',
+  statusWarn: 'var(--craft-status-warn)',
+  statusFail: 'var(--craft-status-fail)',
+  statusInfo: 'var(--craft-status-info)',
+  statusPassBg: 'var(--craft-status-pass-bg)',
+  statusWarnBg: 'var(--craft-status-warn-bg)',
+  statusFailBg: 'var(--craft-status-fail-bg)',
+  statusInfoBg: 'var(--craft-status-info-bg)',
+  codeBg: 'var(--craft-code-bg)',
+  codeText: 'var(--craft-code-text)',
 } as const;

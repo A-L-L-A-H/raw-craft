@@ -1,0 +1,222 @@
+import { HybridLogicalClock, type SyncMutation } from './index.ts';
+
+export interface QueuedOutboxItem {
+  mutation: SyncMutation;
+  enqueuedAt: string;
+  attempts: number;
+  lastError?: string;
+}
+
+export interface SyncConflictItem {
+  id: string;
+  mutation: SyncMutation;
+  winningHlc?: string;
+  reason: string;
+  detectedAt: string;
+}
+
+const DB_NAME = 'craft_local_first_outbox_v1';
+const OUTBOX_STORE = 'outbox';
+const CONFLICT_STORE = 'conflicts';
+
+function hasIndexedDb(): boolean {
+  return typeof indexedDB !== 'undefined';
+}
+
+function openOutboxDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(OUTBOX_STORE)) {
+        db.createObjectStore(OUTBOX_STORE, { keyPath: 'mutation.mutationId' });
+      }
+      if (!db.objectStoreNames.contains(CONFLICT_STORE)) {
+        db.createObjectStore(CONFLICT_STORE, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error('Failed to open IndexedDB outbox'));
+  });
+}
+
+/**
+ * Local-First Offline Mutation Outbox backed by IndexedDB in browser environments
+ * (with automatic in-memory fallback in SSR / Node.js tests).
+ */
+export class CraftOfflineOutbox {
+  private readonly hlc: HybridLogicalClock;
+  private memoryOutbox = new Map<string, QueuedOutboxItem>();
+  private memoryConflicts = new Map<string, SyncConflictItem>();
+
+  constructor(deviceId = 'web-client') {
+    this.hlc = new HybridLogicalClock(deviceId);
+  }
+
+  createMutation(input: {
+    model: string;
+    recordId: string;
+    workspaceId: string;
+    op: 'upsert' | 'delete';
+    values?: Record<string, unknown>;
+    baseRev?: number;
+  }): SyncMutation {
+    const hlc = this.hlc.tick();
+    return {
+      mutationId: `mut_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+      model: input.model,
+      recordId: input.recordId,
+      workspaceId: input.workspaceId,
+      op: input.op,
+      values: input.values,
+      hlc,
+      deviceId: this.hlc.deviceId,
+      baseRev: input.baseRev,
+    };
+  }
+
+  async enqueue(mutation: SyncMutation): Promise<QueuedOutboxItem> {
+    const item: QueuedOutboxItem = {
+      mutation,
+      enqueuedAt: new Date().toISOString(),
+      attempts: 0,
+    };
+
+    if (!hasIndexedDb()) {
+      this.memoryOutbox.set(mutation.mutationId, item);
+      return item;
+    }
+
+    const db = await openOutboxDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(OUTBOX_STORE, 'readwrite');
+      tx.objectStore(OUTBOX_STORE).put(item);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to enqueue outbox mutation'));
+    });
+    return item;
+  }
+
+  async listPending(): Promise<QueuedOutboxItem[]> {
+    if (!hasIndexedDb()) {
+      return [...this.memoryOutbox.values()].sort((a, b) =>
+        a.mutation.hlc.localeCompare(b.mutation.hlc)
+      );
+    }
+
+    const db = await openOutboxDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(OUTBOX_STORE, 'readonly');
+      const req = tx.objectStore(OUTBOX_STORE).getAll();
+      req.onsuccess = () => {
+        const items = (req.result as QueuedOutboxItem[]).sort((a, b) =>
+          a.mutation.hlc.localeCompare(b.mutation.hlc)
+        );
+        resolve(items);
+      };
+      req.onerror = () => reject(req.error ?? new Error('Failed to list outbox'));
+    });
+  }
+
+  async removePending(mutationId: string): Promise<void> {
+    if (!hasIndexedDb()) {
+      this.memoryOutbox.delete(mutationId);
+      return;
+    }
+    const db = await openOutboxDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(OUTBOX_STORE, 'readwrite');
+      tx.objectStore(OUTBOX_STORE).delete(mutationId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to remove pending item'));
+    });
+  }
+
+  async recordConflict(conflict: SyncConflictItem): Promise<void> {
+    if (!hasIndexedDb()) {
+      this.memoryConflicts.set(conflict.id, conflict);
+      return;
+    }
+    const db = await openOutboxDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(CONFLICT_STORE, 'readwrite');
+      tx.objectStore(CONFLICT_STORE).put(conflict);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to record conflict'));
+    });
+  }
+
+  async listConflicts(): Promise<SyncConflictItem[]> {
+    if (!hasIndexedDb()) {
+      return [...this.memoryConflicts.values()];
+    }
+    const db = await openOutboxDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(CONFLICT_STORE, 'readonly');
+      const req = tx.objectStore(CONFLICT_STORE).getAll();
+      req.onsuccess = () => resolve(req.result as SyncConflictItem[]);
+      req.onerror = () => reject(req.error ?? new Error('Failed to list conflicts'));
+    });
+  }
+
+  async dismissConflict(conflictId: string): Promise<void> {
+    if (!hasIndexedDb()) {
+      this.memoryConflicts.delete(conflictId);
+      return;
+    }
+    const db = await openOutboxDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(CONFLICT_STORE, 'readwrite');
+      tx.objectStore(CONFLICT_STORE).delete(conflictId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to dismiss conflict'));
+    });
+  }
+
+  async flush(
+    pushFn: (mutations: SyncMutation[]) => Promise<{
+      cursorHlc: string;
+      results: Array<{
+        mutationId: string;
+        outcome: 'applied' | 'ignored_stale' | 'conflict_review';
+        winningHlc?: string;
+        reason?: string;
+      }>;
+    }>
+  ): Promise<{ applied: number; conflicts: number; ignored: number }> {
+    const pending = await this.listPending();
+    if (pending.length === 0) {
+      return { applied: 0, conflicts: 0, ignored: 0 };
+    }
+
+    const mutations = pending.map((p) => p.mutation);
+    const resp = await pushFn(mutations);
+    let applied = 0;
+    let conflicts = 0;
+    let ignored = 0;
+
+    const byId = new Map(mutations.map((m) => [m.mutationId, m]));
+    for (const res of resp.results) {
+      await this.removePending(res.mutationId);
+      if (res.outcome === 'applied') {
+        applied += 1;
+      } else if (res.outcome === 'conflict_review') {
+        conflicts += 1;
+        const orig = byId.get(res.mutationId);
+        if (orig) {
+          await this.recordConflict({
+            id: `cfl_${res.mutationId}`,
+            mutation: orig,
+            winningHlc: res.winningHlc,
+            reason: res.reason ?? 'Server authoritative revision conflict requires review.',
+            detectedAt: new Date().toISOString(),
+          });
+        }
+      } else {
+        ignored += 1;
+      }
+    }
+
+    return { applied, conflicts, ignored };
+  }
+}

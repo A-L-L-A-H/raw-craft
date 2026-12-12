@@ -11,6 +11,10 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
     "experimentalDecorators": true,
     "useDefineForClassFields": false,
     "paths": {
@@ -24,6 +28,7 @@
       "@craft/ui": ["./packages/ui/src/index.ts"],
       "@craft/sfx": ["./packages/sfx/src/index.ts"],
       "@craft/theme": ["./packages/theme/src/index.ts"],
+      "@craft/sdk": ["./packages/sdk/src/index.ts"],
       "@craft/blocks": ["./packages/blocks/src/index.ts"]
     }
   }

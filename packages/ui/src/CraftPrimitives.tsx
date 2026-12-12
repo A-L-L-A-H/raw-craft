@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { AgentAvatarGlyph } from './BrandMarks';
 
 export interface CraftButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'ink' | 'paper' | 'acid' | 'ghost';
+  variant?: 'primary' | 'ink' | 'paper' | 'acid' | 'ghost' | 'danger';
   size?: 'sm' | 'md';
 }
 
@@ -16,18 +16,20 @@ export function CraftButton({
 }: CraftButtonProps) {
   const variantClasses = {
     primary:
-      'bg-[#FF6A24] text-[#17191E] border-[1.5px] border-[#17191E] hover:bg-[#ff7d40] active:translate-y-[1px] craft-ink-shadow-sm',
+      'bg-signal text-ink border-[1.5px] border-ink hover:brightness-105 active:translate-y-[1px] craft-ink-shadow-sm',
     ink:
-      'bg-[#17191E] text-[#FAF8F2] border-[1.5px] border-[#17191E] dark:border-[#343A48] hover:bg-[#20232A] active:translate-y-[1px] craft-ink-shadow-sm',
+      'bg-ink text-warm border-[1.5px] border-ink dark:border-[var(--craft-border)] hover:bg-charcoal active:translate-y-[1px] craft-ink-shadow-sm',
     paper:
-      'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] hover:border-[#FF6A24] active:translate-y-[1px] craft-ink-shadow-sm',
+      'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] hover:border-signal active:translate-y-[1px] craft-ink-shadow-sm',
     acid:
-      'bg-[#D9F04A] text-[#17191E] border-[1.5px] border-[#17191E] hover:bg-[#e4f768] active:translate-y-[1px] craft-ink-shadow-sm',
+      'bg-acid text-ink border-[1.5px] border-ink hover:brightness-105 active:translate-y-[1px] craft-ink-shadow-sm',
+    danger:
+      'bg-[var(--craft-status-fail)] text-warm border-[1.5px] border-ink hover:brightness-105 active:translate-y-[1px] craft-ink-shadow-sm',
     ghost:
-      'bg-transparent text-current border border-transparent hover:bg-black/10 dark:hover:bg-white/10',
+      'bg-transparent text-current border border-transparent hover:bg-ink/10 dark:hover:bg-bone/10',
   }[variant];
 
-  const sizeClasses = size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm';
+  const sizeClasses = size === 'sm' ? 'px-3 py-1.5 min-h-[34px] text-xs' : 'px-4 py-2 min-h-[40px] text-sm';
 
   return (
     <button
@@ -50,8 +52,8 @@ export function CraftIconButton({
 }) {
   const toneStyle =
     tone === 'dark'
-      ? 'bg-[#20232A]/95 text-[#F1EEE6] border-[1.5px] border-[#F1EEE6]/25 hover:border-[#FF6A24] hover:text-[#FAF8F2]'
-      : 'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] hover:bg-[#D9F04A] hover:text-[#17191E] craft-ink-shadow-sm';
+      ? 'bg-charcoal/95 text-bone border-[1.5px] border-bone/25 hover:border-signal hover:text-warm'
+      : 'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] hover:bg-acid hover:text-ink craft-ink-shadow-sm';
 
   return (
     <button
@@ -75,20 +77,19 @@ export function StatusIndicator({
   label: string;
   surface?: 'paper' | 'dark';
 }) {
-  const markerColor = {
-    healthy: '#D9F04A',
-    warning: '#FF6A24',
-    error: '#C94D2B',
-    idle: '#81858D',
+  const markerClass = {
+    healthy: 'bg-acid',
+    warning: 'bg-signal',
+    error: 'bg-rust',
+    idle: 'bg-steel',
   }[status];
 
-  const textColor = surface === 'dark' ? 'text-[#F1EEE6]' : 'text-[var(--craft-text)]';
+  const textColor = surface === 'dark' ? 'text-bone' : 'text-[var(--craft-text)]';
 
   return (
     <span className={`inline-flex items-center gap-2 font-mono text-xs ${textColor}`}>
       <span
-        className="inline-block w-2.5 h-2.5 border border-[#17191E] shrink-0"
-        style={{ backgroundColor: markerColor }}
+        className={`inline-block w-2.5 h-2.5 border border-ink shrink-0 ${markerClass}`}
         aria-hidden="true"
       />
       <span>{label}</span>
@@ -115,7 +116,7 @@ export function AgentIdentity({
         <div className="text-xs text-[var(--craft-muted)] flex items-center gap-1.5 flex-wrap">
           <span>{role}</span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono text-[11px] text-[#C94D2B] dark:text-[#D9F04A]">{statusText}</span>
+          <span className="font-mono text-[11px] text-rust dark:text-acid">{statusText}</span>
         </div>
       </div>
     </div>
@@ -141,7 +142,7 @@ export function PageHeading({
         <div className="flex items-center gap-2.5 font-mono text-xs text-[var(--craft-muted)]">
           <span className="font-bold text-[var(--craft-text)]">{number}</span>
           <span aria-hidden="true">/</span>
-          <span className="font-semibold text-[#C94D2B] dark:text-[#D9F04A]">{osLabel}</span>
+          <span className="font-semibold text-rust dark:text-acid">{osLabel}</span>
         </div>
         <h1 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-[var(--craft-text)] craft-headline-balance">
           {title}
@@ -169,7 +170,7 @@ export function ActivityItem({
       <p className="text-sm text-[var(--craft-text)]">
         <span className="font-semibold">{actor}</span>{' '}
         <span className="text-[var(--craft-muted)]">{action}</span>{' '}
-        <span className="font-medium underline decoration-[#FF6A24] decoration-2 underline-offset-2">{target}</span>
+        <span className="font-medium underline decoration-signal decoration-2 underline-offset-2">{target}</span>
       </p>
       <span className="font-mono text-xs text-[var(--craft-muted)] whitespace-nowrap shrink-0">{timestamp}</span>
     </div>
@@ -194,8 +195,12 @@ export function WorkItemRow({
   onCycleStatus?: () => void;
 }) {
   const statusLabel = status === 'in_progress' ? 'In Progress' : status === 'done' ? 'Done' : 'Open';
-  const markerBg =
-    status === 'done' ? '#D9F04A' : status === 'in_progress' ? '#FF6A24' : 'var(--craft-surface-alt)';
+  const markerClass =
+    status === 'done'
+      ? 'bg-acid'
+      : status === 'in_progress'
+        ? 'bg-signal'
+        : 'bg-[var(--craft-surface-alt)]';
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-3 border-b border-[var(--craft-border)]/20 last:border-b-0 hover:bg-[var(--craft-surface-alt)] transition-colors">
@@ -205,20 +210,18 @@ export function WorkItemRow({
             type="button"
             onClick={onCycleStatus}
             aria-label={`Change status for ${title} (currently ${statusLabel})`}
-            className="w-5 h-5 mt-0.5 sm:mt-0 border-[1.5px] border-[var(--craft-border)] rounded-[2px] shrink-0 cursor-pointer flex items-center justify-center transition-transform active:scale-95"
-            style={{ backgroundColor: markerBg }}
+            className={`w-5 h-5 mt-0.5 sm:mt-0 border-[1.5px] border-[var(--craft-border)] rounded-[2px] shrink-0 cursor-pointer flex items-center justify-center transition-transform active:scale-95 ${markerClass}`}
             title={`Status: ${statusLabel} — click to advance`}
           >
             {status === 'done' ? (
-              <span className="text-[11px] font-bold text-[#17191E] leading-none">✓</span>
+              <span className="text-[11px] font-bold text-ink leading-none">✓</span>
             ) : status === 'in_progress' ? (
-              <span className="w-2 h-2 bg-[#17191E] block" />
+              <span className="w-2 h-2 bg-ink block" />
             ) : null}
           </button>
         ) : (
           <span
-            className="w-3.5 h-3.5 border-[1.5px] border-[var(--craft-border)] shrink-0"
-            style={{ backgroundColor: markerBg }}
+            className={`w-3.5 h-3.5 border-[1.5px] border-[var(--craft-border)] shrink-0 ${markerClass}`}
             aria-hidden="true"
           />
         )}
@@ -231,7 +234,7 @@ export function WorkItemRow({
             <span aria-hidden="true">·</span>
             <span>{kind}</span>
             <span aria-hidden="true">·</span>
-            <span className={priority === 'urgent' || priority === 'high' ? 'text-[#C94D2B] dark:text-[#FF6A24] font-semibold' : ''}>
+            <span className={priority === 'urgent' || priority === 'high' ? 'text-rust dark:text-signal font-semibold' : ''}>
               {priority}
             </span>
           </div>
@@ -303,7 +306,7 @@ export function DataTable<T>({
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={`border-b border-[var(--craft-border)]/15 last:border-b-0 transition-colors ${
                   onRowClick
-                    ? 'hover:bg-[#D9F04A]/15 cursor-pointer'
+                    ? 'hover:bg-acid/15 cursor-pointer'
                     : 'hover:bg-[var(--craft-surface-alt)]/70'
                 }`}
               >
@@ -380,7 +383,7 @@ export function CraftDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17191E]/82"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/82"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -390,16 +393,16 @@ export function CraftDialog({
         className={`w-full ${maxWidth} bg-[var(--craft-surface)] text-[var(--craft-text)] border-[2px] border-[var(--craft-border)] craft-ink-shadow overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 px-5 py-4 bg-[#17191E] text-[#FAF8F2] border-b-[2px] border-[var(--craft-border)]">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 bg-ink text-warm border-b-[2px] border-[var(--craft-border)]">
           <div>
             <h2 className="font-display text-lg font-extrabold tracking-tight">{title}</h2>
-            {subtitle ? <p className="text-xs text-[#F1EEE6]/75 mt-0.5">{subtitle}</p> : null}
+            {subtitle ? <p className="text-xs text-bone/75 mt-0.5">{subtitle}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="w-8 h-8 inline-flex items-center justify-center text-[#F1EEE6] hover:bg-[#FF6A24] hover:text-[#17191E] rounded-[3px] transition-colors cursor-pointer"
+            className="w-8 h-8 inline-flex items-center justify-center text-bone hover:bg-signal hover:text-ink rounded-[3px] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -436,7 +439,7 @@ export function CraftDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#17191E]/75"
+      className="fixed inset-0 z-50 flex justify-end bg-ink/75"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -446,16 +449,16 @@ export function CraftDrawer({
         className="w-full max-w-md h-full bg-[var(--craft-surface)] text-[var(--craft-text)] border-l-[2px] border-[var(--craft-border)] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 px-5 py-4 bg-[#17191E] text-[#FAF8F2]">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 bg-ink text-warm">
           <div>
             <h2 className="font-display text-lg font-extrabold tracking-tight">{title}</h2>
-            {subtitle ? <p className="text-xs text-[#F1EEE6]/75 mt-0.5">{subtitle}</p> : null}
+            {subtitle ? <p className="text-xs text-bone/75 mt-0.5">{subtitle}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="w-8 h-8 inline-flex items-center justify-center text-[#F1EEE6] hover:bg-[#FF6A24] hover:text-[#17191E] rounded-[3px] transition-colors cursor-pointer"
+            className="w-8 h-8 inline-flex items-center justify-center text-bone hover:bg-signal hover:text-ink rounded-[3px] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -468,25 +471,34 @@ export function CraftDrawer({
 
 export function CraftToast({
   message,
+  tone = 'info',
   onDismiss,
 }: {
   message: string | null;
+  tone?: 'info' | 'success' | 'warning' | 'danger';
   onDismiss: () => void;
 }) {
   if (!message) return null;
+
+  const borderClass = {
+    info: 'border-signal',
+    success: 'border-acid',
+    warning: 'border-signal',
+    danger: 'border-rust',
+  }[tone];
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 max-w-sm bg-[#17191E] text-[#FAF8F2] border-[1.5px] border-[#FF6A24] px-4 py-3 craft-ink-shadow-orange flex items-center justify-between gap-4"
+      className={`fixed bottom-5 right-5 z-50 max-w-sm bg-ink text-warm border-[1.5px] ${borderClass} px-4 py-3 craft-ink-shadow-orange flex items-center justify-between gap-4`}
     >
       <span className="text-sm font-medium">{message}</span>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss notification"
-        className="text-xs font-mono text-[#D9F04A] hover:underline cursor-pointer shrink-0"
+        className="text-xs font-mono text-acid hover:underline cursor-pointer shrink-0"
       >
         Dismiss
       </button>

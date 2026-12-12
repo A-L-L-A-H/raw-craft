@@ -32,7 +32,8 @@ export const DEFAULT_POLICY_GUARD_CONFIG: PolicyGuardConfig = {
   ],
   adminOnlyWriteGlobs: [
     'contracts/**',
-    'apps/server/gateway-ts/**',
+    'apps/api/**',
+    'apps/control-plane/**',
     'tooling/**',
     'package.json',
   ],

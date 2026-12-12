@@ -18,25 +18,23 @@ CRAFT is a 3-Continent, 27-World interactive creative operating universe anchore
 - **Rust / Loco.rs Backend Module (`apps/server`)**: Modular monolith scaffold built for Loco.rs + SeaORM with SQLite dev config and PostgreSQL production readiness, sharing the identical `/api/health` and `/api/meta` contract.
 - **Desktop Compatibility**: Pure client SPA + REST API architecture ready for Tauri 2 packaging.
 
-## Running Locally
+## Running Locally & Release Verification
 
 ```bash
 npm install
 npm run dev
 ```
 
-Rebuild assets, run all test suites, lint, and build:
+Single-command v1.0 pre-commit / CI verification (contracts sync, zero-shim boundary check, Brain DAG verify, 10-pillar Doctor, TypeScript lint, full test suite, and Vite build):
 
 ```bash
-npm run assets:build
-npm test
-npm run lint
-npm run build
+npm run release:verify
 ```
 
-To run the Rust/Loco backend locally on a machine with the Rust toolchain:
+Run the Coding Agent Eval Arena (offline deterministic suite):
 
 ```bash
-cd apps/server
-cargo loco start
+npm run agent:eval
 ```
+
+For concurrent multi-surface operations (**Web Workbench + Rust Ratatui TUI v2 + Desktop Tauri v2 + Rust Compute Sidecar**) and the **Phase 2 Cloudflare Workers + D1 Edge Control Plane** runbook, see [`docs/operations/v1-local-first-ops-guide.md`](docs/operations/v1-local-first-ops-guide.md).

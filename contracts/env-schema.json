@@ -1,0 +1,138 @@
+{
+  "version": "4.2.0",
+  "owner": "platform-security",
+  "rules": {
+    "forbidSecretClientPrefixes": ["VITE_", "NEXT_PUBLIC_"],
+    "mustMatchEnvExample": true
+  },
+  "variables": [
+    {
+      "key": "CLOUDFLARE_ACCOUNT_ID",
+      "ownerPlane": "plane-edge",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "Cloudflare account identifier for Wrangler Worker/D1 deployment"
+    },
+    {
+      "key": "CLOUDFLARE_API_TOKEN",
+      "ownerPlane": "plane-edge",
+      "sensitivity": "secret",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "Cloudflare API deployment token (CI/server only)"
+    },
+    {
+      "key": "CRAFT_API_URL",
+      "ownerPlane": "surface-web",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "Next.js server-side rewrite target pointing to Fastify Data Plane"
+    },
+    {
+      "key": "CRAFT_CONTROL_PLANE_GO_URL",
+      "ownerPlane": "plane-data",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "SSRF-validated upstream URL for isolated Go Control Plane microservice"
+    },
+    {
+      "key": "CRAFT_EDGE_URL",
+      "ownerPlane": "plane-data",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "SSRF-validated upstream URL for Phase 2 Cloudflare Edge Control Plane sync"
+    },
+    {
+      "key": "CRAFT_INGEST_TOKEN",
+      "ownerPlane": "plane-control",
+      "sensitivity": "secret",
+      "requiredInProd": true,
+      "inEnvExample": true,
+      "purpose": "Service-to-service Bearer token for telemetry and brain sync ingestion"
+    },
+    {
+      "key": "CRAFT_OPENAI_API_KEY",
+      "ownerPlane": "plane-data",
+      "sensitivity": "secret",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "Server-side API key for OpenAI-compatible coding agent provider"
+    },
+    {
+      "key": "CRAFT_OPENAI_BASE_URL",
+      "ownerPlane": "plane-data",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "Base URL for OpenAI-compatible inference endpoint"
+    },
+    {
+      "key": "CRAFT_OPENAI_MODEL",
+      "ownerPlane": "plane-data",
+      "sensitivity": "public",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "Model identifier for OpenAI-compatible inference endpoint"
+    },
+    {
+      "key": "CRAFT_RUST_ENGINE_TOKEN",
+      "ownerPlane": "plane-core",
+      "sensitivity": "secret",
+      "requiredInProd": true,
+      "inEnvExample": true,
+      "purpose": "Shared Bearer token between Data Plane and Rust Compute Sidecar"
+    },
+    {
+      "key": "CRAFT_RUST_ENGINE_URL",
+      "ownerPlane": "plane-data",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "Upstream URL for Rust Compute Sidecar (default http://127.0.0.1:4000)"
+    },
+    {
+      "key": "OIDC_CLIENT_ID",
+      "ownerPlane": "plane-control",
+      "sensitivity": "public",
+      "requiredInProd": true,
+      "inEnvExample": true,
+      "purpose": "Default OIDC client identifier"
+    },
+    {
+      "key": "OIDC_ISSUER",
+      "ownerPlane": "plane-control",
+      "sensitivity": "public",
+      "requiredInProd": true,
+      "inEnvExample": true,
+      "purpose": "Canonical OIDC issuer URL advertised by Control Plane discovery"
+    },
+    {
+      "key": "OIDC_SIGNING_KEY",
+      "ownerPlane": "plane-control",
+      "sensitivity": "secret",
+      "requiredInProd": true,
+      "inEnvExample": true,
+      "purpose": "Server-side signing secret for HS256 JWT issuance"
+    },
+    {
+      "key": "WEBHOOK_SIGNING_SECRET",
+      "ownerPlane": "plane-control",
+      "sensitivity": "secret",
+      "requiredInProd": true,
+      "inEnvExample": true,
+      "purpose": "Master HMAC-SHA256 signing secret for webhook dispatch and verification"
+    },
+    {
+      "key": "GEMINI_API_KEY",
+      "ownerPlane": "plane-data",
+      "sensitivity": "secret",
+      "requiredInProd": false,
+      "inEnvExample": false,
+      "purpose": "Platform-injected server-side Gemini API key (never exposed to browser)"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/brain-engine",
+  "kind": "package",
+  "tier": 0,
+  "owner": "team-forge-loom",
+  "description": "Markdown Brain task parser, topological DAG builder, and cycle detector."
+}

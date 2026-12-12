@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import express from 'express';
+import Fastify from 'fastify';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import test from 'node:test';
@@ -13,10 +13,10 @@ import {
   computeWebhookSignature,
   validateSafeWebhookUrl,
 } from '../../apps/edge-cloudflare/src/controlPlaneCore.ts';
-import { createControlPlaneRouter } from '../../apps/server/gateway-ts/src/index.ts';
+import { registerControlPlaneRoutes } from '../../apps/api/src/index.ts';
 import { runCodingAgentEdgeSync } from '../../apps/coding-agent/ts-cli/src/index.ts';
-import { CraftDatabase } from '../../src/server/db.ts';
-import { createKernelRouter } from '../../src/server/ormRouter.ts';
+import { CraftDatabase } from '../../apps/api/src/db.ts';
+import { registerKernelRoutes } from '../../apps/api/src/ormRouter.ts';
 import { runArchitectureBoundaryCheck } from '../../tooling/boundary-check.ts';
 
 test('Polyglot Gate A: Architecture boundaries, SSOT contracts (99 Worlds), and Rust Cargo Workspace members pass', () => {
@@ -77,18 +77,13 @@ test('Polyglot Gate D: SSRF guard blocks loopback, private LAN, and cloud metada
 
 test('Polyglot Gate E: Live HTTP Control Plane (OIDC PKCE, Webhooks HMAC, OTel DX, Brain Sync, Local-First Sync & Compute Bridge)', async () => {
   const db = new CraftDatabase(':memory:');
-  const app = express();
-  app.use(express.json());
-  app.use(createKernelRouter(db));
-  const cp = createControlPlaneRouter(db);
-  app.use(cp.router);
-
-  const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
-    const s = app.listen(0, '127.0.0.1', () => resolve(s));
-  });
+  const app = Fastify({ logger: false });
+  registerKernelRoutes(app, db);
+  const cp = registerControlPlaneRoutes(app, db);
+  await app.listen({ port: 0, host: '127.0.0.1' });
 
   try {
-    const { port } = server.address() as AddressInfo;
+    const { port } = app.server.address() as AddressInfo;
     const base = `http://127.0.0.1:${port}`;
     const edgeBase = `${base}/api/control-plane`;
 
@@ -273,7 +268,7 @@ test('Polyglot Gate E: Live HTTP Control Plane (OIDC PKCE, Webhooks HMAC, OTel D
     const bridge = new CraftComputeBridge();
     assert.equal(bridge.getMode(), 'ts-parity-fallback');
   } finally {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await app.close();
     db.close();
   }
 });

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
-import express from 'express';
+import Fastify from 'fastify';
 import fs from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import test from 'node:test';
-import { NEXUS_CAPABILITIES, UNIVERSE_WORLDS } from '../src/app/world/universeRegistry.ts';
-import { craftKernel } from '../src/kernel/addons/index.ts';
-import { KERNEL_API_ROUTES } from '../src/kernel/types.ts';
-import { CraftDatabase } from '../src/server/db.ts';
-import { createKernelRouter } from '../src/server/ormRouter.ts';
+import { NEXUS_CAPABILITIES, UNIVERSE_WORLDS } from '@craft/kernel';
+import { craftKernel } from '@craft/addons';
+import { KERNEL_API_ROUTES } from '@craft/kernel';
+import { CraftDatabase } from '../apps/api/src/db.ts';
+import { registerKernelRoutes } from '../apps/api/src/ormRouter.ts';
 
 const ROOT = process.cwd();
 const ALLOWED_LAYOUTS = new Set(['main-rail', 'balanced-split', 'full-ledger']);
@@ -79,10 +79,10 @@ test('Gate 1: All 99 Bellum Worlds (27 Primary + 72 Expansion) + craft.base regi
 });
 
 /* ========================================================================= */
-/* GATE 2: DUAL-RUNTIME ROUTE PARITY (EXPRESS <-> RUST LOCO.RS)              */
+/* GATE 2: DUAL-RUNTIME ROUTE PARITY (FASTIFY 5 <-> RUST LOCO.RS)            */
 /* ========================================================================= */
-test('Gate 2: 100% Route Contract Parity between Express adapter and Rust Loco.rs controllers', () => {
-  const expressRouterSrc = fs.readFileSync(path.join(ROOT, 'src/server/ormRouter.ts'), 'utf8');
+test('Gate 2: 100% Route Contract Parity between Data Plane ORM adapter and Rust Loco.rs controllers', () => {
+  const fastifyRouterSrc = fs.readFileSync(path.join(ROOT, 'apps/api/src/ormRouter.ts'), 'utf8');
   const rustControllerDir = path.join(ROOT, 'apps/server/src/controllers');
   const rustCombinedSrc = fs
     .readdirSync(rustControllerDir)
@@ -91,10 +91,10 @@ test('Gate 2: 100% Route Contract Parity between Express adapter and Rust Loco.r
     .join('\n');
 
   for (const route of KERNEL_API_ROUTES) {
-    const expectedExpress = `router.${route.method.toLowerCase()}('${route.path}'`;
+    const expectedFastify = `fastify.${route.method.toLowerCase()}('${route.path}'`;
     assert.ok(
-      expressRouterSrc.includes(expectedExpress),
-      `Express adapter missing route: ${route.method} ${route.path}`
+      fastifyRouterSrc.includes(expectedFastify),
+      `Fastify adapter missing route: ${route.method} ${route.path}`
     );
 
     const rustSubPath = route.path.replace(/^\/api/, '');
@@ -125,7 +125,10 @@ test('Gate 3: Zero manual .sql migration files and zero migrationsApplied refere
     'Legacy migrations/ directory must not exist under Odoo-style Auto-Sync ORM'
   );
 
-  const srcFiles = walkSourceFiles(path.join(ROOT, 'src'), /\.(ts|tsx)$/);
+  const srcFiles = [
+    ...walkSourceFiles(path.join(ROOT, 'apps/web/src'), /\.(ts|tsx)$/),
+    ...walkSourceFiles(path.join(ROOT, 'apps/api/src'), /\.(ts|tsx)$/),
+  ];
   for (const f of srcFiles) {
     const text = fs.readFileSync(f, 'utf8');
     assert.ok(
@@ -138,27 +141,29 @@ test('Gate 3: Zero manual .sql migration files and zero migrationsApplied refere
 /* ========================================================================= */
 /* GATE 4: STRICT CLIENT / SERVER ARCHITECTURAL BOUNDARY                     */
 /* ========================================================================= */
-test('Gate 4: ZERO frontend modules import from src/server/', () => {
-  const clientFiles = walkSourceFiles(path.join(ROOT, 'src'), /\.(ts|tsx)$/).filter(
-    (f) => !f.includes(`${path.sep}src${path.sep}server${path.sep}`) && !f.endsWith('.test.ts')
-  );
+test('Gate 4: ZERO root src/ directory and ZERO frontend modules import from backend planes', () => {
+  assert.equal(fs.existsSync(path.join(ROOT, 'src')), false, 'Root src/ directory must be removed');
+  const clientFiles = [
+    ...walkSourceFiles(path.join(ROOT, 'apps/web/src'), /\.(ts|tsx)$/),
+    ...walkSourceFiles(path.join(ROOT, 'apps/web/app'), /\.(ts|tsx)$/),
+  ].filter((f) => !f.endsWith('.test.ts'));
 
   const offenders: string[] = [];
   for (const file of clientFiles) {
     const content = fs.readFileSync(file, 'utf8');
-    if (/from\s+['"][^'"]*server\//.test(content)) {
+    if (/from\s+['"][^'"]*(?:apps\/api|apps\/server|apps\/control-plane|src\/server)/.test(content)) {
       offenders.push(path.relative(ROOT, file));
     }
   }
 
-  assert.deepEqual(offenders, [], `Frontend must not import src/server/: ${offenders.join(', ')}`);
+  assert.deepEqual(offenders, [], `Frontend must not import backend planes: ${offenders.join(', ')}`);
 });
 
 /* ========================================================================= */
 /* GATE 5: 100% STATIC ASSET INTEGRITY (EVERY RUNTIME /assets/* ON DISK)     */
 /* ========================================================================= */
-test('Gate 5: Every /assets/* path referenced in src/ and all 27 UNIVERSE_WORLDS exists in public/', () => {
-  const targets = walkSourceFiles(path.join(ROOT, 'src'), /\.(ts|tsx)$/);
+test('Gate 5: Every /assets/* path referenced in apps/web/src/ and all 27 UNIVERSE_WORLDS exists in public/', () => {
+  const targets = walkSourceFiles(path.join(ROOT, 'apps/web/src'), /\.(ts|tsx)$/);
   const assetRe = /\/assets\/[a-zA-Z0-9._/-]+\.(svg|png|jpg|jpeg|webp)/g;
   const missing = new Set<string>();
 
@@ -193,16 +198,12 @@ test('Gate 5: Every /assets/* path referenced in src/ and all 27 UNIVERSE_WORLDS
 /* ========================================================================= */
 test('Gate 6: Live HTTP integration contract across Health, Meta, Add-Ons, ORM CRUD, Actions & Handoff', async () => {
   const db = new CraftDatabase(':memory:');
-  const app = express();
-  app.use(express.json());
-  app.use(createKernelRouter(db));
-
-  const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
-    const s = app.listen(0, '127.0.0.1', () => resolve(s));
-  });
+  const app = Fastify({ logger: false });
+  registerKernelRoutes(app, db);
+  await app.listen({ port: 0, host: '127.0.0.1' });
 
   try {
-    const { port } = server.address() as AddressInfo;
+    const { port } = app.server.address() as AddressInfo;
     const base = `http://127.0.0.1:${port}`;
 
     // 1. Health & Meta truthfulness
@@ -384,7 +385,7 @@ test('Gate 6: Live HTTP integration contract across Health, Meta, Add-Ons, ORM C
     });
     assert.equal(billingWriteBlocked.status, 403);
   } finally {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await app.close();
     db.close();
   }
 });

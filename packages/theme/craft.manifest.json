@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/theme",
+  "kind": "package",
+  "tier": 0,
+  "owner": "platform-design-systems",
+  "description": "SSOT color/semantic/typography tokens and ThemeProvider synced from contracts/design-tokens.json."
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "4.2.0",
+  "id": "@craft/contracts",
+  "kind": "package",
+  "tier": 0,
+  "owner": "platform-architecture",
+  "description": "Typed TypeScript bindings for all canonical JSON contracts in /contracts."
+}

@@ -22,21 +22,14 @@ function walkTsx(dir: string): string[] {
   return out;
 }
 
-test('100% @craft/ui consumer parity: zero legacy local UI shim imports remain in src/', () => {
-  const srcFiles = walkTsx(path.join(ROOT, 'src'));
+test('100% @craft/ui consumer parity: zero legacy local UI shim imports remain in apps/web/src/', () => {
+  const srcFiles = walkTsx(path.join(ROOT, 'apps', 'web', 'src'));
   const legacyRe =
     /from\s+['"][^'"]*(?:components\/primitives\/CraftPrimitives|components\/clm\/(?:SegmentedTabs|SectionHeader|SplitWorkspaceLayout|WorldKpiStrip)|design\/illustration\/CraftBrandMarks|\.\.\/primitives\/CraftPrimitives|\.\.\/clm\/(?:SegmentedTabs|SectionHeader|SplitWorkspaceLayout|WorldKpiStrip))['"]/;
   const offenders: string[] = [];
 
   for (const file of srcFiles) {
     const rel = path.relative(ROOT, file).replace(/\\/g, '/');
-    if (
-      rel === 'src/components/primitives/CraftPrimitives.tsx' ||
-      rel.startsWith('src/components/clm/') ||
-      rel === 'src/design/illustration/CraftBrandMarks.tsx'
-    ) {
-      continue;
-    }
     const content = fs.readFileSync(file, 'utf8');
     if (legacyRe.test(content)) {
       offenders.push(rel);
@@ -123,10 +116,10 @@ test('Desktop Tauri v2 harness implements all 18 parity commands aligned 1-for-1
 
   // Extract commands array from Gateway controlPlaneRouter.ts /api/desktop/harness
   const routerSrc = fs.readFileSync(
-    path.join(ROOT, 'apps', 'server', 'gateway-ts', 'src', 'controlPlaneRouter.ts'),
+    path.join(ROOT, 'apps', 'api', 'src', 'bridge', 'controlPlaneRouter.ts'),
     'utf8'
   );
-  const harnessSection = /router\.get\('\/api\/desktop\/harness'[\s\S]*?commands:\s*\[([\s\S]*?)\]/.exec(
+  const harnessSection = /(?:fastify|router)\.get\('\/api\/desktop\/harness'[\s\S]*?commands:\s*\[([\s\S]*?)\]/.exec(
     routerSrc
   );
   assert.ok(harnessSection, 'Missing commands list in /api/desktop/harness');
@@ -157,10 +150,10 @@ test('Desktop Tauri v2 harness implements all 18 parity commands aligned 1-for-1
   }
 });
 
-test('8-pillar Polyglot Monorepo Doctor validates Sprint 5 3-surface and @craft/ui parity with 0 failures', () => {
+test('11-pillar Polyglot Monorepo Doctor validates Sprint 5 3-surface, Zero Shims, Client SDK/UI, and Phase 2 Edge parity with 0 failures', () => {
   const report = runCraftDoctor({ rootDir: ROOT });
   assert.equal(report.failedCount, 0, JSON.stringify(report.checks, null, 2));
-  assert.equal(report.checks.length, 8);
+  assert.equal(report.checks.length, 11);
   const layerCheck = report.checks.find((c) => c.id === 'layer-boundaries');
   assert.equal(layerCheck?.status, 'pass');
   assert.ok(layerCheck?.summary.includes('100% @craft/ui consumer parity'));
@@ -168,4 +161,8 @@ test('8-pillar Polyglot Monorepo Doctor validates Sprint 5 3-surface and @craft/
   assert.equal(rustCheck?.status, 'pass');
   const desktopCheck = report.checks.find((c) => c.id === 'compute-desktop-parity');
   assert.equal(desktopCheck?.status, 'pass');
+  const zeroShimsCheck = report.checks.find((c) => c.id === 'zero-legacy-shims');
+  assert.equal(zeroShimsCheck?.status, 'pass');
+  const sdkUiCheck = report.checks.find((c) => c.id === 'client-sdk-ui-parity');
+  assert.equal(sdkUiCheck?.status, 'pass');
 });
