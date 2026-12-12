@@ -77,7 +77,20 @@ export function CraftDonutChart({
   );
   const r = 42;
   const circumference = 2 * Math.PI * r;
-  let cumulative = 0;
+  const arcs = segments.reduce<Array<{ seg: ChartDatum; dash: number; offset: number; nextCum: number }>>(
+    (acc, seg) => {
+      const prevCum = acc.length > 0 ? acc[acc.length - 1].nextCum : 0;
+      const ratio = Math.max(0, seg.value) / total;
+      acc.push({
+        seg,
+        dash: ratio * circumference,
+        offset: -prevCum * circumference,
+        nextCum: prevCum + ratio,
+      });
+      return acc;
+    },
+    []
+  );
 
   return (
     <div className="flex items-center gap-5 flex-wrap">
@@ -91,25 +104,19 @@ export function CraftDonutChart({
             stroke="var(--craft-surface-alt)"
             strokeWidth="16"
           />
-          {segments.map((seg) => {
-            const ratio = Math.max(0, seg.value) / total;
-            const dash = ratio * circumference;
-            const offset = -cumulative * circumference;
-            cumulative += ratio;
-            return (
-              <circle
-                key={seg.label}
-                cx="55"
-                cy="55"
-                r={r}
-                fill="none"
-                stroke={TONE_FILL[seg.tone ?? 'accent']}
-                strokeWidth="16"
-                strokeDasharray={`${dash} ${circumference}`}
-                strokeDashoffset={offset}
-              />
-            );
-          })}
+          {arcs.map(({ seg, dash, offset }) => (
+            <circle
+              key={seg.label}
+              cx="55"
+              cy="55"
+              r={r}
+              fill="none"
+              stroke={TONE_FILL[seg.tone ?? 'accent']}
+              strokeWidth="16"
+              strokeDasharray={`${dash} ${circumference}`}
+              strokeDashoffset={offset}
+            />
+          ))}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
           <span className="font-display text-lg font-extrabold tabular-nums leading-none">

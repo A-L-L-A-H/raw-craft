@@ -35,7 +35,7 @@ export function registerOidcWebhooksEdgeRoutes(
         demoUserId?: string;
       };
       let user = caller;
-      if (!user && body.demoUserId) {
+      if (!user && body.demoUserId && db.auth) {
         const demo = db.auth.demoLogin(body.demoUserId);
         user = {
           id: demo.user.id,

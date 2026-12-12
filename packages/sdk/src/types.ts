@@ -692,3 +692,57 @@ export interface EdgeBridgeStatusDto {
   lastCursorHlc: string | null;
   history: EdgeSyncLogEntryDto[];
 }
+
+export interface IdentityStatusDto {
+  mode: 'solo-local' | 'auth-plugin';
+  authPluginInstalled: boolean;
+  activeAuthPluginId: string | null;
+  claimed: boolean;
+  providerLabel: string;
+}
+
+export interface MarketplacePluginCatalogItemDto {
+  id: string;
+  name: string;
+  version: string;
+  kind: 'system-auth' | 'system-i18n' | 'world' | 'bundle';
+  worldSlug: string | null;
+  continent: string | null;
+  category: string;
+  description: string;
+  depends: string[];
+  coreProtected: boolean;
+  installed: boolean;
+  enabled: boolean;
+  sha256: string;
+  sizeBytes: number;
+  abiVersion: 1;
+  modelsCount: number;
+  slotsCount: number;
+  capabilities: string[];
+}
+
+export interface WasmBundleDto {
+  pluginId: string;
+  sha256: string;
+  sizeBytes: number;
+  abiVersion: number;
+  capabilities: number;
+  descriptor: import('@craft/kernel').CraftWasmDescriptor;
+  wasmBase64: string;
+}
+
+export interface WasmInvokeResultDto {
+  pluginId: string;
+  opcode: number;
+  resultCode: number;
+  syscall: {
+    opcode: number;
+    arg: number;
+    authorized: boolean;
+  };
+  abiVersion: number;
+  capabilities: number;
+  descriptor: import('@craft/kernel').CraftWasmDescriptor;
+}
+

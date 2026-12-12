@@ -76,6 +76,28 @@ export const FRONTIER_WORLD_ADDONS: readonly AddonDefinition[] = [
         allowDelete: true,
       },
     ],
+    slots: [
+      {
+        id: 'observatory-telemetry',
+        placement: 'primary-tab',
+        label: 'Graphypie & OTel Traces',
+        rendererKey: 'observatory.telemetry',
+        order: 10,
+        defaultActive: true,
+      },
+      {
+        id: 'coding-agent-dx',
+        placement: 'primary-tab',
+        label: 'OTel DX & Coding Agent',
+        rendererKey: 'observatory.coding-agent-dx',
+        order: 20,
+      },
+    ],
+    hooks: {
+      routePrefix: '/api/plugins/observatory',
+      subscribedEvents: ['*'],
+      ormActions: ['toggle_flag', 'bump_metric'],
+    },
     seeds: [
       {
         model: 'obs.metric',
@@ -475,6 +497,22 @@ export const FRONTIER_WORLD_ADDONS: readonly AddonDefinition[] = [
     depends: ['craft.base', 'addon.mission_yard'],
     layoutPreset: 'main-rail',
     showWorldQueue: true,
+    hooks: {
+      routePrefix: '/api/marketplace',
+      subscribedEvents: ['plugin:installed', 'plugin:uninstalled', 'plugin:toggled'],
+    },
+    slots: [
+      {
+        id: 'bazaar-marketplace',
+        worldSlug: 'bazaar',
+        placement: 'primary-tab',
+        label: 'Marketplace (WASM)',
+        rendererKey: 'bazaar.marketplace',
+        order: 5,
+        defaultActive: true,
+        badgeText: 'WASM',
+      },
+    ],
     models: [
       {
         name: 'bazaar.listing',

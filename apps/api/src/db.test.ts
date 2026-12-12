@@ -1,24 +1,57 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createCraftKernel } from '@craft/addons';
+import { createCraftKernel, STARTER_ADDON_IDS, STARTER_WORLD_SLUGS } from '@craft/addons';
 import { fields } from '@craft/kernel';
 import { CraftDatabase } from './db.ts';
 import { syncDeclarativeModels } from './orm/schemaSync.ts';
+import { mountLocalAuthPlugin, unmountLocalAuthPlugin } from './plugins/localAuthPlugin.ts';
 
-test('Odoo-style Auto-Sync ORM boots without SQL migrations and seeds all core models', () => {
+test('Zero-Bloat Solo Local cold start boots with only Base, Mission Yard, and Bazaar and zero Auth tables', () => {
   const db = new CraftDatabase(':memory:');
   try {
     const health = db.getHealth();
     assert.equal(health.status, 'ok');
     assert.equal(health.database.engine, 'sqlite');
     assert.equal(health.database.connected, true);
-    assert.ok(health.database.modelsSynced >= 126);
-    assert.equal(health.database.addonsLoaded, 100);
+    assert.equal(health.database.addonsLoaded, STARTER_ADDON_IDS.length);
     assert.equal(health.runtime.kernelMode, 'odoo-style-orm-auto-sync');
+
+    assert.equal(db.auth, null);
+    assert.equal(db.identityMode, 'solo-local');
+    const identity = db.getIdentityStatus();
+    assert.equal(identity.mode, 'solo-local');
+    assert.equal(identity.authPluginInstalled, false);
+    assert.equal(identity.claimed, false);
+
+    // Ensure craft_users and craft_sessions do NOT exist at cold start
+    const tables = db
+      .getRawDb()
+      .prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name IN ('craft_users', 'craft_sessions')`)
+      .all() as Array<{ name: string }>;
+    assert.equal(tables.length, 0);
+
+    const installedAddons = db.kernel.listAddons().map((a) => a.id);
+    assert.deepEqual(installedAddons.sort(), [...STARTER_ADDON_IDS].sort());
+
+    const settings = db.getWorkspaceSettings('ws-studio-zero');
+    assert.equal(settings.industryPackSlug, 'minimal-starter');
+    assert.deepEqual(settings.enabledWorlds, [...STARTER_WORLD_SLUGS]);
+  } finally {
+    db.close();
+  }
+});
+
+test('Full 101-Addon Universe ORM boots without SQL migrations when createCraftKernel() is loaded', () => {
+  const db = new CraftDatabase(':memory:', createCraftKernel(), { installAuth: true });
+  try {
+    const health = db.getHealth();
+    assert.equal(health.status, 'ok');
+    assert.ok(health.database.modelsSynced >= 127);
+    assert.equal(health.database.addonsLoaded, 102); // 101 universe addons + auth.local
 
     const meta = db.getMeta();
     assert.equal(meta.worldsCount, 27);
-    assert.equal(meta.addonsCount, 100);
+    assert.equal(meta.addonsCount, 102);
     assert.ok(meta.workspacesCount >= 2);
     assert.ok(meta.workItemsCount >= 10);
   } finally {
@@ -66,7 +99,7 @@ test('Additive auto-sync adds newly extended _inherit columns via ALTER TABLE sa
 });
 
 test('Full ORM CRUD + persistent Commerce Harbor restock & channel toggle + Crew approval', () => {
-  const db = new CraftDatabase(':memory:');
+  const db = new CraftDatabase(':memory:', createCraftKernel());
   try {
     const skus = db.orm.search('harbor.sku', { workspaceId: 'ws-studio-zero' });
     const lowStock = skus.find((s) => s.sku === 'CRF-ZINE-01');
@@ -100,7 +133,7 @@ test('Full ORM CRUD + persistent Commerce Harbor restock & channel toggle + Crew
 });
 
 test('Atomic cross-world handoff updates destination, records Nexus pulse, and creates notification', () => {
-  const db = new CraftDatabase(':memory:');
+  const db = new CraftDatabase(':memory:', createCraftKernel());
   try {
     const created = db.createWorkItem({
       workspaceId: 'ws-studio-zero',
@@ -137,10 +170,10 @@ test('Atomic cross-world handoff updates destination, records Nexus pulse, and c
 });
 
 test('All 27 Worlds own live SQLite ORM models and generic declarative actions persist across Business & Frontier', () => {
-  const db = new CraftDatabase(':memory:');
+  const db = new CraftDatabase(':memory:', createCraftKernel());
   try {
     const health = db.getHealth();
-    assert.equal(health.database.modelsSynced, 126);
+    assert.equal(health.database.modelsSynced, 127);
 
     // Business World 10: Exchange advance_stage
     const deals = db.orm.search('exchange.deal', { workspaceId: 'ws-studio-zero' });
@@ -178,22 +211,49 @@ test('All 27 Worlds own live SQLite ORM models and generic declarative actions p
   }
 });
 
-test('CraftAuthService hashes passwords with salted scrypt, verifies sessions, and updates profiles', () => {
+test('Auth plugin mounts dynamically, supports claimAdmin lock, scrypt passwords, and uninstalls cleanly', () => {
   const db = new CraftDatabase(':memory:');
   try {
-    const demos = db.auth.listDemoUsers();
+    assert.equal(db.auth, null);
+    const auth = mountLocalAuthPlugin(db);
+    assert.ok(db.auth);
+    assert.equal(db.identityMode, 'auth-plugin');
+    assert.equal(db.getIdentityStatus().claimed, false);
+
+    const demos = auth.listDemoUsers();
     assert.equal(demos.length, 3);
 
-    const demoSession = db.auth.demoLogin('usr-taro');
+    const demoSession = auth.demoLogin('usr-taro');
     assert.equal(demoSession.user.id, 'usr-taro');
     assert.ok(demoSession.token.length >= 32);
-    assert.equal(db.auth.getSessionUser(demoSession.token)?.user.id, 'usr-taro');
+    assert.equal(auth.getSessionUser(demoSession.token)?.user.id, 'usr-taro');
 
-    const updated = db.auth.updateProfile(demoSession.token, { title: 'VP Revenue & Ops' });
+    const updated = auth.updateProfile(demoSession.token, { title: 'VP Revenue & Ops' });
     assert.ok(updated);
     assert.equal(updated.title, 'VP Revenue & Ops');
 
-    const reg = db.auth.register({
+    // First-Run Admin Claim locks demo login and transitions claimed -> true
+    const claimed = auth.claimAdmin({
+      email: 'founder@craft.studio',
+      name: 'Founder Admin',
+      password: 'founder-strong-password',
+    });
+    assert.equal(claimed.user.role, 'Admin');
+    assert.equal(db.identityMode, 'auth-plugin');
+    assert.equal(db.getIdentityStatus().claimed, true);
+    assert.equal(auth.listDemoUsers().length, 0);
+    assert.throws(() => auth.demoLogin('usr-taro'), /claimed/i);
+    assert.throws(
+      () =>
+        auth.claimAdmin({
+          email: 'attacker@craft.studio',
+          name: 'Attacker',
+          password: 'password-1234',
+        }),
+      /already been claimed/i
+    );
+
+    const reg = auth.register({
       email: 'new-op@craft.studio',
       name: 'Sora Lin',
       password: 'craft-secure-password',
@@ -201,19 +261,24 @@ test('CraftAuthService hashes passwords with salted scrypt, verifies sessions, a
     });
     assert.equal(reg.user.email, 'new-op@craft.studio');
 
-    assert.throws(() => db.auth.login('new-op@craft.studio', 'wrong-pass'), /Invalid email or password/);
-    const loggedIn = db.auth.login('new-op@craft.studio', 'craft-secure-password');
+    assert.throws(() => auth.login('new-op@craft.studio', 'wrong-pass'), /Invalid email or password/);
+    const loggedIn = auth.login('new-op@craft.studio', 'craft-secure-password');
     assert.equal(loggedIn.user.id, reg.user.id);
 
-    db.auth.logout(loggedIn.token);
-    assert.equal(db.auth.getSessionUser(loggedIn.token), null);
+    auth.logout(loggedIn.token);
+    assert.equal(auth.getSessionUser(loggedIn.token), null);
+
+    // Unmount auth plugin drops back to solo-local
+    unmountLocalAuthPlugin(db, true);
+    assert.equal(db.auth, null);
+    assert.equal(db.identityMode, 'solo-local');
   } finally {
     db.close();
   }
 });
 
 test('99 Bellum Expansion Worlds persist SQLite work items and hand off atomically to Parent Primary Worlds', () => {
-  const db = new CraftDatabase(':memory:');
+  const db = new CraftDatabase(':memory:', createCraftKernel());
   try {
     const created = db.createWorkItem({
       workspaceId: 'ws-studio-zero',
@@ -239,7 +304,7 @@ test('99 Bellum Expansion Worlds persist SQLite work items and hand off atomical
 });
 
 test('All 72 Expansion Worlds own dedicated SQLite ORM models with real CRUD, stage actions, and progressiveMode settings', () => {
-  const db = new CraftDatabase(':memory:');
+  const db = new CraftDatabase(':memory:', createCraftKernel());
   try {
     const counts = db.getAll99WorldRecordCounts('ws-studio-zero');
     assert.equal(Object.keys(counts).length, 99);

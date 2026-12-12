@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { createCraftKernel } from '@craft/addons';
 import { CraftDatabase } from './db.ts';
 import { buildWorkflowStepPlan, WorkflowRunEngine } from './workflowEngine.ts';
 
@@ -42,7 +43,7 @@ describe('WorkflowRunEngine & Step Planning (Workflows A–J)', () => {
   });
 
   it('commits real SQLite work items and Nexus pulses during a live run', () => {
-    const db = new CraftDatabase(':memory:');
+    const db = new CraftDatabase(':memory:', createCraftKernel());
     const engine = new WorkflowRunEngine(db);
 
     const beforeItems = db.listWorkItems('ws-studio-zero').length;

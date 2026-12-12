@@ -7,6 +7,6 @@
   "scripts": {
     "dev": "tsx src/index.ts",
     "start": "node src/index.ts",
-    "test": "tsx --test src/db.test.ts src/workflowEngine.test.ts src/aiService.test.ts"
+    "test": "tsx --test src/db.test.ts src/marketplace.test.ts src/workflowEngine.test.ts src/aiService.test.ts"
   }
 }

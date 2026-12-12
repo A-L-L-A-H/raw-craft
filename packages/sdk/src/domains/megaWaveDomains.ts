@@ -1,6 +1,7 @@
 import type {
   AuthUserRecord,
   HealthStatus,
+  InstalledPluginRecord,
   MetaInfo,
   NexusEventRecord,
   NotificationRecord,
@@ -10,12 +11,14 @@ import type {
 } from '@craft/kernel';
 import type { SyncMutation } from '@craft/sync-client';
 import type { CraftTransport } from '../transport.ts';
-import type { CraftStreamSubscription } from '../types.ts';
+import type { CraftStreamSubscription, IdentityStatusDto } from '../types.ts';
 
 export interface WorkspaceBootstrapDto {
   workspaceId: string;
   health: HealthStatus;
   meta: MetaInfo;
+  identity?: IdentityStatusDto;
+  installedPlugins?: InstalledPluginRecord[];
   workspaces: WorkspaceRecord[];
   settings: WorkspaceSettingsRecord;
   workItems: WorkItemRecord[];

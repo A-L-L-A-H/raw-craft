@@ -1,0 +1,182 @@
+import type { FastifyRequest } from 'fastify';
+import { CraftAiService, GEMINI_SIGNAL_MODEL } from '../aiService.ts';
+import type { CraftServerPlugin } from './pluginHost.ts';
+
+type QueryRecord = Record<string, unknown>;
+type BodyRecord = Record<string, unknown>;
+type ParamsRecord = Record<string, string>;
+
+function defaultWs(val: unknown): string {
+  return typeof val === 'string' && val.trim() ? val.trim() : 'ws-studio-zero';
+}
+
+function asQuery(request: FastifyRequest): QueryRecord {
+  return (request.query ?? {}) as QueryRecord;
+}
+
+function asBody(request: FastifyRequest): BodyRecord {
+  return request.body && typeof request.body === 'object' ? (request.body as BodyRecord) : {};
+}
+
+function asParams(request: FastifyRequest): ParamsRecord {
+  return (request.params ?? {}) as ParamsRecord;
+}
+
+export const signalTowerServerPlugin: CraftServerPlugin = {
+  id: 'plugin.signal_tower',
+  addonId: 'addon.signal_tower',
+  registerRoutes: ({ fastify, db, kernel, eventBus, enforceWorldRbac }) => {
+    const aiService = new CraftAiService(db);
+
+    const ensureMounted = (reply: import('fastify').FastifyReply): boolean => {
+      if (!kernel.hasAddon('addon.signal_tower')) {
+        reply.code(404).send({
+          error: 'Signal Tower plugin is not installed.',
+          code: 'PLUGIN_NOT_INSTALLED',
+        });
+        return false;
+      }
+      return true;
+    };
+
+    if (!fastify.hasRoute({ method: 'GET', url: '/api/ai/status' })) {
+      fastify.get('/api/ai/status', (_request, reply) => {
+        if (!ensureMounted(reply)) return;
+        return reply.send({
+          configured: aiService.isConfigured(),
+          model: GEMINI_SIGNAL_MODEL,
+        });
+      });
+
+      fastify.get('/api/ai/sessions', (request, reply) => {
+        if (!ensureMounted(reply)) return;
+        const query = asQuery(request);
+        const workspaceId = defaultWs(query.workspaceId);
+        return reply.send({ sessions: aiService.listSessions(workspaceId) });
+      });
+
+      fastify.post('/api/ai/stream', async (request, reply) => {
+        if (!ensureMounted(reply)) return;
+        const body = asBody(request);
+        const workspaceId = defaultWs(body.workspaceId);
+        const worldSlug = typeof body.worldSlug === 'string' ? body.worldSlug : 'signal-tower';
+        const prompt = String(body.prompt ?? '');
+        const sessionId = typeof body.sessionId === 'string' ? body.sessionId : undefined;
+
+        if (!prompt.trim()) {
+          return reply.code(400).send({ error: 'Prompt cannot be empty.' });
+        }
+
+        reply.hijack();
+        reply.raw.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+        });
+
+        const writeEvent = (event: string, data: Record<string, unknown>) => {
+          reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+        };
+
+        try {
+          const result = await aiService.streamSignalTowerPrompt(
+            { workspaceId, worldSlug, prompt, sessionId },
+            (chunkText) => writeEvent('chunk', { text: chunkText })
+          );
+          eventBus.publish({
+            type: 'nexus:event',
+            workspaceId,
+            summary: `Signal Tower Gemini stream completed (${result.model})`,
+            payload: { worldSlug, sessionId: result.sessionId },
+          });
+          writeEvent('done', { sessionId: result.sessionId, model: result.model });
+          reply.raw.end();
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Gemini streaming failed.';
+          writeEvent('error', { error: message });
+          reply.raw.end();
+        }
+      });
+
+      fastify.get('/api/ai/proposals', (request, reply) => {
+        if (!ensureMounted(reply)) return;
+        const query = asQuery(request);
+        const workspaceId = defaultWs(query.workspaceId);
+        return reply.send({ proposals: aiService.listProposals(workspaceId) });
+      });
+
+      fastify.post('/api/ai/agent-plan', async (request, reply) => {
+        if (!ensureMounted(reply)) return;
+        try {
+          const body = asBody(request);
+          const workspaceId = defaultWs(body.workspaceId);
+          const agentPersona =
+            typeof body.agentPersona === 'string' && body.agentPersona.trim()
+              ? body.agentPersona.trim().slice(0, 60)
+              : 'CRAFT Dispatch Bot';
+          const missionPrompt = String(body.missionPrompt ?? '');
+          const result = await aiService.planCrewAgentMission({
+            workspaceId,
+            agentPersona,
+            missionPrompt,
+          });
+          return reply.code(201).send(result);
+        } catch (err) {
+          return reply.code(400).send({
+            error: err instanceof Error ? err.message : 'Agent mission planning failed.',
+          });
+        }
+      });
+
+      fastify.post('/api/ai/proposals/:id/approve', (request, reply) => {
+        if (!ensureMounted(reply)) return;
+        try {
+          const params = asParams(request);
+          const propRow = db
+            .getRawDb()
+            .prepare(`SELECT workspace_id, tool_args_json FROM agent_proposals WHERE id = ?`)
+            .get(params.id) as { workspace_id: string; tool_args_json: string } | undefined;
+          if (propRow) {
+            const parsedArgs = JSON.parse(propRow.tool_args_json) as Record<string, unknown>;
+            const targetSlug =
+              typeof parsedArgs.destinationSlug === 'string'
+                ? parsedArgs.destinationSlug
+                : typeof parsedArgs.toWorldSlug === 'string'
+                  ? parsedArgs.toWorldSlug
+                  : typeof parsedArgs.worldSlug === 'string'
+                    ? parsedArgs.worldSlug
+                    : undefined;
+            if (!enforceWorldRbac(request, reply, targetSlug, 'write', propRow.workspace_id)) {
+              return;
+            }
+          }
+          const proposal = aiService.approveProposal(params.id);
+          return reply.send({ proposal });
+        } catch (err) {
+          return reply.code(400).send({
+            error: err instanceof Error ? err.message : 'Proposal execution failed.',
+          });
+        }
+      });
+
+      fastify.post('/api/ai/proposals/:id/reject', (request, reply) => {
+        if (!ensureMounted(reply)) return;
+        try {
+          const params = asParams(request);
+          const proposal = aiService.rejectProposal(params.id);
+          return reply.send({ proposal });
+        } catch (err) {
+          return reply.code(400).send({
+            error: err instanceof Error ? err.message : 'Proposal rejection failed.',
+          });
+        }
+      });
+    }
+  },
+  register: ({ subscribeEvent }) => {
+    let _observedEventsCount = 0;
+    subscribeEvent(['work_item:created', 'nexus:event'], () => {
+      _observedEventsCount += 1;
+    });
+  },
+};

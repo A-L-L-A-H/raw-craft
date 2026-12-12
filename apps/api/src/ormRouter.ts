@@ -1,14 +1,10 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { CraftDatabase } from './db.ts';
 import { WorkflowRunEngine } from './workflowEngine.ts';
-import { CraftAiService, GEMINI_SIGNAL_MODEL } from './aiService.ts';
 import { ALL_99_WORLDS, getBellumStats } from '@craft/kernel';
-import {
-  canRoleAccessWorld,
-  listSensitiveWorldSlugs,
-  type AuthRole,
-} from '@craft/kernel';
+import { listSensitiveWorldSlugs } from '@craft/kernel';
 import { craftEventBus, type CraftRealtimeEventType } from './realtime/eventBus.ts';
+import { createRequestRbacHelpers, extractBearerToken } from './plugins/pluginHost.ts';
 
 type QueryRecord = Record<string, unknown>;
 type BodyRecord = Record<string, unknown>;
@@ -16,12 +12,6 @@ type ParamsRecord = Record<string, string>;
 
 function defaultWs(val: unknown): string {
   return typeof val === 'string' && val.trim() ? val.trim() : 'ws-studio-zero';
-}
-
-function extractBearer(authHeader: string | undefined): string | undefined {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return undefined;
-  const token = authHeader.slice(7).trim();
-  return token || undefined;
 }
 
 function asQuery(request: FastifyRequest): QueryRecord {
@@ -38,7 +28,7 @@ function asParams(request: FastifyRequest): ParamsRecord {
 
 export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase): void {
   const workflowEngine = new WorkflowRunEngine(db);
-  const aiService = new CraftAiService(db);
+  const { enforceWorldRbac, enforceMutationAuth } = createRequestRbacHelpers(db);
 
   fastify.addHook('onResponse', async (request, reply) => {
     const method = request.method.toUpperCase();
@@ -84,49 +74,6 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     }
   });
 
-  function resolveRequestRole(request: FastifyRequest): AuthRole {
-    const token = extractBearer(request.headers.authorization);
-    const session = db.auth.getSessionUser(token);
-    return session?.user.role ?? 'Operator';
-  }
-
-  function enforceWorldRbac(
-    request: FastifyRequest,
-    reply: FastifyReply,
-    worldSlug: string | undefined,
-    mode: 'read' | 'write',
-    workspaceId = 'ws-studio-zero'
-  ): boolean {
-    if (!worldSlug) return true;
-    const role = resolveRequestRole(request);
-    const check = canRoleAccessWorld(role, worldSlug, mode);
-    if (check.allowed) {
-      return true;
-    }
-    const reasonText = check.reason ?? check.policy.rationale;
-    try {
-      db.emitNexusEvent({
-        workspaceId,
-        fromWorldSlug: 'guardian-citadel',
-        toWorldSlug: worldSlug,
-        workflowCode: 'I',
-        eventType: 'rbac.access_denied',
-        summary: `RBAC blocked ${role} (${mode}) on ${worldSlug}: ${reasonText}`,
-      });
-    } catch {
-      // ignore audit logging failure
-    }
-    reply.code(403).send({
-      error: reasonText,
-      code: 'RBAC_FORBIDDEN',
-      role,
-      mode,
-      worldSlug,
-      policy: check.policy,
-    });
-    return false;
-  }
-
   fastify.get('/api/health', (_request, reply) => {
     const health = db.getHealth();
     return reply.code(health.status === 'ok' ? 200 : 503).send(health);
@@ -136,12 +83,60 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     return reply.send(db.getMeta());
   });
 
-  /* === DEMO & SESSION AUTH ROUTES === */
+  /* === IDENTITY STATUS, CLAIM & PLUGIN AUTH ROUTES === */
+  fastify.get('/api/auth/status', (_request, reply) => {
+    return reply.send(db.getIdentityStatus());
+  });
+
   fastify.get('/api/auth/demo-users', (_request, reply) => {
-    return reply.send({ users: db.auth.listDemoUsers() });
+    return reply.send({ users: db.auth ? db.auth.listDemoUsers() : [] });
+  });
+
+  fastify.post('/api/auth/claim-admin', (request, reply) => {
+    if (!db.auth) {
+      return reply.code(404).send({
+        error: 'Auth plugin not installed. Install auth.local from Bazaar Marketplace first.',
+        code: 'AUTH_PLUGIN_NOT_INSTALLED',
+      });
+    }
+    if (db.auth.isClaimed()) {
+      return reply.code(409).send({
+        error: 'Admin account has already been claimed. Sign in with your operator credentials.',
+        code: 'ALREADY_CLAIMED',
+      });
+    }
+    try {
+      const { email, name, password, title, homeWorldSlug } = asBody(request);
+      const result = db.auth.claimAdmin({
+        email: String(email ?? ''),
+        name: String(name ?? ''),
+        password: String(password ?? ''),
+        title: typeof title === 'string' ? title : undefined,
+        homeWorldSlug: typeof homeWorldSlug === 'string' ? homeWorldSlug : undefined,
+      });
+      craftEventBus.publish({
+        type: 'nexus:event',
+        workspaceId: 'ws-studio-zero',
+        summary: `Admin claimed by ${result.user.email} (fail-closed auth active)`,
+      });
+      return reply.code(201).send({
+        ...result,
+        identity: db.getIdentityStatus(),
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Admin claim failed';
+      const status = msg.toLowerCase().includes('already') ? 409 : 400;
+      return reply.code(status).send({ error: msg });
+    }
   });
 
   fastify.post('/api/auth/demo-login', (request, reply) => {
+    if (!db.auth) {
+      return reply.code(404).send({
+        error: 'Auth plugin not installed.',
+        code: 'AUTH_PLUGIN_NOT_INSTALLED',
+      });
+    }
     try {
       const body = asBody(request);
       const userId = String(body.userId ?? 'usr-mina');
@@ -155,6 +150,12 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.post('/api/auth/register', (request, reply) => {
+    if (!db.auth) {
+      return reply.code(404).send({
+        error: 'Auth plugin not installed.',
+        code: 'AUTH_PLUGIN_NOT_INSTALLED',
+      });
+    }
     try {
       const { email, name, password, title, department, homeWorldSlug } = asBody(request);
       const result = db.auth.register({
@@ -174,6 +175,12 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.post('/api/auth/login', (request, reply) => {
+    if (!db.auth) {
+      return reply.code(404).send({
+        error: 'Auth plugin not installed.',
+        code: 'AUTH_PLUGIN_NOT_INSTALLED',
+      });
+    }
     try {
       const { email, password } = asBody(request);
       const result = db.auth.login(String(email ?? ''), String(password ?? ''));
@@ -186,13 +193,21 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.post('/api/auth/logout', (request, reply) => {
-    const token = extractBearer(request.headers.authorization);
-    db.auth.logout(token);
+    if (db.auth) {
+      const token = extractBearerToken(request.headers.authorization);
+      db.auth.logout(token);
+    }
     return reply.send({ ok: true });
   });
 
   fastify.get('/api/auth/me', (request, reply) => {
-    const token = extractBearer(request.headers.authorization);
+    if (!db.auth) {
+      return reply.code(404).send({
+        error: 'Auth plugin not installed.',
+        code: 'AUTH_PLUGIN_NOT_INSTALLED',
+      });
+    }
+    const token = extractBearerToken(request.headers.authorization);
     const session = db.auth.getSessionUser(token);
     if (!session) {
       return reply.code(401).send({ error: 'Not authenticated.' });
@@ -201,7 +216,13 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.patch('/api/auth/profile', (request, reply) => {
-    const token = extractBearer(request.headers.authorization);
+    if (!db.auth) {
+      return reply.code(404).send({
+        error: 'Auth plugin not installed.',
+        code: 'AUTH_PLUGIN_NOT_INSTALLED',
+      });
+    }
+    const token = extractBearerToken(request.headers.authorization);
     const updated = db.auth.updateProfile(token, asBody(request));
     if (!updated) {
       return reply.code(401).send({ error: 'Not authenticated.' });
@@ -225,12 +246,15 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       layoutPreset: a.layoutPreset,
       modelsCount: a.models?.length ?? 0,
       viewsCount: a.views?.length ?? 0,
+      slots: a.slots ?? [],
+      hooks: a.hooks ?? null,
       installed: a.worldSlug ? enabledSet.has(a.worldSlug) : true,
     }));
     return reply.send({ addons });
   });
 
   fastify.post('/api/addons/:slug/toggle', (request, reply) => {
+    if (!enforceMutationAuth(request, reply)) return;
     try {
       const body = asBody(request);
       const params = asParams(request);
@@ -396,6 +420,7 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.patch('/api/workspaces/:id/settings', (request, reply) => {
+    if (!enforceMutationAuth(request, reply)) return;
     try {
       const params = asParams(request);
       const { industryPackSlug, enabledWorlds, enabledSubWorlds, focusMode, progressiveMode } =
@@ -565,6 +590,7 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.post('/api/nexus/events', (request, reply) => {
+    if (!enforceMutationAuth(request, reply)) return;
     try {
       const { workspaceId, fromWorldSlug, toWorldSlug, workflowCode, eventType, summary } =
         asBody(request);
@@ -591,6 +617,7 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.patch('/api/notifications/:id/read', (request, reply) => {
+    if (!enforceMutationAuth(request, reply)) return;
     const params = asParams(request);
     const updated = db.markNotificationRead(params.id);
     if (!updated) {
@@ -600,6 +627,7 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.post('/api/notifications/read-all', (request, reply) => {
+    if (!enforceMutationAuth(request, reply)) return;
     const body = asBody(request);
     const workspaceId = defaultWs(body.workspaceId);
     return reply.send({ updated: db.markAllNotificationsRead(workspaceId) });
@@ -613,6 +641,7 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.post('/api/workflows/runs', (request, reply) => {
+    if (!enforceMutationAuth(request, reply)) return;
     try {
       const body = asBody(request);
       const workspaceId = defaultWs(body.workspaceId);
@@ -628,6 +657,7 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.post('/api/workflows/runs/:id/step', (request, reply) => {
+    if (!enforceMutationAuth(request, reply)) return;
     try {
       const params = asParams(request);
       const result = workflowEngine.stepRun(params.id);
@@ -640,6 +670,7 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   fastify.post('/api/workflows/runs/:id/reset', (request, reply) => {
+    if (!enforceMutationAuth(request, reply)) return;
     try {
       const params = asParams(request);
       const run = workflowEngine.resetRun(params.id);
@@ -648,126 +679,6 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       return reply
         .code(400)
         .send({ error: err instanceof Error ? err.message : 'Unable to reset run' });
-    }
-  });
-
-  /* === SIGNAL TOWER AI HUB & CREW DISTRICT AGENT OPS ROUTES === */
-  fastify.get('/api/ai/status', (_request, reply) => {
-    return reply.send({
-      configured: aiService.isConfigured(),
-      model: GEMINI_SIGNAL_MODEL,
-    });
-  });
-
-  fastify.get('/api/ai/sessions', (request, reply) => {
-    const query = asQuery(request);
-    const workspaceId = defaultWs(query.workspaceId);
-    return reply.send({ sessions: aiService.listSessions(workspaceId) });
-  });
-
-  fastify.post('/api/ai/stream', async (request, reply) => {
-    const body = asBody(request);
-    const workspaceId = defaultWs(body.workspaceId);
-    const worldSlug = typeof body.worldSlug === 'string' ? body.worldSlug : 'signal-tower';
-    const prompt = String(body.prompt ?? '');
-    const sessionId = typeof body.sessionId === 'string' ? body.sessionId : undefined;
-
-    if (!prompt.trim()) {
-      return reply.code(400).send({ error: 'Prompt cannot be empty.' });
-    }
-
-    reply.hijack();
-    reply.raw.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache, no-transform',
-      Connection: 'keep-alive',
-    });
-
-    const writeEvent = (event: string, data: Record<string, unknown>) => {
-      reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    };
-
-    try {
-      const result = await aiService.streamSignalTowerPrompt(
-        { workspaceId, worldSlug, prompt, sessionId },
-        (chunkText) => writeEvent('chunk', { text: chunkText })
-      );
-      writeEvent('done', { sessionId: result.sessionId, model: result.model });
-      reply.raw.end();
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Gemini streaming failed.';
-      writeEvent('error', { error: message });
-      reply.raw.end();
-    }
-  });
-
-  fastify.get('/api/ai/proposals', (request, reply) => {
-    const query = asQuery(request);
-    const workspaceId = defaultWs(query.workspaceId);
-    return reply.send({ proposals: aiService.listProposals(workspaceId) });
-  });
-
-  fastify.post('/api/ai/agent-plan', async (request, reply) => {
-    try {
-      const body = asBody(request);
-      const workspaceId = defaultWs(body.workspaceId);
-      const agentPersona =
-        typeof body.agentPersona === 'string' && body.agentPersona.trim()
-          ? body.agentPersona.trim().slice(0, 60)
-          : 'CRAFT Dispatch Bot';
-      const missionPrompt = String(body.missionPrompt ?? '');
-      const result = await aiService.planCrewAgentMission({
-        workspaceId,
-        agentPersona,
-        missionPrompt,
-      });
-      return reply.code(201).send(result);
-    } catch (err) {
-      return reply.code(400).send({
-        error: err instanceof Error ? err.message : 'Agent mission planning failed.',
-      });
-    }
-  });
-
-  fastify.post('/api/ai/proposals/:id/approve', (request, reply) => {
-    try {
-      const params = asParams(request);
-      const propRow = db
-        .getRawDb()
-        .prepare(`SELECT workspace_id, tool_args_json FROM agent_proposals WHERE id = ?`)
-        .get(params.id) as { workspace_id: string; tool_args_json: string } | undefined;
-      if (propRow) {
-        const parsedArgs = JSON.parse(propRow.tool_args_json) as Record<string, unknown>;
-        const targetSlug =
-          typeof parsedArgs.destinationSlug === 'string'
-            ? parsedArgs.destinationSlug
-            : typeof parsedArgs.toWorldSlug === 'string'
-              ? parsedArgs.toWorldSlug
-              : typeof parsedArgs.worldSlug === 'string'
-                ? parsedArgs.worldSlug
-                : undefined;
-        if (!enforceWorldRbac(request, reply, targetSlug, 'write', propRow.workspace_id)) {
-          return;
-        }
-      }
-      const proposal = aiService.approveProposal(params.id);
-      return reply.send({ proposal });
-    } catch (err) {
-      return reply.code(400).send({
-        error: err instanceof Error ? err.message : 'Proposal execution failed.',
-      });
-    }
-  });
-
-  fastify.post('/api/ai/proposals/:id/reject', (request, reply) => {
-    try {
-      const params = asParams(request);
-      const proposal = aiService.rejectProposal(params.id);
-      return reply.send({ proposal });
-    } catch (err) {
-      return reply.code(400).send({
-        error: err instanceof Error ? err.message : 'Proposal rejection failed.',
-      });
     }
   });
 }

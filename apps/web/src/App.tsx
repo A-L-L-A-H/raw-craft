@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState, Suspense, lazy } from 'react';
 import {
   QueryClient,
   QueryClientProvider,
@@ -19,11 +19,13 @@ import {
 import { ThemeProvider } from '@craft/theme';
 import { SfxProvider, useSfx } from '@craft/sfx';
 import {
-  INDUSTRY_PACKS,
   getContinentById,
   getIndustryPackBySlug,
   getWorldBySlug,
+  type AuthSessionSummary,
+  type AuthUserRecord,
   type ContinentId,
+  type InstalledPluginRecord,
   type WorldSlug,
 } from '@craft/kernel';
 import {
@@ -31,7 +33,13 @@ import {
   getExpansionWorldBySlug,
   getParentPrimaryWorld,
 } from '@craft/kernel';
-import { CraftSdkProvider, craftApi, getAuthToken, setAuthToken } from '@craft/sdk';
+import {
+  CraftSdkProvider,
+  craftApi,
+  getAuthToken,
+  setAuthToken,
+  type IdentityStatusDto,
+} from '@craft/sdk';
 import { ShellContext, useShell } from './app/shell/ShellContext';
 import { useShellShortcuts } from './app/shell/useShellShortcuts';
 import { UniverseScene } from './app/world/scenes/UniverseScene';
@@ -39,8 +47,7 @@ import { FloatingWorldControls } from './app/world/navigation/FloatingWorldContr
 import { CraftButton, CraftErrorBoundary, CraftToast, CraftToastProvider } from '@craft/ui';
 import { I18nProvider } from '@craft/ts-addon-i18n';
 import type { CraftLocale } from '@craft/ts-types';
-import { craftKernel } from '@craft/addons';
-import type { AuthSessionSummary, AuthUserRecord } from '@craft/kernel';
+import { craftKernel, STARTER_WORLD_SLUGS } from '@craft/addons';
 import { useCraftRealtime } from './app/hooks/useCraftRealtime';
 import { useOfflineOutbox } from './app/hooks/useOfflineOutbox';
 
@@ -88,8 +95,8 @@ const SyncConflictDrawer = lazy(() =>
 const OverviewDashboardBlock = lazy(() =>
   import('@craft/blocks').then((m) => ({ default: m.OverviewDashboardBlock }))
 );
-const AuthBlock = lazy(() =>
-  import('@craft/blocks').then((m) => ({ default: m.AuthBlock }))
+const AuthPluginPanel = lazy(() =>
+  import('./features/marketplace/AuthPluginPanel').then((m) => ({ default: m.AuthPluginPanel }))
 );
 const UserProfileBlock = lazy(() =>
   import('@craft/blocks').then((m) => ({ default: m.UserProfileBlock }))
@@ -112,7 +119,14 @@ const queryClient = new QueryClient({
   },
 });
 
-const DEFAULT_ENABLED_WORLDS = INDUSTRY_PACKS[0].requiredWorlds;
+const DEFAULT_ENABLED_WORLDS = [...STARTER_WORLD_SLUGS];
+const DEFAULT_IDENTITY_STATUS: IdentityStatusDto = {
+  mode: 'solo-local',
+  authPluginInstalled: false,
+  activeAuthPluginId: null,
+  claimed: false,
+  providerLabel: 'Solo Local Mode',
+};
 
 function CraftShellLayout() {
   const navigate = useNavigate();
@@ -144,11 +158,10 @@ function CraftShellLayout() {
   const [syncDrawerOpen, setSyncDrawerOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // In-memory semi-production demo operator state (Bearer token never stored in localStorage)
+  // In-memory operator state (Solo Local boots without auto-login; Bearer token stays in memory)
   const [currentUser, setCurrentUser] = useState<AuthUserRecord | null>(null);
-  const [authBootstrapping, setAuthBootstrapping] = useState<boolean>(pathname !== '/auth');
+  const [authBootstrapping, setAuthBootstrapping] = useState<boolean>(false);
   const [authSessions, setAuthSessions] = useState<AuthSessionSummary[]>([]);
-  const bootAttemptedRef = useRef(false);
 
   const showToast = useCallback((msg: string) => setToastMessage(msg), []);
 
@@ -169,6 +182,15 @@ function CraftShellLayout() {
   const realtime = useCraftRealtime(activeWorkspaceId);
   const offlineOutbox = useOfflineOutbox(activeWorkspaceId);
 
+  const refreshBootstrap = useCallback(async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] }),
+      qc.invalidateQueries({ queryKey: ['craft', 'marketplace', 'catalog'] }),
+      qc.invalidateQueries({ queryKey: ['addons', activeWorkspaceId] }),
+      qc.invalidateQueries({ queryKey: ['orm-models'] }),
+    ]);
+  }, [activeWorkspaceId, qc]);
+
   const refreshAuthMe = useCallback(async () => {
     if (!getAuthToken()) {
       setCurrentUser(null);
@@ -186,33 +208,17 @@ function CraftShellLayout() {
     }
   }, []);
 
-  // Auto-bootstrap default Demo Operator (Mina Kobayashi) once on initial visit so testers can
-  // explore immediately while Sign Out / /auth exposes the full login/register/persona switcher flow.
   useEffect(() => {
-    if (bootAttemptedRef.current) return;
-    bootAttemptedRef.current = true;
-    if (pathname === '/auth') {
-      setAuthBootstrapping(false);
-      return;
-    }
-    void (async () => {
-      try {
-        const savedPersona =
-          typeof window !== 'undefined'
-            ? window.sessionStorage.getItem('craft.demo_persona') || 'usr-mina'
-            : 'usr-mina';
-        const res = await craftApi.demoLogin(savedPersona);
-        setAuthToken(res.token);
-        setCurrentUser(res.user);
-        const me = await craftApi.getAuthMe();
-        setAuthSessions(me.sessions);
-      } catch {
-        // Stay unauthenticated gracefully if server is restarting
-      } finally {
-        setAuthBootstrapping(false);
+    const idMode = bootstrapQuery.data?.identity?.mode;
+    if (idMode === 'solo-local') {
+      if (getAuthToken()) {
+        setAuthToken(null);
       }
-    })();
-  }, [pathname]);
+      setCurrentUser(null);
+      setAuthSessions([]);
+      setAuthBootstrapping(false);
+    }
+  }, [bootstrapQuery.data?.identity?.mode]);
 
   const updateSettingsMutation = useMutation({
     mutationFn: (payload: {
@@ -318,12 +324,27 @@ function CraftShellLayout() {
   const navigateSettings = useCallback(() => navigate({ to: '/settings' }), [navigate]);
   const navigateAuth = useCallback(() => navigate({ to: '/auth' }), [navigate]);
 
+  const claimAdmin = useCallback(
+    async (payload: {
+      email: string;
+      name: string;
+      password: string;
+      title?: string;
+      homeWorldSlug?: WorldSlug;
+    }) => {
+      const res = await craftApi.claimAdmin(payload);
+      setAuthToken(res.token);
+      setCurrentUser(res.user);
+      await Promise.all([refreshAuthMe(), refreshBootstrap()]);
+      showToast(`Admin claimed by ${res.user.name}. Fail-closed RBAC is now active.`);
+      navigate({ to: '/' });
+    },
+    [navigate, refreshAuthMe, refreshBootstrap, showToast]
+  );
+
   const signInDemo = useCallback(
     async (userId: string) => {
       const res = await craftApi.demoLogin(userId);
-      if (typeof window !== 'undefined') {
-        window.sessionStorage.setItem('craft.demo_persona', userId);
-      }
       setAuthToken(res.token);
       setCurrentUser(res.user);
       await refreshAuthMe();
@@ -389,9 +410,6 @@ function CraftShellLayout() {
     } catch {
       // ignore if token already expired
     }
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.removeItem('craft.demo_persona');
-    }
     setAuthToken(null);
     setCurrentUser(null);
     setAuthSessions([]);
@@ -414,9 +432,22 @@ function CraftShellLayout() {
 
   const settings = bootstrapQuery.data?.settings;
   const enabledWorlds = settings?.enabledWorlds ?? [...DEFAULT_ENABLED_WORLDS];
-  const industryPackSlug = settings?.industryPackSlug ?? 'software-and-technology';
+  const industryPackSlug = settings?.industryPackSlug ?? 'minimal-starter';
   const focusMode = settings?.focusMode ?? false;
   const progressiveMode: 'focused' | 'full-99' = settings?.progressiveMode ?? 'focused';
+  const identityStatus: IdentityStatusDto =
+    bootstrapQuery.data?.identity ?? DEFAULT_IDENTITY_STATUS;
+  const installedPlugins: InstalledPluginRecord[] =
+    bootstrapQuery.data?.installedPlugins ?? [];
+
+  const installPlugin = useCallback(
+    async (pluginId: string) => {
+      const res = await craftApi.installMarketplacePlugin(pluginId, activeWorkspaceId);
+      await refreshBootstrap();
+      showToast(`Installed & verified WASM plugin: ${res.installed?.name ?? pluginId}.`);
+    },
+    [activeWorkspaceId, refreshBootstrap, showToast]
+  );
 
   const selectIndustryPack = useCallback(
     (packSlug: string) => {
@@ -434,7 +465,17 @@ function CraftShellLayout() {
   const toggleWorldActive = useCallback(
     (slug: WorldSlug) => {
       const world = getWorldBySlug(slug);
+      const addon = craftKernel.getAddonByWorldSlug(slug);
+      const isInstalledPlugin = addon
+        ? installedPlugins.some((p) => p.id === addon.id && p.enabled)
+        : false;
       const isEnabled = enabledWorlds.includes(slug);
+      if (addon && !isInstalledPlugin) {
+        void installPlugin(addon.id).catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to install World plugin');
+        });
+        return;
+      }
       toggleAddonMutation.mutate(slug);
       if (world) {
         showToast(
@@ -444,7 +485,7 @@ function CraftShellLayout() {
         );
       }
     },
-    [enabledWorlds, showToast, toggleAddonMutation]
+    [enabledWorlds, installPlugin, installedPlugins, showToast, toggleAddonMutation]
   );
 
   const toggleFocusMode = useCallback(() => {
@@ -540,6 +581,8 @@ function CraftShellLayout() {
         currentUser,
         demoUsers,
         authSessions,
+        identityStatus,
+        installedPlugins,
         showToast,
         openCommand: () => setCommandOpen(true),
         openNexus: () => setNexusOpen(true),
@@ -555,8 +598,11 @@ function CraftShellLayout() {
         navigateAuth,
         selectIndustryPack,
         toggleWorldActive,
+        installPlugin,
+        refreshBootstrap,
         toggleFocusMode,
         setProgressiveMode,
+        claimAdmin,
         signInDemo,
         signInPassword,
         registerAccount,
@@ -572,6 +618,7 @@ function CraftShellLayout() {
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspace.id}
         currentUser={currentUser}
+        identityStatus={identityStatus}
         authBootstrapping={authBootstrapping}
         unreadCount={unreadCount}
         focusMode={focusMode}
@@ -749,15 +796,24 @@ function OverviewPage() {
 }
 
 function AuthPage() {
-  const { demoUsers, signInDemo, signInPassword, registerAccount, navigateOverview } = useShell();
+  const { showToast, navigateUniverse, navigateWorld } = useShell();
   return (
-    <AuthBlock
-      demoUsers={demoUsers}
-      onDemoLogin={signInDemo}
-      onLogin={signInPassword}
-      onRegister={registerAccount}
-      onCancelToApp={navigateOverview}
-    />
+    <main className="min-h-[calc(100dvh-50px)] bg-[var(--craft-canvas)] text-[var(--craft-text)] p-6 flex items-center justify-center">
+      <div className="w-full max-w-xl space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="font-display text-2xl font-extrabold">Identity &amp; Auth Plugin</h1>
+          <div className="flex items-center gap-2">
+            <CraftButton variant="paper" size="sm" onClick={() => navigateWorld('bazaar')}>
+              Bazaar Store
+            </CraftButton>
+            <CraftButton variant="ghost" size="sm" onClick={navigateUniverse}>
+              Universe
+            </CraftButton>
+          </div>
+        </div>
+        <AuthPluginPanel onNotify={showToast} />
+      </div>
+    </main>
   );
 }
 
@@ -768,24 +824,27 @@ function ProfilePage() {
     demoUsers,
     allWorkItems,
     nexusEvents,
+    showToast,
     updateProfile,
     signInDemo,
-    signInPassword,
-    registerAccount,
     signOut,
     navigateWorld,
-    navigateOverview,
+    navigateUniverse,
   } = useShell();
 
   if (!currentUser) {
     return (
-      <AuthBlock
-        demoUsers={demoUsers}
-        onDemoLogin={signInDemo}
-        onLogin={signInPassword}
-        onRegister={registerAccount}
-        onCancelToApp={navigateOverview}
-      />
+      <main className="min-h-[calc(100dvh-50px)] bg-[var(--craft-canvas)] text-[var(--craft-text)] p-6 flex items-center justify-center">
+        <div className="w-full max-w-xl space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="font-display text-2xl font-extrabold">Operator Profile</h1>
+            <CraftButton variant="ghost" size="sm" onClick={navigateUniverse}>
+              Universe
+            </CraftButton>
+          </div>
+          <AuthPluginPanel onNotify={showToast} />
+        </div>
+      </main>
     );
   }
 
@@ -954,6 +1013,7 @@ function DestinationPage() {
     activeWorkspaceId,
     activeWorkspaceName,
     enabledWorlds,
+    installedPlugins,
     focusMode,
     currentUser,
     nexusEvents,
@@ -965,6 +1025,7 @@ function DestinationPage() {
     navigateContinent,
     navigateUniverse,
     toggleWorldActive,
+    installPlugin,
     openQuickCreate,
     openAtlas,
     emitNexusEvent,
@@ -972,20 +1033,25 @@ function DestinationPage() {
 
   const world = getWorldBySlug(slug);
   const addon = world ? craftKernel.getAddonByWorldSlug(world.slug) : undefined;
+  const defaultPrimarySlotId = addon?.slots?.find(
+    (s) => s.placement === 'primary-tab' && s.defaultActive
+  )?.id;
   const firstWingId =
-    world?.slug === 'signal-tower'
-      ? 'signal-ai-hub'
-      : world?.slug === 'crew-district'
-        ? 'coding-agent-dx'
-        : world?.slug === 'observatory'
-          ? 'observatory-telemetry'
-          : world?.slug === 'portal-gate'
-            ? 'webhook-hub'
-            : world?.slug === 'mission-yard'
-              ? 'brain-sync'
-              : (addon?.views?.[0]?.wingId ?? addon?.views?.[0]?.id ?? 'queue');
+    defaultPrimarySlotId ??
+    (world?.slug === 'crew-district'
+      ? 'coding-agent-dx'
+      : world?.slug === 'portal-gate'
+        ? 'webhook-hub'
+        : world?.slug === 'mission-yard'
+          ? 'brain-sync'
+          : (addon?.views?.[0]?.wingId ?? addon?.views?.[0]?.id ?? 'queue'));
   const [activeWing, setActiveWing] = useState<string>(firstWingId);
   const [companionOpen, setCompanionOpen] = useState<boolean>(false);
+
+  const isWorldInstalled =
+    installedPlugins.length === 0 || !addon
+      ? true
+      : installedPlugins.some((p) => p.id === addon.id && p.enabled);
 
   useEffect(() => {
     setActiveWing(firstWingId);
@@ -1071,6 +1137,8 @@ function DestinationPage() {
         nexusEvents={nexusEvents}
         activeWing={activeWing}
         hideContextRail={companionOpen}
+        isWorldInstalled={isWorldInstalled}
+        onInstallWorldPlugin={installPlugin}
         onSelectWing={setActiveWing}
         health={healthQuery.data}
         meta={metaQuery.data}

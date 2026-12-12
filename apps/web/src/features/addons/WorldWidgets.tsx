@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useState } from 'react';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import {
@@ -50,7 +51,20 @@ const ARCHIVE_PLATES = [
   },
 ] as const;
 
+export type WorldWidgetFactory = (props: WorldWidgetProps) => React.ReactNode;
+
+const customWidgetRegistry = new Map<string, WorldWidgetFactory>();
+
+export function registerWorldWidget(widgetKey: string, render: WorldWidgetFactory): void {
+  customWidgetRegistry.set(widgetKey, render);
+}
+
 export function WorldWidgetRenderer(props: WorldWidgetProps) {
+  const customRenderer = customWidgetRegistry.get(props.widgetKey);
+  if (customRenderer) {
+    return <>{customRenderer(props)}</>;
+  }
+
   switch (props.widgetKey) {
     case 'archive-plates':
       return <ArchivePlatesWidget />;
@@ -79,6 +93,12 @@ export function WorldWidgetRenderer(props: WorldWidgetProps) {
           onNavigateWorld={props.onNavigateWorld}
           onTraceWorkflow={props.onTraceWorkflow}
         />
+      );
+    default:
+      return (
+        <div className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-4 font-mono text-xs text-[var(--craft-muted)]">
+          No widget renderer registered for <code>{props.widgetKey}</code>.
+        </div>
       );
   }
 }

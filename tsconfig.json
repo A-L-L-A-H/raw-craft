@@ -6,8 +6,25 @@
     "apps/api/src/**/*.ts",
     "apps/web/src/**/*.ts",
     "apps/web/src/**/*.tsx",
-    "packages/*/src/**/*.ts",
-    "packages/*/src/**/*.tsx"
-  ],
-  "exclude": ["node_modules", "dist", "apps/web/.next"]
+    "packages/addons/src/**/*.ts",
+    "packages/blocks/src/**/*.ts",
+    "packages/blocks/src/**/*.tsx",
+    "packages/brain-engine/src/**/*.ts",
+    "packages/compute-bridge/src/**/*.ts",
+    "packages/contracts/src/**/*.ts",
+    "packages/kernel/src/**/*.ts",
+    "packages/sdk/src/**/*.ts",
+    "packages/sdk/src/**/*.tsx",
+    "packages/sfx/src/**/*.ts",
+    "packages/sfx/src/**/*.tsx",
+    "packages/sync-client/src/**/*.ts",
+    "packages/theme/src/**/*.ts",
+    "packages/theme/src/**/*.tsx",
+    "packages/ts-addon-i18n/src/**/*.ts",
+    "packages/ts-addon-i18n/src/**/*.tsx",
+    "packages/ts-observability/src/**/*.ts",
+    "packages/ts-types/src/**/*.ts",
+    "packages/ui/src/**/*.ts",
+    "packages/ui/src/**/*.tsx"
+  ]
 }

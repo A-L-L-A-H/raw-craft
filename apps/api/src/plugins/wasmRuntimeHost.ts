@@ -1,0 +1,151 @@
+import crypto from 'node:crypto';
+import {
+  instantiateCraftWasmBytes,
+  WASM_CAPABILITY_EVENT_EMIT,
+  WASM_CAPABILITY_ORM_READ,
+  WASM_CAPABILITY_ORM_WRITE,
+  type CraftWasmDescriptor,
+  type CraftWasmInstanceHandle,
+} from '@craft/kernel';
+
+export interface BackendWasmSyscallResult {
+  code: number;
+  lastSyscall?: {
+    opcode: number;
+    arg: number;
+    authorized: boolean;
+  };
+}
+
+export interface VerifiedWasmModuleRecord {
+  pluginId: string;
+  sha256: string;
+  sizeBytes: number;
+  abiVersion: number;
+  capabilities: number;
+  descriptor: CraftWasmDescriptor;
+  wasmBytes: Uint8Array;
+}
+
+export function computeWasmSha256Hex(bytes: Uint8Array): string {
+  return crypto.createHash('sha256').update(bytes).digest('hex');
+}
+
+export function verifyWasmSha256(bytes: Uint8Array, expectedSha256: string): boolean {
+  const normalizedExpected = expectedSha256.trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(normalizedExpected)) {
+    return false;
+  }
+  const actual = computeWasmSha256Hex(bytes);
+  return crypto.timingSafeEqual(
+    Buffer.from(actual, 'hex'),
+    Buffer.from(normalizedExpected, 'hex')
+  );
+}
+
+/**
+ * Node.js Backend WASM Component Host.
+ * Verifies SHA-256 digests and WebAssembly binary validity before instantiation,
+ * and enforces capability checks on syscalls originating from WASM components.
+ */
+export class CraftWasmBackendHost {
+  private modules = new Map<string, VerifiedWasmModuleRecord>();
+
+  public async registerVerifiedModule(
+    pluginId: string,
+    wasmBytes: Uint8Array,
+    expectedSha256: string
+  ): Promise<VerifiedWasmModuleRecord> {
+    if (!verifyWasmSha256(wasmBytes, expectedSha256)) {
+      throw new Error(`SHA-256 integrity verification failed for WASM plugin "${pluginId}".`);
+    }
+    const moduleBytes = new Uint8Array(wasmBytes.byteLength);
+    moduleBytes.set(wasmBytes);
+    if (!WebAssembly.validate(moduleBytes)) {
+      throw new Error(`WebAssembly binary validation failed for plugin "${pluginId}".`);
+    }
+
+    const handle = await instantiateCraftWasmBytes(moduleBytes);
+    if (handle.descriptor.pluginId !== pluginId) {
+      throw new Error(
+        `WASM descriptor pluginId "${handle.descriptor.pluginId}" does not match "${pluginId}".`
+      );
+    }
+
+    const record: VerifiedWasmModuleRecord = {
+      pluginId,
+      sha256: expectedSha256.toLowerCase(),
+      sizeBytes: wasmBytes.byteLength,
+      abiVersion: handle.abiVersion,
+      capabilities: handle.capabilities,
+      descriptor: handle.descriptor,
+      wasmBytes: new Uint8Array(wasmBytes),
+    };
+    this.modules.set(pluginId, record);
+    return record;
+  }
+
+  public unregisterModule(pluginId: string): boolean {
+    return this.modules.delete(pluginId);
+  }
+
+  public getModule(pluginId: string): VerifiedWasmModuleRecord | undefined {
+    return this.modules.get(pluginId);
+  }
+
+  public listModules(): VerifiedWasmModuleRecord[] {
+    return Array.from(this.modules.values());
+  }
+
+  public async invokeModuleIntent(
+    pluginId: string,
+    opcode: number,
+    arg = 0,
+    onAuthorizedSyscall?: (opcode: number, arg: number) => number
+  ): Promise<{
+    resultCode: number;
+    syscall: { opcode: number; arg: number; authorized: boolean };
+    handle: CraftWasmInstanceHandle;
+  }> {
+    const mod = this.modules.get(pluginId);
+    if (!mod) {
+      throw new Error(`WASM plugin "${pluginId}" is not loaded in backend host.`);
+    }
+
+    let lastSyscall = { opcode, arg, authorized: false };
+    const handle = await instantiateCraftWasmBytes(mod.wasmBytes, (sysOp, sysArg) => {
+      const authorized = isOpcodePermitted(sysOp, mod.capabilities);
+      lastSyscall = { opcode: sysOp, arg: sysArg, authorized };
+      if (!authorized) {
+        return -403;
+      }
+      return onAuthorizedSyscall ? onAuthorizedSyscall(sysOp, sysArg) : 1;
+    });
+
+    const resultCode = handle.dispatchIntent(opcode, arg);
+    return {
+      resultCode,
+      syscall: lastSyscall,
+      handle,
+    };
+  }
+}
+
+function isOpcodePermitted(opcode: number, capabilities: number): boolean {
+  // Opcode bands:
+  //   1xx = UI/telemetry ping
+  //   2xx = ORM read
+  //   3xx = ORM write
+  //   4xx = EventBus emit
+  //   5xx = Identity / Auth verify
+  if (opcode >= 200 && opcode < 300) {
+    return (capabilities & WASM_CAPABILITY_ORM_READ) !== 0;
+  }
+  if (opcode >= 300 && opcode < 400) {
+    return (capabilities & WASM_CAPABILITY_ORM_WRITE) !== 0;
+  }
+  if (opcode >= 400 && opcode < 500) {
+    return (capabilities & WASM_CAPABILITY_EVENT_EMIT) !== 0;
+  }
+  return true;
+}

@@ -1,17 +1,9 @@
 import {
   fields,
-  getIndustryPackBySlug,
-  UNIVERSE_WORLDS,
   type AddonDefinition,
 } from '@craft/kernel';
 
-const SOFTWARE_WORLDS =
-  getIndustryPackBySlug('software-and-technology')?.requiredWorlds ??
-  UNIVERSE_WORLDS.slice(0, 9).map((w) => w.slug);
-
-const RETAIL_WORLDS =
-  getIndustryPackBySlug('retail-and-commerce')?.requiredWorlds ??
-  UNIVERSE_WORLDS.slice(0, 9).map((w) => w.slug);
+const STARTER_WORLDS = ['mission-yard', 'bazaar'];
 
 export const BASE_NEXUS_ADDON: AddonDefinition = {
   id: 'craft.base',
@@ -43,13 +35,15 @@ export const BASE_NEXUS_ADDON: AddonDefinition = {
       fields: {
         industry_pack_slug: fields.char('Industry Pack', {
           required: true,
-          default: 'software-and-technology',
+          default: 'minimal-starter',
         }),
-        enabled_worlds_json: fields.text('Enabled Worlds JSON', { default: '[]' }),
+        enabled_worlds_json: fields.text('Enabled Worlds JSON', {
+          default: JSON.stringify(STARTER_WORLDS),
+        }),
         enabled_sub_worlds_json: fields.text('Enabled Sub-Worlds JSON', { default: '[]' }),
         progressive_mode: fields.selection('Expansion Mode', [
+          { value: 'focused', label: 'Focused Starter' },
           { value: 'full-99', label: 'Full 99 Bellum' },
-          { value: 'focused', label: 'Focused Pack' },
         ]),
         focus_mode: fields.boolean('Focus Mode', { default: false }),
       },
@@ -77,7 +71,7 @@ export const BASE_NEXUS_ADDON: AddonDefinition = {
       workspaceScoped: true,
       recName: 'title',
       fields: {
-        destination_slug: fields.worldRef('World', { default: 'headquarters' }),
+        destination_slug: fields.worldRef('World', { default: 'mission-yard' }),
         title: fields.char('Title', { required: true }),
         body: fields.text('Message', { default: '' }),
         is_read: fields.boolean('Read', { default: false }),
@@ -110,8 +104,9 @@ export const BASE_NEXUS_ADDON: AddonDefinition = {
       records: [
         {
           id: 'ws-studio-zero',
-          industry_pack_slug: 'software-and-technology',
-          enabled_worlds_json: JSON.stringify(SOFTWARE_WORLDS),
+          industry_pack_slug: 'minimal-starter',
+          enabled_worlds_json: JSON.stringify(STARTER_WORLDS),
+          progressive_mode: 'focused',
           focus_mode: false,
         },
       ],
@@ -122,8 +117,9 @@ export const BASE_NEXUS_ADDON: AddonDefinition = {
       records: [
         {
           id: 'ws-foundry-nine',
-          industry_pack_slug: 'retail-and-commerce',
-          enabled_worlds_json: JSON.stringify(RETAIL_WORLDS),
+          industry_pack_slug: 'minimal-starter',
+          enabled_worlds_json: JSON.stringify(STARTER_WORLDS),
+          progressive_mode: 'focused',
           focus_mode: false,
         },
       ],
@@ -849,6 +845,21 @@ export const CORE_WORLD_ADDONS: readonly AddonDefinition[] = [
         allowDelete: true,
       },
     ],
+    slots: [
+      {
+        id: 'signal-ai-hub',
+        placement: 'primary-tab',
+        label: 'Gemini AI Hub',
+        rendererKey: 'signal-tower.ai-hub',
+        order: 10,
+        defaultActive: true,
+      },
+    ],
+    hooks: {
+      routePrefix: '/api/ai',
+      subscribedEvents: ['work_item:created', 'nexus:event'],
+      ormActions: ['toggle_route', 'mark_resolved'],
+    },
     seeds: [
       {
         model: 'signal.route',

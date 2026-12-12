@@ -60,13 +60,19 @@ function toAuthUser(row: RawUserRow): AuthUserRecord {
   };
 }
 
+export interface CraftAuthServiceOptions {
+  seedDemoOperators?: boolean;
+}
+
 export class CraftAuthService {
   private db: DatabaseSync;
 
-  constructor(db: DatabaseSync) {
+  constructor(db: DatabaseSync, options: CraftAuthServiceOptions = {}) {
     this.db = db;
     this.autoSyncTables();
-    this.seedDemoOperators();
+    if (options.seedDemoOperators !== false) {
+      this.seedDemoOperators();
+    }
   }
 
   private autoSyncTables(): void {
@@ -93,7 +99,111 @@ export class CraftAuthService {
         "created_at" TEXT NOT NULL,
         FOREIGN KEY ("user_id") REFERENCES "craft_users"("id") ON DELETE CASCADE
       );
+
+      CREATE TABLE IF NOT EXISTS "craft_auth_meta" (
+        "key" TEXT PRIMARY KEY,
+        "value" TEXT NOT NULL,
+        "updated_at" TEXT NOT NULL
+      );
     `);
+  }
+
+  public isClaimed(): boolean {
+    const row = this.db
+      .prepare('SELECT "value" FROM "craft_auth_meta" WHERE "key" = ?')
+      .get('admin_claimed') as { value: string } | undefined;
+    return row?.value === '1';
+  }
+
+  public claimAdmin(input: {
+    email: string;
+    name: string;
+    password: string;
+    title?: string;
+    homeWorldSlug?: string;
+  }): { token: string; user: AuthUserRecord } {
+    const email = input.email.trim().toLowerCase();
+    const name = input.name.trim();
+    if (!email || !email.includes('@')) throw new Error('Enter a valid admin email address.');
+    if (name.length < 2) throw new Error('Admin name must be at least 2 characters.');
+    if (!input.password || input.password.length < 8) {
+      throw new Error('Admin password must be at least 8 characters.');
+    }
+
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      if (this.isClaimed()) {
+        throw new Error('Workspace Admin has already been claimed. Sign in with your password.');
+      }
+
+      const id = `usr-admin-${crypto.randomBytes(4).toString('hex')}`;
+      const homeWorld =
+        input.homeWorldSlug && isValidWorldSlug(input.homeWorldSlug)
+          ? input.homeWorldSlug
+          : 'mission-yard';
+      const passwordHash = hashPassword(input.password);
+      const now = new Date().toISOString();
+
+      const existingEmail = this.db
+        .prepare('SELECT "id" FROM "craft_users" WHERE "email" = ?')
+        .get(email) as { id: string } | undefined;
+
+      let adminId = id;
+      if (existingEmail) {
+        adminId = existingEmail.id;
+        this.db
+          .prepare(
+            'UPDATE "craft_users" SET "name" = ?, "role" = ?, "title" = ?, "home_world_slug" = ?, "password_hash" = ?, "is_demo" = 0 WHERE "id" = ?'
+          )
+          .run(
+            name,
+            'Admin',
+            input.title?.trim() || 'Workspace Owner',
+            homeWorld,
+            passwordHash,
+            adminId
+          );
+      } else {
+        this.db
+          .prepare(`
+            INSERT INTO "craft_users"
+              ("id", "email", "name", "role", "title", "department", "home_world_slug", "avatar_url", "bio", "password_hash", "is_demo", "created_at")
+            VALUES (?, ?, ?, 'Admin', ?, 'Continent I · The Core', ?, '/assets/illustrations/characters/rocksoul.svg', ?, ?, 0, ?)
+          `)
+          .run(
+            adminId,
+            email,
+            name,
+            input.title?.trim() || 'Workspace Owner',
+            homeWorld,
+            'Claimed Local Admin operating via auth.local WASM plugin.',
+            passwordHash,
+            now
+          );
+      }
+
+      this.db
+        .prepare(
+          'INSERT INTO "craft_auth_meta" ("key", "value", "updated_at") VALUES (?, ?, ?) ON CONFLICT("key") DO UPDATE SET "value" = excluded."value", "updated_at" = excluded."updated_at"'
+        )
+        .run('admin_claimed', '1', now);
+      this.db
+        .prepare(
+          'INSERT INTO "craft_auth_meta" ("key", "value", "updated_at") VALUES (?, ?, ?) ON CONFLICT("key") DO UPDATE SET "value" = excluded."value", "updated_at" = excluded."updated_at"'
+        )
+        .run('admin_user_id', adminId, now);
+
+      this.db.exec('COMMIT');
+
+      const created = this.db
+        .prepare('SELECT * FROM "craft_users" WHERE "id" = ?')
+        .get(adminId) as unknown as RawUserRow;
+      const token = this.issueSession(adminId, 'Claimed Admin Session');
+      return { token, user: toAuthUser(created) };
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
   }
 
   private seedDemoOperators(): void {
@@ -160,6 +270,9 @@ export class CraftAuthService {
   }
 
   public listDemoUsers(): AuthUserRecord[] {
+    if (this.isClaimed()) {
+      return [];
+    }
     const rows = this.db
       .prepare('SELECT * FROM "craft_users" WHERE "is_demo" = 1 ORDER BY "id" ASC')
       .all() as unknown as RawUserRow[];
@@ -176,6 +289,9 @@ export class CraftAuthService {
   }
 
   public demoLogin(userId: string, deviceLabel?: string): { token: string; user: AuthUserRecord } {
+    if (this.isClaimed()) {
+      throw new Error('Workspace Admin is claimed; use password sign-in.');
+    }
     const row = this.db
       .prepare('SELECT * FROM "craft_users" WHERE "id" = ? AND "is_demo" = 1')
       .get(userId) as RawUserRow | undefined;

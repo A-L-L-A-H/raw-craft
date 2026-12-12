@@ -808,10 +808,15 @@ export function UniverseScene({
               {/* Bottom Diegetic Shelf: Industry Pack Switcher + Nexus Counter + Full Workflow A–J Tracer */}
               <div className="absolute bottom-3 left-4 right-4 z-20 flex items-center justify-between gap-2 pointer-events-none flex-wrap">
                 <div className="pointer-events-auto flex items-center gap-1 bg-[#17191E]/95 border-[1.5px] border-[#F1EEE6]/45 px-2.5 py-1 shadow-[4px_4px_0_#0B0C10]">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FF6A24] px-1 flex items-center gap-1 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => onSelectWorld('bazaar')}
+                    title="Open Bazaar WASM Plugin Marketplace"
+                    className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FF6A24] hover:text-[#D9F04A] px-1 flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                  >
                     <Layers className="w-3 h-3" aria-hidden="true" />
-                    Pack ({enabledWorlds.length}/27)
-                  </span>
+                    Bazaar ({enabledWorlds.length}/27)
+                  </button>
                   {featuredPacks.map((pack) => {
                     const selected = pack.slug === activePack.slug;
                     return (

@@ -4,6 +4,9 @@ import type {
   FieldDefinition,
   ModelActionDefinition,
   ModelDefinition,
+  PluginManifestSummary,
+  PluginSlotPlacement,
+  PluginSlotSpec,
 } from './types.ts';
 
 const SAFE_IDENTIFIER_RE = /^[a-z][a-z0-9_]*$/;
@@ -21,19 +24,42 @@ export class AddonKernelRegistry {
   private modelWorldIndex = new Map<string, string>();
   private resolvedModelsCache: Map<string, ModelDefinition> | null = null;
 
-  public registerAddon(addon: AddonDefinition): this {
+  public registerAddon(addon: AddonDefinition, opts?: { replace?: boolean }): this {
     if (this.addons.has(addon.id)) {
-      throw new Error(`Duplicate Add-On registration: ${addon.id}`);
+      if (!opts?.replace) {
+        throw new Error(`Duplicate Add-On registration: ${addon.id}`);
+      }
+      this.unregisterAddon(addon.id);
     }
     this.addons.set(addon.id, addon);
-    if (addon.worldSlug) {
-      this.worldAddonIndex.set(addon.worldSlug, addon.id);
-      for (const m of addon.models ?? []) {
-        this.modelWorldIndex.set(m.name, addon.worldSlug);
+    this.rebuildIndexes();
+    return this;
+  }
+
+  public hasAddon(id: string): boolean {
+    return this.addons.has(id);
+  }
+
+  public unregisterAddon(id: string): boolean {
+    const removed = this.addons.delete(id);
+    if (removed) {
+      this.rebuildIndexes();
+    }
+    return removed;
+  }
+
+  private rebuildIndexes(): void {
+    this.worldAddonIndex.clear();
+    this.modelWorldIndex.clear();
+    for (const addon of this.addons.values()) {
+      if (addon.worldSlug) {
+        this.worldAddonIndex.set(addon.worldSlug, addon.id);
+        for (const m of addon.models ?? []) {
+          this.modelWorldIndex.set(m.name, addon.worldSlug);
+        }
       }
     }
     this.resolvedModelsCache = null;
-    return this;
   }
 
   public listAddons(): AddonDefinition[] {
@@ -51,6 +77,54 @@ export class AddonKernelRegistry {
 
   public getWorldSlugForModel(modelName: string): string | undefined {
     return this.modelWorldIndex.get(modelName);
+  }
+
+  /** Returns all declarative UI slots targeting a given World slug, sorted by `order` */
+  public getSlotsForWorld(
+    worldSlug: string,
+    placement?: PluginSlotPlacement
+  ): PluginSlotSpec[] {
+    const matched: Array<{ slot: PluginSlotSpec; index: number }> = [];
+    let index = 0;
+
+    for (const addon of this.addons.values()) {
+      for (const slot of addon.slots ?? []) {
+        const targetWorld = slot.worldSlug ?? addon.worldSlug;
+        if (targetWorld !== worldSlug) {
+          continue;
+        }
+        if (placement && slot.placement !== placement) {
+          continue;
+        }
+        matched.push({
+          slot: { ...slot, worldSlug: targetWorld },
+          index: index++,
+        });
+      }
+    }
+
+    matched.sort((a, b) => {
+      const orderDiff = (a.slot.order ?? 100) - (b.slot.order ?? 100);
+      return orderDiff !== 0 ? orderDiff : a.index - b.index;
+    });
+
+    return matched.map((entry) => entry.slot);
+  }
+
+  /** Summarizes registered plugin manifests, slots, and backend hook declarations */
+  public listPluginManifestSummaries(): PluginManifestSummary[] {
+    return Array.from(this.addons.values()).map((addon) => ({
+      id: addon.id,
+      name: addon.name,
+      version: addon.version,
+      worldSlug: addon.worldSlug,
+      depends: [...addon.depends],
+      slots: (addon.slots ?? []).map((slot) => ({
+        ...slot,
+        worldSlug: slot.worldSlug ?? addon.worldSlug,
+      })),
+      hooks: addon.hooks,
+    }));
   }
 
   /** Topological dependency check ensuring every declared `depends` exists */

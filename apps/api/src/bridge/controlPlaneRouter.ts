@@ -107,24 +107,34 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
    */
   const resolveCaller = (req: FastifyRequest) => {
     const token = getBearer(req);
-    if (!token) return null;
-    const jwtClaims = engine.verifyJwt(token);
-    if (jwtClaims) {
-      return {
-        id: jwtClaims.sub,
-        email: jwtClaims.email,
-        name: jwtClaims.name,
-        role: jwtClaims.role,
-        authType: 'oidc-jwt' as const,
-      };
+    if (token) {
+      const jwtClaims = engine.verifyJwt(token);
+      if (jwtClaims) {
+        return {
+          id: jwtClaims.sub,
+          email: jwtClaims.email,
+          name: jwtClaims.name,
+          role: jwtClaims.role,
+          authType: 'oidc-jwt' as const,
+        };
+      }
+      const session = db.resolveSession(token);
+      if (session?.user) {
+        return {
+          id: session.user.id,
+          email: session.user.email,
+          name: session.user.name,
+          role: session.user.role,
+          authType: 'gateway-session' as const,
+        };
+      }
     }
-    const session = db.auth.getSessionUser(token);
-    if (session?.user) {
+    if (db.identityMode === 'solo-local') {
       return {
-        id: session.user.id,
-        email: session.user.email,
-        name: session.user.name,
-        role: session.user.role,
+        id: 'solo-local',
+        email: 'solo@local.craft',
+        name: 'Solo Operator',
+        role: 'Admin' as const,
         authType: 'gateway-session' as const,
       };
     }

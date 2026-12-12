@@ -196,12 +196,14 @@ export async function registerDataPlaneRoutes(
       workspaceId,
       health: db.getHealth(),
       meta: db.getMeta(),
+      identity: db.getIdentityStatus(),
+      installedPlugins: db.listInstalledPlugins(),
       workspaces: db.listWorkspaces(),
       settings: db.getWorkspaceSettings(workspaceId),
       workItems: db.listWorkItems(workspaceId),
       notifications: db.listNotifications(workspaceId),
       nexusEvents: db.listNexusEvents(workspaceId, 24),
-      demoUsers: db.auth.listDemoUsers(),
+      demoUsers: db.auth ? db.auth.listDemoUsers() : [],
       generatedAt: new Date().toISOString(),
     };
   });

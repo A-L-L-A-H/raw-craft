@@ -3,6 +3,7 @@ import type {
   AuthSessionSummary,
   AuthUserRecord,
   HealthStatus,
+  InstalledPluginRecord,
   MetaInfo,
   ModelDefinition,
   NexusEventRecord,
@@ -37,7 +38,9 @@ import type {
   EvalProviderScorecardDto,
   EvalReplayRecordDto,
   EvalRunRecordDto,
+  IdentityStatusDto,
   LiveAgentStreamEvent,
+  MarketplacePluginCatalogItemDto,
   McpServerDto,
   OfflineWorkspaceSnapshotDto,
   OidcDiscoveryDto,
@@ -49,6 +52,8 @@ import type {
   StagedPatchDto,
   StarterCartridgeCatalogItemDto,
   SyncedBrainTaskDto,
+  WasmBundleDto,
+  WasmInvokeResultDto,
   WebhookDeliveryDto,
   WebhookEndpointDto,
   WorkflowRunDto,
@@ -67,6 +72,27 @@ export function createCraftSdk(config?: CraftSdkConfig) {
   const auth = {
     setToken: (token: string | null) => transport.setToken(token),
     getToken: () => transport.getToken(),
+    getStatus: () => transport.requestJson<IdentityStatusDto>('/api/auth/status'),
+    claimAdmin: async (payload: {
+      email: string;
+      name: string;
+      password: string;
+      title?: string;
+      homeWorldSlug?: string;
+    }) => {
+      const res = await transport.requestJson<{
+        token: string;
+        user: AuthUserRecord;
+        identity: IdentityStatusDto;
+      }>('/api/auth/claim-admin', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (res.token) {
+        transport.setToken(res.token);
+      }
+      return res;
+    },
     listDemoUsers: () => transport.requestJson<{ users: AuthUserRecord[] }>('/api/auth/demo-users'),
     demoLogin: (userId: string) =>
       transport.requestJson<{ token: string; user: AuthUserRecord }>('/api/auth/demo-login', {
@@ -118,6 +144,63 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       transport.requestJson<{ settings: WorkspaceSettingsRecord }>(
         `/api/addons/${encodeURIComponent(slug)}/toggle`,
         { method: 'POST', body: JSON.stringify({ workspaceId }) }
+      ),
+  };
+
+  const marketplace = {
+    getCatalog: () =>
+      transport.requestJson<{
+        catalog: MarketplacePluginCatalogItemDto[];
+        identity: IdentityStatusDto;
+        installedPlugins: InstalledPluginRecord[];
+      }>('/api/marketplace/catalog'),
+    install: (pluginId: string, workspaceId: string) =>
+      transport.requestJson<{
+        installed: InstalledPluginRecord | null;
+        installedCount?: number;
+        settings: WorkspaceSettingsRecord;
+        identity: IdentityStatusDto;
+        installedPlugins: InstalledPluginRecord[];
+        catalog: MarketplacePluginCatalogItemDto[];
+      }>('/api/marketplace/install', {
+        method: 'POST',
+        body: JSON.stringify({ pluginId, workspaceId }),
+      }),
+    toggle: (pluginId: string, workspaceId: string, enabled?: boolean) =>
+      transport.requestJson<{
+        plugin: InstalledPluginRecord;
+        settings: WorkspaceSettingsRecord;
+        identity: IdentityStatusDto;
+        installedPlugins: InstalledPluginRecord[];
+        catalog: MarketplacePluginCatalogItemDto[];
+      }>(`/api/marketplace/${encodeURIComponent(pluginId)}/toggle`, {
+        method: 'POST',
+        body: JSON.stringify({ workspaceId, enabled }),
+      }),
+    uninstall: (pluginId: string, workspaceId: string, purgeData = false) =>
+      transport.requestJson<{
+        uninstalled: boolean;
+        pluginId: string;
+        purgeData: boolean;
+        settings: WorkspaceSettingsRecord;
+        identity: IdentityStatusDto;
+        installedPlugins: InstalledPluginRecord[];
+        catalog: MarketplacePluginCatalogItemDto[];
+      }>(
+        `/api/marketplace/${encodeURIComponent(pluginId)}?workspaceId=${encodeURIComponent(workspaceId)}&purgeData=${purgeData ? 'true' : 'false'}`,
+        { method: 'DELETE' }
+      ),
+    getWasmBundle: (pluginId: string) =>
+      transport.requestJson<WasmBundleDto>(
+        `/api/plugins/${encodeURIComponent(pluginId)}/wasm/bundle`
+      ),
+    invokeWasm: (pluginId: string, payload: { opcode: number; arg?: number; workspaceId?: string }) =>
+      transport.requestJson<WasmInvokeResultDto>(
+        `/api/plugins/${encodeURIComponent(pluginId)}/wasm/invoke`,
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }
       ),
   };
 
@@ -866,6 +949,8 @@ export function createCraftSdk(config?: CraftSdkConfig) {
   const api = {
     getHealth: system.getHealth,
     getMeta: system.getMeta,
+    getAuthStatus: auth.getStatus,
+    claimAdmin: auth.claimAdmin,
     listDemoUsers: auth.listDemoUsers,
     demoLogin: auth.demoLogin,
     register: auth.register,
@@ -875,6 +960,12 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     updateAuthProfile: auth.updateProfile,
     listAddons: addons.list,
     toggleAddon: addons.toggle,
+    getMarketplaceCatalog: marketplace.getCatalog,
+    installMarketplacePlugin: marketplace.install,
+    toggleMarketplacePlugin: marketplace.toggle,
+    uninstallMarketplacePlugin: marketplace.uninstall,
+    getPluginWasmBundle: marketplace.getWasmBundle,
+    invokePluginWasm: marketplace.invokeWasm,
     listOrmModels: orm.listModels,
     ormSearch: orm.search,
     ormCreate: orm.create,
@@ -984,6 +1075,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     system,
     auth,
     addons,
+    marketplace,
     orm,
     workspaces,
     nexus,

@@ -15,7 +15,9 @@ import {
   Plus,
   Search,
   Settings,
+  Shield,
   Sun,
+  Unlock,
   User,
   Users,
   Volume2,
@@ -25,7 +27,8 @@ import {
 import { useTheme } from '@craft/theme';
 import { useSfx } from '@craft/sfx';
 import { useTranslation } from '@craft/ts-addon-i18n';
-import type { ContinentId } from '@craft/kernel';
+import type { AuthUserRecord, ContinentId, WorkspaceRecord } from '@craft/kernel';
+import type { IdentityStatusDto } from '@craft/sdk';
 import { resolveSpineSection } from '@craft/kernel';
 import { CraftCrownMark } from '@craft/ui';
 
@@ -36,6 +39,7 @@ interface FloatingWorldControlsProps {
   workspaces: WorkspaceRecord[];
   activeWorkspaceId: string;
   currentUser: AuthUserRecord | null;
+  identityStatus?: IdentityStatusDto;
   authBootstrapping?: boolean;
   unreadCount: number;
   focusMode: boolean;
@@ -65,6 +69,13 @@ export function FloatingWorldControls({
   workspaces,
   activeWorkspaceId,
   currentUser,
+  identityStatus = {
+    mode: 'solo-local',
+    authPluginInstalled: false,
+    activeAuthPluginId: null,
+    claimed: false,
+    providerLabel: 'Solo Local Mode',
+  },
   authBootstrapping = false,
   unreadCount,
   focusMode,
@@ -433,6 +444,34 @@ export function FloatingWorldControls({
               >
                 <User className="w-3.5 h-3.5 text-steel" aria-hidden="true" />
               </div>
+            ) : identityStatus.mode === 'solo-local' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.play('click');
+                  onNavigateAuth();
+                }}
+                aria-label="Solo Local Mode (Install Auth Plugin)"
+                title="Solo Local Mode · Click to configure optional Auth plugin"
+                className="px-2 h-8 bg-charcoal hover:bg-slate-ink text-acid border border-acid/60 font-mono text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Unlock className="w-3 h-3" aria-hidden="true" />
+                <span className="hidden lg:inline">Solo</span>
+              </button>
+            ) : !identityStatus.claimed ? (
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.play('click');
+                  onNavigateAuth();
+                }}
+                aria-label="Claim Admin Account"
+                title="Claim First Admin Account"
+                className="px-2 h-8 bg-acid text-ink border border-ink font-mono text-[10.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Shield className="w-3 h-3" aria-hidden="true" />
+                <span className="hidden lg:inline">Claim</span>
+              </button>
             ) : (
               <button
                 type="button"

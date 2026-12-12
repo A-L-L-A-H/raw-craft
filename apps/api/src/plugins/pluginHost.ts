@@ -1,0 +1,275 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import {
+  canRoleAccessWorld,
+  type AddonKernelRegistry,
+  type AuthRole,
+  type PluginHooksMetadata,
+  type PluginSlotSpec,
+} from '@craft/kernel';
+import type { CraftDatabase } from '../db.ts';
+import {
+  craftEventBus,
+  type CraftRealtimeEvent,
+  type CraftRealtimeEventType,
+} from '../realtime/eventBus.ts';
+
+export type RbacEnforcer = (
+  request: FastifyRequest,
+  reply: FastifyReply,
+  worldSlug: string | undefined,
+  mode: 'read' | 'write',
+  workspaceId?: string
+) => boolean;
+
+export interface CraftPluginServerContext {
+  fastify: FastifyInstance;
+  db: CraftDatabase;
+  kernel: AddonKernelRegistry;
+  eventBus: typeof craftEventBus;
+  resolveRequestRole: (request: FastifyRequest) => AuthRole;
+  enforceWorldRbac: RbacEnforcer;
+  subscribeEvent: (
+    eventTypes: readonly CraftRealtimeEventType[] | '*',
+    listener: (event: CraftRealtimeEvent) => void
+  ) => () => void;
+}
+
+export interface CraftServerPlugin {
+  id: string;
+  addonId: string;
+  registerRoutes?: (ctx: Omit<CraftPluginServerContext, 'subscribeEvent'>) => void;
+  register: (ctx: CraftPluginServerContext) => void | (() => void);
+}
+
+export interface MountedServerPluginInfo {
+  id: string;
+  addonId: string;
+  worldSlug: string | null;
+  slots: readonly PluginSlotSpec[];
+  hooks: PluginHooksMetadata | null;
+}
+
+export function extractBearerToken(authHeader: string | undefined): string | undefined {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return undefined;
+  const token = authHeader.slice(7).trim();
+  return token || undefined;
+}
+
+export type MutationAuthEnforcer = (request: FastifyRequest, reply: FastifyReply) => boolean;
+
+export function createRequestRbacHelpers(db: CraftDatabase): {
+  resolveRequestRole: (request: FastifyRequest) => AuthRole;
+  enforceWorldRbac: RbacEnforcer;
+  enforceMutationAuth: MutationAuthEnforcer;
+} {
+  const resolveRequestRole = (request: FastifyRequest): AuthRole => {
+    if (db.identityMode === 'solo-local') {
+      return 'Admin';
+    }
+    const token = extractBearerToken(request.headers.authorization);
+    const session = db.resolveSession(token);
+    return session?.user.role ?? 'Operator';
+  };
+
+  const enforceMutationAuth: MutationAuthEnforcer = (request, reply): boolean => {
+    if (db.identityMode === 'solo-local') {
+      return true;
+    }
+    const identity = db.getIdentityStatus();
+    if (!identity.claimed) {
+      return true;
+    }
+    const token = extractBearerToken(request.headers.authorization);
+    const session = db.resolveSession(token);
+    if (!session) {
+      reply.code(401).send({
+        error: 'Authentication required. Sign in with your operator account.',
+        code: 'AUTH_REQUIRED',
+      });
+      return false;
+    }
+    return true;
+  };
+
+  const enforceWorldRbac: RbacEnforcer = (
+    request,
+    reply,
+    worldSlug,
+    mode,
+    workspaceId = 'ws-studio-zero'
+  ): boolean => {
+    if (db.identityMode === 'solo-local') {
+      return true;
+    }
+
+    const identity = db.getIdentityStatus();
+    const token = extractBearerToken(request.headers.authorization);
+    const session = db.resolveSession(token);
+
+    if (identity.claimed && !session && mode === 'write') {
+      reply.code(401).send({
+        error: 'Authentication required to modify workspace data.',
+        code: 'AUTH_REQUIRED',
+      });
+      return false;
+    }
+
+    if (!worldSlug) return true;
+    const role = session?.user.role ?? 'Operator';
+    const check = canRoleAccessWorld(role, worldSlug, mode);
+    if (check.allowed) {
+      return true;
+    }
+    if (identity.claimed && !session) {
+      reply.code(401).send({
+        error: 'Authentication required to access restricted World.',
+        code: 'AUTH_REQUIRED',
+        worldSlug,
+      });
+      return false;
+    }
+    const reasonText = check.reason ?? check.policy.rationale;
+    try {
+      db.emitNexusEvent({
+        workspaceId,
+        fromWorldSlug: 'guardian-citadel',
+        toWorldSlug: worldSlug,
+        workflowCode: 'I',
+        eventType: 'rbac.access_denied',
+        summary: `RBAC blocked ${role} (${mode}) on ${worldSlug}: ${reasonText}`,
+      });
+    } catch {
+      // ignore audit logging failure
+    }
+    reply.code(403).send({
+      error: reasonText,
+      code: 'RBAC_FORBIDDEN',
+      role,
+      mode,
+      worldSlug,
+      policy: check.policy,
+    });
+    return false;
+  };
+
+  return { resolveRequestRole, enforceWorldRbac, enforceMutationAuth };
+}
+
+/**
+ * Minimal Backend Plugin Host that mounts plugin HTTP routes and EventBus hooks
+ * against the 5 core CRAFT primitives (Registry, ORM, EventBus, Auth, RBAC).
+ */
+export class CraftServerPluginHost {
+  private fastify: FastifyInstance;
+  private db: CraftDatabase;
+  private mounted = new Map<string, MountedServerPluginInfo>();
+  private pluginDisposers = new Map<string, Array<() => void>>();
+  private rbac: ReturnType<typeof createRequestRbacHelpers>;
+
+  constructor(fastify: FastifyInstance, db: CraftDatabase) {
+    this.fastify = fastify;
+    this.db = db;
+    this.rbac = createRequestRbacHelpers(db);
+
+    this.fastify.addHook('onClose', async () => {
+      for (const id of Array.from(this.mounted.keys())) {
+        this.unregister(id);
+      }
+    });
+  }
+
+  private boundRoutePlugins = new Set<string>();
+
+  public bindRoutes(plugin: CraftServerPlugin): this {
+    if (this.boundRoutePlugins.has(plugin.id)) {
+      return this;
+    }
+    this.boundRoutePlugins.add(plugin.id);
+    if (plugin.registerRoutes) {
+      plugin.registerRoutes({
+        fastify: this.fastify,
+        db: this.db,
+        kernel: this.db.kernel,
+        eventBus: craftEventBus,
+        resolveRequestRole: this.rbac.resolveRequestRole,
+        enforceWorldRbac: this.rbac.enforceWorldRbac,
+      });
+    }
+    return this;
+  }
+
+  public isMounted(pluginId: string): boolean {
+    return this.mounted.has(pluginId);
+  }
+
+  public register(plugin: CraftServerPlugin): this {
+    if (this.mounted.has(plugin.id)) {
+      return this;
+    }
+    const manifest = this.db.kernel.getAddon(plugin.addonId);
+    if (!manifest) {
+      throw new Error(
+        `Server plugin "${plugin.id}" references unregistered kernel addon "${plugin.addonId}".`
+      );
+    }
+
+    const ownedDisposers: Array<() => void> = [];
+    this.pluginDisposers.set(plugin.id, ownedDisposers);
+
+    const subscribeEvent: CraftPluginServerContext['subscribeEvent'] = (
+      eventTypes,
+      listener
+    ) => {
+      const allowedSet = eventTypes === '*' ? null : new Set(eventTypes);
+      const unsub = craftEventBus.subscribe((event) => {
+        if (allowedSet && !allowedSet.has(event.type)) {
+          return;
+        }
+        listener(event);
+      });
+      ownedDisposers.push(unsub);
+      return unsub;
+    };
+
+    const cleanup = plugin.register({
+      fastify: this.fastify,
+      db: this.db,
+      kernel: this.db.kernel,
+      eventBus: craftEventBus,
+      resolveRequestRole: this.rbac.resolveRequestRole,
+      enforceWorldRbac: this.rbac.enforceWorldRbac,
+      subscribeEvent,
+    });
+
+    if (typeof cleanup === 'function') {
+      ownedDisposers.push(cleanup);
+    }
+
+    this.mounted.set(plugin.id, {
+      id: plugin.id,
+      addonId: plugin.addonId,
+      worldSlug: manifest.worldSlug ?? null,
+      slots: manifest.slots ?? [],
+      hooks: manifest.hooks ?? null,
+    });
+
+    return this;
+  }
+
+  public unregister(pluginId: string): boolean {
+    const disposers = this.pluginDisposers.get(pluginId) ?? [];
+    for (const dispose of disposers) {
+      try {
+        dispose();
+      } catch {
+        // ignore cleanup errors
+      }
+    }
+    this.pluginDisposers.delete(pluginId);
+    return this.mounted.delete(pluginId);
+  }
+
+  public listMountedPlugins(): MountedServerPluginInfo[] {
+    return Array.from(this.mounted.values());
+  }
+}

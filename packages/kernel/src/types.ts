@@ -110,6 +110,48 @@ export interface ModelExtensionDefinition {
 
 export type ModelViewType = 'list' | 'cards' | 'kanban' | 'widget';
 
+export type CoreWidgetKey =
+  | 'workshop-studio'
+  | 'circuit-schematic'
+  | 'portal-diagnostics'
+  | 'archive-plates'
+  | 'hq-policies'
+  | 'world-domain-atlas';
+
+export type PluginWidgetKey = CoreWidgetKey | (string & {});
+
+export type PluginSlotPlacement = 'primary-tab' | 'context-rail';
+
+export interface PluginSlotSpec {
+  id: string;
+  /** Target World slug; defaults to parent AddonDefinition.worldSlug when omitted */
+  worldSlug?: string;
+  placement: PluginSlotPlacement;
+  label: string;
+  /** Renderer key looked up dynamically in the frontend UI Slot Registry */
+  rendererKey: string;
+  order?: number;
+  defaultActive?: boolean;
+  badgeText?: string;
+  requiredRole?: AuthUserRecord['role'];
+}
+
+export interface PluginHooksMetadata {
+  routePrefix?: string;
+  subscribedEvents?: readonly string[];
+  ormActions?: readonly string[];
+}
+
+export interface PluginManifestSummary {
+  id: string;
+  name: string;
+  version: string;
+  worldSlug?: string;
+  depends: readonly string[];
+  slots: readonly PluginSlotSpec[];
+  hooks?: PluginHooksMetadata;
+}
+
 export interface ViewSpec {
   id: string;
   title: string;
@@ -126,14 +168,8 @@ export interface ViewSpec {
   allowCreate?: boolean;
   allowEdit?: boolean;
   allowDelete?: boolean;
-  /** Optional specialized widget key (e.g. 'workshop-studio', 'archive-plates') */
-  widgetKey?:
-    | 'workshop-studio'
-    | 'circuit-schematic'
-    | 'portal-diagnostics'
-    | 'archive-plates'
-    | 'hq-policies'
-    | 'world-domain-atlas';
+  /** Optional specialized widget key (e.g. 'workshop-studio', 'archive-plates', or plugin key) */
+  widgetKey?: PluginWidgetKey;
   /** Optional wing ID linking view to Pilot Hero Layer 07 hotspots */
   wingId?: string;
 }
@@ -157,6 +193,8 @@ export interface AddonDefinition {
   models?: readonly ModelDefinition[];
   extensions?: readonly ModelExtensionDefinition[];
   views?: readonly ViewSpec[];
+  slots?: readonly PluginSlotSpec[];
+  hooks?: PluginHooksMetadata;
   seeds?: readonly AddonSeedBatch[];
 }
 
@@ -186,6 +224,7 @@ export interface WorkspaceSettingsRecord {
   enabledSubWorlds?: string[];
   progressiveMode?: 'focused' | 'full-99';
   focusMode: boolean;
+  locale?: 'en' | 'id';
   updatedAt: string;
 }
 

@@ -4,26 +4,33 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   getExpansionWorldBySlug,
   isValid99WorldSlug,
-} from '@craft/kernel';
-import {
   getIndustryPackBySlug,
   isValidWorldSlug,
   NEXUS_CAPABILITIES,
   UNIVERSE_WORLDS,
+  assertSafeIdentifier,
+  type AddonDefinition,
+  type AddonKernelRegistry,
+  type CraftWasmPluginKind,
+  type HealthStatus,
+  type InstalledPluginRecord,
+  type MetaInfo,
+  type NexusEventRecord,
+  type NotificationRecord,
+  type OrmRecord,
+  type WorkItemRecord,
+  type WorkspaceRecord,
+  type WorkspaceSettingsRecord,
 } from '@craft/kernel';
-import { craftKernel } from '@craft/addons';
-import type { AddonKernelRegistry } from '@craft/kernel';
-import type {
-  HealthStatus,
-  MetaInfo,
-  NexusEventRecord,
-  NotificationRecord,
-  OrmRecord,
-  WorkItemRecord,
-  WorkspaceRecord,
-  WorkspaceSettingsRecord,
-} from '@craft/kernel';
+import {
+  createMinimalCraftKernel,
+  getCatalogAddonById,
+  STARTER_ADDON_IDS,
+  STARTER_WORLD_SLUGS,
+} from '@craft/addons';
 import { CraftAuthService } from './authService.ts';
+import type { IdentityMode, IdentityProvider, IdentityStatus } from './identityProvider.ts';
+import { LOCAL_AUTH_ADDON_MANIFEST } from './plugins/localAuthPlugin.ts';
 import { CraftOrmEngine } from './orm/ormEngine.ts';
 import { syncDeclarativeModels, type SyncReport } from './orm/schemaSync.ts';
 
@@ -37,16 +44,40 @@ export type {
   WorkspaceSettingsRecord,
 };
 
+export interface CraftDatabaseOptions {
+  installAuth?: boolean;
+  seedDemoOperators?: boolean;
+}
+
+interface RawInstalledPluginRow {
+  id: string;
+  name: string;
+  version: string;
+  kind: string;
+  world_slug: string | null;
+  enabled: number;
+  core_protected: number;
+  sha256: string;
+  size_bytes: number;
+  manifest_json: string | null;
+  installed_at: string;
+}
+
 export class CraftDatabase {
   public readonly orm: CraftOrmEngine;
-  public readonly auth: CraftAuthService;
+  public auth: CraftAuthService | null = null;
+  private identityProvider: IdentityProvider | null = null;
   public readonly kernel: AddonKernelRegistry;
   private db: DatabaseSync;
   private dbPath: string;
   private startedAt: number;
   private syncReport: SyncReport;
 
-  constructor(dbPath?: string, kernel: AddonKernelRegistry = craftKernel) {
+  constructor(
+    dbPath?: string,
+    kernel: AddonKernelRegistry = createMinimalCraftKernel(),
+    options: CraftDatabaseOptions = {}
+  ) {
     this.startedAt = Date.now();
     this.kernel = kernel;
     this.dbPath =
@@ -65,10 +96,260 @@ export class CraftDatabase {
       this.db.exec('PRAGMA journal_mode = WAL;');
       this.db.exec('PRAGMA synchronous = NORMAL;');
     }
+
+    this.ensurePluginTable();
+    this.seedStarterPlugins();
+    this.hydratePersistedPlugins(options);
+
     this.syncReport = syncDeclarativeModels(this.db, this.kernel);
     this.orm = new CraftOrmEngine(this.db, this.kernel);
     this.orm.seedAll();
-    this.auth = new CraftAuthService(this.db);
+  }
+
+  private ensurePluginTable(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS "craft_installed_plugins" (
+        "id" TEXT PRIMARY KEY,
+        "name" TEXT NOT NULL,
+        "version" TEXT NOT NULL,
+        "kind" TEXT NOT NULL,
+        "world_slug" TEXT,
+        "enabled" INTEGER NOT NULL DEFAULT 1,
+        "core_protected" INTEGER NOT NULL DEFAULT 0,
+        "sha256" TEXT NOT NULL,
+        "size_bytes" INTEGER NOT NULL DEFAULT 0,
+        "manifest_json" TEXT,
+        "installed_at" TEXT NOT NULL
+      );
+    `);
+  }
+
+  private seedStarterPlugins(): void {
+    const now = new Date().toISOString();
+    const stmt = this.db.prepare(`
+      INSERT OR IGNORE INTO "craft_installed_plugins"
+        ("id", "name", "version", "kind", "world_slug", "enabled", "core_protected", "sha256", "size_bytes", "manifest_json", "installed_at")
+      VALUES (?, ?, ?, ?, ?, 1, 1, 'core-builtin', 0, NULL, ?)
+    `);
+
+    for (const id of STARTER_ADDON_IDS) {
+      const addon = this.kernel.getAddon(id) ?? getCatalogAddonById(id);
+      if (!addon) continue;
+      stmt.run(
+        addon.id,
+        addon.name,
+        addon.version,
+        addon.worldSlug ? 'world' : 'bundle',
+        addon.worldSlug ?? null,
+        now
+      );
+    }
+  }
+
+  private hydratePersistedPlugins(options: CraftDatabaseOptions): void {
+    const rows = this.db
+      .prepare('SELECT * FROM "craft_installed_plugins" ORDER BY "installed_at" ASC')
+      .all() as unknown as RawInstalledPluginRow[];
+
+    let authRowFound = false;
+
+    for (const row of rows) {
+      if (row.enabled !== 1) continue;
+      if (row.id === 'auth.local') {
+        authRowFound = true;
+        this.mountBuiltinAuth(options.seedDemoOperators ?? true);
+        continue;
+      }
+      if (!this.kernel.hasAddon(row.id)) {
+        const catalogAddon = getCatalogAddonById(row.id);
+        let customAddon: AddonDefinition | undefined;
+        if (!catalogAddon && row.manifest_json) {
+          try {
+            customAddon = JSON.parse(row.manifest_json) as AddonDefinition;
+          } catch {
+            customAddon = undefined;
+          }
+        }
+        const addonToLoad = catalogAddon ?? customAddon;
+        if (addonToLoad) {
+          this.kernel.registerAddon(addonToLoad, { replace: true });
+        }
+      }
+    }
+
+    if (options.installAuth && !authRowFound) {
+      this.mountBuiltinAuth(options.seedDemoOperators ?? true);
+    }
+  }
+
+  private mountBuiltinAuth(seedDemoOperators: boolean): void {
+    const authService = new CraftAuthService(this.db, { seedDemoOperators });
+    this.kernel.registerAddon(LOCAL_AUTH_ADDON_MANIFEST, { replace: true });
+    this.attachAuthService(authService, {
+      pluginId: 'auth.local',
+      label: 'Local Scrypt Auth',
+      isClaimed: () => authService.isClaimed(),
+      getSessionUser: (token) => authService.getSessionUser(token),
+      listDemoUsers: () => authService.listDemoUsers(),
+    });
+  }
+
+  public get identityMode(): IdentityMode {
+    return this.identityProvider ? 'auth-plugin' : 'solo-local';
+  }
+
+  public getIdentityStatus(): IdentityStatus {
+    if (!this.identityProvider) {
+      return {
+        mode: 'solo-local',
+        authPluginInstalled: false,
+        activeAuthPluginId: null,
+        claimed: false,
+        providerLabel: 'Solo Local Mode',
+      };
+    }
+    return {
+      mode: 'auth-plugin',
+      authPluginInstalled: true,
+      activeAuthPluginId: this.identityProvider.pluginId,
+      claimed: this.identityProvider.isClaimed(),
+      providerLabel: this.identityProvider.label,
+    };
+  }
+
+  public resolveSession(token: string | undefined) {
+    return this.identityProvider?.getSessionUser(token) ?? null;
+  }
+
+  public attachAuthService(auth: CraftAuthService, provider: IdentityProvider): void {
+    this.auth = auth;
+    this.identityProvider = provider;
+  }
+
+  public detachAuthService(purgeData = false): void {
+    this.auth = null;
+    this.identityProvider = null;
+    this.kernel.unregisterAddon('auth.local');
+    if (purgeData) {
+      this.db.exec(`
+        DROP TABLE IF EXISTS "craft_sessions";
+        DROP TABLE IF EXISTS "craft_users";
+        DROP TABLE IF EXISTS "craft_auth_meta";
+      `);
+    }
+  }
+
+  public listInstalledPlugins(): InstalledPluginRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM "craft_installed_plugins" ORDER BY "core_protected" DESC, "installed_at" ASC')
+      .all() as unknown as RawInstalledPluginRow[];
+
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      version: row.version,
+      kind: row.kind as CraftWasmPluginKind,
+      worldSlug: row.world_slug,
+      enabled: row.enabled === 1,
+      coreProtected: row.core_protected === 1,
+      sha256: row.sha256,
+      sizeBytes: row.size_bytes,
+      installedAt: row.installed_at,
+    }));
+  }
+
+  public persistInstalledPlugin(
+    entry: Omit<InstalledPluginRecord, 'installedAt'> & { addonManifest?: AddonDefinition }
+  ): InstalledPluginRecord {
+    const now = new Date().toISOString();
+    this.db
+      .prepare(`
+        INSERT INTO "craft_installed_plugins"
+          ("id", "name", "version", "kind", "world_slug", "enabled", "core_protected", "sha256", "size_bytes", "manifest_json", "installed_at")
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT("id") DO UPDATE SET
+          "name" = excluded."name",
+          "version" = excluded."version",
+          "kind" = excluded."kind",
+          "world_slug" = excluded."world_slug",
+          "enabled" = excluded."enabled",
+          "sha256" = excluded."sha256",
+          "size_bytes" = excluded."size_bytes",
+          "manifest_json" = excluded."manifest_json"
+      `)
+      .run(
+        entry.id,
+        entry.name,
+        entry.version,
+        entry.kind,
+        entry.worldSlug ?? null,
+        entry.enabled ? 1 : 0,
+        entry.coreProtected ? 1 : 0,
+        entry.sha256,
+        entry.sizeBytes,
+        entry.addonManifest ? JSON.stringify(entry.addonManifest) : null,
+        now
+      );
+
+    return {
+      ...entry,
+      installedAt: now,
+    };
+  }
+
+  public setInstalledPluginEnabled(pluginId: string, enabled: boolean): InstalledPluginRecord | null {
+    const row = this.db
+      .prepare('SELECT * FROM "craft_installed_plugins" WHERE "id" = ?')
+      .get(pluginId) as RawInstalledPluginRow | undefined;
+    if (!row) return null;
+    if (row.core_protected === 1 && !enabled) {
+      throw new Error(`Starter kernel module "${pluginId}" cannot be disabled.`);
+    }
+    this.db
+      .prepare('UPDATE "craft_installed_plugins" SET "enabled" = ? WHERE "id" = ?')
+      .run(enabled ? 1 : 0, pluginId);
+    return {
+      id: row.id,
+      name: row.name,
+      version: row.version,
+      kind: row.kind as CraftWasmPluginKind,
+      worldSlug: row.world_slug,
+      enabled,
+      coreProtected: row.core_protected === 1,
+      sha256: row.sha256,
+      sizeBytes: row.size_bytes,
+      installedAt: row.installed_at,
+    };
+  }
+
+  public removeInstalledPlugin(pluginId: string, options: { purgeData?: boolean } = {}): boolean {
+    const row = this.db
+      .prepare('SELECT * FROM "craft_installed_plugins" WHERE "id" = ?')
+      .get(pluginId) as RawInstalledPluginRow | undefined;
+    if (!row) return false;
+    if (row.core_protected === 1) {
+      throw new Error(`Starter kernel module "${pluginId}" cannot be uninstalled.`);
+    }
+
+    const addon = this.kernel.getAddon(pluginId) ?? getCatalogAddonById(pluginId);
+    if (options.purgeData && addon?.models?.length) {
+      for (const m of addon.models) {
+        const safeTable = assertSafeIdentifier(m.tableName, 'table');
+        this.db.exec(`DROP TABLE IF EXISTS "${safeTable}";`);
+        this.db.prepare('DELETE FROM "_craft_orm_models" WHERE "model_name" = ?').run(m.name);
+      }
+    }
+
+    this.kernel.unregisterAddon(pluginId);
+    const res = this.db.prepare('DELETE FROM "craft_installed_plugins" WHERE "id" = ?').run(pluginId);
+    this.syncReport = syncDeclarativeModels(this.db, this.kernel);
+    return Number(res.changes) > 0;
+  }
+
+  public resyncSchemaAndSeeds(): SyncReport {
+    this.syncReport = syncDeclarativeModels(this.db, this.kernel);
+    this.orm.seedAll();
+    return this.syncReport;
   }
 
   public get raw(): DatabaseSync {
@@ -119,14 +400,14 @@ export class CraftDatabase {
       tagline: 'One Workspace. Every Tool. All Built Around You.',
       vision: 'All-in-One Modular Business & Company Operating System',
       version: '0.2.5',
-      architecture: 'Add-On Kernel · Odoo-Style Auto-Sync ORM · Rust Loco.rs Parity · 27-World Spatial OS',
+      architecture: 'Add-On Microkernel · WASM Component Plugins · Solo Local Cold-Start',
       continentsCount: 3,
       worldsCount: UNIVERSE_WORLDS.length,
       nexusCapabilitiesCount: NEXUS_CAPABILITIES.length,
       destinationsCount: UNIVERSE_WORLDS.length,
       addonsCount: this.kernel.listAddons().length,
       modelsCount: this.kernel.listModels().length,
-      desktopReady: 'Tauri-compatible static frontend + portable SQLite kernel',
+      desktopReady: 'Tauri-compatible static frontend + portable SQLite + WASM plugin host',
       databaseEngine: 'SQLite (Odoo-Style Declarative Auto-Sync)',
       workspacesCount: this.orm.count('craft.workspace'),
       workItemsCount: this.orm.count('craft.work_item'),
@@ -148,13 +429,12 @@ export class CraftDatabase {
   public getWorkspaceSettings(workspaceId: string): WorkspaceSettingsRecord {
     const rec = this.orm.read('craft.workspace_setting', workspaceId, workspaceId);
     if (!rec) {
-      const pack = getIndustryPackBySlug('software-and-technology');
-      const enabled = pack ? [...pack.requiredWorlds] : UNIVERSE_WORLDS.slice(0, 9).map((w) => w.slug);
       const created = this.orm.create(
         'craft.workspace_setting',
         {
-          industry_pack_slug: pack?.slug ?? 'software-and-technology',
-          enabled_worlds_json: JSON.stringify(enabled),
+          industry_pack_slug: 'minimal-starter',
+          enabled_worlds_json: JSON.stringify([...STARTER_WORLD_SLUGS]),
+          progressive_mode: 'focused',
           focus_mode: false,
         },
         { id: workspaceId, workspaceId }
@@ -180,17 +460,24 @@ export class CraftDatabase {
     let nextSubWorlds = current.enabledSubWorlds ?? [];
 
     if (input.industryPackSlug !== undefined) {
-      const pack = getIndustryPackBySlug(input.industryPackSlug);
-      if (!pack) throw new Error(`Unknown industry pack: ${input.industryPackSlug}`);
-      nextPack = pack.slug;
-      if (input.enabledWorlds === undefined) {
-        nextWorlds = [...pack.requiredWorlds];
+      if (input.industryPackSlug === 'minimal-starter') {
+        nextPack = 'minimal-starter';
+        if (input.enabledWorlds === undefined) {
+          nextWorlds = [...STARTER_WORLD_SLUGS];
+        }
+      } else {
+        const pack = getIndustryPackBySlug(input.industryPackSlug);
+        if (!pack) throw new Error(`Unknown industry pack: ${input.industryPackSlug}`);
+        nextPack = pack.slug;
+        if (input.enabledWorlds === undefined) {
+          nextWorlds = [...pack.requiredWorlds];
+        }
       }
     }
 
     if (input.enabledWorlds !== undefined) {
       const valid = Array.from(new Set(input.enabledWorlds.filter((s) => isValidWorldSlug(s))));
-      nextWorlds = valid.length > 0 ? valid : ['headquarters', 'mission-yard'];
+      nextWorlds = valid.length > 0 ? valid : [...STARTER_WORLD_SLUGS];
     }
 
     if (input.enabledSubWorlds !== undefined) {
@@ -202,7 +489,7 @@ export class CraftDatabase {
     const nextMode =
       input.progressiveMode === 'focused' || input.progressiveMode === 'full-99'
         ? input.progressiveMode
-        : (current.progressiveMode ?? 'full-99');
+        : (current.progressiveMode ?? 'focused');
 
     const updated = this.orm.write(
       'craft.workspace_setting',
@@ -300,7 +587,7 @@ export class CraftDatabase {
         kind: input.kind ?? 'task',
         status: 'open',
         priority: input.priority ?? 'normal',
-        assignee: input.assignee ?? 'Mina K.',
+        assignee: input.assignee ?? 'Solo Operator',
       },
       { workspaceId: input.workspaceId }
     );
@@ -398,13 +685,13 @@ function toSettings(r: OrmRecord): WorkspaceSettingsRecord {
   } catch {
     parsedSubs = [];
   }
-  const modeRaw = String(r.progressive_mode ?? 'full-99');
+  const modeRaw = String(r.progressive_mode ?? 'focused');
   return {
     workspaceId: String(r.workspace_id ?? r.id),
     industryPackSlug: String(r.industry_pack_slug),
     enabledWorlds: parsed,
     enabledSubWorlds: parsedSubs,
-    progressiveMode: modeRaw === 'focused' ? 'focused' : 'full-99',
+    progressiveMode: modeRaw === 'full-99' ? 'full-99' : 'focused',
     focusMode: Boolean(r.focus_mode),
     updatedAt: r.updated_at,
   };

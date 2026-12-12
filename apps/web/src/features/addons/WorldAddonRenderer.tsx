@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Radio, Send } from 'lucide-react';
 import {
   getWorkflowsForWorld,
@@ -11,6 +11,7 @@ import type {
   HealthStatus,
   MetaInfo,
   NexusEventRecord,
+  PluginSlotSpec,
   ViewSpec,
   WorkItemRecord,
 } from '@craft/kernel';
@@ -29,27 +30,11 @@ import {
   WorldKanbanBoard,
   WorldLedgerVisualizer,
 } from './DomainArchetypeViews';
-
-const SignalTowerHub = lazy(() =>
-  import('../ai/SignalTowerHub').then((m) => ({ default: m.SignalTowerHub }))
-);
-const CrewAgentConsole = lazy(() =>
-  import('../ai/CrewAgentConsole').then((m) => ({ default: m.CrewAgentConsole }))
-);
-const WebhookHubPanel = lazy(() =>
-  import('../control-plane/ControlPlanePanels').then((m) => ({ default: m.WebhookHubPanel }))
-);
-const CodingAgentDxPanel = lazy(() =>
-  import('../control-plane/ControlPlanePanels').then((m) => ({ default: m.CodingAgentDxPanel }))
-);
-const BrainTaskSyncPanel = lazy(() =>
-  import('../control-plane/ControlPlanePanels').then((m) => ({ default: m.BrainTaskSyncPanel }))
-);
-const ObservatoryTelemetryView = lazy(() =>
-  import('../observatory/ObservatoryTelemetryView').then((m) => ({
-    default: m.ObservatoryTelemetryView,
-  }))
-);
+import {
+  PluginSlotHost,
+  getLegacyCompatSlots,
+  type PluginSlotRenderProps,
+} from './pluginSlotRegistry';
 
 interface WorldAddonRendererProps {
   world: UniverseWorldMeta;
@@ -58,6 +43,8 @@ interface WorldAddonRendererProps {
   nexusEvents?: NexusEventRecord[];
   activeWing?: string;
   hideContextRail?: boolean;
+  isWorldInstalled?: boolean;
+  onInstallWorldPlugin?: (addonId: string) => Promise<void>;
   onSelectWing?: (wingId: string) => void;
   health?: HealthStatus;
   meta?: MetaInfo;
@@ -83,6 +70,8 @@ export function WorldAddonRenderer({
   nexusEvents = [],
   activeWing,
   hideContextRail = false,
+  isWorldInstalled = true,
+  onInstallWorldPlugin,
   onSelectWing,
   health,
   meta,
@@ -96,6 +85,19 @@ export function WorldAddonRenderer({
 }: WorldAddonRendererProps) {
   const addon = craftKernel.getAddonByWorldSlug(world.slug);
   const views = addon?.views ?? [];
+  const [installingPlugin, setInstallingPlugin] = useState(false);
+
+  const primarySlots = useMemo<readonly PluginSlotSpec[]>(() => {
+    const declared = craftKernel.getSlotsForWorld(world.slug, 'primary-tab');
+    const declaredIds = new Set(declared.map((s) => s.id));
+    const compat = getLegacyCompatSlots(world.slug).filter((s) => !declaredIds.has(s.id));
+    return [...declared, ...compat];
+  }, [world.slug]);
+
+  const railSlots = useMemo<readonly PluginSlotSpec[]>(
+    () => craftKernel.getSlotsForWorld(world.slug, 'context-rail'),
+    [world.slug]
+  );
 
   const hasNumericLedger = useMemo(
     () =>
@@ -125,18 +127,10 @@ export function WorldAddonRenderer({
   );
 
   const queueTabId = world.slug === 'commerce-harbor' ? 'fulfillment' : 'queue';
+  const defaultSlot = primarySlots.find((slot) => slot.defaultActive) ?? primarySlots[0];
   const defaultTabId =
-    world.slug === 'signal-tower'
-      ? 'signal-ai-hub'
-      : world.slug === 'crew-district'
-        ? 'coding-agent-dx'
-        : world.slug === 'observatory'
-          ? 'observatory-telemetry'
-          : world.slug === 'portal-gate'
-            ? 'webhook-hub'
-            : world.slug === 'mission-yard'
-              ? 'brain-sync'
-              : (views[0]?.wingId ?? views[0]?.id ?? queueTabId);
+    defaultSlot?.id ?? views[0]?.wingId ?? views[0]?.id ?? queueTabId;
+
   const [localTab, setLocalTab] = useState<string>(activeWing ?? defaultTabId);
   const [emittingPulse, setEmittingPulse] = useState(false);
 
@@ -153,22 +147,11 @@ export function WorldAddonRenderer({
 
   const tabItems: SegmentedTabItem[] = useMemo(() => {
     const mapped: SegmentedTabItem[] = [];
-    if (world.slug === 'signal-tower') {
-      mapped.push({ id: 'signal-ai-hub', label: 'Gemini AI Hub' });
-    }
-    if (world.slug === 'crew-district') {
-      mapped.push({ id: 'coding-agent-dx', label: 'Coding Agent & OTel DX' });
-      mapped.push({ id: 'crew-agent-ops', label: 'Agent Ops & Approvals' });
-    }
-    if (world.slug === 'observatory') {
-      mapped.push({ id: 'observatory-telemetry', label: 'Graphypie & OTel Traces' });
-      mapped.push({ id: 'coding-agent-dx', label: 'OTel DX & Coding Agent' });
-    }
-    if (world.slug === 'portal-gate') {
-      mapped.push({ id: 'webhook-hub', label: 'Webhook Hub (HMAC)' });
-    }
-    if (world.slug === 'mission-yard') {
-      mapped.push({ id: 'brain-sync', label: 'Brain Task DAG & Sync' });
+    for (const slot of primarySlots) {
+      mapped.push({
+        id: slot.id,
+        label: slot.label,
+      });
     }
     for (const v of views) {
       mapped.push({
@@ -204,6 +187,7 @@ export function WorldAddonRenderer({
     }
     return mapped;
   }, [
+    primarySlots,
     views,
     addon?.showWorldQueue,
     queueTabId,
@@ -222,7 +206,7 @@ export function WorldAddonRenderer({
       {
         label: 'ORM Models',
         value: addon?.models?.length ?? 0,
-        detail: `${views.length} interactive sub-wings`,
+        detail: `${views.length + primarySlots.length} interactive sub-wings`,
       },
       {
         label: 'Open Queue',
@@ -244,6 +228,7 @@ export function WorldAddonRenderer({
     [
       addon?.models?.length,
       views.length,
+      primarySlots.length,
       openQueueCount,
       worldQueueItems.length,
       worldPulses.length,
@@ -253,6 +238,23 @@ export function WorldAddonRenderer({
       primaryNeighborSlug,
     ]
   );
+
+  const slotRenderProps: PluginSlotRenderProps = {
+    world,
+    workspaceId,
+    items,
+    nexusEvents,
+    health,
+    meta,
+    isHealthError,
+    isHealthFetching,
+    onRefreshHealth,
+    onNotify,
+    onNavigateWorld,
+    onTraceWorkflow,
+  };
+
+  const activePrimarySlot = primarySlots.find((slot) => slot.id === localTab);
 
   const renderSingleView = (view: ViewSpec) => {
     if (view.type === 'list') {
@@ -296,7 +298,67 @@ export function WorldAddonRenderer({
     return null;
   };
 
-  const primaryContent = (
+  const handleInstallNow = async () => {
+    if (!addon || !onInstallWorldPlugin || installingPlugin) return;
+    setInstallingPlugin(true);
+    try {
+      await onInstallWorldPlugin(addon.id);
+    } finally {
+      setInstallingPlugin(false);
+    }
+  };
+
+  const primaryContent = !isWorldInstalled ? (
+    <div className="space-y-5">
+      <div className="border-[2px] border-[var(--craft-border)] bg-[var(--craft-surface-alt)] p-6 space-y-4">
+        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-rust dark:text-acid">
+          Uninstalled WASM World Module · {addon?.id ?? world.slug}
+        </div>
+        <h2 className="font-display text-2xl font-extrabold text-[var(--craft-text)]">
+          {world.name} is not installed yet
+        </h2>
+        <p className="text-sm text-[var(--craft-muted)] leading-relaxed max-w-2xl">
+          CRAFT boots cold with a minimal microkernel (Core + Mission Yard + Bazaar) so unused
+          Worlds keep zero bloat and zero SQLite tables until needed. Install{' '}
+          <code className="font-mono text-[var(--craft-text)]">{addon?.id ?? world.slug}</code>{' '}
+          via Bazaar to verify its SHA-256 WASM module, create its{' '}
+          <span className="font-mono font-bold">{addon?.models?.length ?? 0}</span> ORM tables, and
+          mount its interactive UI slots.
+        </p>
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          {addon && onInstallWorldPlugin ? (
+            <CraftButton variant="primary" size="sm" disabled={installingPlugin} onClick={handleInstallNow}>
+              <span>{installingPlugin ? 'Installing WASM Module…' : `Install ${world.name} (WASM)`}</span>
+            </CraftButton>
+          ) : null}
+          <CraftButton variant="paper" size="sm" onClick={() => onNavigateWorld('bazaar')}>
+            Open Bazaar Store
+          </CraftButton>
+        </div>
+      </div>
+
+      {addon?.models?.length ? (
+        <div className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-4 space-y-2">
+          <div className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--craft-text)]">
+            Blueprint Schema Preview ({addon.models.length} tables provisioned on install)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {addon.models.map((m) => (
+              <div
+                key={m.name}
+                className="px-3 py-2 border border-[var(--craft-border)]/25 bg-[var(--craft-surface-alt)]/60 font-mono text-xs"
+              >
+                <div className="font-bold text-[var(--craft-text)]">{m.name}</div>
+                <div className="text-[11px] text-[var(--craft-muted)]">
+                  table: {m.tableName} · {Object.keys(m.fields).length} fields
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  ) : (
     <div className="space-y-5">
       <SegmentedTabs
         items={tabItems}
@@ -304,69 +366,8 @@ export function WorldAddonRenderer({
         onChange={handleTabChange}
         ariaLabel={`${world.name} operating wings`}
       />
-      {localTab === 'signal-ai-hub' ? (
-        <Suspense
-          fallback={
-            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
-              Loading Signal Tower Gemini Console…
-            </div>
-          }
-        >
-          <SignalTowerHub workspaceId={workspaceId} onNotify={onNotify} />
-        </Suspense>
-      ) : localTab === 'crew-agent-ops' ? (
-        <Suspense
-          fallback={
-            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
-              Loading Crew District Agent Console…
-            </div>
-          }
-        >
-          <CrewAgentConsole workspaceId={workspaceId} onNotify={onNotify} />
-        </Suspense>
-      ) : localTab === 'coding-agent-dx' ? (
-        <Suspense
-          fallback={
-            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
-              Loading Coding Agent Orchestrator &amp; OTel DX Tracker…
-            </div>
-          }
-        >
-          <CodingAgentDxPanel onNotify={onNotify} />
-        </Suspense>
-      ) : localTab === 'webhook-hub' ? (
-        <Suspense
-          fallback={
-            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
-              Loading Centralized HMAC-SHA256 Webhook Hub…
-            </div>
-          }
-        >
-          <WebhookHubPanel workspaceId={workspaceId} onNotify={onNotify} />
-        </Suspense>
-      ) : localTab === 'observatory-telemetry' ? (
-        <Suspense
-          fallback={
-            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
-              Loading Graphypie Knowledge Graph &amp; OpenTelemetry Traces…
-            </div>
-          }
-        >
-          <ObservatoryTelemetryView
-            onNotify={onNotify}
-            onNavigateWorld={(slug) => onNavigateWorld(slug as WorldSlug)}
-          />
-        </Suspense>
-      ) : localTab === 'brain-sync' ? (
-        <Suspense
-          fallback={
-            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
-              Loading Synced Internal Brain Task DAG…
-            </div>
-          }
-        >
-          <BrainTaskSyncPanel onNotify={onNotify} />
-        </Suspense>
+      {activePrimarySlot ? (
+        <PluginSlotHost slot={activePrimarySlot} slotProps={slotRenderProps} />
       ) : localTab === 'fulfillment' || localTab === 'queue' ? (
         <WorldOperationsQueue
           world={world}
@@ -432,6 +433,12 @@ export function WorldAddonRenderer({
 
   const contextRail = (
     <div className="space-y-5 xl:border-l-[1.5px] xl:border-[var(--craft-border)]/25 xl:pl-5">
+      {railSlots.map((slot) => (
+        <section key={slot.id} className="pb-4 border-b border-[var(--craft-border)]/20">
+          <PluginSlotHost slot={slot} slotProps={slotRenderProps} />
+        </section>
+      ))}
+
       <section className="space-y-2.5 pb-4 border-b border-[var(--craft-border)]/20">
         <div className="flex items-center justify-between gap-2">
           <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--craft-text)] flex items-center gap-1.5">
@@ -485,6 +492,8 @@ export function WorldAddonRenderer({
           <dd className="text-right text-[var(--craft-text)] truncate">{addon?.id ?? 'core'}</dd>
           <dt className="text-[var(--craft-muted)]">ORM Models</dt>
           <dd className="text-right text-[var(--craft-text)]">{addon?.models?.length ?? 0}</dd>
+          <dt className="text-[var(--craft-muted)]">UI Slots</dt>
+          <dd className="text-right text-[var(--craft-text)]">{primarySlots.length + railSlots.length}</dd>
           <dt className="text-[var(--craft-muted)]">Live Queue</dt>
           <dd className="text-right font-bold text-rust dark:text-signal">
             {worldQueueItems.length} items
@@ -522,10 +531,14 @@ export function WorldAddonRenderer({
       <WorldKpiStrip metrics={kpiMetrics} />
       <div className="p-4 sm:p-6">
         <SplitWorkspaceLayout
-          preset={hideContextRail ? 'full-ledger' : (addon?.layoutPreset ?? 'main-rail')}
+          preset={
+            hideContextRail || !isWorldInstalled
+              ? 'full-ledger'
+              : (addon?.layoutPreset ?? 'main-rail')
+          }
           primary={primaryContent}
           rail={
-            hideContextRail || addon?.layoutPreset === 'full-ledger'
+            hideContextRail || !isWorldInstalled || addon?.layoutPreset === 'full-ledger'
               ? undefined
               : contextRail
           }

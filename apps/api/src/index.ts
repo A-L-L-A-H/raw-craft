@@ -9,6 +9,12 @@ import { registerDataPlaneRoutes } from './routes/dataPlane.ts';
 import { registerGoControlPlaneProxy } from './routes/controlPlaneProxy.ts';
 import { registerZodContractValidation } from './routes/zodValidationHook.ts';
 import { registerHttpHardening } from './plugins/httpHardening.ts';
+import { CraftServerPluginHost } from './plugins/pluginHost.ts';
+import { CraftWasmBackendHost } from './plugins/wasmRuntimeHost.ts';
+import {
+  hydrateMarketplaceRuntime,
+  registerMarketplaceRoutes,
+} from './plugins/marketplaceRoutes.ts';
 
 export { CraftDatabase } from './db.ts';
 export { registerKernelRoutes } from './ormRouter.ts';
@@ -20,6 +26,7 @@ export {
 export { HybridEdgeSyncBridge } from './bridge/edgeSyncBridge.ts';
 export { registerZodContractValidation } from './routes/zodValidationHook.ts';
 export { registerHttpHardening } from './plugins/httpHardening.ts';
+export { CraftServerPluginHost } from './plugins/pluginHost.ts';
 export { craftEventBus } from './realtime/eventBus.ts';
 export {
   isGoControlPlaneOwnedPath,
@@ -78,9 +85,27 @@ export async function createCraftFastifyApp(
   // 3. Native Fastify 5 Data Plane routes (/api/data-plane/health, /api/planes/topology, /api/openapi.json, /api/docs, /api/bootstrap, /api/events/stream)
   await registerDataPlaneRoutes(app, db);
 
-  // 4. Native Fastify 5 SQLite ORM Data Plane & Embedded Local-First Control Plane Bridge
+  // 4. Native Fastify 5 SQLite ORM Data Plane, Embedded Control Plane Bridge & Server Plugins
   registerKernelRoutes(app, db);
   registerControlPlaneRoutes(app, db);
+
+  const pluginHost = new CraftServerPluginHost(app, db);
+  const wasmHost = new CraftWasmBackendHost();
+  await hydrateMarketplaceRuntime(db, pluginHost, wasmHost);
+  registerMarketplaceRoutes(app, db, pluginHost, wasmHost);
+
+  app.get('/api/plugins', (_request, reply) => {
+    return reply.send({
+      plugins: pluginHost.listMountedPlugins(),
+      wasmModules: wasmHost.listModules().map((m) => ({
+        pluginId: m.pluginId,
+        sha256: m.sha256,
+        sizeBytes: m.sizeBytes,
+        abiVersion: m.abiVersion,
+        capabilities: m.capabilities,
+      })),
+    });
+  });
 
   // 5. Web surface hosting (apps/web via Vite SPA)
   const distDir = path.resolve(process.cwd(), 'dist');

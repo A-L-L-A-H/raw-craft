@@ -1,11 +1,14 @@
 import React from 'react';
-import type { ContinentId, WorldSlug } from '@craft/kernel';
 import type {
   AuthSessionSummary,
   AuthUserRecord,
+  ContinentId,
+  InstalledPluginRecord,
   NexusEventRecord,
   WorkItemRecord,
+  WorldSlug,
 } from '@craft/kernel';
+import type { IdentityStatusDto } from '@craft/sdk';
 
 export interface ShellActionsContextValue {
   activeWorkspaceId: string;
@@ -20,6 +23,8 @@ export interface ShellActionsContextValue {
   currentUser: AuthUserRecord | null;
   demoUsers: AuthUserRecord[];
   authSessions: AuthSessionSummary[];
+  identityStatus: IdentityStatusDto;
+  installedPlugins: InstalledPluginRecord[];
   showToast: (msg: string) => void;
   openCommand: () => void;
   openNexus: () => void;
@@ -35,8 +40,17 @@ export interface ShellActionsContextValue {
   navigateAuth: () => void;
   selectIndustryPack: (packSlug: string) => void;
   toggleWorldActive: (slug: WorldSlug) => void;
+  installPlugin: (pluginId: string) => Promise<void>;
+  refreshBootstrap: () => Promise<void>;
   toggleFocusMode: () => void;
   setProgressiveMode: (mode: 'focused' | 'full-99') => void;
+  claimAdmin: (payload: {
+    email: string;
+    name: string;
+    password: string;
+    title?: string;
+    homeWorldSlug?: WorldSlug;
+  }) => Promise<void>;
   signInDemo: (userId: string) => Promise<void>;
   signInPassword: (email: string, password: string) => Promise<void>;
   registerAccount: (payload: {
