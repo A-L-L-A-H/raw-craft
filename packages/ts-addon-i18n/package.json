@@ -1,0 +1,17 @@
+{
+  "name": "@craft/ts-addon-i18n",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@craft/ts-kernel": "*",
+    "@craft/ts-types": "*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

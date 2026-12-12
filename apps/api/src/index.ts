@@ -1,7 +1,7 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
-import { createServer as createViteServer } from 'vite';
 import { CraftDatabase } from './db.ts';
 import { registerKernelRoutes } from './ormRouter.ts';
 import { registerControlPlaneRoutes } from './bridge/controlPlaneRouter.ts';
@@ -82,53 +82,59 @@ export async function createCraftFastifyApp(
   registerKernelRoutes(app, db);
   registerControlPlaneRoutes(app, db);
 
-  // 4. Web surface hosting (apps/web via Vite middleware in dev or @fastify/static dist/ in prod)
-  if (serveWeb) {
-    if (!isProduction) {
-      const vite = await createViteServer({
-        server: { middlewareMode: true },
-        appType: 'spa',
-      });
+  // 5. Web surface hosting (apps/web via Vite SPA)
+  const distDir = path.resolve(process.cwd(), 'dist');
+  const hasBuiltDist = fs.existsSync(path.join(distDir, 'index.html'));
 
-      app.addHook('onClose', async () => {
-        await vite.close();
-      });
+  if (serveWeb && isProduction && hasBuiltDist) {
+    await app.register(fastifyStatic, {
+      root: distDir,
+      wildcard: false,
+    });
 
-      app.setNotFoundHandler(async (request, reply) => {
-        const pathname = request.url.split('?')[0] ?? '';
-        if (pathname.startsWith('/api/')) {
-          return reply.code(404).send({ error: 'Not Found', path: request.url });
-        }
+    app.setNotFoundHandler((request, reply) => {
+      const pathname = request.url.split('?')[0] ?? '';
+      if (pathname.startsWith('/api/')) {
+        return reply.code(404).send({ error: 'Not Found', path: request.url });
+      }
+      if (request.method === 'GET' || request.method === 'HEAD') {
+        return reply.sendFile('index.html');
+      }
+      return reply.code(404).send({ error: 'Not Found', path: request.url });
+    });
+  } else if (serveWeb) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      configFile: path.resolve(process.cwd(), 'vite.config.ts'),
+      server: { middlewareMode: true, hmr: false },
+      appType: 'spa',
+    });
 
-        reply.hijack();
-        await new Promise<void>((resolve) => {
-          vite.middlewares(request.raw, reply.raw, (err?: unknown) => {
-            if (!reply.raw.writableEnded) {
-              reply.raw.statusCode = err ? 500 : 404;
-              reply.raw.end(err ? 'Vite middleware error' : 'Not Found');
-            }
-            resolve();
-          });
-          reply.raw.once('finish', () => resolve());
-          reply.raw.once('close', () => resolve());
+    app.addHook('onClose', async () => {
+      await vite.close();
+    });
+
+    app.setNotFoundHandler(async (request, reply) => {
+      const pathname = request.url.split('?')[0] ?? '';
+      if (pathname.startsWith('/api/')) {
+        return reply.code(404).send({ error: 'Not Found', path: request.url });
+      }
+
+      reply.hijack();
+      await new Promise<void>((resolve, reject) => {
+        vite.middlewares(request.raw, reply.raw, (err?: unknown) => {
+          if (err) {
+            reject(err);
+            return;
+          }
+          if (!reply.raw.writableEnded) {
+            reply.raw.statusCode = 404;
+            reply.raw.end('Not Found');
+          }
+          resolve();
         });
       });
-    } else {
-      const distDir = path.resolve(process.cwd(), 'dist');
-      await app.register(fastifyStatic, {
-        root: distDir,
-        prefix: '/',
-        wildcard: false,
-      });
-
-      app.setNotFoundHandler((request, reply) => {
-        const pathname = request.url.split('?')[0] ?? '';
-        if (pathname.startsWith('/api/')) {
-          return reply.code(404).send({ error: 'Not Found', path: request.url });
-        }
-        return reply.sendFile('index.html');
-      });
-    }
+    });
   } else {
     app.setNotFoundHandler((request, reply) => {
       return reply.code(404).send({ error: 'Not Found', path: request.url });

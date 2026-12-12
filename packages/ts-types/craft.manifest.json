@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "4.3.0",
+  "id": "@craft/ts-types",
+  "kind": "package",
+  "language": "ts",
+  "tier": 0,
+  "owner": "platform-architecture",
+  "description": "Zero-dependency Tier-0 canonical TypeScript DTOs, Registry interfaces, ORM pagination envelopes, OTel traces, Knowledge Graph, and i18n types."
+}

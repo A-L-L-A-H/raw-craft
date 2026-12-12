@@ -45,6 +45,11 @@ const CodingAgentDxPanel = lazy(() =>
 const BrainTaskSyncPanel = lazy(() =>
   import('../control-plane/ControlPlanePanels').then((m) => ({ default: m.BrainTaskSyncPanel }))
 );
+const ObservatoryTelemetryView = lazy(() =>
+  import('../observatory/ObservatoryTelemetryView').then((m) => ({
+    default: m.ObservatoryTelemetryView,
+  }))
+);
 
 interface WorldAddonRendererProps {
   world: UniverseWorldMeta;
@@ -126,7 +131,7 @@ export function WorldAddonRenderer({
       : world.slug === 'crew-district'
         ? 'coding-agent-dx'
         : world.slug === 'observatory'
-          ? 'coding-agent-dx'
+          ? 'observatory-telemetry'
           : world.slug === 'portal-gate'
             ? 'webhook-hub'
             : world.slug === 'mission-yard'
@@ -156,6 +161,7 @@ export function WorldAddonRenderer({
       mapped.push({ id: 'crew-agent-ops', label: 'Agent Ops & Approvals' });
     }
     if (world.slug === 'observatory') {
+      mapped.push({ id: 'observatory-telemetry', label: 'Graphypie & OTel Traces' });
       mapped.push({ id: 'coding-agent-dx', label: 'OTel DX & Coding Agent' });
     }
     if (world.slug === 'portal-gate') {
@@ -337,6 +343,19 @@ export function WorldAddonRenderer({
           }
         >
           <WebhookHubPanel workspaceId={workspaceId} onNotify={onNotify} />
+        </Suspense>
+      ) : localTab === 'observatory-telemetry' ? (
+        <Suspense
+          fallback={
+            <div className="p-6 font-mono text-xs text-[var(--craft-muted)]">
+              Loading Graphypie Knowledge Graph &amp; OpenTelemetry Traces…
+            </div>
+          }
+        >
+          <ObservatoryTelemetryView
+            onNotify={onNotify}
+            onNavigateWorld={(slug) => onNavigateWorld(slug as WorldSlug)}
+          />
         </Suspense>
       ) : localTab === 'brain-sync' ? (
         <Suspense

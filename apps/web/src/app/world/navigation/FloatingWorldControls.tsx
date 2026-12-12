@@ -21,9 +21,10 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+
 import { useTheme } from '@craft/theme';
 import { useSfx } from '@craft/sfx';
-import type { AuthUserRecord, WorkspaceRecord } from '@craft/kernel';
+import { useTranslation } from '@craft/ts-addon-i18n';
 import type { ContinentId } from '@craft/kernel';
 import { resolveSpineSection } from '@craft/kernel';
 import { CraftCrownMark } from '@craft/ui';
@@ -83,6 +84,7 @@ export function FloatingWorldControls({
 }: FloatingWorldControlsProps) {
   const { resolved, toggleTheme } = useTheme();
   const sfx = useSfx();
+  const { locale, setLocale, t } = useTranslation();
   const [wsOpen, setWsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const wsMenuRef = useRef<HTMLDivElement | null>(null);
@@ -153,7 +155,7 @@ export function FloatingWorldControls({
               fill={activeSection === 'universe' && pathname !== '/graph' ? 'var(--craft-ink)' : 'var(--craft-accent)'}
               stroke={activeSection === 'universe' && pathname !== '/graph' ? 'var(--craft-paper)' : 'var(--craft-ink)'}
             />
-            <span>Universe</span>
+            <span>{t('nav.universe')}</span>
           </button>
 
           <button
@@ -174,7 +176,7 @@ export function FloatingWorldControls({
               className={`w-3.5 h-3.5 ${pathname === '/graph' ? 'text-ink' : 'text-acid'}`}
               aria-hidden="true"
             />
-            <span>Graph</span>
+            <span>{t('nav.graph')}</span>
           </button>
 
           <button
@@ -187,7 +189,7 @@ export function FloatingWorldControls({
             className="px-2.5 py-1.5 bg-charcoal hover:bg-slate-ink text-warm border border-slate-line hover:border-acid font-mono text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Map className="w-3.5 h-3.5 text-acid" aria-hidden="true" />
-            <span>Atlas</span>
+            <span>{t('nav.atlas')}</span>
           </button>
 
           <button
@@ -200,7 +202,7 @@ export function FloatingWorldControls({
             className="px-2.5 py-1.5 bg-charcoal hover:bg-slate-ink text-warm border border-slate-line hover:border-signal font-mono text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Command className="w-3.5 h-3.5 text-signal" aria-hidden="true" />
-            <span>Command</span>
+            <span>{t('nav.command')}</span>
           </button>
 
           <button
@@ -218,7 +220,7 @@ export function FloatingWorldControls({
             }`}
           >
             <Newspaper className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden lg:inline">Dispatch</span>
+            <span className="hidden lg:inline">{t('nav.dispatch')}</span>
           </button>
         </nav>
 
@@ -350,6 +352,20 @@ export function FloatingWorldControls({
             )}
           </HudIconButton>
 
+          {/* Language Quick Switcher (EN | ID) */}
+          <button
+            type="button"
+            onClick={() => {
+              sfx.play('switch');
+              setLocale(locale === 'en' ? 'id' : 'en');
+            }}
+            aria-label={`Switch language (${locale.toUpperCase()})`}
+            title={`${t('common.language')}: ${locale === 'en' ? 'English → Bahasa Indonesia' : 'Bahasa Indonesia → English'}`}
+            className="px-2 h-8 bg-charcoal hover:bg-slate-ink text-acid border border-slate-line hover:border-acid font-mono text-[11px] font-bold transition-colors cursor-pointer"
+          >
+            {locale.toUpperCase()}
+          </button>
+
           {/* Theme Toggle */}
           <HudIconButton
             label={`Switch to ${resolved === 'dark' ? 'Light Paper' : 'Dark Studio'} theme`}
@@ -455,7 +471,7 @@ export function FloatingWorldControls({
                   className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[var(--craft-surface-alt)] flex items-center gap-2 cursor-pointer"
                 >
                   <User className="w-3.5 h-3.5 text-signal" aria-hidden="true" />
-                  <span>Operator Profile</span>
+                  <span>{t('nav.profile')}</span>
                 </button>
                 <button
                   type="button"
@@ -468,7 +484,7 @@ export function FloatingWorldControls({
                   className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[var(--craft-surface-alt)] flex items-center gap-2 cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5 text-signal" aria-hidden="true" />
-                  <span>Theme, SFX &amp; Settings</span>
+                  <span>{t('nav.settings')}</span>
                 </button>
                 <button
                   type="button"
@@ -481,7 +497,7 @@ export function FloatingWorldControls({
                   className="w-full px-3.5 py-2.5 text-left text-xs font-medium hover:bg-[var(--craft-surface-alt)] flex items-center gap-2 cursor-pointer"
                 >
                   <Users className="w-3.5 h-3.5 text-signal" aria-hidden="true" />
-                  <span>Switch Operator / Auth</span>
+                  <span>{t('nav.switchOperator')}</span>
                 </button>
                 <div className="border-t border-[var(--craft-border)]/20 mt-1 pt-1">
                   <button
@@ -495,7 +511,7 @@ export function FloatingWorldControls({
                     className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-rust dark:text-signal hover:bg-[var(--craft-surface-alt)] flex items-center gap-2 cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Sign Out</span>
+                    <span>{t('nav.signOut')}</span>
                   </button>
                 </div>
               </div>

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "4.3.0",
+  "id": "go-otel",
+  "kind": "package",
+  "language": "go",
+  "tier": 1,
+  "owner": "platform-architecture",
+  "description": "Shared Go OpenTelemetry span/metric collector and W3C traceparent propagation helpers."
+}

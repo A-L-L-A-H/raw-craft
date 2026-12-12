@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "4.3.0",
+  "id": "go-contracts",
+  "kind": "package",
+  "language": "go",
+  "tier": 0,
+  "owner": "platform-architecture",
+  "description": "Shared Go embedded Single-Source-of-Truth contract bundle and integrity verifier."
+}

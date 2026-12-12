@@ -4,6 +4,8 @@ import type { NextConfig } from 'next';
 const fastifyApiOrigin =
   (process.env.CRAFT_API_URL ?? 'http://127.0.0.1:3000').replace(/\/+$/, '');
 
+const repoRoot = path.resolve(import.meta.dirname, '..', '..');
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: [
@@ -19,6 +21,23 @@ const nextConfig: NextConfig = {
     '@craft/sdk',
     '@craft/blocks',
   ],
+  turbopack: {
+    root: repoRoot,
+    resolveAlias: {
+      '@/*': './src/*',
+      '@craft/contracts': '../../packages/contracts/src/index.ts',
+      '@craft/kernel': '../../packages/kernel/src/index.ts',
+      '@craft/addons': '../../packages/addons/src/index.ts',
+      '@craft/sync-client': '../../packages/sync-client/src/index.ts',
+      '@craft/compute-bridge': '../../packages/compute-bridge/src/index.ts',
+      '@craft/brain-engine': '../../packages/brain-engine/src/index.ts',
+      '@craft/ui': '../../packages/ui/src/index.ts',
+      '@craft/sfx': '../../packages/sfx/src/index.ts',
+      '@craft/theme': '../../packages/theme/src/index.ts',
+      '@craft/sdk': '../../packages/sdk/src/index.ts',
+      '@craft/blocks': '../../packages/blocks/src/index.ts',
+    },
+  },
   async rewrites() {
     return [
       {
@@ -28,7 +47,6 @@ const nextConfig: NextConfig = {
     ];
   },
   webpack: (config) => {
-    const repoRoot = path.resolve(import.meta.dirname, '..', '..');
     config.resolve = config.resolve ?? {};
     config.resolve.alias = {
       ...(config.resolve.alias ?? {}),

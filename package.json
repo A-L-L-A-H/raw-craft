@@ -6,6 +6,7 @@
   "workspaces": [
     "packages/*",
     "apps/*",
+    "services/*",
     "apps/coding-agent/*"
   ],
   "scripts": {
@@ -47,6 +48,7 @@
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/static": "^11.0.0",
     "@google/genai": "^3.9.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",

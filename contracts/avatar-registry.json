@@ -1,0 +1,91 @@
+{
+  "version": "1.0.0",
+  "owner": "platform-architecture",
+  "description": "Canonical Avatar Registry uniting operator portrait assets and inline vector agent glyphs.",
+  "avatars": [
+    {
+      "id": "avatar-rocksoul",
+      "kind": "operator-portrait",
+      "label": "Rocksoul",
+      "description": "Operations Commander emblem portrait",
+      "characterSlug": "rocksoul",
+      "assetPath": "/assets/illustrations/characters/rocksoul.svg",
+      "defaultForRole": "Admin",
+      "active": true
+    },
+    {
+      "id": "avatar-rocks-mascot",
+      "kind": "operator-portrait",
+      "label": "Rocks Mascot",
+      "description": "Foundry Lead mascot portrait",
+      "characterSlug": "rocks-mascot",
+      "assetPath": "/assets/illustrations/characters/rocks-mascot.svg",
+      "defaultForRole": "Director",
+      "active": true
+    },
+    {
+      "id": "avatar-craft-bot",
+      "kind": "operator-portrait",
+      "label": "Craft Bot",
+      "description": "Autonomous Telemetry Agent portrait",
+      "characterSlug": "craft-bot",
+      "assetPath": "/assets/illustrations/characters/craft-bot.svg",
+      "defaultForRole": "Engineer",
+      "active": true
+    },
+    {
+      "id": "avatar-craft-cat",
+      "kind": "operator-portrait",
+      "label": "Craft Cat",
+      "description": "Signal Relay Courier portrait",
+      "characterSlug": "craft-cat",
+      "assetPath": "/assets/illustrations/characters/craft-cat.svg",
+      "defaultForRole": "Operator",
+      "active": true
+    },
+    {
+      "id": "avatar-muthenroshi",
+      "kind": "operator-portrait",
+      "label": "Muthenroshi",
+      "description": "Chief Systems Mentor portrait",
+      "characterSlug": "muthenroshi",
+      "assetPath": "/assets/illustrations/characters/muthenroshi.svg",
+      "active": true
+    },
+    {
+      "id": "glyph-crt-bot",
+      "kind": "agent-glyph",
+      "label": "CRT Dispatch Bot",
+      "description": "Vector terminal monitor agent badge",
+      "characterSlug": "craft-bot",
+      "glyphVariant": "crt-bot",
+      "active": true
+    },
+    {
+      "id": "glyph-owl-router",
+      "kind": "agent-glyph",
+      "label": "Owl Workflow Router",
+      "description": "Vector night-watch triage owl badge",
+      "glyphVariant": "owl-router",
+      "active": true
+    },
+    {
+      "id": "glyph-wrench-rig",
+      "kind": "agent-glyph",
+      "label": "Wrench Compute Rig",
+      "description": "Vector industrial compute rig badge",
+      "characterSlug": "rocks-mascot",
+      "glyphVariant": "wrench-rig",
+      "active": true
+    },
+    {
+      "id": "glyph-ink-cat",
+      "kind": "agent-glyph",
+      "label": "Ink Relay Cat",
+      "description": "Vector relay messenger cat badge",
+      "characterSlug": "craft-cat",
+      "glyphVariant": "ink-cat",
+      "active": true
+    }
+  ]
+}

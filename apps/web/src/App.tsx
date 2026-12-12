@@ -37,6 +37,8 @@ import { useShellShortcuts } from './app/shell/useShellShortcuts';
 import { UniverseScene } from './app/world/scenes/UniverseScene';
 import { FloatingWorldControls } from './app/world/navigation/FloatingWorldControls';
 import { CraftButton, CraftErrorBoundary, CraftToast, CraftToastProvider } from '@craft/ui';
+import { I18nProvider } from '@craft/ts-addon-i18n';
+import type { CraftLocale } from '@craft/ts-types';
 import { craftKernel } from '@craft/addons';
 import type { AuthSessionSummary, AuthUserRecord } from '@craft/kernel';
 import { useCraftRealtime } from './app/hooks/useCraftRealtime';
@@ -219,6 +221,7 @@ function CraftShellLayout() {
       enabledSubWorlds?: string[];
       focusMode?: boolean;
       progressiveMode?: 'focused' | 'full-99';
+      locale?: CraftLocale;
     }) => craftApi.updateWorkspaceSettings(activeWorkspaceId, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
@@ -516,7 +519,14 @@ function CraftShellLayout() {
   const nexusEvents = bootstrapQuery.data?.nexusEvents ?? [];
 
   return (
-    <ShellContext.Provider
+    <I18nProvider
+      initialLocale={settings?.locale}
+      onLocaleChange={(nextLocale) => {
+        updateSettingsMutation.mutate({ locale: nextLocale });
+        showToast(`Language → ${nextLocale === 'id' ? 'Bahasa Indonesia' : 'English'}`);
+      }}
+    >
+      <ShellContext.Provider
       value={{
         activeWorkspaceId: activeWorkspace.id,
         activeWorkspaceName: activeWorkspace.name,
@@ -704,6 +714,7 @@ function CraftShellLayout() {
 
       <CraftToast message={toastMessage} onDismiss={() => setToastMessage(null)} />
     </ShellContext.Provider>
+    </I18nProvider>
   );
 }
 
@@ -964,13 +975,15 @@ function DestinationPage() {
   const firstWingId =
     world?.slug === 'signal-tower'
       ? 'signal-ai-hub'
-      : world?.slug === 'crew-district' || world?.slug === 'observatory'
+      : world?.slug === 'crew-district'
         ? 'coding-agent-dx'
-        : world?.slug === 'portal-gate'
-          ? 'webhook-hub'
-          : world?.slug === 'mission-yard'
-            ? 'brain-sync'
-            : (addon?.views?.[0]?.wingId ?? addon?.views?.[0]?.id ?? 'queue');
+        : world?.slug === 'observatory'
+          ? 'observatory-telemetry'
+          : world?.slug === 'portal-gate'
+            ? 'webhook-hub'
+            : world?.slug === 'mission-yard'
+              ? 'brain-sync'
+              : (addon?.views?.[0]?.wingId ?? addon?.views?.[0]?.id ?? 'queue');
   const [activeWing, setActiveWing] = useState<string>(firstWingId);
   const [companionOpen, setCompanionOpen] = useState<boolean>(false);
 

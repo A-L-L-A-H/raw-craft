@@ -1,0 +1,11 @@
+{
+  "name": "@craft/ts-observability",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "description": "End-to-end browser-safe OpenTelemetry W3C traceparent instrumentation and span collector."
+}

@@ -1,0 +1,50 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import type { KnowledgeGraphSnapshot, OtelSpanRecord } from '@craft/ts-types';
+import { tsApiTelemetry } from '../telemetry.ts';
+
+async function loadKnowledgeGraphSnapshot(forceRefresh: boolean): Promise<KnowledgeGraphSnapshot> {
+  const rootDir = process.cwd();
+  const cachedPath = path.join(rootDir, 'brain', 'knowledge-graph.json');
+  if (!forceRefresh && fs.existsSync(cachedPath)) {
+    try {
+      return JSON.parse(fs.readFileSync(cachedPath, 'utf8')) as KnowledgeGraphSnapshot;
+    } catch {
+      // fall through and rebuild dynamically
+    }
+  }
+  const mod = await import('../../../tooling/graph-index.ts');
+  const snapshot = mod.buildMonorepoKnowledgeGraph(rootDir);
+  try {
+    fs.mkdirSync(path.dirname(cachedPath), { recursive: true });
+    fs.writeFileSync(cachedPath, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+  } catch {
+    // ignore read-only fs errors if any
+  }
+  return snapshot;
+}
+
+export function registerObservabilityRoutes(fastify: FastifyInstance): void {
+  fastify.get('/api/observability/traces', (request, reply) => {
+    const query = (request.query ?? {}) as { limit?: string | number; plane?: string };
+    const limitNum = query.limit !== undefined ? Number(query.limit) : 40;
+    const limit = Number.isFinite(limitNum) ? Math.min(Math.max(Math.trunc(limitNum), 1), 200) : 40;
+    const plane = typeof query.plane === 'string' && query.plane.trim() ? query.plane.trim() : undefined;
+    return reply.send(tsApiTelemetry.getTracesSummary(limit, plane));
+  });
+
+  fastify.post('/api/observability/ingest', (request, reply) => {
+    const body = (request.body ?? {}) as { spans?: OtelSpanRecord[] };
+    const incoming = Array.isArray(body.spans) ? body.spans : [];
+    const accepted = tsApiTelemetry.ingestSpans(incoming);
+    return reply.send({ accepted });
+  });
+
+  fastify.get('/api/inventory/graph', async (request, reply) => {
+    const query = (request.query ?? {}) as { refresh?: string };
+    const forceRefresh = query.refresh === '1' || query.refresh === 'true';
+    const snapshot = await loadKnowledgeGraphSnapshot(forceRefresh);
+    return reply.send(snapshot);
+  });
+}

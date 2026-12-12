@@ -1,0 +1,9 @@
+{
+  "id": "@craft/ts-addon-i18n",
+  "kind": "package",
+  "language": "ts",
+  "tier": 2,
+  "owner": "team-world-ui",
+  "description": "Plug-and-play multi-language cartridge (English & Indonesian) with React I18nProvider, typed catalogs, and SQLite workspace persistence.",
+  "dependsOn": ["@craft/ts-types", "@craft/ts-kernel"]
+}

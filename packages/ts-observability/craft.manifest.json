@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "4.3.0",
+  "id": "@craft/ts-observability",
+  "kind": "package",
+  "tier": 1,
+  "owner": "platform-architecture",
+  "depends": ["@craft/ts-types"],
+  "description": "End-to-end W3C traceparent context propagation, OTel span ring buffer, and Knowledge Graph neighborhood helpers."
+}
