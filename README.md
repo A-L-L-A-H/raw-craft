@@ -31,6 +31,24 @@ Single-command v1.0 pre-commit / CI verification (contracts sync, zero-shim boun
 npm run release:verify
 ```
 
+## Autonomous Delivery Pipeline
+
+The repository runs a fully autonomous CI/CD chain. `dev` is the integration
+branch and `main` is the promotion branch — no direct pushes to `main` are
+allowed, and a pull request into `main` is only accepted from `dev`.
+
+| Workflow | Trigger | Purpose |
+| --- | --- | --- |
+| `ci.yml` | push/PR to `dev` or `main` | commitlint, contract/brain/boundary gates, TypeScript lint + test + build, Rust fmt/clippy/test, gitleaks secret scan |
+| `promote.yml` | push to `dev` or `main` | opens the `dev` → `main` promotion PR, waits for the required checks on the exact head SHA, enables auto-merge, then fast-forwards `dev` back to `main` |
+| `release.yml` | push to `main` | release-please opens the release PR and auto-merges it, cutting the tag and GitHub release |
+| `deploy-cloudflare.yml` | push touching the edge/landing/contract paths | deploys the Cloudflare Worker and landing Pages, skipping cleanly when Cloudflare credentials are not configured |
+| `branch-guard-main.yml` | pull request to `main` | blocks any promotion PR whose head branch is not `dev` |
+
+Commits must follow Conventional Commits (enforced by `commitlint` locally via
+`lefthook` and in CI). Releases are cut by release-please from the commit
+history, so the commit subject is what ends up in the changelog.
+
 Run the Coding Agent Eval Arena (offline deterministic suite):
 
 ```bash
