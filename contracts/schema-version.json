@@ -1,11 +1,11 @@
 {
   "schemaVersion": "4.2.0",
-  "masterChecksum": "d8511c3e26a0876b98291b77f2a012c5b645502d0e8724a430376e37a537f95f",
+  "masterChecksum": "45bf90a54b9007807d382a565e8f61d246a5e1c8114af2d1eab688aca2add852",
   "files": {
     "universe-99.json": "4564143b71be997692ccca94551dff7e9a3c6ab1b59a4bbff5416c8b1c9b5b75",
     "rbac-policies.json": "5ff6d125416657f32a997e39c8ed47c457be0c1debd2cd6630fb36f69fbf97a4",
     "workflows-a-j.json": "cf4acf42fa0be3f67c0443e715b202ca5cd30f75483bd9f3dc9aec88958c9bc5",
-    "sync-protocol.json": "d2231ea1bfeb42cd371c8b578bbd71e4cea7f9702b91d16f4e6affbf58938dbe",
+    "sync-protocol.json": "7b25e440593fb7d9d809b0fa0577eca679d37b5387bc84c3dab5cf928d486e55",
     "control-plane.json": "7be1edc39e24fbf1b626cf4082270297038045433c2a5809ad118d1a47adbdc9",
     "api-routes.json": "a45bb77c76b13ef26af894ce64fcca68f037d3ee49b6d6a54636449121dc4ea4",
     "brain-task.schema.json": "2b5afc80b6ffd2c03fc920acdb24928eff02f59b7eeded21f66a2876a070e34a",

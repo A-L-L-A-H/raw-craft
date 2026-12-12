@@ -65,6 +65,15 @@ export interface CraftAuthServiceOptions {
 }
 
 export class CraftAuthService {
+  /**
+   * How long a session stays valid.
+   *
+   * Sessions used to live forever: the table had no deadline and the lookup
+   * had no time predicate, so a token issued today was still accepted years
+   * later. A session is now valid for twelve hours unless it is revoked.
+   */
+  static readonly SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+
   private db: DatabaseSync;
 
   constructor(db: DatabaseSync, options: CraftAuthServiceOptions = {}) {
@@ -97,6 +106,7 @@ export class CraftAuthService {
         "user_id" TEXT NOT NULL,
         "device_label" TEXT NOT NULL DEFAULT 'Web Session',
         "created_at" TEXT NOT NULL,
+        "expires_at" TEXT NOT NULL,
         FOREIGN KEY ("user_id") REFERENCES "craft_users"("id") ON DELETE CASCADE
       );
 
@@ -106,6 +116,16 @@ export class CraftAuthService {
         "updated_at" TEXT NOT NULL
       );
     `);
+
+    // Sessions created before expiry existed have no deadline; give them one
+    // so they are not immortal.
+    this.db
+      .prepare(
+        `UPDATE "craft_sessions"
+         SET "expires_at" = ?
+         WHERE "expires_at" IS NULL OR "expires_at" = ''`
+      )
+      .run(new Date(Date.now() + CraftAuthService.SESSION_TTL_MS).toISOString());
   }
 
   public isClaimed(): boolean {
@@ -281,10 +301,13 @@ export class CraftAuthService {
 
   private issueSession(userId: string, deviceLabel = 'CRAFT Web Studio'): string {
     const token = crypto.randomBytes(32).toString('hex');
-    const now = new Date().toISOString();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + CraftAuthService.SESSION_TTL_MS);
     this.db
-      .prepare('INSERT INTO "craft_sessions" ("token", "user_id", "device_label", "created_at") VALUES (?, ?, ?, ?)')
-      .run(token, userId, deviceLabel, now);
+      .prepare(
+        'INSERT INTO "craft_sessions" ("token", "user_id", "device_label", "created_at", "expires_at") VALUES (?, ?, ?, ?, ?)'
+      )
+      .run(token, userId, deviceLabel, now.toISOString(), expiresAt.toISOString());
     return token;
   }
 
@@ -384,8 +407,12 @@ export class CraftAuthService {
   } | null {
     if (!token) return null;
     const sess = this.db
-      .prepare('SELECT "user_id" FROM "craft_sessions" WHERE "token" = ?')
-      .get(token) as { user_id: string } | undefined;
+      .prepare(
+        'SELECT "user_id", "expires_at" FROM "craft_sessions" WHERE "token" = ? AND "expires_at" > ?'
+      )
+      .get(token, new Date().toISOString()) as
+      | { user_id: string; expires_at: string }
+      | undefined;
     if (!sess) return null;
 
     const userRow = this.db
@@ -395,9 +422,16 @@ export class CraftAuthService {
 
     const allSessions = this.db
       .prepare(
-        'SELECT "token", "device_label", "created_at" FROM "craft_sessions" WHERE "user_id" = ? ORDER BY "created_at" DESC LIMIT 8'
+        `SELECT "token", "device_label", "created_at"
+         FROM "craft_sessions"
+         WHERE "user_id" = ? AND "expires_at" > ?
+         ORDER BY "created_at" DESC LIMIT 8`
       )
-      .all(userRow.id) as Array<{ token: string; device_label: string; created_at: string }>;
+      .all(userRow.id, new Date().toISOString()) as Array<{
+      token: string;
+      device_label: string;
+      created_at: string;
+    }>;
 
     return {
       user: toAuthUser(userRow),

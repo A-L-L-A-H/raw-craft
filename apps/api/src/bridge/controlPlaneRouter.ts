@@ -43,7 +43,7 @@ import { registerSwarmRoutes } from './routes/swarmRoutes.ts';
 
 
 export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDatabase) {
-  const { store, engine } = createSqliteControlPlaneEngine(db.raw);
+  const { store, engine } = createSqliteControlPlaneEngine(db.raw, db.orm);
   const edgeBridge = new HybridEdgeSyncBridge({ db: db.raw, store, engine });
   const sseClients = new Set<ServerResponse>();
   const brainHlc = new HybridLogicalClock('gateway-control-plane');
