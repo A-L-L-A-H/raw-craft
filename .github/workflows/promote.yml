@@ -16,7 +16,9 @@ permissions:
   actions: write
 
 concurrency:
-  group: promotion-${{ github.repository }}-${{ github.ref }}
+  # Keyed per run attempt so a fresh push never queues behind an older
+  # promotion attempt on the same ref.
+  group: promotion-${{ github.repository }}-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
