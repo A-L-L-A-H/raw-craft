@@ -80,10 +80,20 @@ jobs:
           dev_sha="$(git rev-parse refs/remotes/origin/dev)"
           git checkout -B dev refs/remotes/origin/dev
           git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
-          git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha" || {
-            echo "::error::Could not merge main into dev; the branch moved while syncing."
-            exit 1
-          }
+          # Push the merge result. The lease is taken from the ref we just
+          # fetched; if dev moved in the meantime the push is refused and the
+          # merge is retried against the new head rather than overwriting it.
+          if ! git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha"; then
+            echo "dev moved while syncing; retrying against the new head."
+            git fetch --no-tags origin refs/heads/dev:refs/remotes/origin/dev
+            dev_sha="$(git rev-parse refs/remotes/origin/dev)"
+            git checkout -B dev refs/remotes/origin/dev
+            git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+            git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha" || {
+              echo "::error::Could not merge main into dev."
+              exit 1
+            }
+          fi
           echo "dev merged main $EXPECTED_MAIN_SHA; re-running the promotion judgement." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Block promotion while dev is behind main
@@ -256,10 +266,17 @@ jobs:
           else
             git checkout -B dev origin/dev
             git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
-            git push origin dev:refs/heads/dev \
-              --force-with-lease="refs/heads/dev:$dev_sha" || {
-              echo "::error::Could not merge main into dev; the branch moved while syncing."
-              exit 1
-            }
+            # Retry once against a moved dev rather than overwriting it.
+            if ! git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha"; then
+              echo "dev moved while syncing; retrying against the new head."
+              git fetch --no-tags origin refs/heads/dev:refs/remotes/origin/dev
+              dev_sha="$(git rev-parse refs/remotes/origin/dev)"
+              git checkout -B dev refs/remotes/origin/dev
+              git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+              git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha" || {
+                echo "::error::Could not merge main into dev."
+                exit 1
+              }
+            fi
             echo "dev merged main $EXPECTED_MAIN_SHA."
           fi
