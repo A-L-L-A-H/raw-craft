@@ -25,6 +25,15 @@ async function loadKnowledgeGraphSnapshot(forceRefresh: boolean): Promise<Knowle
   return snapshot;
 }
 
+/**
+ * The most spans one request may carry.
+ *
+ * The body of a request is bounded, so a caller cannot send an endless
+ * stream, but a body of two megabytes still holds tens of thousands of
+ * spans and the collector has to walk every one of them.
+ */
+const MAX_SPANS_PER_REQUEST = 500;
+
 export function registerObservabilityRoutes(fastify: FastifyInstance): void {
   fastify.get('/api/observability/traces', (request, reply) => {
     const query = (request.query ?? {}) as { limit?: string | number; plane?: string };
@@ -37,6 +46,12 @@ export function registerObservabilityRoutes(fastify: FastifyInstance): void {
   fastify.post('/api/observability/ingest', (request, reply) => {
     const body = (request.body ?? {}) as { spans?: OtelSpanRecord[] };
     const incoming = Array.isArray(body.spans) ? body.spans : [];
+    if (incoming.length > MAX_SPANS_PER_REQUEST) {
+      return reply.code(413).send({
+        error: `A request may carry at most ${MAX_SPANS_PER_REQUEST} spans, but it carried ${incoming.length}.`,
+        code: 'TOO_MANY_SPANS',
+      });
+    }
     const accepted = tsApiTelemetry.ingestSpans(incoming);
     return reply.send({ accepted });
   });
