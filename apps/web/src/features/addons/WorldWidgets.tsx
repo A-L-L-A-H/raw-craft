@@ -59,20 +59,7 @@ const ARCHIVE_PLATES = [
   },
 ] as const;
 
-export type WorldWidgetFactory = (props: WorldWidgetProps) => React.ReactNode;
-
-const customWidgetRegistry = new Map<string, WorldWidgetFactory>();
-
-export function registerWorldWidget(widgetKey: string, render: WorldWidgetFactory): void {
-  customWidgetRegistry.set(widgetKey, render);
-}
-
 export function WorldWidgetRenderer(props: WorldWidgetProps) {
-  const customRenderer = customWidgetRegistry.get(props.widgetKey);
-  if (customRenderer) {
-    return <>{customRenderer(props)}</>;
-  }
-
   switch (props.widgetKey) {
     case 'archive-plates':
       return <ArchivePlatesWidget />;

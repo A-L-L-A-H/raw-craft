@@ -18,14 +18,14 @@ export interface WorldHeroWing {
   yPct: number;
 }
 
-export const HEADQUARTERS_WINGS: readonly WorldHeroWing[] = [
+const HEADQUARTERS_WINGS: readonly WorldHeroWing[] = [
   { id: 'org', label: 'Org Chart', sublabel: 'Teams · Roles', xPct: 21, yPct: 64 },
   { id: 'goals', label: 'Strategic Goals', sublabel: 'Quarterly OKRs', xPct: 41, yPct: 31 },
   { id: 'budgets', label: 'Budgets', sublabel: 'Q4 Envelopes', xPct: 60, yPct: 31 },
   { id: 'policies', label: 'Policies', sublabel: 'Charter · Governance', xPct: 79, yPct: 64 },
 ];
 
-export const COMMERCE_HARBOR_WINGS: readonly WorldHeroWing[] = [
+const COMMERCE_HARBOR_WINGS: readonly WorldHeroWing[] = [
   { id: 'catalog', label: 'Catalog & SKUs', sublabel: 'Pricing · Variants', xPct: 22, yPct: 58 },
   { id: 'storefronts', label: 'Storefronts & POS', sublabel: 'Web · Retail Terminals', xPct: 50, yPct: 56 },
   { id: 'fulfillment', label: 'Orders & Fulfillment', sublabel: 'Dispatch → Supply Yard', xPct: 78, yPct: 45 },

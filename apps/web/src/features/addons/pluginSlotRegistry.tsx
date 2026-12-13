@@ -64,11 +64,11 @@ const AuthPluginPanel = lazy(() =>
 
 const slotRendererRegistry = new Map<string, PluginSlotRegistration>();
 
-export function registerPluginSlotRenderer(registration: PluginSlotRegistration): void {
+function registerPluginSlotRenderer(registration: PluginSlotRegistration): void {
   slotRendererRegistry.set(registration.rendererKey, registration);
 }
 
-export function resolvePluginSlotRenderer(rendererKey: string): PluginSlotRegistration | undefined {
+function resolvePluginSlotRenderer(rendererKey: string): PluginSlotRegistration | undefined {
   return slotRendererRegistry.get(rendererKey);
 }
 

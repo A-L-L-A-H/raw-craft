@@ -189,8 +189,13 @@ function CraftShellLayout() {
     if (!getAuthToken()) {
       setCurrentUser(null);
       setAuthSessions([]);
+      setAuthBootstrapping(false);
       return;
     }
+    // The identity of the operator is being looked for, so the interface
+    // says so while it waits. It used to say it was ready before it had
+    // even asked, and never said it was looking.
+    setAuthBootstrapping(true);
     try {
       const me = await craftApi.getAuthMe();
       setCurrentUser(me.user);
@@ -199,6 +204,8 @@ function CraftShellLayout() {
       setAuthToken(null);
       setCurrentUser(null);
       setAuthSessions([]);
+    } finally {
+      setAuthBootstrapping(false);
     }
   }, []);
 
@@ -402,7 +409,17 @@ function CraftShellLayout() {
         await craftApi.logout();
       }
     } catch {
-      // ignore if token already expired
+      // The session is ended on the server first. If that fails, the
+      // session is still good there, so the interface has to say so
+      // rather than claim the person is signed out.
+      setAuthToken(null);
+      setCurrentUser(null);
+      setAuthSessions([]);
+      showToast(
+        'The session could not be ended on the server. Sign out again once it answers.'
+      );
+      navigate({ to: '/auth' });
+      return;
     }
     setAuthToken(null);
     setCurrentUser(null);
@@ -608,7 +625,6 @@ function CraftShellLayout() {
       <FloatingWorldControls
         pathname={pathname}
         currentWorld={currentBellumWorld ?? currentWorld}
-        currentContinentId={currentContinentId}
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspace.id}
         currentUser={currentUser}
