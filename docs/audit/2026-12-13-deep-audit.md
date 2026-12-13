@@ -5,6 +5,11 @@ audits covered the Rust backend, the TypeScript web frontend, the Data Plane
 API and contract SSOT, and the coding agent. Every finding below was verified
 by executing the real code, not by reading it alone.
 
+> **Remediated.** All 24 findings of this audit are closed. The record of what
+> was changed for each of them, the two figures of this audit that turned out
+> to be wrong, and the gates that hold each fix in place are in
+> [`2026-12-13-remediation.md`](2026-12-13-remediation.md).
+
 ## Verdict
 
 The delivery pipeline built for this repository is real and holds. The product

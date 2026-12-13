@@ -3,6 +3,12 @@
 Companion to [`2026-12-13-deep-audit.md`](2026-12-13-deep-audit.md). It records
 what was changed for each finding, in the order the work was done.
 
+**Status:** all 24 findings of the audit are closed. Phases 1 to 6 closed ten
+of them; phase 7 closed the remaining fourteen in seventeen commits, one
+finding per commit. The findings that were verified before the work was
+started, the figures of the audit that turned out to be wrong, and the gates
+that hold each fix in place are recorded at the end of this document.
+
 ## Phase 1 — Security (three exploitable defects)
 
 ### B3 — The sandbox escaped its workspace through a symlink
@@ -184,21 +190,89 @@ mounted now; the rest was dead weight and is gone. The CODEOWNERS handles
 named teams that do not exist in the organisation, so the people who can
 actually review are named directly.
 
-## Still open
+## Phase 7 — The remaining fourteen findings (17 commits)
 
-The following findings were not addressed in this pass and remain accurate:
+The audit was verified before it was worked on, and two of its numbers were
+wrong: the loose response contracts were twelve of a hundred and thirty five
+rather than a hundred and twenty six, and the client covered a hundred and
+twenty seven of the hundred and thirty five contracted paths rather than
+twenty eight of a hundred and twenty three. Two findings turned out to be
+larger than the audit said: the schema of the expansion worlds and the path
+for an external module.
 
-- **H3 / H7 / H9** — the WASM marketplace still has no path for an external
-  artefact, three of the six world widgets still render hardcoded content, and
-  the eval arena still grades the harness rather than the model output.
-- **H6 / H7** — the Observatory still seeds three synthetic spans and the
-  knowledge graph is still a static list, and the seventy two expansion worlds
-  are still twelve templates behind one renderer.
-- **H10 / H12** — the Zod registry still uses a loose object for most
-  contracts, and the SDK still covers only a fraction of the contracted paths.
-- **H14** — the local broker is still a JSON-RPC tool bus rather than an MCP
-  client.
-- **M1 / M2 / M3** — the Rust TUI still does not implement the OIDC PKCE flow
-  or the OTel export it advertises, the brain crate still does not read the
-  graph, and the desktop surface is still a library rather than an
-  application.
+Each finding below was closed in a commit of its own, so each can be read and
+reverted on its own.
+
+### Wave 1 — The light and independent findings (7 commits)
+
+| Commit | Finding | What changed |
+|---|---|---|
+| `fix(ci)` | B11 | The workspace Rust dependencies and the build image were pinned to versions that resolve. |
+| `fix(server)` | L2 | The core server and the compute sidecar agree on one port. |
+| `fix(contract)` | B6 | The Rust model count is compared against the generated source rather than against a literal. |
+| `fix(ci)` | B7 | The owners that can actually review are named in the CODEOWNERS file. |
+| `fix(web)` | L3 | Every clickable node of the scene graphs is reachable with the keyboard. |
+| `fix(web)` | L4 | The catalogue and the node list show everything, with the count of what is not listed stated. |
+| `fix(brain)` | L5 | The timestamp of the compiled index is derived from its content, so it is the same every time. |
+
+### Wave 2 — The contract and the client (2 commits)
+
+| Commit | Finding | What changed |
+|---|---|---|
+| `feat(sdk)` | H12 | Every contracted route is reachable through the client, and a gate holds the two sets together. |
+| `fix(contract)` | H10 | The twelve response contracts that asserted nothing now name the fields they expect, and a gate keeps them from going loose again. |
+
+### Wave 3 — The depth of the product (4 commits)
+
+| Commit | Finding | What changed |
+|---|---|---|
+| `feat(telemetry)` | H6 | The Observatory reads the spans the server recorded. The three synthetic spans and the two routes that were never contracted are gone. |
+| `feat(eval)` | H9 | The arena grades itself against recorded expectations and runs the real toolchain. A negative control proves it can fail. |
+| `feat(bellum)` | H7 | The schema of an expansion world is derived from its own domain, and the workspace renders the views the world declares. Every world has a specification. |
+| `feat(marketplace)` | H3 | A module built elsewhere can be installed. The digest is checked before it is loaded, and the bytes survive a restart. |
+
+### Wave 4 — The Rust surfaces (3 commits)
+
+| Commit | Finding | What changed |
+|---|---|---|
+| `feat(brain-core)` | M2 | The Rust crate reads the compiled graph and the whole task record, and a gate binds it to the TypeScript engine. |
+| `feat(tui)` | M1 | The interface signs in with the authorization code flow and PKCE S256, and exports the spans it recorded. |
+| `feat(desktop)` | M3 | The desktop is an application with a binary, a handler and the commands of the harness. The mobile surface is a crate that can be built. |
+
+### Wave 5 — The protocol (1 commit)
+
+| Commit | Finding | What changed |
+|---|---|---|
+| `feat(mcp)` | H14 | The broker speaks the protocol to a server over a transport, performs the handshake and calls the tools that server offers. The local tools stay as a labelled fallback. |
+
+## Where the numbers changed
+
+Two of the figures of the audit were wrong, and working on them showed it:
+
+- **H10** — the loose response contracts were **12** of 135, not 126. The
+  other 52 were already strict.
+- **H12** — the client covered **127** of 135 contracted paths, not 28 of
+  123. The nine that were missing are the ones the commit for H12 added.
+
+Two figures were understated instead:
+
+- **H7** — the seventy two expansion worlds shared nine schemas, not twelve
+  templates, and each world had to be derived from its own domain rather
+  than from its archetype.
+- **H3** — the path for an external module needed the whole way through: a
+  column of bytes in the database, a route, a client method and a control in
+  the interface.
+
+## The gates that hold this in place
+
+| Gate | What it keeps |
+|---|---|
+| `tests/contracts/contract-response-strictness.test.ts` | A response contract names the fields it expects. |
+| `tests/contracts/observability-real-spans.test.ts` | The panel shows the traffic that happened. |
+| `tests/contracts/eval-golden-grading.test.ts` | The arena can fail, and it fails when it should. |
+| `tests/contracts/bellum-per-world-schema.test.ts` | The worlds differ from one another. |
+| `tests/contracts/marketplace-upload.test.ts` | An uploaded module is verified and survives a restart. |
+| `tests/contracts/brain-rust-parity.test.ts` | The two brain readers see the same brain. |
+| `tests/contracts/tui-pkce-spans.test.ts` | The interface signs in for itself and exports what it measured. |
+| `tests/contracts/desktop-tauri-app.test.ts` | The desktop is an application and the mobile surface can be built. |
+| `tests/contracts/mcp-real-client.test.ts` | The protocol is spoken to a server that is really there. |
