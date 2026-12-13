@@ -206,6 +206,33 @@ jobs:
       - name: Run tests
         run: cargo test --workspace
 
+  go-control-plane:
+    name: go-control-plane
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@0a12ed9d1a96ab950c8f026ed9f722fe0da65ef
+        with:
+          go-version: '1.23'
+          cache-dependency-path: apps/control-plane/go.sum
+      # The control plane is part of the workspace, so its tests are part of
+      # the gates. They were written but never run.
+      - name: Check formatting
+        working-directory: apps/control-plane
+        run: gofmt -l . | tee /dev/stderr | (! read)
+      - name: Vet
+        working-directory: apps/control-plane
+        run: go vet ./...
+      - name: Build
+        working-directory: apps/control-plane
+        run: go build ./...
+      - name: Run tests
+        working-directory: apps/control-plane
+        run: go test ./...
+
   security:
     name: security
     runs-on: ubuntu-latest
