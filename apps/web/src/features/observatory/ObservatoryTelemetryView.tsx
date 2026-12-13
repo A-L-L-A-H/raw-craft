@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
@@ -11,7 +11,7 @@ import {
 import { UNIVERSE_WORLDS } from '@craft/kernel';
 import { useTranslation } from '@craft/ts-addon-i18n';
 import { useCraftSdk } from '@craft/sdk';
-import { AccessibleSvgNode } from '@craft/ui';
+import { AccessibleSvgNode, CraftPagination } from '@craft/ui';
 import {
   browserTelemetryCollector,
   getKnowledgeNodeNeighborhood,
@@ -229,6 +229,8 @@ export function ObservatoryTelemetryView({
   const [kindFilter, setKindFilter] = useState<'all' | KnowledgeNodeKind>('all');
   const [nodeSearch, setNodeSearch] = useState('');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [nodePage, setNodePage] = useState(1);
+  const [nodePageSize, setNodePageSize] = useState(80);
   const [planeFilter, setPlaneFilter] = useState<string>('all');
 
   const graphQuery = useQuery<KnowledgeGraphSnapshot>({
@@ -337,6 +339,30 @@ export function ObservatoryTelemetryView({
       );
     });
   }, [snapshot, kindFilter, nodeSearch]);
+
+  const nodePageCount = Math.max(1, Math.ceil(filteredNodes.length / nodePageSize));
+  const pagedNodes = useMemo(
+    () =>
+      filteredNodes.slice(
+        (nodePage - 1) * nodePageSize,
+        (nodePage - 1) * nodePageSize + nodePageSize
+      ),
+    [filteredNodes, nodePage, nodePageSize]
+  );
+
+  // A new filter starts at the first page again.
+  useEffect(() => {
+    setNodePage(1);
+  }, [kindFilter, nodeSearch]);
+
+  // The trace list is capped for the panel. The count of the traces that are
+  // not listed is stated rather than the list silently cut short.
+  const TRACE_LIST_LIMIT = 15;
+  const visibleTraces = useMemo(
+    () => (tracesData?.traces ?? []).slice(0, TRACE_LIST_LIMIT),
+    [tracesData]
+  );
+  const hiddenTraces = Math.max(0, (tracesData?.traces?.length ?? 0) - visibleTraces.length);
 
   const activeNode: KnowledgeGraphNode | null = useMemo(() => {
     if (!snapshot) return null;
@@ -495,6 +521,11 @@ export function ObservatoryTelemetryView({
               headerAction={<AlertTriangle className="w-4 h-4 text-rust dark:text-signal" />}
             >
               <ul className="divide-y divide-[var(--craft-border)]/20 font-mono text-xs">
+                {snapshot.anomalies.length > 12 ? (
+                  <li className="px-3 py-2 font-mono text-[10.5px] text-[var(--craft-muted)]">
+                    {snapshot.anomalies.length - 12} more anomalies are not listed
+                  </li>
+                ) : null}
                 {snapshot.anomalies.slice(0, 12).map((anom) => (
                   <li key={anom.id} className="py-2 flex items-start justify-between gap-3">
                     <div>
@@ -554,7 +585,7 @@ export function ObservatoryTelemetryView({
                   </div>
 
                   <div className="max-h-[360px] overflow-y-auto border border-[var(--craft-border)]/30 divide-y divide-[var(--craft-border)]/15">
-                    {filteredNodes.slice(0, 80).map((node) => {
+                    {pagedNodes.map((node) => {
                       const isActive = activeNode?.id === node.id;
                       return (
                         <button
@@ -585,6 +616,21 @@ export function ObservatoryTelemetryView({
                       );
                     })}
                   </div>
+                  {filteredNodes.length > nodePageSize ? (
+                    <CraftPagination
+                      page={nodePage}
+                      pageSize={nodePageSize}
+                      total={filteredNodes.length}
+                      totalPages={nodePageCount}
+                      pageSizeOptions={[25, 50, 80, 200]}
+                      onPageChange={setNodePage}
+                      onPageSizeChange={(size) => {
+                        setNodePageSize(size);
+                        setNodePage(1);
+                      }}
+                      rowsPerPageLabel="Nodes"
+                    />
+                  ) : null}
                 </div>
               </CraftPanel>
             </div>
@@ -756,9 +802,15 @@ export function ObservatoryTelemetryView({
             {!tracesData || tracesData.traces.length === 0 ? (
               <p className="text-sm text-[var(--craft-muted)]">{t('observatory.noTracesYet')}</p>
             ) : (
-              <CraftAccordion
+              <>
+                {hiddenTraces > 0 ? (
+                  <p className="mb-2 text-[10.5px] font-mono text-[var(--craft-muted)]">
+                    {hiddenTraces} more traces are not listed
+                  </p>
+                ) : null}
+                <CraftAccordion
                 defaultOpenIds={tracesData.traces.slice(0, 1).map((tr: OtelTraceGroup) => tr.traceId)}
-                items={tracesData.traces.slice(0, 15).map((trace: OtelTraceGroup) => ({
+                items={visibleTraces.map((trace: OtelTraceGroup) => ({
                   id: trace.traceId,
                   title: trace.rootOperation,
                   subtitle: `${trace.traceId.slice(0, 16)}… · ${trace.planes.join(' → ')}`,
@@ -782,7 +834,8 @@ export function ObservatoryTelemetryView({
                     />
                   ),
                 }))}
-              />
+                />
+              </>
             )}
           </CraftPanel>
         </div>
@@ -804,6 +857,13 @@ function ArchitectureGraphSvg({
 }) {
   const width = 620;
   const height = 340;
+
+  // The graph draws a line per edge, so a long list is capped. The count of
+  // the edges that are not drawn is stated rather than the list silently cut
+  // short.
+  const EDGE_DRAW_LIMIT = 80;
+  const edgesToDraw = edges.slice(0, EDGE_DRAW_LIMIT);
+  const hiddenEdges = Math.max(0, edges.length - edgesToDraw.length);
 
   const positioned = useMemo(() => {
     const groups: Record<'app' | 'service' | 'package', KnowledgeGraphNode[]> = {
@@ -848,7 +908,12 @@ function ArchitectureGraphSvg({
           PACKAGES
         </text>
 
-        {edges.slice(0, 80).map((edge) => {
+        {hiddenEdges > 0 ? (
+          <text x="95" y="30" textAnchor="middle" fontSize="9" fill="var(--craft-muted)">
+            {hiddenEdges} more edges are not drawn
+          </text>
+        ) : null}
+        {edgesToDraw.map((edge) => {
           const from = positioned.get(edge.from);
           const to = positioned.get(edge.to);
           if (!from || !to) return null;

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowUpRight,
@@ -17,6 +17,7 @@ import {
   CraftCheckbox,
   CraftDialog,
   CraftPanel,
+  CraftPagination,
   CraftSearchInput,
   CraftSpinner,
   SegmentedTabs,
@@ -48,6 +49,8 @@ export function BazaarMarketplaceView({
   );
   const [purgeData, setPurgeData] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogPageSize, setCatalogPageSize] = useState(60);
 
   const catalogQuery = useQuery({
     queryKey: ['craft', 'marketplace', 'catalog'],
@@ -117,6 +120,12 @@ export function BazaarMarketplaceView({
 
   const catalog = catalogQuery.data?.catalog ?? [];
 
+  // A new filter starts at the first page again, so the operator is never
+  // left on an empty page of a list that just shrank.
+  useEffect(() => {
+    setCatalogPage(1);
+  }, [tab, search]);
+
   const counts = useMemo(() => {
     const installedCount = catalog.filter((c) => c.installed && c.enabled).length;
     const systemCount = catalog.filter(
@@ -151,6 +160,17 @@ export function BazaarMarketplaceView({
       );
     });
   }, [catalog, tab, search]);
+
+
+  const catalogPageCount = Math.max(1, Math.ceil(filteredCatalog.length / catalogPageSize));
+  const pagedCatalog = useMemo(
+    () =>
+      filteredCatalog.slice(
+        (catalogPage - 1) * catalogPageSize,
+        (catalogPage - 1) * catalogPageSize + catalogPageSize
+      ),
+    [filteredCatalog, catalogPage, catalogPageSize]
+  );
 
   const universePackItem = catalog.find((c) => c.id === 'bundle.universe_99');
 
@@ -244,7 +264,7 @@ export function BazaarMarketplaceView({
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {filteredCatalog.slice(0, 60).map((item) => {
+              {pagedCatalog.map((item) => {
                 const isBusy =
                   (installMut.isPending && installMut.variables === item.id) ||
                   (toggleMut.isPending && toggleMut.variables?.id === item.id) ||
@@ -367,6 +387,21 @@ export function BazaarMarketplaceView({
               })}
             </div>
           )}
+          {filteredCatalog.length > catalogPageSize ? (
+            <CraftPagination
+              page={catalogPage}
+              pageSize={catalogPageSize}
+              total={filteredCatalog.length}
+              totalPages={catalogPageCount}
+              pageSizeOptions={[15, 30, 60, 120]}
+              onPageChange={setCatalogPage}
+              onPageSizeChange={(size) => {
+                setCatalogPageSize(size);
+                setCatalogPage(1);
+              }}
+              rowsPerPageLabel="Plugins"
+            />
+          ) : null}
         </div>
       </CraftPanel>
 
