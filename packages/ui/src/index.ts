@@ -34,6 +34,7 @@ export {
   CraftCheckbox,
   CraftSwitch,
   CraftSearchInput,
+  type CraftSwitchProps,
 } from './FormPrimitives';
 export type {
   CraftFieldProps,
@@ -42,7 +43,6 @@ export type {
   CraftSelectOption,
   CraftSelectProps,
   CraftCheckboxProps,
-  CraftSwitchProps,
   CraftSearchInputProps,
 } from './FormPrimitives';
 
@@ -52,7 +52,6 @@ export {
   CraftCodeBlock,
   CraftKeyValueList,
   CraftStatTile,
-  CraftDivider,
   CraftSkeleton,
   CraftTag,
 } from './SurfacePrimitives';
@@ -84,7 +83,6 @@ export {
   CraftBreadcrumbs,
   CraftAccordion,
   CraftDropdownMenu,
-  CraftTooltip,
   CraftStepper,
   CraftTimeline,
   CraftPagination,
