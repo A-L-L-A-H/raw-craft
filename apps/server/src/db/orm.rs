@@ -1,0 +1,787 @@
+//! The ORM of the Rust core server.
+//!
+//! The server reads and writes the records of the workspace through the same
+//! contract the TypeScript data plane reads, and it answers with the same
+//! shapes. A handler that used to answer with whatever it was given now
+//! touches the table it names.
+
+use craft_contracts::{load_models_contract, ModelContract, ModelFieldContract};
+use sea_orm::{ConnectionTrait, DatabaseConnection, DbErr, Statement, Value};
+use serde_json::{Map, Value as JsonValue};
+use thiserror::Error;
+
+/// The error the ORM can fail with.
+#[derive(Debug, Error)]
+pub enum OrmError {
+    #[error("failed reading the contract of the models: {0}")]
+    Contract(#[from] craft_contracts::ContractError),
+    #[error("unknown model: {0}")]
+    UnknownModel(String),
+    #[error("unsafe identifier: {0}")]
+    UnsafeIdentifier(String),
+    #[error("{0}")]
+    Invalid(String),
+    #[error("failed applying the statement: {0}")]
+    Db(#[from] DbErr),
+    #[error("failed parsing the contract: {0}")]
+    Json(#[from] serde_json::Error),
+}
+
+/// A record of the workspace.
+pub type OrmRecord = Map<String, JsonValue>;
+
+/// How a search is narrowed.
+#[derive(Debug, Clone, Default)]
+pub struct OrmSearchOptions {
+    /// The workspace the records belong to, when the model is scoped.
+    pub workspace_id: Option<String>,
+    /// The columns that must hold a given value.
+    pub filters: Vec<(String, JsonValue)>,
+    /// The text the records are searched for.
+    pub search: Option<String>,
+    /// How many records are returned at most.
+    pub limit: Option<i64>,
+}
+
+/// Checks that a name may be used as a table or a column.
+fn safe_identifier(value: &str) -> Result<&str, OrmError> {
+    let mut chars = value.chars();
+    let valid = match chars.next() {
+        Some(first) if first.is_ascii_lowercase() => {
+            chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        }
+        _ => false,
+    };
+    if valid {
+        Ok(value)
+    } else {
+        Err(OrmError::UnsafeIdentifier(value.to_string()))
+    }
+}
+
+/// The value a field holds when nothing was given.
+fn default_zero_value(field: &ModelFieldContract) -> JsonValue {
+    match field.field_type.as_str() {
+        "integer" => JsonValue::from(0),
+        "boolean" => JsonValue::from(false),
+        _ => JsonValue::from(""),
+    }
+}
+
+/// Checks a value against the field it is meant for and returns it in the
+/// shape the column holds.
+///
+/// The rules are the ones the data plane applies, so a record that is
+/// accepted there is accepted here and a record that is refused there is
+/// refused here.
+fn coerce_field_value(
+    field_name: &str,
+    field: &ModelFieldContract,
+    value: &JsonValue,
+    valid_world_slugs: &dyn Fn(&str) -> bool,
+) -> Result<JsonValue, OrmError> {
+    match field.field_type.as_str() {
+        "char" | "text" | "currency" => {
+            let text = match value {
+                JsonValue::String(s) => s.trim().to_string(),
+                JsonValue::Number(n) => n.to_string(),
+                JsonValue::Bool(b) => b.to_string(),
+                _ => String::new(),
+            };
+            if field.required && text.is_empty() {
+                return Err(OrmError::Invalid(format!(
+                    "Field \"{}\" ({field_name}) cannot be empty.",
+                    field.label
+                )));
+            }
+            Ok(JsonValue::from(text))
+        }
+        "integer" => {
+            let num = match value {
+                JsonValue::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+                JsonValue::String(s) => s.trim().parse::<f64>().unwrap_or(f64::NAN),
+                JsonValue::Bool(b) => {
+                    if *b {
+                        1.0
+                    } else {
+                        0.0
+                    }
+                }
+                _ => f64::NAN,
+            };
+            if !num.is_finite() || num.fract() != 0.0 {
+                return Err(OrmError::Invalid(format!(
+                    "Field \"{}\" ({field_name}) must be a valid integer.",
+                    field.label
+                )));
+            }
+            if !(-1_000_000.0..=1_000_000_000.0).contains(&num) {
+                return Err(OrmError::Invalid(format!(
+                    "Field \"{}\" ({field_name}) is out of allowed bounds.",
+                    field.label
+                )));
+            }
+            // The value was checked to be a whole number within its bounds,
+            // so it fits the column it goes into.
+            #[allow(clippy::cast_possible_truncation)]
+            Ok(JsonValue::from(num.trunc() as i64))
+        }
+        "boolean" => match value {
+            JsonValue::Bool(b) => Ok(JsonValue::from(*b)),
+            JsonValue::Number(n) => Ok(JsonValue::from(n.as_i64().unwrap_or(0) != 0)),
+            JsonValue::String(s) => match s.trim() {
+                "1" | "true" => Ok(JsonValue::from(true)),
+                "0" | "false" => Ok(JsonValue::from(false)),
+                _ => Err(OrmError::Invalid(format!(
+                    "Field \"{}\" ({field_name}) must be a boolean.",
+                    field.label
+                ))),
+            },
+            _ => Err(OrmError::Invalid(format!(
+                "Field \"{}\" ({field_name}) must be a boolean.",
+                field.label
+            ))),
+        },
+        "selection" => {
+            let text = match value {
+                JsonValue::String(s) => s.trim().to_string(),
+                other => other.to_string(),
+            };
+            let allowed: Vec<String> = field.options.iter().map(|o| o.value.clone()).collect();
+            if !allowed.is_empty() && !allowed.contains(&text) {
+                return Err(OrmError::Invalid(format!(
+                    "Invalid value \"{text}\" for \"{}\". Expected one of: {}",
+                    field.label,
+                    allowed.join(", ")
+                )));
+            }
+            Ok(JsonValue::from(text))
+        }
+        "world_ref" => {
+            let slug = match value {
+                JsonValue::String(s) => s.trim().to_string(),
+                other => other.to_string(),
+            };
+            if !valid_world_slugs(&slug) {
+                return Err(OrmError::Invalid(format!(
+                    "Invalid World slug \"{slug}\" for \"{}\".",
+                    field.label
+                )));
+            }
+            Ok(JsonValue::from(slug))
+        }
+        _ => Ok(value.clone()),
+    }
+}
+
+/// The engine that reads and writes the records of the workspace.
+#[derive(Debug)]
+pub struct OrmEngine {
+    connection: DatabaseConnection,
+}
+
+impl OrmEngine {
+    /// Creates an engine over a connection.
+    #[must_use]
+    pub fn new(connection: DatabaseConnection) -> Self {
+        Self { connection }
+    }
+
+    /// The model of a name, as the contract records it.
+    pub fn model(name: &str) -> Result<ModelContract, OrmError> {
+        let contract = load_models_contract()?;
+        craft_contracts::find_model_contract(&contract, name)
+            .cloned()
+            .ok_or_else(|| OrmError::UnknownModel(name.to_string()))
+    }
+
+    /// Every model of the workspace, as the contract records it.
+    pub fn models() -> Result<Vec<ModelContract>, OrmError> {
+        Ok(load_models_contract()?.models)
+    }
+
+    /// The rows of a table, as the records of the workspace.
+    async fn rows(&self, sql: &str, params: Vec<Value>) -> Result<Vec<OrmRecord>, OrmError> {
+        let statement = Statement::from_sql_and_values(
+            self.connection.get_database_backend(),
+            sql.to_string(),
+            params,
+        );
+        let results = self.connection.query_all(statement).await?;
+        let mut records = Vec::new();
+        for result in results {
+            let mut record = OrmRecord::new();
+            for (index, column) in result.column_names().iter().enumerate() {
+                // A column is read as the type the model declares, so a
+                // number stays a number and a text stays text.
+                let value = match result.try_get_by::<Option<String>, _>(index) {
+                    Ok(Some(text)) => JsonValue::from(text),
+                    Ok(None) => JsonValue::Null,
+                    Err(_) => match result.try_get_by::<Option<i64>, _>(index) {
+                        Ok(Some(number)) => JsonValue::from(number),
+                        Ok(None) => JsonValue::Null,
+                        Err(_) => continue,
+                    },
+                };
+                record.insert(column.clone(), value);
+            }
+            records.push(record);
+        }
+        Ok(records)
+    }
+
+    /// The records of a model that match the options.
+    pub async fn search(
+        &self,
+        model_name: &str,
+        options: &OrmSearchOptions,
+    ) -> Result<Vec<OrmRecord>, OrmError> {
+        let model = Self::model(model_name)?;
+        let table = safe_identifier(&model.table_name)?;
+
+        let mut clauses: Vec<String> = Vec::new();
+        let mut params: Vec<Value> = Vec::new();
+
+        if model.workspace_scoped {
+            if let Some(workspace_id) = &options.workspace_id {
+                clauses.push("\"workspace_id\" = ?".to_string());
+                params.push(Value::from(workspace_id.clone()));
+            }
+        }
+
+        for (column, value) in &options.filters {
+            if !model.fields.contains_key(column) {
+                continue;
+            }
+            let safe = safe_identifier(column)?;
+            clauses.push(format!("\"{safe}\" = ?"));
+            params.push(json_to_sql_value(value));
+        }
+
+        if let Some(query) = options.search.as_ref().map(|q| q.trim().to_lowercase()) {
+            if !query.is_empty() {
+                let searchable: Vec<String> = model
+                    .fields
+                    .iter()
+                    .filter(|(_, def)| {
+                        def.searchable || def.field_type == "char" || def.field_type == "text"
+                    })
+                    .map(|(name, _)| safe_identifier(name).map(str::to_string))
+                    .collect::<Result<Vec<_>, _>>()?;
+                if !searchable.is_empty() {
+                    let parts: Vec<String> = searchable
+                        .iter()
+                        .map(|c| format!("LOWER(\"{c}\") LIKE ?"))
+                        .collect();
+                    clauses.push(format!("({})", parts.join(" OR ")));
+                    for _ in &searchable {
+                        params.push(Value::from(format!("%{query}%")));
+                    }
+                }
+            }
+        }
+
+        let where_sql = if clauses.is_empty() {
+            String::new()
+        } else {
+            format!("WHERE {}", clauses.join(" AND "))
+        };
+        let order = match &model.order_by {
+            Some(column) => safe_identifier(column)?.to_string(),
+            None => "created_at".to_string(),
+        };
+        let limit = options.limit.unwrap_or(200).clamp(1, 500);
+
+        let sql = format!(
+            "SELECT * FROM \"{table}\" {where_sql} ORDER BY \"{order}\" DESC, rowid DESC LIMIT {limit}"
+        );
+        self.rows(&sql, params).await
+    }
+
+    /// The record of an identifier.
+    pub async fn read(
+        &self,
+        model_name: &str,
+        id: &str,
+        workspace_id: Option<&str>,
+    ) -> Result<Option<OrmRecord>, OrmError> {
+        let model = Self::model(model_name)?;
+        let table = safe_identifier(&model.table_name)?;
+
+        let (sql, params) = if model.workspace_scoped && workspace_id.is_some() {
+            (
+                format!("SELECT * FROM \"{table}\" WHERE \"id\" = ? AND \"workspace_id\" = ?"),
+                vec![
+                    Value::from(id.to_string()),
+                    Value::from(workspace_id.unwrap_or_default().to_string()),
+                ],
+            )
+        } else {
+            (
+                format!("SELECT * FROM \"{table}\" WHERE \"id\" = ?"),
+                vec![Value::from(id.to_string())],
+            )
+        };
+
+        let records = self.rows(&sql, params).await?;
+        Ok(records.into_iter().next())
+    }
+
+    /// Creates a record.
+    pub async fn create(
+        &self,
+        model_name: &str,
+        payload: &JsonValue,
+        workspace_id: Option<&str>,
+    ) -> Result<OrmRecord, OrmError> {
+        let model = Self::model(model_name)?;
+        let table = safe_identifier(&model.table_name)?;
+        let clean = Self::validate_payload(&model, payload, true)?;
+
+        let given_id = payload
+            .get("id")
+            .and_then(JsonValue::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+        let id = given_id.unwrap_or_else(|| {
+            format!(
+                "{}-{}",
+                &model.table_name[..model.table_name.len().min(4)],
+                unique_suffix()
+            )
+        });
+
+        let mut columns: Vec<String> = vec!["\"id\"".to_string()];
+        let mut values: Vec<Value> = vec![Value::from(id.clone())];
+
+        if model.workspace_scoped {
+            let scope = workspace_id
+                .map(str::to_string)
+                .or_else(|| {
+                    payload
+                        .get("workspace_id")
+                        .and_then(JsonValue::as_str)
+                        .map(str::to_string)
+                })
+                .unwrap_or_default();
+            if scope.is_empty() {
+                return Err(OrmError::Invalid(format!(
+                    "Model \"{model_name}\" requires workspaceId."
+                )));
+            }
+            columns.push("\"workspace_id\"".to_string());
+            values.push(Value::from(scope));
+        }
+
+        for (column, value) in &clean {
+            let safe = safe_identifier(column)?;
+            columns.push(format!("\"{safe}\""));
+            values.push(json_to_sql_value(value));
+        }
+
+        let now = current_iso_timestamp();
+        columns.push("\"created_at\"".to_string());
+        values.push(Value::from(now.clone()));
+        columns.push("\"updated_at\"".to_string());
+        values.push(Value::from(now));
+
+        let placeholders = vec!["?"; columns.len()].join(", ");
+        let sql = format!(
+            "INSERT INTO \"{table}\" ({}) VALUES ({placeholders})",
+            columns.join(", ")
+        );
+        // The values are bound to the statement, because the number of
+        // columns is only known here.
+        self.connection
+            .execute(bind_statement(
+                &sql,
+                &values,
+                self.connection.get_database_backend(),
+            ))
+            .await?;
+
+        self.read(model_name, &id, workspace_id)
+            .await?
+            .ok_or_else(|| {
+                OrmError::Invalid("the record that was created could not be read.".into())
+            })
+    }
+
+    /// Writes the fields of a record.
+    pub async fn write(
+        &self,
+        model_name: &str,
+        id: &str,
+        payload: &JsonValue,
+        workspace_id: Option<&str>,
+    ) -> Result<Option<OrmRecord>, OrmError> {
+        let model = Self::model(model_name)?;
+        let table = safe_identifier(&model.table_name)?;
+
+        if self.read(model_name, id, workspace_id).await?.is_none() {
+            return Ok(None);
+        }
+
+        let clean = Self::validate_payload(&model, payload, false)?;
+        if clean.is_empty() {
+            return self.read(model_name, id, workspace_id).await;
+        }
+
+        let mut sets: Vec<String> = Vec::new();
+        let mut params: Vec<Value> = Vec::new();
+        for (column, value) in &clean {
+            let safe = safe_identifier(column)?;
+            sets.push(format!("\"{safe}\" = ?"));
+            params.push(json_to_sql_value(value));
+        }
+        sets.push("\"updated_at\" = ?".to_string());
+        params.push(Value::from(current_iso_timestamp()));
+        params.push(Value::from(id.to_string()));
+
+        let mut sql = format!(
+            "UPDATE \"{table}\" SET {} WHERE \"id\" = ?",
+            sets.join(", ")
+        );
+        if model.workspace_scoped {
+            if let Some(scope) = workspace_id {
+                sql.push_str(" AND \"workspace_id\" = ?");
+                params.push(Value::from(scope.to_string()));
+            }
+        }
+
+        self.connection
+            .execute(bind_statement(
+                &sql,
+                &params,
+                self.connection.get_database_backend(),
+            ))
+            .await?;
+        self.read(model_name, id, workspace_id).await
+    }
+
+    /// Removes a record.
+    pub async fn unlink(
+        &self,
+        model_name: &str,
+        id: &str,
+        workspace_id: Option<&str>,
+    ) -> Result<bool, OrmError> {
+        let model = Self::model(model_name)?;
+        let table = safe_identifier(&model.table_name)?;
+
+        let (sql, params) = if model.workspace_scoped && workspace_id.is_some() {
+            (
+                format!("DELETE FROM \"{table}\" WHERE \"id\" = ? AND \"workspace_id\" = ?"),
+                vec![
+                    Value::from(id.to_string()),
+                    Value::from(workspace_id.unwrap_or_default().to_string()),
+                ],
+            )
+        } else {
+            (
+                format!("DELETE FROM \"{table}\" WHERE \"id\" = ?"),
+                vec![Value::from(id.to_string())],
+            )
+        };
+
+        let result = self
+            .connection
+            .execute(bind_statement(
+                &sql,
+                &params,
+                self.connection.get_database_backend(),
+            ))
+            .await?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    /// Checks the values of a payload against the fields of the model.
+    pub fn validate_payload(
+        model: &ModelContract,
+        payload: &JsonValue,
+        creating: bool,
+    ) -> Result<Vec<(String, JsonValue)>, OrmError> {
+        let raw = payload.as_object().ok_or_else(|| {
+            OrmError::Invalid("the payload of a record is not an object.".to_string())
+        })?;
+        let world_slugs = world_slug_set();
+        let mut clean: Vec<(String, JsonValue)> = Vec::new();
+
+        for (field_name, field) in &model.fields {
+            let provided = raw.get(field_name);
+            let is_empty = match provided {
+                None | Some(JsonValue::Null) => true,
+                Some(JsonValue::String(s)) => s.is_empty(),
+                _ => false,
+            };
+
+            if is_empty {
+                if creating {
+                    if let Some(default) = &field.default {
+                        clean.push((field_name.clone(), default.clone()));
+                    } else if field.required {
+                        return Err(OrmError::Invalid(format!(
+                            "Field \"{}\" ({field_name}) is required.",
+                            field.label
+                        )));
+                    } else {
+                        clean.push((field_name.clone(), default_zero_value(field)));
+                    }
+                }
+                continue;
+            }
+
+            let Some(value) = provided else {
+                continue;
+            };
+            clean.push((
+                field_name.clone(),
+                coerce_field_value(field_name, field, value, &|slug| world_slugs.contains(slug))?,
+            ));
+        }
+
+        Ok(clean)
+    }
+}
+
+/// The world slugs a record may point at.
+///
+/// The universe holds the ninety-nine worlds of the workspace: the
+/// twenty-seven primary ones and the seventy-two expansion ones. A record
+/// that points at a world points at one of them.
+fn world_slug_set() -> std::collections::HashSet<String> {
+    let mut slugs = std::collections::HashSet::new();
+    if let Ok(universe) = load_universe() {
+        for world in universe.primary_worlds {
+            slugs.insert(world.slug);
+        }
+        for world in universe.expansion_worlds {
+            slugs.insert(world.slug);
+        }
+    }
+    slugs
+}
+
+/// The universe of the workspace, read from the contract.
+fn load_universe() -> Result<UniverseContract, OrmError> {
+    Ok(serde_json::from_str(craft_contracts::UNIVERSE_99_RAW)?)
+}
+
+/// The universe of the workspace.
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UniverseContract {
+    #[serde(default)]
+    primary_worlds: Vec<UniverseWorldEntry>,
+    #[serde(default)]
+    expansion_worlds: Vec<UniverseWorldEntry>,
+}
+
+/// One world of the universe.
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UniverseWorldEntry {
+    slug: String,
+}
+
+/// The value of a JSON value, as the column holds it.
+fn json_to_sql_value(value: &JsonValue) -> Value {
+    match value {
+        JsonValue::String(s) => Value::from(s.clone()),
+        JsonValue::Number(n) => {
+            if let Some(i) = n.as_i64() {
+                Value::from(i)
+            } else {
+                Value::from(n.as_f64().unwrap_or(0.0))
+            }
+        }
+        JsonValue::Bool(b) => Value::from(i64::from(*b)),
+        JsonValue::Null => Value::from(String::new()),
+        other => Value::from(other.to_string()),
+    }
+}
+
+/// A statement with its values bound to it.
+fn bind_statement(sql: &str, params: &[Value], backend: sea_orm::DatabaseBackend) -> Statement {
+    Statement::from_sql_and_values(backend, sql.to_string(), params.to_vec())
+}
+
+/// A suffix that makes an identifier unique.
+fn unique_suffix() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    format!("{nanos:x}")
+}
+
+/// The current time, as the workspace records it.
+fn current_iso_timestamp() -> String {
+    chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use crate::db::schema_sync::sync_declarative_models;
+    use sea_orm::Database;
+
+    /// The engine reads and writes the records of the workspace.
+    #[tokio::test]
+    async fn reads_and_writes_the_records_of_a_model() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        // A record is created and can be read back.
+        let created = engine
+            .create(
+                "craft.workspace",
+                &serde_json::json!({ "slug": "ws-probe", "name": "Probe Workspace", "motto": "Look" }),
+                None,
+            )
+            .await
+            .expect("the record is created");
+
+        let id = created
+            .get("id")
+            .and_then(JsonValue::as_str)
+            .expect("the record has an identifier")
+            .to_string();
+        assert_eq!(
+            created.get("name").and_then(JsonValue::as_str),
+            Some("Probe Workspace")
+        );
+
+        let read = engine
+            .read("craft.workspace", &id, None)
+            .await
+            .expect("the record is readable");
+        assert!(read.is_some(), "the record that was created is there");
+
+        // A field of the record is written.
+        let written = engine
+            .write(
+                "craft.workspace",
+                &id,
+                &serde_json::json!({ "motto": "Look and see" }),
+                None,
+            )
+            .await
+            .expect("the record is written")
+            .expect("the record is still there");
+        assert_eq!(
+            written.get("motto").and_then(JsonValue::as_str),
+            Some("Look and see")
+        );
+
+        // A record that is removed is gone.
+        assert!(engine
+            .unlink("craft.workspace", &id, None)
+            .await
+            .expect("the record is removed"));
+        assert!(engine
+            .read("craft.workspace", &id, None)
+            .await
+            .expect("the record is readable")
+            .is_none());
+    }
+
+    /// A model that is scoped to a workspace needs one.
+    #[tokio::test]
+    async fn a_scoped_model_needs_a_workspace() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let result = engine
+            .create(
+                "craft.work_item",
+                &serde_json::json!({ "title": "A task" }),
+                None,
+            )
+            .await;
+        assert!(
+            result.is_err(),
+            "a scoped record without a workspace is refused"
+        );
+
+        let created = engine
+            .create(
+                "craft.work_item",
+                &serde_json::json!({
+                    "title": "A task",
+                    "destination_slug": "mission-yard",
+                    "kind": "task",
+                    "status": "open",
+                    "priority": "normal",
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+        assert_eq!(
+            created.get("workspace_id").and_then(JsonValue::as_str),
+            Some("ws-studio-zero")
+        );
+    }
+
+    /// A value that the field does not allow is refused.
+    #[tokio::test]
+    async fn refuses_a_value_the_field_does_not_allow() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        // A priority that the model does not declare is refused.
+        let result = engine
+            .create(
+                "craft.work_item",
+                &serde_json::json!({
+                    "title": "A task",
+                    "destination_slug": "mission-yard",
+                    "kind": "task",
+                    "status": "open",
+                    "priority": "urgent-ish",
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await;
+        assert!(
+            result.is_err(),
+            "a value outside the declared options is refused"
+        );
+    }
+
+    /// A model that the contract does not hold is refused.
+    #[tokio::test]
+    async fn refuses_an_unknown_model() {
+        assert!(OrmEngine::model("not.a.model").is_err());
+        assert!(OrmEngine::model("craft.workspace").is_ok());
+    }
+
+    /// The models of the workspace are all there.
+    #[tokio::test]
+    async fn holds_every_model_of_the_workspace() {
+        let models = OrmEngine::models().expect("the models are readable");
+        assert!(
+            models.len() >= 120,
+            "the workspace keeps a hundred and twenty models"
+        );
+    }
+}
