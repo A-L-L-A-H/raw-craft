@@ -9,9 +9,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/craft-universe/craft-control-plane/internal/contracts"
 )
 
 type Principal struct {
@@ -102,6 +105,25 @@ func computePkceS256(verifier string) string {
 	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 
+// validateRedirectURI refuses a redirect that is not one the browser may
+// follow.
+//
+// The scheme has to be one the browser can be sent back to, and the
+// address has to be an absolute one, or the code would be handed to
+// whoever answered the request.
+func validateRedirectURI(rawURI string) bool {
+	parsed, err := url.Parse(strings.TrimSpace(rawURI))
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return false
+	}
+	switch strings.ToLower(parsed.Scheme) {
+	case "http", "https":
+		return true
+	default:
+		return false
+	}
+}
+
 func (p *Provider) IssueAuthorizationCode(clientID, redirectURI, challenge, method, scope string, user Principal) (string, error) {
 	if strings.TrimSpace(clientID) == "" || strings.TrimSpace(redirectURI) == "" {
 		return "", errors.New("clientId and redirectUri are required")
@@ -109,12 +131,39 @@ func (p *Provider) IssueAuthorizationCode(clientID, redirectURI, challenge, meth
 	if method != "" && method != "S256" {
 		return "", errors.New("only PKCE S256 code_challenge_method is supported")
 	}
-	if len(strings.TrimSpace(challenge)) < 16 {
+	// A challenge of a SHA-256 digest is forty three characters at least, so
+	// a shorter one cannot have come from a proper derivation.
+	if len(strings.TrimSpace(challenge)) < 32 {
 		return "", errors.New("valid PKCE S256 code_challenge is required")
 	}
+	// Only a client the contract declares may be authorized, so a code can
+	// never be issued for a client that was made up.
+	client, allowed := contracts.AllowedOidcClient(strings.TrimSpace(clientID))
+	if !allowed {
+		return "", errors.New("unknown OIDC client_id " + clientID)
+	}
+	if !validateRedirectURI(redirectURI) {
+		return "", errors.New("invalid redirect_uri scheme")
+	}
+
 	if strings.TrimSpace(scope) == "" {
 		scope = "openid profile craft:role"
 	}
+	// The client is only granted the scopes the contract gives it.
+	allowedScopes := make(map[string]bool, len(client.AllowedScopes))
+	for _, s := range client.AllowedScopes {
+		allowedScopes[s] = true
+	}
+	granted := make([]string, 0, 4)
+	for _, s := range strings.Fields(scope) {
+		if allowedScopes[s] {
+			granted = append(granted, s)
+		}
+	}
+	if len(granted) == 0 {
+		granted = append(granted, client.AllowedScopes[0])
+	}
+	scope = strings.Join(granted, " ")
 
 	code := "craft_code_" + randomHex(16)
 	p.mu.Lock()

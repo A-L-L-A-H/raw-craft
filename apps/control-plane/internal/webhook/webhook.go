@@ -9,9 +9,12 @@ import (
 	"errors"
 	"net/netip"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/craft-universe/craft-control-plane/internal/contracts"
 )
 
 type Endpoint struct {
@@ -83,7 +86,21 @@ func SignPayload(secret []byte, timestamp, rawBody string) string {
 	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
 }
 
+// VerifySignature checks the signature of an inbound webhook.
+//
+// The timestamp is part of what is signed, but it is also checked against
+// the clock: a signature that was captured earlier would otherwise be
+// accepted for ever, because it stays valid.
 func VerifySignature(secret []byte, timestamp, rawBody, signatureHeader string) bool {
+	seconds, err := strconv.ParseInt(strings.TrimSpace(timestamp), 10, 64)
+	if err != nil {
+		return false
+	}
+	skew := int64(contracts.WebhookReplaySkewSeconds())
+	now := time.Now().Unix()
+	if seconds > now+skew || seconds < now-skew {
+		return false
+	}
 	expected := SignPayload(secret, timestamp, rawBody)
 	return hmac.Equal([]byte(expected), []byte(strings.TrimSpace(signatureHeader)))
 }
