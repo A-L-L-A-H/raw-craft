@@ -3,7 +3,7 @@ mod auth;
 mod sse;
 mod ui;
 
-use crate::app::{AgentTuiState, TuiTab};
+use crate::app::{AgentTuiState, BrainSearch, TuiTab};
 use crossterm::{
     event::{self, Event, KeyCode, KeyModifiers},
     execute,
@@ -73,7 +73,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
 
                 match key.code {
-                    KeyCode::Char('q') => break,
+                    KeyCode::Char('q')
+                        if !state.prompt_modal_open
+                            && state.brain_search == BrainSearch::Closed =>
+                    {
+                        break
+                    }
                     KeyCode::Char('1') => state.active_tab = TuiTab::BrainAndPipeline,
                     KeyCode::Char('2') => state.active_tab = TuiTab::StagedDiff,
                     KeyCode::Char('3') => state.active_tab = TuiTab::McpAndSkills,
@@ -82,25 +87,39 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     KeyCode::Char('n') => {
                         state.prompt_modal_open = true;
                     }
+                    // The search of the tasks. It is written by the crate
+                    // that reads the brain, so it finds the same tasks the
+                    // TypeScript side finds.
+                    KeyCode::Char('/') if !state.prompt_modal_open => {
+                        state.open_brain_search();
+                    }
+                    KeyCode::Enter if state.brain_search != BrainSearch::Closed => {
+                        state.apply_brain_search();
+                    }
+                    KeyCode::Esc if state.brain_search != BrainSearch::Closed => {
+                        state.close_brain_search();
+                    }
+                    _ if state.brain_search != BrainSearch::Closed => {
+                        state.type_in_brain_search(key.code);
+                    }
                     KeyCode::Down | KeyCode::Char('j') => {
-                        if !state.index.tasks.is_empty() {
-                            state.selected_task =
-                                (state.selected_task + 1) % state.index.tasks.len();
+                        let count = state.visible_tasks().len();
+                        if count > 0 {
+                            state.selected_task = (state.selected_task + 1) % count;
                             list_state.select(Some(state.selected_task));
                         }
                     }
                     KeyCode::Up | KeyCode::Char('k') => {
-                        if !state.index.tasks.is_empty() {
+                        let count = state.visible_tasks().len();
+                        if count > 0 {
                             state.selected_task = if state.selected_task == 0 {
-                                state.index.tasks.len() - 1
+                                count - 1
                             } else {
                                 state.selected_task - 1
                             };
                             list_state.select(Some(state.selected_task));
                         }
                     }
-                    KeyCode::Char('v') => state.run_verifier_subagent().await,
-                    KeyCode::Char('d') => state.run_doctor_audit().await,
                     KeyCode::Char('p') => {
                         if !state.staged_patches.is_empty() {
                             state.selected_patch =
@@ -119,22 +138,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 (state.selected_cartridge + 1) % state.cartridge_catalog.len();
                         }
                     }
-                    KeyCode::Char('a') => state.decide_selected_patch(true).await,
-                    KeyCode::Char('x') => state.decide_selected_patch(false).await,
-                    KeyCode::Char('r') => state.rollback_selected_patch().await,
-                    KeyCode::Char('A') => state.decide_selected_batch(true).await,
-                    KeyCode::Char('X') => state.decide_selected_batch(false).await,
-                    KeyCode::Char('R') => state.rollback_selected_batch().await,
-                    KeyCode::Char('i') => state.install_selected_cartridge().await,
-                    KeyCode::Char('e') => state.export_cartridge_seal().await,
-                    KeyCode::Char('u') => state.resume_latest_pipeline().await,
-                    KeyCode::Char('s') => state.sync_brain_to_edge().await,
-                    // The interface signs in for itself with the
-                    // authorization code flow and PKCE, and sends the spans
-                    // it recorded to the collector.
-                    KeyCode::Char('S') => state.sign_in_with_pkce("usr-mina").await,
-                    KeyCode::Char('E') => state.export_spans().await,
-                    _ => {}
+                    _ => {
+                        run_the_command(&mut state, key.code).await;
+                    }
                 }
             }
         }
@@ -144,4 +150,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
     terminal.show_cursor()?;
     Ok(())
+}
+
+/// The commands of the interface that do their work.
+async fn run_the_command(state: &mut AgentTuiState, code: KeyCode) {
+    match code {
+        KeyCode::Char('v') => state.run_verifier_subagent().await,
+        KeyCode::Char('d') => state.run_doctor_audit().await,
+        KeyCode::Char('a') => state.decide_selected_patch(true).await,
+        KeyCode::Char('x') => state.decide_selected_patch(false).await,
+        KeyCode::Char('r') => state.rollback_selected_patch().await,
+        KeyCode::Char('A') => state.decide_selected_batch(true).await,
+        KeyCode::Char('X') => state.decide_selected_batch(false).await,
+        KeyCode::Char('R') => state.rollback_selected_batch().await,
+        KeyCode::Char('i') => state.install_selected_cartridge().await,
+        KeyCode::Char('e') => state.export_cartridge_seal().await,
+        KeyCode::Char('u') => state.resume_latest_pipeline().await,
+        KeyCode::Char('s') => state.sync_brain_to_edge().await,
+        // The interface signs in for itself with the
+        // authorization code flow and PKCE, and sends the spans
+        // it recorded to the collector.
+        KeyCode::Char('S') => state.sign_in_with_pkce("usr-mina").await,
+        KeyCode::Char('E') => state.export_spans().await,
+        _ => {}
+    }
 }

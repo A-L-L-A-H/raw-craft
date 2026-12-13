@@ -1,4 +1,4 @@
-use crate::app::{AgentTuiState, TuiTab};
+use crate::app::{AgentTuiState, BrainSearch, TuiTab};
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
@@ -96,6 +96,34 @@ pub(crate) fn render_tui(frame: &mut Frame<'_>, state: &AgentTuiState, list_stat
     if state.prompt_modal_open {
         render_prompt_modal(frame, state);
     }
+
+    if state.brain_search != BrainSearch::Closed {
+        render_brain_search(frame, state);
+    }
+}
+
+/// The search of the tasks.
+///
+/// The search is written by the crate that reads the brain, so a query that
+/// finds a task on the TypeScript side finds it here as well.
+fn render_brain_search(frame: &mut Frame<'_>, state: &AgentTuiState) {
+    let area = centered_rect(72, 20, frame.area());
+    frame.render_widget(Clear, area);
+
+    let line = Line::from(vec![
+        Span::styled("Search: ", Style::default().fg(Color::Rgb(255, 106, 36))),
+        Span::raw(state.brain_search.text().to_string()),
+        Span::styled("▏", Style::default().fg(Color::Rgb(217, 240, 74))),
+    ]);
+
+    frame.render_widget(
+        Paragraph::new(line).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .title(" Search Brain Tasks (Enter to apply · Esc to clear) "),
+        ),
+        area,
+    );
 }
 
 fn render_brain_and_pipeline(
@@ -109,9 +137,17 @@ fn render_brain_and_pipeline(
         .constraints([Constraint::Percentage(48), Constraint::Percentage(52)])
         .split(area);
 
-    let task_items: Vec<ListItem> = state
-        .index
-        .tasks
+    // The left column carries the tasks and what the graph of the brain
+    // says about them.
+    let left_rows = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Percentage(60), Constraint::Percentage(40)])
+        .split(cols[0]);
+
+    // The tasks are read by the query, so a search finds the same tasks
+    // the TypeScript side finds.
+    let visible = state.visible_tasks();
+    let task_items: Vec<ListItem> = visible
         .iter()
         .map(|t| {
             ListItem::new(format!(
@@ -120,19 +156,30 @@ fn render_brain_and_pipeline(
             ))
         })
         .collect();
-    let task_list = List::new(task_items)
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .title(" Indexed Brain Tasks ([j/k]) "),
+
+    // The title says what is shown, so a search that found nothing is
+    // visible as such.
+    let title = if state.brain_search.text().trim().is_empty() {
+        format!(" Indexed Brain Tasks ({}) ([j/k]) ", visible.len())
+    } else {
+        format!(
+            " Indexed Brain Tasks matching \"{}\" ({}) ([j/k]) ",
+            state.brain_search.text(),
+            visible.len()
         )
+    };
+
+    let task_list = List::new(task_items)
+        .block(Block::default().borders(Borders::ALL).title(title))
         .highlight_style(
             Style::default()
                 .fg(Color::Black)
                 .bg(Color::Rgb(217, 240, 74))
                 .add_modifier(Modifier::BOLD),
         );
-    frame.render_stateful_widget(task_list, cols[0], list_state);
+    frame.render_stateful_widget(task_list, left_rows[0], list_state);
+
+    render_brain_graph(frame, left_rows[1], state);
 
     let right_rows = Layout::default()
         .direction(Direction::Vertical)
@@ -194,6 +241,41 @@ fn render_brain_and_pipeline(
                     .title(" Recent 4-Stage Pipelines ([u] Resume HITL) "),
             ),
         right_rows[1],
+    );
+}
+
+/// What the graph of the brain says: the queue of what is ready to be
+/// worked on, and the cycles it holds.
+fn render_brain_graph(frame: &mut Frame<'_>, area: Rect, state: &AgentTuiState) {
+    let ready = state.ready_tasks();
+    let cycles = state.cycles();
+
+    let mut graph_lines: Vec<Line> = Vec::new();
+    if ready.is_empty() {
+        graph_lines.push(Line::from("Ready queue is empty."));
+    } else {
+        for t in ready.iter().take(5) {
+            graph_lines.push(Line::from(format!(
+                "→ {} ({}) · {}",
+                t.id, t.status, t.title
+            )));
+        }
+    }
+    if cycles.is_empty() {
+        graph_lines.push(Line::from("No cycles in the task graph."));
+    } else {
+        for cycle in cycles.iter().take(3) {
+            graph_lines.push(Line::from(format!("⟳ {}", cycle.join(" → "))));
+        }
+    }
+
+    frame.render_widget(
+        Paragraph::new(graph_lines).wrap(Wrap { trim: true }).block(
+            Block::default()
+                .borders(Borders::ALL)
+                .title(" Brain Graph (Ready Queue · Cycles) "),
+        ),
+        area,
     );
 }
 

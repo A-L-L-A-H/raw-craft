@@ -3,7 +3,10 @@ use crate::auth::{
     PkcePair,
 };
 use crate::sse::SseMessage;
-use craft_brain_core::{load_brain_index, BrainIndexDocument};
+use craft_brain_core::{
+    graph_cycles, load_brain_graph, load_brain_index, ready_queue_tasks, search_brain_tasks,
+    BrainGraphDocument, BrainIndexDocument, BrainTaskQuery,
+};
 use craft_contracts::{load_forge_loom_contract, load_schema_version};
 use serde_json::{json, Value};
 use std::path::Path;
@@ -92,9 +95,42 @@ impl SessionAuth {
     }
 }
 
+/// The search of the tasks.
+///
+/// The search has three states, and the state says what the list is read
+/// by: no search at all, a search that is being written, and a search that
+/// was applied.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum BrainSearch {
+    /// No search. Every task is shown.
+    Closed,
+    /// A search that is being written.
+    Typing(String),
+    /// A search that was applied. The tasks that match it are shown.
+    Applied(String),
+}
+
+impl BrainSearch {
+    /// The text of the search, if there is one.
+    pub(crate) fn text(&self) -> &str {
+        match self {
+            Self::Closed => "",
+            Self::Typing(q) | Self::Applied(q) => q.as_str(),
+        }
+    }
+}
+
 pub(crate) struct AgentTuiState {
     pub(crate) active_tab: TuiTab,
     pub(crate) index: BrainIndexDocument,
+    /// The compiled graph of the brain.
+    ///
+    /// The interface read the index alone, so the cycles of the graph and
+    /// the queue of what is ready to be worked on were never shown, even
+    /// though the crate that reads them was written for it.
+    pub(crate) graph: BrainGraphDocument,
+    /// The search of the tasks.
+    pub(crate) brain_search: BrainSearch,
     pub(crate) selected_task: usize,
     pub(crate) edge_url: String,
     pub(crate) status_line: String,
@@ -129,6 +165,15 @@ pub(crate) struct AgentTuiState {
 impl AgentTuiState {
     pub(crate) fn new(brain_dir: &Path) -> Result<Self, Box<dyn std::error::Error>> {
         let index = load_brain_index(brain_dir)?;
+        // The graph is read beside the index. A workspace that has no graph
+        // yet is not a broken one, so the interface carries on without it.
+        let graph = load_brain_graph(brain_dir).unwrap_or_else(|_| BrainGraphDocument {
+            version: "unknown".to_string(),
+            nodes: Vec::new(),
+            edges: Vec::new(),
+            cycles: Vec::new(),
+            ready_queue: Vec::new(),
+        });
         let contract_checksum =
             load_schema_version().map_or_else(|_| "unknown".to_string(), |v| v.master_checksum);
         let contract_version =
@@ -151,9 +196,11 @@ impl AgentTuiState {
         Ok(Self {
             active_tab: TuiTab::BrainAndPipeline,
             index,
+            graph,
+            brain_search: BrainSearch::Closed,
             selected_task: 0,
             edge_url,
-            status_line: "[1-4/Tab] Views · [n] Prompt · [a/x/r] Patch · [b/A/X/R] Batch · [c/i/e] Cartridges · [u] Resume · [d] Doctor · [s] Sign in · [q] Quit".to_string(),
+            status_line: "[1-4/Tab] Views · [n] Prompt · [/] Search · [g] Ready queue · [c] Cycles · [a/x/r] Patch · [b/A/X/R] Batch · [c/i/e] Cartridges · [u] Resume · [d] Doctor · [s] Sign in · [q] Quit".to_string(),
             contract_checksum,
             contract_version,
             sse_connected: false,
@@ -840,6 +887,64 @@ impl AgentTuiState {
                 self.status_line = format!("Cartridge export failed: {err}");
             }
         }
+    }
+
+    /// The tasks the interface shows.
+    ///
+    /// The query is read by the crate, so a query that finds a task in the
+    /// TypeScript side finds it here as well.
+    pub(crate) fn visible_tasks(&self) -> Vec<&craft_brain_core::BrainTaskRecord> {
+        let query = BrainTaskQuery {
+            text: Some(self.brain_search.text().to_string()),
+            status: None,
+            domain: None,
+            world_slug: None,
+        };
+        search_brain_tasks(&self.index, &query)
+    }
+
+    /// The tasks that are ready to be worked on, in the order of the queue.
+    pub(crate) fn ready_tasks(&self) -> Vec<&craft_brain_core::BrainTaskRecord> {
+        ready_queue_tasks(&self.index, &self.graph)
+    }
+
+    /// The cycles of the graph of the brain.
+    pub(crate) fn cycles(&self) -> &[Vec<String>] {
+        graph_cycles(&self.graph)
+    }
+
+    /// Opens the search of the tasks.
+    pub(crate) fn open_brain_search(&mut self) {
+        self.brain_search = BrainSearch::Typing(String::new());
+        self.selected_task = 0;
+    }
+
+    /// Closes the search and shows every task again.
+    pub(crate) fn close_brain_search(&mut self) {
+        self.brain_search = BrainSearch::Closed;
+        self.selected_task = 0;
+    }
+
+    /// Takes the search as it was written.
+    pub(crate) fn apply_brain_search(&mut self) {
+        let text = self.brain_search.text().to_string();
+        self.brain_search = BrainSearch::Applied(text);
+        self.selected_task = 0;
+    }
+
+    /// Takes a key of the search.
+    pub(crate) fn type_in_brain_search(&mut self, key: crossterm::event::KeyCode) {
+        use crossterm::event::KeyCode;
+        let mut text = self.brain_search.text().to_string();
+        match key {
+            KeyCode::Char(c) => text.push(c),
+            KeyCode::Backspace => {
+                text.pop();
+            }
+            _ => {}
+        }
+        self.brain_search = BrainSearch::Typing(text);
+        self.selected_task = 0;
     }
 
     pub(crate) async fn sync_brain_to_edge(&mut self) {

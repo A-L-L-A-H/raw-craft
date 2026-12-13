@@ -227,31 +227,6 @@ pub fn load_brain_graph(brain_dir: &Path) -> Result<BrainGraphDocument, BrainErr
     Ok(serde_json::from_str(&raw)?)
 }
 
-/// The tasks whose text matches the query.
-///
-/// The search reaches the same fields the TypeScript side reaches, so a
-/// query that finds a task there finds it here as well.
-#[must_use]
-pub fn filter_tasks<'a>(index: &'a BrainIndexDocument, query: &str) -> Vec<&'a BrainTaskRecord> {
-    let q = query.trim().to_lowercase();
-    if q.is_empty() {
-        return index.tasks.iter().collect();
-    }
-    index
-        .tasks
-        .iter()
-        .filter(|t| {
-            t.id.to_lowercase().contains(&q)
-                || t.title.to_lowercase().contains(&q)
-                || t.domain.to_lowercase().contains(&q)
-                || t.world_slug.to_lowercase().contains(&q)
-                || t.status.as_str().contains(&q)
-                || t.tags.iter().any(|tag| tag.to_lowercase().contains(&q))
-                || t.body_summary.to_lowercase().contains(&q)
-        })
-        .collect()
-}
-
 /// The tasks that match every part of the query.
 #[derive(Debug, Clone, Default)]
 pub struct BrainTaskQuery {
@@ -390,7 +365,13 @@ mod tests {
             .find(|t| !t.tags.is_empty())
             .expect("a task holds tags");
         let tag = tagged.tags[0].clone();
-        let found = filter_tasks(&index, &tag);
+        let found = search_brain_tasks(
+            &index,
+            &BrainTaskQuery {
+                text: Some(tag),
+                ..Default::default()
+            },
+        );
         assert!(
             found.iter().any(|t| t.id == tagged.id),
             "a search by tag finds the task that carries it"
@@ -403,7 +384,13 @@ mod tests {
             .find(|t| t.body_summary.len() > 20)
             .expect("a task carries a body summary");
         let phrase = summarised.body_summary[..20].to_lowercase();
-        let found = filter_tasks(&index, &phrase);
+        let found = search_brain_tasks(
+            &index,
+            &BrainTaskQuery {
+                text: Some(phrase),
+                ..Default::default()
+            },
+        );
         assert!(
             found.iter().any(|t| t.id == summarised.id),
             "a search by body finds the task that carries it"
