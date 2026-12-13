@@ -3,3 +3,4 @@
 pub mod auth;
 pub mod entities;
 pub mod migrator;
+pub mod schema_sync;

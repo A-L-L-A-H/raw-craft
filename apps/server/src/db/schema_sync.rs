@@ -1,0 +1,331 @@
+//! The schema of the Rust core server, created from the contract of the models.
+//!
+//! The server keeps its data in the same declarative shape the TypeScript data
+//! plane uses, and the schema comes from the same contract. A table is
+//! created for every model, and a column that a later extension adds is
+//! added to the table that already exists, so the two servers hold the same
+//! shape without either of them writing a migration by hand.
+
+use craft_contracts::{load_models_contract, ModelContract, ModelFieldContract};
+use sea_orm::{ConnectionTrait, DatabaseConnection, Statement};
+use thiserror::Error;
+
+/// The error the schema sync can fail with.
+#[derive(Debug, Error)]
+pub enum SchemaSyncError {
+    #[error("failed reading the contract of the models: {0}")]
+    Contract(#[from] craft_contracts::ContractError),
+    #[error("failed applying the schema: {0}")]
+    Db(#[from] sea_orm::DbErr),
+    #[error("unsafe table identifier: {0}")]
+    UnsafeIdentifier(String),
+}
+
+/// What the schema sync did.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SchemaSyncReport {
+    /// The models that were synced.
+    pub models_synced: usize,
+    /// The tables that were created.
+    pub tables_created: usize,
+    /// The columns that were added to tables that already existed.
+    pub columns_added: usize,
+}
+
+/// The record metadata columns the local-first sync protocol declares.
+///
+/// Every record carries them, so a later pull can tell which mutation last
+/// touched it and which node produced it.
+const SYNC_METADATA_COLUMNS: &[(&str, &str)] = &[
+    ("sync_hlc", "TEXT NOT NULL DEFAULT ''"),
+    ("sync_rev", "INTEGER NOT NULL DEFAULT 1"),
+    ("sync_deleted_at", "TEXT"),
+    ("sync_device_id", "TEXT NOT NULL DEFAULT 'server'"),
+];
+
+/// Checks that a name may be used as a table or a column.
+///
+/// The rule is the one the data plane applies, so a name that is refused
+/// there is refused here as well.
+fn safe_identifier(value: &str) -> Result<&str, SchemaSyncError> {
+    let mut chars = value.chars();
+    let valid = match chars.next() {
+        Some(first) if first.is_ascii_lowercase() => {
+            chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        }
+        _ => false,
+    };
+    if valid {
+        Ok(value)
+    } else {
+        Err(SchemaSyncError::UnsafeIdentifier(value.to_string()))
+    }
+}
+
+/// The SQL type of a column.
+fn sql_type_for_field(field: &ModelFieldContract) -> &'static str {
+    match field.field_type.as_str() {
+        "integer" | "boolean" => "INTEGER",
+        _ => "TEXT",
+    }
+}
+
+/// The default value of a column, as it is written in the statement.
+fn sql_default_literal(field: &ModelFieldContract) -> String {
+    match field.default.as_ref() {
+        Some(serde_json::Value::Number(n)) => {
+            if field.field_type == "boolean" {
+                if n.as_i64().unwrap_or(0) != 0 {
+                    "DEFAULT 1".to_string()
+                } else {
+                    "DEFAULT 0".to_string()
+                }
+            } else {
+                format!("DEFAULT {}", n.as_i64().unwrap_or(0))
+            }
+        }
+        Some(serde_json::Value::Bool(b)) => {
+            if *b {
+                "DEFAULT 1".to_string()
+            } else {
+                "DEFAULT 0".to_string()
+            }
+        }
+        Some(serde_json::Value::String(s)) => {
+            format!("DEFAULT '{}'", s.replace('\'', "''"))
+        }
+        _ => "DEFAULT ''".to_string(),
+    }
+}
+
+/// The columns of a table, in the order they are declared.
+fn column_definitions(model: &ModelContract) -> Result<Vec<String>, SchemaSyncError> {
+    let mut defs = vec!["\"id\" TEXT PRIMARY KEY".to_string()];
+    if model.workspace_scoped {
+        defs.push("\"workspace_id\" TEXT NOT NULL".to_string());
+    }
+    for (name, field) in &model.fields {
+        let safe = safe_identifier(name)?;
+        defs.push(format!(
+            "\"{safe}\" {} NOT NULL {}",
+            sql_type_for_field(field),
+            sql_default_literal(field)
+        ));
+    }
+    defs.push("\"created_at\" TEXT NOT NULL".to_string());
+    defs.push("\"updated_at\" TEXT NOT NULL".to_string());
+    for (name, sql_type) in SYNC_METADATA_COLUMNS {
+        let safe = safe_identifier(name)?;
+        defs.push(format!("\"{safe}\" {sql_type}"));
+    }
+    Ok(defs)
+}
+
+/// The names of the columns a table already has.
+async fn existing_columns(
+    db: &DatabaseConnection,
+    table: &str,
+) -> Result<Vec<String>, SchemaSyncError> {
+    let query = format!("PRAGMA table_info(\"{table}\")");
+    let rows = db
+        .query_all(Statement::from_string(db.get_database_backend(), query))
+        .await?;
+    let mut names = Vec::new();
+    for row in rows {
+        // PRAGMA table_info returns (cid, name, type, notnull, dflt_value, pk).
+        // The name is the second column.
+        if let Ok(Some(name)) = row.try_get_by::<Option<String>, _>(1) {
+            names.push(name);
+        }
+    }
+    Ok(names)
+}
+
+/// Creates the schema of every model the contract holds.
+pub async fn sync_declarative_models(
+    db: &DatabaseConnection,
+) -> Result<SchemaSyncReport, SchemaSyncError> {
+    let contract = load_models_contract()?;
+
+    db.execute(Statement::from_string(
+        db.get_database_backend(),
+        "CREATE TABLE IF NOT EXISTS _craft_orm_models (
+            model_name TEXT PRIMARY KEY,
+            table_name TEXT NOT NULL,
+            field_count INTEGER NOT NULL,
+            synced_at TEXT NOT NULL
+        )"
+        .to_string(),
+    ))
+    .await?;
+
+    let mut report = SchemaSyncReport::default();
+
+    for model in &contract.models {
+        report.models_synced += 1;
+        let table = safe_identifier(&model.table_name)?;
+        let existing = existing_columns(db, table).await?;
+
+        if existing.is_empty() {
+            let defs = column_definitions(model)?;
+            db.execute(Statement::from_string(
+                db.get_database_backend(),
+                format!(
+                    "CREATE TABLE IF NOT EXISTS \"{table}\" ({})",
+                    defs.join(", ")
+                ),
+            ))
+            .await?;
+            if model.workspace_scoped {
+                db.execute(Statement::from_string(
+                    db.get_database_backend(),
+                    format!("CREATE INDEX IF NOT EXISTS \"idx_{table}_ws\" ON \"{table}\" (\"workspace_id\")"),
+                ))
+                .await?;
+            }
+            report.tables_created += 1;
+        } else {
+            let existing_names: std::collections::HashSet<String> =
+                existing.iter().cloned().collect();
+            for (name, field) in &model.fields {
+                let safe = safe_identifier(name)?;
+                if existing_names.contains(safe) {
+                    continue;
+                }
+                db.execute(Statement::from_string(
+                    db.get_database_backend(),
+                    format!(
+                        "ALTER TABLE \"{table}\" ADD COLUMN \"{safe}\" {} NOT NULL {}",
+                        sql_type_for_field(field),
+                        sql_default_literal(field)
+                    ),
+                ))
+                .await?;
+                report.columns_added += 1;
+            }
+            for (name, sql_type) in SYNC_METADATA_COLUMNS {
+                let safe = safe_identifier(name)?;
+                if existing_names.contains(safe) {
+                    continue;
+                }
+                db.execute(Statement::from_string(
+                    db.get_database_backend(),
+                    format!("ALTER TABLE \"{table}\" ADD COLUMN \"{safe}\" {sql_type}"),
+                ))
+                .await?;
+                report.columns_added += 1;
+            }
+        }
+
+        db.execute(Statement::from_string(
+            db.get_database_backend(),
+            format!(
+                "INSERT OR REPLACE INTO _craft_orm_models (model_name, table_name, field_count, synced_at) VALUES ('{}', '{}', {}, datetime('now'))",
+                model.name.replace('\'', "''"),
+                table,
+                model.fields.len()
+            ),
+        ))
+        .await?;
+    }
+
+    Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn refuses_a_name_that_is_not_safe() {
+        assert!(safe_identifier("craft_workspaces").is_ok());
+        assert!(safe_identifier("craft.workspace").is_err());
+        assert!(safe_identifier("CraftWorkspaces").is_err());
+        assert!(safe_identifier("2fast").is_err());
+        assert!(safe_identifier("drop table").is_err());
+    }
+
+    #[test]
+    fn a_column_carries_the_type_of_its_field() {
+        let contract = load_models_contract().expect("the contract is readable");
+        let model = craft_contracts::find_model_contract(&contract, "craft.workspace")
+            .expect("the workspace model is in the contract");
+
+        let defs = column_definitions(model).expect("the columns are safe");
+        assert!(defs.iter().any(|d| d.contains("\"id\" TEXT PRIMARY KEY")));
+        assert!(defs
+            .iter()
+            .any(|d| d.contains("\"created_at\" TEXT NOT NULL")));
+        assert!(defs.iter().any(|d| d.contains("\"sync_hlc\"")));
+        assert!(
+            defs.iter().any(|d| d.contains("INTEGER")),
+            "a numeric column is an integer"
+        );
+    }
+}
+
+#[cfg(test)]
+mod integration_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use sea_orm::Database;
+
+    /// The schema is created from the contract, so a table exists for every
+    /// model the workspace keeps.
+    #[tokio::test]
+    async fn creates_a_table_for_every_model() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+
+        let report = sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+
+        let contract = load_models_contract().expect("the contract is readable");
+        assert_eq!(report.models_synced, contract.models.len());
+        assert_eq!(report.tables_created, contract.models.len());
+        assert_eq!(
+            report.columns_added, 0,
+            "a fresh database has no column to add"
+        );
+
+        // The workspace table exists with the columns the contract declares.
+        let columns = existing_columns(&connection, "craft_workspaces")
+            .await
+            .expect("the columns are readable");
+        assert!(columns.iter().any(|c| c == "id"));
+        assert!(columns.iter().any(|c| c == "created_at"));
+        assert!(columns.iter().any(|c| c == "sync_hlc"));
+
+        // A table that is scoped to a workspace carries the scope column.
+        let scoped = existing_columns(&connection, "craft_work_items")
+            .await
+            .expect("the columns are readable");
+        assert!(
+            scoped.iter().any(|c| c == "workspace_id"),
+            "a scoped model carries the scope column"
+        );
+    }
+
+    /// Running the sync twice changes nothing the second time.
+    #[tokio::test]
+    async fn running_it_twice_changes_nothing() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let second = sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created again");
+
+        assert_eq!(second.tables_created, 0, "no table is created twice");
+        assert_eq!(second.columns_added, 0, "no column is added twice");
+    }
+}
