@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@craft/theme';
 import { craftApi } from '@craft/sdk';
+import { AccessibleSvgNode } from '@craft/ui';
 import {
   buildEcosystemGraph,
   getSubWorldWorkflowByCode,
@@ -468,10 +469,10 @@ export function EcosystemGraphScene({
 
               {/* Continent Sector Labels */}
               {graph.continentLabels.map((lbl) => (
-                <g
+                <AccessibleSvgNode
                   key={lbl.id}
-                  className="cursor-pointer"
-                  onClick={() => onSelectContinent(lbl.id)}
+                  label={`${lbl.id} continent`}
+                  onActivate={() => onSelectContinent(lbl.id)}
                 >
                   <text
                     x={lbl.x}
@@ -485,7 +486,7 @@ export function EcosystemGraphScene({
                   >
                     {lbl.roman} · {lbl.name.toUpperCase()}
                   </text>
-                </g>
+                </AccessibleSvgNode>
               ))}
 
               {/* Structural Spokes: Nexus Spine + Parent-Child + Subtle Bridges */}
@@ -596,10 +597,10 @@ export function EcosystemGraphScene({
               ))}
 
               {/* CENTER: THE NEXUS CORE */}
-              <g
+              <AccessibleSvgNode
                 data-node="true"
-                className="cursor-pointer"
-                onClick={onOpenNexus}
+                label="Open the Nexus core"
+                onActivate={onOpenNexus}
               >
                 <circle
                   cx={NEXUS_CENTER.x}
@@ -640,7 +641,7 @@ export function EcosystemGraphScene({
                 >
                   99 WORLDS
                 </text>
-              </g>
+              </AccessibleSvgNode>
 
               {/* ALL 99 WORLD NODES (27 Primary Hubs + 72 Expansion Satellites) */}
               {graph.nodes.map((node) => {
@@ -674,14 +675,14 @@ export function EcosystemGraphScene({
                         : subtleStroke;
 
                 return (
-                  <g
+                  <AccessibleSvgNode
                     key={node.slug}
                     data-node="true"
                     data-testid={`graph-node-${node.slug}`}
                     transform={`translate(${node.x}, ${node.y})`}
                     opacity={opacity}
-                    className="cursor-pointer"
-                    onClick={() => setSelectedSlug(node.slug)}
+                    label={`${node.slug} world`}
+                    onActivate={() => setSelectedSlug(node.slug)}
                     onDoubleClick={() => onSelectWorld(node.slug)}
                     onMouseEnter={() => setHoveredSlug(node.slug)}
                     onMouseLeave={() => setHoveredSlug(null)}
@@ -725,7 +726,7 @@ export function EcosystemGraphScene({
                         {node.shortName}
                       </text>
                     )}
-                  </g>
+                  </AccessibleSvgNode>
                 );
               })}
             </g>

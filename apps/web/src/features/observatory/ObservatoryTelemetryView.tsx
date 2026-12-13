@@ -11,6 +11,7 @@ import {
 import { UNIVERSE_WORLDS } from '@craft/kernel';
 import { useTranslation } from '@craft/ts-addon-i18n';
 import { useCraftSdk } from '@craft/sdk';
+import { AccessibleSvgNode } from '@craft/ui';
 import {
   browserTelemetryCollector,
   getKnowledgeNodeNeighborhood,
@@ -874,11 +875,11 @@ function ArchitectureGraphSvg({
               ? 'var(--craft-accent)'
               : 'var(--craft-surface)';
           return (
-            <g
+            <AccessibleSvgNode
               key={node.id}
               transform={`translate(${x},${y})`}
-              onClick={() => onSelectNode(node.id)}
-              className="cursor-pointer"
+              label={node.label}
+              onActivate={() => onSelectNode(node.id)}
             >
               <rect
                 x="-68"
@@ -901,7 +902,7 @@ function ArchitectureGraphSvg({
               >
                 {node.label.replace('@craft/', '')}
               </text>
-            </g>
+            </AccessibleSvgNode>
           );
         })}
       </svg>
