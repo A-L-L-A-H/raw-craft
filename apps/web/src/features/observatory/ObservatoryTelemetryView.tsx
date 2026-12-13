@@ -8,7 +8,6 @@ import {
   RefreshCw,
   Send,
 } from 'lucide-react';
-import { UNIVERSE_WORLDS } from '@craft/kernel';
 import { useTranslation } from '@craft/ts-addon-i18n';
 import { useCraftSdk } from '@craft/sdk';
 import { AccessibleSvgNode, CraftPagination } from '@craft/ui';
@@ -67,153 +66,82 @@ export interface ObservatoryTelemetryViewProps {
   onNavigateWorld?: (slug: string) => void;
 }
 
-interface TopologyPayload {
-  contracts: {
-    schemaVersion: string;
-    masterChecksum: string;
-    totalContractedRoutes: number;
-    registeredApps: number;
-    registeredPackages: number;
-    registeredCrates: number;
-  };
-  planes: {
-    web: { workspace: string; preferredStack: string };
-    apiDataPlane: { workspace: string; preferredStack: string; status: string };
-    controlPlane: { workspace: string; preferredStack: string; mode: string; reachable: boolean };
-    coreServer: { workspace: string; preferredStack: string; computeMode: string; rustReachable: boolean };
-  };
-}
 
-function buildLiveKnowledgeSnapshot(topology: TopologyPayload): KnowledgeGraphSnapshot {
-  const nodes: KnowledgeGraphNode[] = [
-    {
-      id: 'app:web',
-      kind: 'app',
-      label: '@craft/web',
-      group: topology.planes.web.workspace,
-      language: 'ts',
-      tier: 3,
-      filePath: 'apps/web/src/App.tsx',
-    },
-    {
-      id: 'app:api',
-      kind: 'service',
-      label: '@craft/api',
-      group: topology.planes.apiDataPlane.workspace,
-      language: 'ts',
-      tier: 2,
-      filePath: 'apps/api/src/index.ts',
-    },
-    {
-      id: 'svc:control-plane',
-      kind: 'service',
-      label: 'control-plane',
-      group: topology.planes.controlPlane.workspace,
-      language: 'go',
-      tier: 2,
-      filePath: 'apps/control-plane/cmd/control-plane/main.go',
-    },
-    {
-      id: 'svc:core-server',
-      kind: 'service',
-      label: 'core-server',
-      group: topology.planes.coreServer.workspace,
-      language: 'rs',
-      tier: 2,
-      filePath: 'apps/server/src/app.rs',
-    },
-    {
-      id: 'pkg:contracts',
-      kind: 'package',
-      label: '@craft/contracts',
-      group: 'packages/contracts',
-      language: 'ts',
-      tier: 0,
-      filePath: 'packages/contracts/src/index.ts',
-    },
-    {
-      id: 'pkg:kernel',
-      kind: 'package',
-      label: '@craft/kernel',
-      group: 'packages/kernel',
-      language: 'ts',
-      tier: 1,
-      filePath: 'packages/kernel/src/index.ts',
-    },
-    {
-      id: 'pkg:sdk',
-      kind: 'package',
-      label: '@craft/sdk',
-      group: 'packages/sdk',
-      language: 'ts',
-      tier: 2,
-      filePath: 'packages/sdk/src/index.ts',
-    },
-    {
-      id: 'pkg:ui',
-      kind: 'package',
-      label: '@craft/ui',
-      group: 'packages/ui',
-      language: 'ts',
-      tier: 2,
-      filePath: 'packages/ui/src/index.ts',
-    },
-    {
-      id: 'pkg:addons',
-      kind: 'package',
-      label: '@craft/addons',
-      group: 'packages/addons',
-      language: 'ts',
-      tier: 2,
-      filePath: 'packages/addons/src/index.ts',
-    },
-  ];
+/**
+ * Merges the spans of this browser tab into the ones the server recorded.
+ *
+ * The server knows about the request it handled; the browser knows about the
+ * request it made. A trace is only complete when both are shown, so the two
+ * sets are joined by their trace id rather than one replacing the other.
+ */
+function mergeBrowserSpans(
+  fromServer: ObservabilityTracesResponse,
+  browserSpans: readonly OtelSpanRecord[]
+): ObservabilityTracesResponse {
+  if (browserSpans.length === 0) return fromServer;
 
-  for (const w of UNIVERSE_WORLDS.slice(0, 12)) {
-    nodes.push({
-      id: `world:${w.slug}`,
-      kind: 'world',
-      label: `${w.number} ${w.name}`,
-      group: w.continent,
-      language: 'ts',
-      filePath: `packages/addons/src/${w.continent}Addons.ts`,
+  const known = new Set<string>();
+  const allSpans: OtelSpanRecord[] = [];
+
+  for (const trace of fromServer.traces) {
+    for (const span of trace.spans) {
+      known.add(span.spanId);
+      allSpans.push(span);
+    }
+  }
+
+  // A span the server already has is not counted twice.
+  const fresh = browserSpans.filter((span) => !known.has(span.spanId));
+  if (fresh.length === 0) return fromServer;
+
+  const groupMap = new Map<string, OtelSpanRecord[]>();
+  for (const span of allSpans) {
+    const group = groupMap.get(span.traceId) ?? [];
+    group.push(span);
+    groupMap.set(span.traceId, group);
+  }
+  for (const span of fresh) {
+    const group = groupMap.get(span.traceId) ?? [];
+    group.push(span);
+    groupMap.set(span.traceId, group);
+  }
+
+  const traces: OtelTraceGroup[] = [];
+  for (const [traceId, spans] of groupMap.entries()) {
+    const sorted = [...spans].sort((a, b) => a.startTimeIso.localeCompare(b.startTimeIso));
+    const root = sorted.find((s) => !s.parentSpanId) ?? sorted[0];
+    traces.push({
+      traceId,
+      rootOperation: root.operationName,
+      startedAt: sorted[0].startTimeIso,
+      totalDurationMs: sorted.reduce((m, s) => Math.max(m, s.durationMs), 0),
+      spanCount: sorted.length,
+      errorCount: sorted.filter((s) => s.statusCode === 'ERROR').length,
+      planes: Array.from(new Set(sorted.map((s) => s.plane))),
+      spans: sorted,
     });
   }
+  traces.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 
-  const edges: KnowledgeGraphEdge[] = [
-    { id: 'e-web-sdk', from: 'app:web', to: 'pkg:sdk', kind: 'imports' },
-    { id: 'e-web-ui', from: 'app:web', to: 'pkg:ui', kind: 'imports' },
-    { id: 'e-web-kernel', from: 'app:web', to: 'pkg:kernel', kind: 'imports' },
-    { id: 'e-sdk-contracts', from: 'pkg:sdk', to: 'pkg:contracts', kind: 'imports' },
-    { id: 'e-api-contracts', from: 'app:api', to: 'pkg:contracts', kind: 'imports' },
-    { id: 'e-api-kernel', from: 'app:api', to: 'pkg:kernel', kind: 'imports' },
-    { id: 'e-api-addons', from: 'app:api', to: 'pkg:addons', kind: 'imports' },
-    { id: 'e-api-cp', from: 'app:api', to: 'svc:control-plane', kind: 'calls_plane' },
-    { id: 'e-api-rs', from: 'app:api', to: 'svc:core-server', kind: 'calls_plane' },
-    { id: 'e-addons-kernel', from: 'pkg:addons', to: 'pkg:kernel', kind: 'imports' },
-  ];
+  const durations = allSpans
+    .concat(fresh)
+    .map((s) => s.durationMs)
+    .sort((a, b) => a - b);
+  const p95Idx =
+    durations.length > 0 ? Math.min(durations.length - 1, Math.floor(durations.length * 0.95)) : 0;
 
-  const byKind: Record<string, number> = {};
-  for (const n of nodes) {
-    byKind[n.kind] = (byKind[n.kind] ?? 0) + 1;
-  }
-  byKind.route = topology.contracts.totalContractedRoutes;
-
+  const merged = allSpans.concat(fresh);
   return {
-    version: topology.contracts.schemaVersion,
-    generatedAt: new Date().toISOString(),
-    checksum: topology.contracts.masterChecksum,
-    stats: {
-      totalNodes: nodes.length,
-      totalEdges: edges.length,
-      byKind,
-      cyclesCount: 0,
-      anomaliesCount: 0,
-    },
-    nodes,
-    edges,
-    cycles: [],
-    anomalies: [],
+    totalSpans: merged.length,
+    errorSpans: merged.filter((s) => s.statusCode === 'ERROR').length,
+    avgLatencyMs:
+      durations.length > 0
+        ? Math.round((durations.reduce((sum, v) => sum + v, 0) / durations.length) * 100) / 100
+        : 0,
+    p95LatencyMs: durations.length > 0 ? durations[p95Idx] : 0,
+    activePlanes: Array.from(new Set(merged.map((s) => s.plane))),
+    traces,
+    recentSpans: merged.slice(0, 100),
   };
 }
 
@@ -236,8 +164,10 @@ export function ObservatoryTelemetryView({
   const graphQuery = useQuery<KnowledgeGraphSnapshot>({
     queryKey: ['craft', 'observatory', 'graph'],
     queryFn: async () => {
-      const topology = await sdk.transport.requestJson<TopologyPayload>('/api/planes/topology');
-      return buildLiveKnowledgeSnapshot(topology);
+      // The server indexes the monorepo itself, so the graph shows the
+      // workspaces, packages, routes and worlds that really exist rather
+      // than the few the panel can describe on its own.
+      return sdk.observability.getInventoryGraph();
     },
     staleTime: 30_000,
   });
@@ -245,60 +175,30 @@ export function ObservatoryTelemetryView({
   const tracesQuery = useQuery<ObservabilityTracesResponse>({
     queryKey: ['craft', 'observatory', 'traces', planeFilter],
     queryFn: async () => {
-      if (browserTelemetryCollector.listRecentSpans(1).length === 0) {
-        const nowIso = new Date().toISOString();
-        browserTelemetryCollector.recordSpan({
-          spanId: 'span-boot-web',
-          traceId: 'trace-craft-bootstrap-0001',
-          serviceName: '@craft/web',
-          plane: 'browser-web',
-          operationName: 'GET /api/bootstrap',
-          kind: 'client',
-          statusCode: 'OK',
-          durationMs: 14.2,
-          startTimeIso: nowIso,
-          attributes: { world: 'observatory' },
-        });
-        browserTelemetryCollector.recordSpan({
-          spanId: 'span-boot-api',
-          traceId: 'trace-craft-bootstrap-0001',
-          parentSpanId: 'span-boot-web',
-          serviceName: '@craft/api',
-          plane: 'ts-api',
-          operationName: 'fastify.bootstrap',
-          kind: 'server',
-          statusCode: 'OK',
-          durationMs: 6.4,
-          startTimeIso: nowIso,
-          attributes: { runtime: 'fastify-5' },
-        });
-        browserTelemetryCollector.recordSpan({
-          spanId: 'span-boot-db',
-          traceId: 'trace-craft-bootstrap-0001',
-          parentSpanId: 'span-boot-api',
-          serviceName: 'sqlite-wal',
-          plane: 'sqlite-orm',
-          operationName: 'orm.search(craft.work_item)',
-          kind: 'db',
-          statusCode: 'OK',
-          durationMs: 1.8,
-          startTimeIso: nowIso,
-          attributes: { journal: 'WAL' },
-        });
-      }
-      await sdk.controlPlane.getDxSummary().catch(() => null);
-      return browserTelemetryCollector.getTracesSummary(
-        40,
-        planeFilter === 'all' ? undefined : planeFilter
-      );
+      // The server records a span for every request it handles, so the panel
+      // shows the traffic that really happened rather than a description of a
+      // boot that never took place.
+      const fromServer = await sdk.observability.getTraces({
+        limit: 40,
+        plane: planeFilter === 'all' ? undefined : planeFilter,
+      });
+
+      // The browser collector holds the spans of this tab only. They are
+      // merged in so the panel shows the round trip, not one side of it.
+      const browserSpans = browserTelemetryCollector.listRecentSpans(40);
+      if (browserSpans.length === 0) return fromServer;
+
+      const merged = mergeBrowserSpans(fromServer, browserSpans);
+      return merged;
     },
     refetchInterval: 8_000,
   });
 
   const refreshGraphMutation = useMutation({
     mutationFn: async () => {
-      const topology = await sdk.transport.requestJson<TopologyPayload>('/api/planes/topology');
-      return buildLiveKnowledgeSnapshot(topology);
+      // The refresh rebuilds the index on the server, so the panel shows what
+      // the working tree looks like now.
+      return sdk.observability.getInventoryGraph(true);
     },
     onSuccess: (snapshot: KnowledgeGraphSnapshot) => {
       qc.setQueryData(['craft', 'observatory', 'graph'], snapshot);
@@ -311,9 +211,11 @@ export function ObservatoryTelemetryView({
 
   const flushSpansMutation = useMutation({
     mutationFn: async () => {
+      // The browser spans go into the collector the panel reads from, so a
+      // flushed span shows up in the traces instead of leaving the tab.
       const spans = browserTelemetryCollector.listRecentSpans(50);
-      const res = await sdk.controlPlane.ingestTraces({ spans });
-      return { accepted: res.acceptedSpans };
+      const res = await sdk.observability.ingestSpans(spans);
+      return { accepted: res.accepted };
     },
     onSuccess: (res: { accepted: number }) => {
       qc.invalidateQueries({ queryKey: ['craft', 'observatory', 'traces'] });

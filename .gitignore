@@ -10,3 +10,7 @@ coverage/
 # Rust build artifacts. Cargo.lock IS tracked: this workspace ships binaries.
 target/
 **/target/
+
+# The knowledge graph the server indexes from the working tree. It is a cache
+# of the source, so it goes stale on every change and is rebuilt on demand.
+brain/knowledge-graph.json

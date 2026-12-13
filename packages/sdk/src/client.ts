@@ -47,12 +47,15 @@ import type {
   EvalReplayRecordDto,
   EvalRunRecordDto,
   IdentityStatusDto,
+  KnowledgeGraphSnapshotDto,
   LiveAgentStreamEvent,
   MarketplacePluginCatalogItemDto,
   McpServerDto,
   OfflineWorkspaceSnapshotDto,
   OidcDiscoveryDto,
   OidcUserinfoDto,
+  ObservabilityTracesDto,
+  OtelSpanRecordDto,
   PatchBatchDto,
   PolicyEvaluationDto,
   PolicyGuardConfigDto,
@@ -156,6 +159,40 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       transport.requestJson<{ settings: WorkspaceSettingsRecord }>(
         `/api/addons/${encodeURIComponent(slug)}/toggle`,
         { method: 'POST', body: JSON.stringify({ workspaceId }) }
+      ),
+  };
+
+  /**
+   * The spans the server recorded.
+   *
+   * The collector lives in the server process, so these are the requests the
+   * server really handled rather than a description of a boot that never
+   * happened.
+   */
+  const observability = {
+    getTraces: (options?: { limit?: number; plane?: string }) => {
+      const query = new URLSearchParams();
+      if (options?.limit !== undefined) query.set('limit', String(options.limit));
+      if (options?.plane) query.set('plane', options.plane);
+      const search = query.toString();
+      return transport.requestJson<ObservabilityTracesDto>(
+        `/api/observability/traces${search ? `?${search}` : ''}`
+      );
+    },
+    ingestSpans: (spans: OtelSpanRecordDto[]) =>
+      transport.requestJson<{ accepted: number }>('/api/observability/ingest', {
+        method: 'POST',
+        body: JSON.stringify({ spans }),
+      }),
+    /**
+     * The knowledge graph the server indexed from the working tree.
+     *
+     * The panel used to describe a graph it built itself, so it showed the
+     * planes it knew about rather than the ones that exist.
+     */
+    getInventoryGraph: (refresh?: boolean) =>
+      transport.requestJson<KnowledgeGraphSnapshotDto>(
+        `/api/inventory/graph${refresh ? '?refresh=1' : ''}`
       ),
   };
 
@@ -1135,6 +1172,9 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     listSwarmRuns: megaWave.swarm.list,
     runSwarmDag: megaWave.swarm.run,
     getSwarmRun: megaWave.swarm.get,
+    getObservabilityTraces: observability.getTraces,
+    ingestObservabilitySpans: observability.ingestSpans,
+    getInventoryGraph: observability.getInventoryGraph,
   };
 
   return {
@@ -1143,6 +1183,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     auth,
     addons,
     marketplace,
+    observability,
     orm,
     workspaces,
     nexus,

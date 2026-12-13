@@ -301,6 +301,132 @@ const WasmSyscallResponseSchema = z.looseObject({
 });
 
 /* ========================================================================= */
+/* OBSERVABILITY PRIMITIVE SCHEMAS                                           */
+/* ========================================================================= */
+
+/**
+ * One recorded span.
+ *
+ * The server writes these from its own request hooks, so the shape is the one
+ * the collector produces rather than something a client may invent.
+ */
+const OtelSpanRecordSchema = z.looseObject({
+  spanId: z.string(),
+  traceId: z.string(),
+  parentSpanId: z.string().optional(),
+  serviceName: z.string(),
+  plane: z.string(),
+  operationName: z.string(),
+  kind: z.enum(['client', 'server', 'internal', 'db']),
+  statusCode: z.enum(['OK', 'ERROR']),
+  durationMs: z.number().nonnegative(),
+  startTimeIso: z.string(),
+  recordedAt: z.string(),
+  attributes: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+});
+
+/** The spans of one trace, gathered under the operation that started it. */
+const OtelTraceGroupSchema = z.looseObject({
+  traceId: z.string(),
+  rootOperation: z.string(),
+  startedAt: z.string(),
+  totalDurationMs: z.number().nonnegative(),
+  spanCount: z.number().int().nonnegative(),
+  errorCount: z.number().int().nonnegative(),
+  planes: z.array(z.string()),
+  spans: z.array(OtelSpanRecordSchema),
+});
+
+/**
+ * The summary of everything the server has recorded.
+ *
+ * The Observatory reads this instead of describing a boot that never
+ * happened.
+ */
+const ObservabilityTracesResponseSchema = z.looseObject({
+  totalSpans: z.number().int().nonnegative(),
+  errorSpans: z.number().int().nonnegative(),
+  avgLatencyMs: z.number().nonnegative(),
+  p95LatencyMs: z.number().nonnegative(),
+  activePlanes: z.array(z.string()),
+  traces: z.array(OtelTraceGroupSchema),
+  recentSpans: z.array(OtelSpanRecordSchema),
+});
+
+/** The answer to an ingest: how many of the offered spans were kept. */
+const ObservabilityIngestResponseSchema = z.looseObject({
+  accepted: z.number().int().nonnegative(),
+});
+
+/**
+ * The shape of the monorepo knowledge graph.
+ *
+ * The graph is indexed from the working tree, so the nodes and the edges are
+ * what the indexer found rather than what someone declared.
+ */
+const KnowledgeGraphNodeSchema = z.looseObject({
+  id: z.string(),
+  kind: z.enum([
+    'app',
+    'service',
+    'package',
+    'contract',
+    'route',
+    'model',
+    'function',
+    'world',
+    'character',
+    'avatar',
+  ]),
+  label: z.string(),
+  group: z.string(),
+  language: z.enum(['ts', 'rs', 'go', 'json']).optional(),
+  tier: z.number().int().optional(),
+  filePath: z.string().optional(),
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+});
+
+const KnowledgeGraphEdgeSchema = z.looseObject({
+  id: z.string(),
+  from: z.string(),
+  to: z.string(),
+  kind: z.enum([
+    'imports',
+    'serves_route',
+    'uses_model',
+    'owns_world',
+    'defines_function',
+    'references_registry',
+    'calls_plane',
+  ]),
+});
+
+const KnowledgeGraphSnapshotSchema = z.looseObject({
+  version: z.string(),
+  generatedAt: z.string(),
+  checksum: z.string(),
+  stats: z.looseObject({
+    totalNodes: z.number().int().nonnegative(),
+    totalEdges: z.number().int().nonnegative(),
+    byKind: z.record(z.string(), z.number().int().nonnegative()),
+    cyclesCount: z.number().int().nonnegative(),
+    anomaliesCount: z.number().int().nonnegative(),
+  }),
+  nodes: z.array(KnowledgeGraphNodeSchema),
+  edges: z.array(KnowledgeGraphEdgeSchema),
+  cycles: z.array(z.array(z.string())),
+  anomalies: z.array(
+    z.looseObject({
+      id: z.string(),
+      severity: z.enum(['error', 'warn']),
+      code: z.string(),
+      message: z.string(),
+      nodeId: z.string().optional(),
+    })
+  ),
+});
+
+/* ========================================================================= */
 /* CANONICAL 119-ROUTE FASTIFY API ZOD CONTRACT REGISTRY                     */
 /* ========================================================================= */
 
@@ -381,6 +507,33 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     query: WorkspaceQuery,
     isSseStream: true,
     response: z.any(),
+  },
+
+  /* === OBSERVABILITY (2) === */
+  'GET /api/observability/traces': {
+    method: 'GET',
+    path: '/api/observability/traces',
+    query: z.object({
+      limit: z.coerce.number().int().min(1).max(200).optional(),
+      plane: z.string().min(1).optional(),
+    }),
+    response: ObservabilityTracesResponseSchema,
+  },
+  'POST /api/observability/ingest': {
+    method: 'POST',
+    path: '/api/observability/ingest',
+    body: z.object({
+      spans: z.array(OtelSpanRecordSchema).optional(),
+    }),
+    response: ObservabilityIngestResponseSchema,
+  },
+  'GET /api/inventory/graph': {
+    method: 'GET',
+    path: '/api/inventory/graph',
+    query: z.object({
+      refresh: z.enum(['0', '1', 'true', 'false']).optional(),
+    }),
+    response: KnowledgeGraphSnapshotSchema,
   },
 
   /* === DATA PLANE ORM, AUTH, WORKSPACE, WORKFLOW & AI ROUTES (42) === */

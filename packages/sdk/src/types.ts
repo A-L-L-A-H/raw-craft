@@ -840,3 +840,97 @@ export interface LedgerEntryInputDto {
   creditCents: number | string;
   currency: string;
 }
+
+export interface OtelSpanRecordDto {
+  spanId: string;
+  traceId: string;
+  parentSpanId?: string;
+  serviceName: string;
+  plane: string;
+  operationName: string;
+  kind: 'client' | 'server' | 'internal' | 'db';
+  statusCode: 'OK' | 'ERROR';
+  durationMs: number;
+  startTimeIso: string;
+  recordedAt: string;
+  attributes: Record<string, string | number | boolean>;
+}
+
+export interface OtelTraceGroupDto {
+  traceId: string;
+  rootOperation: string;
+  startedAt: string;
+  totalDurationMs: number;
+  spanCount: number;
+  errorCount: number;
+  planes: string[];
+  spans: OtelSpanRecordDto[];
+}
+
+export interface ObservabilityTracesDto {
+  totalSpans: number;
+  errorSpans: number;
+  avgLatencyMs: number;
+  p95LatencyMs: number;
+  activePlanes: string[];
+  traces: OtelTraceGroupDto[];
+  recentSpans: OtelSpanRecordDto[];
+}
+
+export interface KnowledgeGraphNodeDto {
+  id: string;
+  kind:
+    | 'app'
+    | 'service'
+    | 'package'
+    | 'contract'
+    | 'route'
+    | 'model'
+    | 'function'
+    | 'world'
+    | 'character'
+    | 'avatar';
+  label: string;
+  group: string;
+  language?: 'ts' | 'rs' | 'go' | 'json';
+  tier?: number;
+  filePath?: string;
+  metadata?: Record<string, string | number | boolean>;
+}
+
+export interface KnowledgeGraphEdgeDto {
+  id: string;
+  from: string;
+  to: string;
+  kind:
+    | 'imports'
+    | 'serves_route'
+    | 'uses_model'
+    | 'owns_world'
+    | 'defines_function'
+    | 'references_registry'
+    | 'calls_plane';
+}
+
+export interface KnowledgeGraphSnapshotDto {
+  version: string;
+  generatedAt: string;
+  checksum: string;
+  stats: {
+    totalNodes: number;
+    totalEdges: number;
+    byKind: Record<string, number>;
+    cyclesCount: number;
+    anomaliesCount: number;
+  };
+  nodes: KnowledgeGraphNodeDto[];
+  edges: KnowledgeGraphEdgeDto[];
+  cycles: string[][];
+  anomalies: Array<{
+    id: string;
+    severity: 'error' | 'warn';
+    code: string;
+    message: string;
+    nodeId?: string;
+  }>;
+}

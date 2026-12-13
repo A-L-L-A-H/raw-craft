@@ -6,7 +6,10 @@
     { "method": "GET", "path": "/api/openapi.json", "ownerPlane": "plane-data", "purpose": "Live OpenAPI 3.1.0 specification generated from @craft/contracts Zod route schemas" },
     { "method": "GET", "path": "/api/docs", "ownerPlane": "plane-data", "purpose": "Interactive CRAFT OpenAPI 3.1 API Explorer surface" },
     { "method": "GET", "path": "/api/bootstrap", "ownerPlane": "plane-data", "purpose": "Unified single-roundtrip initial workspace bootstrap payload" },
-    { "method": "GET", "path": "/api/events/stream", "ownerPlane": "plane-data", "purpose": "Server-Sent Events EventBus for live ORM, WorkItem, Notification, and Sync deltas" }
+    { "method": "GET", "path": "/api/events/stream", "ownerPlane": "plane-data", "purpose": "Server-Sent Events EventBus for live ORM, WorkItem, Notification, and Sync deltas" },
+    { "method": "GET", "path": "/api/observability/traces", "ownerPlane": "plane-data", "purpose": "Read the OpenTelemetry spans the server actually recorded, grouped into traces" },
+    { "method": "POST", "path": "/api/observability/ingest", "ownerPlane": "plane-data", "purpose": "Ingest browser-collected OpenTelemetry spans into the server collector" },
+    { "method": "GET", "path": "/api/inventory/graph", "ownerPlane": "plane-data", "purpose": "Read the indexed monorepo knowledge graph of nodes, edges, cycles and anomalies" }
   ],
   "dataPlaneOrmAndWorkflowRoutes": [
     { "method": "GET", "path": "/api/health", "ownerPlane": "plane-data", "purpose": "SQLite Data Plane health summary" },
