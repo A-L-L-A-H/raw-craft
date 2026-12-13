@@ -12,7 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { CraftButton } from '@craft/ui';
+import { CraftButton, CraftTextarea } from '@craft/ui';
 import {
   craftApi,
   type PatchBatchDto,
@@ -361,14 +361,14 @@ export function SplitDiffTimeTravel({
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <textarea
+                    <CraftTextarea
                       rows={2}
                       value={draft.oldSnippet}
                       onChange={(e) => updateDraft(idx, { oldSnippet: e.target.value })}
                       placeholder="Exact old snippet to replace (leave empty to overwrite/create)"
                       className="p-2 bg-[var(--craft-surface-alt)] border border-[var(--craft-border)] text-[var(--craft-text)] text-[11px]"
                     />
-                    <textarea
+                    <CraftTextarea
                       rows={2}
                       value={draft.newSnippet}
                       onChange={(e) => updateDraft(idx, { newSnippet: e.target.value })}

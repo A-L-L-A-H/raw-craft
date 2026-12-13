@@ -10,7 +10,7 @@ import {
 import { craftApi } from '@craft/sdk';
 import { craftKernel } from '@craft/addons';
 import type { NexusEventRecord, WorkItemRecord } from '@craft/kernel';
-import { CraftButton, CraftInput, CraftSelect } from '@craft/ui';
+import { CraftButton, CraftInput, CraftSelect, CraftTag } from '@craft/ui';
 
 const KANBAN_COLUMNS: Array<{
   status: WorkItemRecord['status'];
@@ -184,17 +184,17 @@ export function WorldKanbanBoard({
                           <h4 className="font-display text-xs font-extrabold text-[var(--craft-text)] leading-snug">
                             {item.title}
                           </h4>
-                          <span
-                            className={`font-mono text-[9.5px] font-extrabold uppercase px-1.5 py-0.5 shrink-0 border border-ink ${
+                          <CraftTag
+                            tone={
                               item.priority === 'urgent'
-                                ? 'bg-signal text-ink'
+                                ? 'accent'
                                 : item.priority === 'high'
-                                  ? 'bg-[var(--craft-status-warn-bg)] text-[var(--craft-status-warn)] border-[var(--craft-status-warn)]'
-                                  : 'bg-[var(--craft-surface-alt)] text-[var(--craft-muted)] border-[var(--craft-border)]'
-                            }`}
+                                  ? 'warn'
+                                  : 'neutral'
+                            }
                           >
                             {item.priority}
-                          </span>
+                          </CraftTag>
                         </div>
 
                         <div className="font-mono text-[10px] text-[var(--craft-muted)] flex items-center justify-between gap-1">
@@ -375,9 +375,7 @@ export function WorldLedgerVisualizer({ world, workspaceId }: WorldLedgerVisuali
                     {row.label}
                   </span>
                   <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums">
-                    <span className="text-[10px] uppercase px-1.5 py-0.5 border border-[var(--craft-border)]/50 text-[var(--craft-muted)]">
-                      {row.state}
-                    </span>
+                    <CraftTag tone="neutral">{row.state}</CraftTag>
                     <span className="font-extrabold text-[var(--craft-text)]">
                       {formatMetric(row.val)}
                     </span>

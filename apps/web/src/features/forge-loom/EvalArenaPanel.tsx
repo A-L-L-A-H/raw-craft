@@ -276,6 +276,7 @@ export function EvalArenaPanel({
                       disabled={disabledInLive}
                       onChange={() => toggleCaseSelection(c.id)}
                       className="mt-0.5 accent-[var(--craft-accent)]"
+                      aria-label={c.name}
                     />
                     <div className="space-y-0.5 min-w-0">
                       <div className="font-mono text-[11px] font-bold text-[var(--craft-text)] flex items-center gap-2">

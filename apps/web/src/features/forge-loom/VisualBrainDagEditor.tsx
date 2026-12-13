@@ -2,7 +2,11 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GitBranch, Play, Plus, Save, ShieldAlert, Trash2 } from 'lucide-react';
 import { craftApi, type BrainTaskDto } from '@craft/sdk';
-import { AccessibleSvgNode, CraftButton } from '@craft/ui';
+import {
+  AccessibleSvgNode,
+  CraftButton,
+  CraftTextarea,
+} from '@craft/ui';
 
 interface VisualBrainDagEditorProps {
   onNotify: (msg: string) => void;
@@ -457,7 +461,7 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
           <span className="text-[10px] uppercase text-[var(--craft-muted)]">
             Objective / Markdown Notes
           </span>
-          <textarea
+          <CraftTextarea
             rows={2}
             value={bodyMarkdown}
             onChange={(e) => setBodyMarkdown(e.target.value)}

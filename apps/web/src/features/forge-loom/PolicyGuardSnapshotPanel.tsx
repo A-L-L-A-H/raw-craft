@@ -7,7 +7,11 @@ import {
   type PolicyEvaluationDto,
   type PolicyGuardConfigDto,
 } from '@craft/sdk';
-import { CraftButton } from '@craft/ui';
+import {
+  CraftButton,
+  CraftCheckbox,
+  CraftTextarea,
+} from '@craft/ui';
 import { ComputeDesktopParityPanel } from './ComputeDesktopParityPanel';
 import { MonorepoDoctorPanel } from './MonorepoDoctorPanel';
 
@@ -143,7 +147,7 @@ export function PolicyGuardSnapshotPanel({
               <span className="text-[10px] uppercase text-[var(--craft-muted)]">
                 Protected Read-Only Globs (1 per line)
               </span>
-              <textarea
+              <CraftTextarea
                 rows={5}
                 value={protectedGlobs}
                 onChange={(e) => setProtectedGlobs(e.target.value)}
@@ -154,7 +158,7 @@ export function PolicyGuardSnapshotPanel({
               <span className="text-[10px] uppercase text-[var(--craft-muted)]">
                 Admin/Director-Only Write Globs
               </span>
-              <textarea
+              <CraftTextarea
                 rows={5}
                 value={adminGlobs}
                 onChange={(e) => setAdminGlobs(e.target.value)}
@@ -176,25 +180,19 @@ export function PolicyGuardSnapshotPanel({
               />
             </label>
 
-            <label className="flex items-center gap-2 cursor-pointer pt-4">
-              <input
-                type="checkbox"
-                checked={autoVerify}
-                onChange={(e) => setAutoVerify(e.target.checked)}
-                className="accent-[var(--craft-accent)]"
-              />
-              <span className="text-[11px] text-[var(--craft-text)]">Auto-Verify on Approve</span>
-            </label>
+            <CraftCheckbox
+              label="Auto-Verify on Approve"
+              checked={autoVerify}
+              onChange={(e) => setAutoVerify(e.target.checked)}
+              className="pt-4 text-[11px]"
+            />
 
-            <label className="flex items-center gap-2 cursor-pointer pt-4">
-              <input
-                type="checkbox"
-                checked={autoRollback}
-                onChange={(e) => setAutoRollback(e.target.checked)}
-                className="accent-[var(--craft-accent)]"
-              />
-              <span className="text-[11px] text-[var(--craft-text)]">Auto-Rollback on Fail</span>
-            </label>
+            <CraftCheckbox
+              label="Auto-Rollback on Fail"
+              checked={autoRollback}
+              onChange={(e) => setAutoRollback(e.target.checked)}
+              className="pt-4 text-[11px]"
+            />
           </div>
 
           {/* Live Path Policy Dry-Run Tester */}
@@ -286,7 +284,7 @@ export function PolicyGuardSnapshotPanel({
             <span className="text-[10px] uppercase text-[var(--craft-muted)]">
               Snapshot JSON Payload (Paste or Edit to Test Integrity Verification)
             </span>
-            <textarea
+            <CraftTextarea
               rows={6}
               value={importJson}
               onChange={(e) => setImportJson(e.target.value)}

@@ -44,26 +44,46 @@ export function CraftIconButton({
   label,
   className = '',
   tone = 'dark',
+  active = false,
+  badge,
+  size = 'default',
   children,
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
   label: string;
   tone?: 'dark' | 'paper';
+  /** Whether the control is on. */
+  active?: boolean;
+  /** A count shown on the corner of the control. */
+  badge?: number;
+  /** The size of the control. */
+  size?: 'default' | 'compact';
 }) {
   const toneStyle =
     tone === 'dark'
       ? 'bg-charcoal/95 text-bone border-[1.5px] border-bone/25 hover:border-signal hover:text-warm'
       : 'bg-[var(--craft-surface-alt)] text-[var(--craft-text)] border-[1.5px] border-[var(--craft-border)] hover:bg-acid hover:text-ink craft-ink-shadow-sm';
 
+  const sizeStyle =
+    size === 'compact'
+      ? 'min-w-[32px] min-h-[32px] w-8 h-8 rounded-none'
+      : 'min-w-[40px] min-h-[40px] rounded-[4px]';
+
   return (
     <button
       type="button"
       aria-label={label}
+      aria-pressed={active}
       title={label}
-      className={`inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-[4px] transition-colors cursor-pointer shrink-0 ${toneStyle} ${className}`}
+      className={`relative inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${sizeStyle} ${toneStyle} ${className}`}
       {...props}
     >
       {children}
+      {badge !== undefined ? (
+        <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 bg-signal text-ink font-mono text-[9.5px] font-extrabold flex items-center justify-center border border-ink tabular-nums">
+          {badge}
+        </span>
+      ) : null}
     </button>
   );
 }

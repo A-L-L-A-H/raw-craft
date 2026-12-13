@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Cpu, GitFork, Lock, Play } from 'lucide-react';
-import { CraftAlert, CraftButton } from '@craft/ui';
+import { CraftAlert, CraftButton, CraftCheckbox } from '@craft/ui';
 import { craftApi, type SwarmDagNodeDto } from '@craft/sdk';
 
 export function SwarmDagPanel({
@@ -134,14 +134,12 @@ export function SwarmDagPanel({
             placeholder="Describe parallel swarm mission..."
             className="flex-1 px-3 py-2 text-xs font-mono bg-[var(--craft-canvas)] text-[var(--craft-text)] border border-[var(--craft-border)]"
           />
-          <label className="inline-flex items-center gap-2 px-3 py-2 text-xs font-mono border border-[var(--craft-hairline)] bg-[var(--craft-canvas)] cursor-pointer whitespace-nowrap">
-            <input
-              type="checkbox"
-              checked={simulateOverlap}
-              onChange={(e) => setSimulateOverlap(e.target.checked)}
-            />
-            <span>Test Lock Contention</span>
-          </label>
+          <CraftCheckbox
+            label="Test Lock Contention"
+            checked={simulateOverlap}
+            onChange={(e) => setSimulateOverlap(e.target.checked)}
+            className="px-3 py-2 text-xs font-mono border border-[var(--craft-hairline)] bg-[var(--craft-canvas)] whitespace-nowrap"
+          />
           <CraftButton
             variant="primary"
             size="sm"

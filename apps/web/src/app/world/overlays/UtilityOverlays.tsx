@@ -7,6 +7,7 @@ import {
 import { getSubWorldsForParent } from '@craft/kernel';
 import type { HealthStatus, MetaInfo, NotificationRecord, WorkItemRecord } from '@craft/kernel';
 import {
+  AgentAvatarGlyph,
   CraftButton,
   CraftDialog,
   CraftDrawer,
@@ -219,10 +220,8 @@ export function InboxDrawer({
       <div className="space-y-4">
         <div className="flex items-center justify-between pb-2 border-b border-ink/15">
           <div className="flex items-center gap-2">
-            <img
-              src="/assets/illustrations/characters/craft-bot.svg"
-              alt="Craft-Bot Nexus Relay"
-              referrerPolicy="no-referrer"
+            <AgentAvatarGlyph
+              variant="crt-bot"
               className="w-6 h-6 bg-ink border border-ink object-contain"
             />
             <span className="font-mono text-xs text-charcoal/75">

@@ -14,7 +14,10 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { CraftButton } from '@craft/ui';
+import {
+  CraftButton,
+  CraftTextarea,
+} from '@craft/ui';
 import {
   craftApi,
   type AgentSkillDto,
@@ -286,7 +289,7 @@ export function McpSkillCartridgeBay({
               </span>
               <span className="text-[var(--craft-muted)]">100% OFFLINE AIR-GAPPED EXCHANGE</span>
             </div>
-            <textarea
+            <CraftTextarea
               rows={6}
               data-testid="cartridge-json-input"
               value={cartridgeJson}
@@ -503,7 +506,7 @@ export function McpSkillCartridgeBay({
 
             <label className="block space-y-1 font-mono text-xs">
               <span className="text-[10px] uppercase text-[var(--craft-muted)]">JSON Arguments</span>
-              <textarea
+              <CraftTextarea
                 rows={4}
                 value={rpcArgsText}
                 onChange={(e) => setRpcArgsText(e.target.value)}
@@ -597,7 +600,7 @@ export function McpSkillCartridgeBay({
               <span className="text-[10px] uppercase text-[var(--craft-muted)]">
                 System Prompt Directive (Injected into Mounted Sub-Agents)
               </span>
-              <textarea
+              <CraftTextarea
                 rows={2}
                 required
                 value={skillPrompt}

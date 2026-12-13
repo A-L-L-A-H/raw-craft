@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bot, Check, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { craftApi } from '@craft/sdk';
-import { CraftAlert, CraftButton, CraftInput } from '@craft/ui';
+import { CraftAlert, CraftButton, CraftCodeBlock, CraftInput } from '@craft/ui';
 
 interface CrewAgentConsoleProps {
   workspaceId: string;
@@ -236,9 +236,13 @@ export function CrewAgentConsole({ workspaceId, onNotify }: CrewAgentConsoleProp
                   )}
                 </div>
 
-                <pre className="p-2 bg-[var(--craft-surface-alt)] border border-[var(--craft-border)]/30 font-mono text-[10.5px] text-[var(--craft-text)] overflow-x-auto">
-                  {JSON.stringify(prop.toolArgs, null, 2)}
-                </pre>
+                <CraftCodeBlock
+                  code={JSON.stringify(prop.toolArgs, null, 2)}
+                  title="Tool arguments"
+                  language="json"
+                  maxHeightClass="max-h-40"
+                  className="text-[10.5px]"
+                />
 
                 {prop.executionResult && (
                   <div className="font-mono text-[10.5px] text-signal dark:text-acid">
