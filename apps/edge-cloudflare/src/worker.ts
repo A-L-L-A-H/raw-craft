@@ -4,7 +4,9 @@ import {
   InMemoryControlPlaneStore,
   computePkceS256,
   computeWebhookSignature,
+  decryptWebhookSecret,
   deliverWebhook,
+  encryptWebhookSecret,
   validateRedirectUri,
   validateSafeWebhookUrl,
   verifyWebhookSignature,
@@ -382,7 +384,6 @@ export default {
         const check = validateSafeWebhookUrl(body.url);
         if (!check.ok) throw new Error(check.reason);
         const secret = `whsec_${crypto.randomBytes(24).toString('hex')}`;
-        const secretHash = crypto.createHash('sha256').update(secret).digest('hex');
         const ep: WebhookEndpointRecord = {
           id: `wh_${crypto.randomUUID().slice(0, 12)}`,
           workspaceId: body.workspaceId,
@@ -392,15 +393,22 @@ export default {
           active: true,
           createdAt: new Date().toISOString(),
         };
-        await d1Store.saveWebhookEndpoint(ep, secretHash);
+        // The secret is kept encrypted, so a delivery to this endpoint can
+        // be signed with the secret of the endpoint itself.
+        await d1Store.saveWebhookEndpoint(
+          ep,
+          encryptWebhookSecret(secret, env.WEBHOOK_SIGNING_SECRET ?? engine.getMasterWebhookSecretForTesting())
+        );
         const { secret: _hidden, ...safeEp } = ep;
-        return json({ endpoint: safeEp, signingSecretPreview: `${secret.slice(0, 10)}…` }, 201);
+        // The secret is given whole and once. It used to be cut short, so
+        // the subscriber had no way of checking the signature of a delivery.
+        return json({ endpoint: safeEp, signingSecret: secret }, 201);
       }
 
       if (request.method === 'GET' && url.pathname === '/webhooks/endpoints') {
         const ws = url.searchParams.get('workspaceId') ?? undefined;
         const endpoints = d1Store
-          ? await d1Store.listWebhookEndpoints(ws)
+          ? (await d1Store.listWebhookEndpoints(ws)).map(({ secretCipher: _c, ...ep }) => ep)
           : engine.store.listWebhookEndpoints(ws).map(({ secret: _s, ...ep }) => ep);
         return json({ endpoints });
       }
@@ -459,14 +467,33 @@ export default {
             // recorded as delivered with a fixed status, and nothing ever
             // reached the address.
             //
-            // The signature is made with the master secret, because the
-            // database keeps only the hash of the secret of an endpoint and
-            // a hash cannot sign.
-            const signature = computeWebhookSignature(
-              env.WEBHOOK_SIGNING_SECRET ?? engine.getMasterWebhookSecretForTesting(),
-              timestamp,
-              rawBody
+            // The signature is made with the secret of the endpoint itself,
+            // so the subscriber can check it with the secret it was given
+            // when it registered.
+            const opened = decryptWebhookSecret(
+              ep.secretCipher,
+              env.WEBHOOK_SIGNING_SECRET ?? engine.getMasterWebhookSecretForTesting()
             );
+            if (!opened.ok) {
+              // The secret of this endpoint cannot be read back, so there is
+              // no way to sign a delivery the subscriber could check.
+              const del: WebhookDeliveryRecord = {
+                id: `whd_${crypto.randomUUID().slice(0, 12)}`,
+                endpointId: ep.id,
+                direction: 'outbound',
+                source: ep.url,
+                eventType: body.eventType,
+                signatureValid: false,
+                statusCode: 0,
+                delivered: false,
+                payloadJson: rawBody,
+                createdAt: new Date().toISOString(),
+              };
+              await d1Store.saveWebhookDelivery(del);
+              deliveries.push(del);
+              continue;
+            }
+            const signature = computeWebhookSignature(opened.secret, timestamp, rawBody);
             const outcome = await deliverWebhook(ep.url, body.eventType, rawBody, timestamp, signature);
             const del: WebhookDeliveryRecord = {
               id: `whd_${crypto.randomUUID().slice(0, 12)}`,

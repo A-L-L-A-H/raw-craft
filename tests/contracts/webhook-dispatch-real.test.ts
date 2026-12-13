@@ -171,3 +171,170 @@ test('The Go plane posts the webhook to the address it names', () => {
     'the delivery must not carry a fixed status'
   );
 });
+
+/**
+ * The subscriber has to be able to check the signature of a delivery.
+ *
+ * The secret of an endpoint used to be cut short before it was given, and
+ * the database kept only the hash of it. A signature that was cut short
+ * cannot be checked, so the whole signature was decoration.
+ */
+test('The secret of an endpoint is given whole, so a delivery can be checked', async () => {
+  const { CraftControlPlaneEngine, InMemoryControlPlaneStore } = await import(
+    '../../apps/edge-cloudflare/src/controlPlaneCore.ts'
+  );
+
+  const store = new InMemoryControlPlaneStore();
+  const engine = new CraftControlPlaneEngine({
+    store,
+    issuer: 'https://edge-test.craft.dev',
+    signingKey: 'test-edge-signing-key-256bit-verified',
+    webhookMasterSecret: 'test-webhook-hmac-secret-256bit',
+  });
+
+  const registered = engine.registerWebhookEndpoint({
+    workspaceId: 'ws-studio-zero',
+    url: 'https://hooks.craft-ops.example/v1/events',
+    events: ['brain.task.synced'],
+  });
+
+  // The secret is whole.
+  assert.match(
+    registered.signingSecret,
+    /^whsec_[0-9a-f]{48}$/,
+    'the subscriber is given the whole secret of its endpoint'
+  );
+
+  // The subscriber can check the signature of a delivery with it.
+  const { computeWebhookSignature } = await import(
+    '../../apps/edge-cloudflare/src/controlPlaneCore.ts'
+  );
+  const timestamp = '1765689600';
+  const rawBody = '{"eventType":"brain.task.synced"}';
+  const signature = computeWebhookSignature(registered.signingSecret, timestamp, rawBody);
+
+  const { verifyWebhookSignature } = await import(
+    '../../apps/edge-cloudflare/src/controlPlaneCore.ts'
+  );
+  const check = verifyWebhookSignature({
+    secret: registered.signingSecret,
+    timestamp,
+    rawBody,
+    signatureHeader: signature,
+    nowEpochSec: Number(timestamp),
+  });
+  assert.equal(check.valid, true, 'the subscriber can check the signature of a delivery');
+});
+
+test('The secret of an endpoint is kept encrypted in the database', async () => {
+  const { encryptWebhookSecret, decryptWebhookSecret } = await import(
+    '../../apps/edge-cloudflare/src/controlPlaneCore.ts'
+  );
+
+  const master = 'test-webhook-hmac-secret-256bit';
+  const secret = 'whsec_0123456789abcdef';
+
+  const cipher = encryptWebhookSecret(secret, master);
+  assert.equal(
+    cipher.includes(secret),
+    false,
+    'the secret must not be kept in the clear'
+  );
+  assert.equal(
+    cipher.includes('whsec_0123456789abcdef'),
+    false,
+    'the secret must not be a part of what is kept'
+  );
+
+  // It comes back with the master secret.
+  const opened = decryptWebhookSecret(cipher, master);
+  assert.equal(opened.ok, true, 'the secret comes back with the master secret');
+  assert.equal(
+    opened.ok ? opened.secret : '',
+    secret,
+    'the secret comes back as it was'
+  );
+
+  // Another master secret does not open it.
+  assert.equal(
+    decryptWebhookSecret(cipher, 'another-master-secret').ok,
+    false,
+    'another master secret must not open it'
+  );
+});
+
+test('The secret of an endpoint is given whole by the Go plane too', () => {
+  const source = fs.readFileSync(
+    path.join(ROOT, 'apps', 'control-plane', 'internal', 'webhook', 'webhook.go'),
+    'utf8'
+  );
+
+  const register = source.slice(
+    source.indexOf('func (h *Hub) Register'),
+    source.indexOf('func (h *Hub) ListEndpoints')
+  );
+
+  assert.match(
+    register,
+    /return ep, secret, nil/,
+    'the subscriber is given the whole secret of its endpoint'
+  );
+  assert.equal(
+    /secret\[:12\]/.test(register),
+    false,
+    'the secret must not be cut short'
+  );
+});
+
+/**
+ * The two planes have to write the timestamp of a delivery the same way.
+ *
+ * The edge worker wrote the number of seconds since the epoch and the Go
+ * plane wrote a date and a time, so a signature made by one plane was
+ * refused by the other. The format is declared by the contract, so it is
+ * checked from there.
+ */
+test('The two planes write the timestamp of a delivery the same way', async () => {
+  const contract = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'contracts', 'control-plane.json'), 'utf8')
+  ) as { webhooks: { timestampFormat: string; timestampHeader: string } };
+
+  assert.equal(
+    contract.webhooks.timestampFormat,
+    'unix-epoch-seconds',
+    'the contract declares the format of the timestamp'
+  );
+
+  // The edge worker writes the number of seconds since the epoch.
+  const core = fs.readFileSync(
+    path.join(ROOT, 'apps', 'edge-cloudflare', 'src', 'controlPlaneCore.ts'),
+    'utf8'
+  );
+  assert.match(
+    core,
+    /Math\.floor\(Date\.now\(\) \/ 1000\)/,
+    'the edge worker writes the number of seconds since the epoch'
+  );
+
+  // The Go plane writes the same.
+  const go = fs.readFileSync(
+    path.join(ROOT, 'apps', 'control-plane', 'internal', 'webhook', 'webhook.go'),
+    'utf8'
+  );
+  const dispatch = go.slice(
+    go.indexOf('func (h *Hub) Dispatch'),
+    go.indexOf('func (h *Hub) ReceiveInbound')
+  );
+  assert.match(
+    dispatch,
+    /strconv\.FormatInt\(time\.Now\(\)\.UTC\(\)\.Unix\(\), 10\)/,
+    'the Go plane writes the number of seconds since the epoch'
+  );
+  assert.equal(
+    /RFC3339/.test(dispatch),
+    false,
+    'the Go plane must not write a date and a time the other plane cannot read'
+  );
+});
+
+

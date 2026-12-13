@@ -40,6 +40,7 @@
   "webhooks": {
     "signatureHeader": "X-Craft-Signature-256",
     "timestampHeader": "X-Craft-Timestamp",
+    "timestampFormat": "unix-epoch-seconds",
     "maxReplaySkewSeconds": 300,
     "ssrfProtection": "block-private-loopback-linklocal",
     "events": [

@@ -224,12 +224,12 @@ func (s *Server) registerRoutes() {
 		if req.WorkspaceID == "" {
 			req.WorkspaceID = "ws-studio-zero"
 		}
-		ep, preview, err := s.webhooks.Register(req.WorkspaceID, req.URL, req.Events)
+		ep, secret, err := s.webhooks.Register(req.WorkspaceID, req.URL, req.Events)
 		if err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
-		writeJSON(w, http.StatusCreated, map[string]any{"endpoint": ep, "signingSecretPreview": preview})
+		writeJSON(w, http.StatusCreated, map[string]any{"endpoint": ep, "signingSecret": secret})
 	})
 	s.mux.HandleFunc("GET /api/control-plane/webhooks/endpoints", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := s.authenticate(r); !ok {

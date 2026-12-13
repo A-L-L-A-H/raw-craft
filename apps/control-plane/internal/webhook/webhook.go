@@ -130,7 +130,9 @@ func (h *Hub) Register(workspaceID, targetURL string, events []string) (Endpoint
 	h.mu.Lock()
 	h.endpoints = append([]Endpoint{ep}, h.endpoints...)
 	h.mu.Unlock()
-	return ep, secret[:12] + "...", nil
+	// The secret is given whole and once. It used to be cut short, so the
+	// subscriber had no way of checking the signature of a delivery.
+	return ep, secret, nil
 }
 
 func (h *Hub) ListEndpoints(workspaceID string) []Endpoint {
@@ -147,7 +149,6 @@ func (h *Hub) ListEndpoints(workspaceID string) []Endpoint {
 
 // dispatchTimeout bounds one attempt to deliver a webhook.
 const dispatchTimeout = 10 * time.Second
-
 // dispatchClient is the client the deliveries are made with.
 //
 // It is a variable so a test may trust the certificate of a server of its
@@ -200,7 +201,11 @@ func deliver(ep Endpoint, eventType, rawBody, timestamp, signature string) (int,
 func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([]Delivery, string, string) {
 	rawBytes, _ := json.Marshal(payload)
 	rawBody := string(rawBytes)
-	ts := time.Now().UTC().Format(time.RFC3339)
+	// The timestamp of a delivery is the number of seconds since the epoch,
+	// the way the edge worker writes it. It used to be a date and a time,
+	// which the other plane could not read, so a signature made here was
+	// refused there.
+	ts := strconv.FormatInt(time.Now().UTC().Unix(), 10)
 	masterSig := SignPayload(h.masterSecret, ts, rawBody)
 
 	h.mu.RLock()

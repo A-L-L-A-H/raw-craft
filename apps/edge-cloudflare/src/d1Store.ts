@@ -36,8 +36,10 @@ export interface AsyncControlPlaneStore {
   saveToken(jti: string, tokenType: 'access' | 'refresh', claims: OidcTokenClaims): Promise<void>;
   isTokenRevoked(jti: string): Promise<boolean>;
   revokeToken(jti: string): Promise<void>;
-  saveWebhookEndpoint(ep: WebhookEndpointRecord, secretHash: string): Promise<void>;
-  listWebhookEndpoints(workspaceId?: string): Promise<Array<Omit<WebhookEndpointRecord, 'secret'>>>;
+  saveWebhookEndpoint(ep: WebhookEndpointRecord, secretCipher: string): Promise<void>;
+  listWebhookEndpoints(
+    workspaceId?: string
+  ): Promise<Array<Omit<WebhookEndpointRecord, 'secret'> & { secretCipher: string }>>;
   saveWebhookDelivery(del: WebhookDeliveryRecord): Promise<void>;
   listWebhookDeliveries(limit?: number): Promise<WebhookDeliveryRecord[]>;
   saveOtelSpans(spans: OtelSpanRecord[]): Promise<void>;
@@ -191,11 +193,11 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
     }
   }
 
-  async saveWebhookEndpoint(ep: WebhookEndpointRecord, secretHash: string): Promise<void> {
+  async saveWebhookEndpoint(ep: WebhookEndpointRecord, secretCipher: string): Promise<void> {
     await this.d1
       .prepare(
         `INSERT OR REPLACE INTO webhook_endpoints
-         (id, workspace_id, url, events_json, secret_hash, active, created_at)
+         (id, workspace_id, url, events_json, secret_cipher, active, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
@@ -203,35 +205,43 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
         ep.workspaceId,
         ep.url,
         JSON.stringify(ep.events),
-        secretHash,
+        secretCipher,
         ep.active ? 1 : 0,
         ep.createdAt
       )
       .run();
   }
 
+  /**
+   * The endpoints of a workspace, with the secret of each of them.
+   *
+   * The secret is read back so a delivery can be signed with the secret of
+   * the endpoint it names. The database keeps it encrypted.
+   */
   async listWebhookEndpoints(
     workspaceId?: string
-  ): Promise<Array<Omit<WebhookEndpointRecord, 'secret'>>> {
+  ): Promise<Array<Omit<WebhookEndpointRecord, 'secret'> & { secretCipher: string }>> {
     const res = workspaceId
       ? await this.d1
-          .prepare('SELECT id, workspace_id, url, events_json, active, created_at FROM webhook_endpoints WHERE workspace_id = ? ORDER BY created_at DESC')
+          .prepare('SELECT id, workspace_id, url, events_json, secret_cipher, active, created_at FROM webhook_endpoints WHERE workspace_id = ? ORDER BY created_at DESC')
           .bind(workspaceId)
           .all<{
             id: string;
             workspace_id: string;
             url: string;
             events_json: string;
+            secret_cipher: string;
             active: number;
             created_at: string;
           }>()
       : await this.d1
-          .prepare('SELECT id, workspace_id, url, events_json, active, created_at FROM webhook_endpoints ORDER BY created_at DESC')
+          .prepare('SELECT id, workspace_id, url, events_json, secret_cipher, active, created_at FROM webhook_endpoints ORDER BY created_at DESC')
           .all<{
             id: string;
             workspace_id: string;
             url: string;
             events_json: string;
+            secret_cipher: string;
             active: number;
             created_at: string;
           }>();
@@ -241,6 +251,7 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
       workspaceId: r.workspace_id,
       url: r.url,
       events: JSON.parse(r.events_json) as string[],
+      secretCipher: r.secret_cipher,
       active: r.active === 1,
       createdAt: r.created_at,
     }));

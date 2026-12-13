@@ -58,6 +58,37 @@ func TestATimestampThatIsNotATimestampIsRefused(t *testing.T) {
 	}
 }
 
+// TestASecretThatIsCutShortCannotBeChecked
+//
+// The secret of an endpoint used to be cut short before it was given to the
+// subscriber, so the subscriber had no way of checking the signature of a
+// delivery it received.
+func TestASecretThatIsCutShortCannotBeChecked(t *testing.T) {
+	hub := NewHub([]byte("test-webhook-hmac-secret-256bit"))
+	ep, secret, err := hub.Register("ws-studio-zero", "https://hooks.craft-ops.example/v1/events", nil)
+	if err != nil {
+		t.Fatalf("the endpoint was refused: %v", err)
+	}
+
+	if !strings.HasPrefix(secret, "whsec_") {
+		t.Errorf("the secret %q is not a secret of an endpoint", secret)
+	}
+	if len(secret) < 32 {
+		t.Errorf("the secret is %d characters long, which is too short to check a signature with", len(secret))
+	}
+	if strings.Contains(secret, "...") {
+		t.Errorf("the secret %q is cut short", secret)
+	}
+
+	// The secret the subscriber holds is the one the delivery is signed with.
+	timestamp := strconv.FormatInt(time.Now().UTC().Unix(), 10)
+	body := `{"eventType":"brain.task.synced"}`
+	signature := SignPayload([]byte(ep.secret), timestamp, body)
+	if !VerifySignature([]byte(secret), timestamp, body, signature) {
+		t.Error("the subscriber cannot check the signature of a delivery with the secret it was given")
+	}
+}
+
 // TestADeliveryReachesTheEndpoint
 //
 // The delivery used to be recorded with a fixed status of 202 and nothing
@@ -85,7 +116,7 @@ func TestADeliveryReachesTheEndpoint(t *testing.T) {
 		Active: true,
 		secret: "test-webhook-hmac-secret-256bit",
 	}
-	timestamp := time.Now().UTC().Format(time.RFC3339)
+	timestamp := strconv.FormatInt(time.Now().UTC().Unix(), 10)
 	body := `{"hello":"world"}`
 	signature := SignPayload([]byte(ep.secret), timestamp, body)
 
@@ -122,7 +153,7 @@ func TestADeliveryThatCannotReachItsEndpointIsReportedAsSuch(t *testing.T) {
 		Active: true,
 		secret: "test-webhook-hmac-secret-256bit",
 	}
-	timestamp := time.Now().UTC().Format(time.RFC3339)
+	timestamp := strconv.FormatInt(time.Now().UTC().Unix(), 10)
 	body := `{"hello":"world"}`
 	signature := SignPayload([]byte(ep.secret), timestamp, body)
 

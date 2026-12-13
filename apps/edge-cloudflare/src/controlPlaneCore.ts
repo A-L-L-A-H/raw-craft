@@ -200,6 +200,65 @@ export function computeWebhookSignature(secret: string, timestamp: string, rawBo
   return `sha256=${mac}`;
 }
 
+/**
+ * The secret of an endpoint, kept in the database.
+ *
+ * The database used to keep only the hash of the secret, and the hash was
+ * never read. A delivery had to be signed with the master secret then, while
+ * the subscriber holds the secret of its own endpoint, so the subscriber
+ * could not check the signature of anything it received.
+ *
+ * The secret is kept encrypted with a key that comes from the master secret,
+ * so the delivery to an endpoint can be signed with the secret of that
+ * endpoint, the way the Go plane does it.
+ */
+export function encryptWebhookSecret(secret: string, masterSecret: string): string {
+  const key = crypto.createHash('sha256').update(`craft-webhook-secret:${masterSecret}`).digest();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const sealed = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `v1:${iv.toString('base64')}:${tag.toString('base64')}:${sealed.toString('base64')}`;
+}
+
+/**
+ * Reads back the secret of an endpoint.
+ *
+ * A secret that was kept by an older version of the database, which kept
+ * only the hash of it, cannot be read back, and the caller is told so.
+ */
+export function decryptWebhookSecret(
+  stored: string,
+  masterSecret: string
+): { ok: true; secret: string } | { ok: false; reason: string } {
+  if (!stored.startsWith('v1:')) {
+    return {
+      ok: false,
+      reason: 'The secret of this endpoint was kept as a hash and cannot be read back.',
+    };
+  }
+  const [, ivB64, tagB64, sealedB64] = stored.split(':');
+  if (!ivB64 || !tagB64 || !sealedB64) {
+    return { ok: false, reason: 'The stored secret of this endpoint is malformed.' };
+  }
+  try {
+    const key = crypto.createHash('sha256').update(`craft-webhook-secret:${masterSecret}`).digest();
+    const decipher = crypto.createDecipheriv(
+      'aes-256-gcm',
+      key,
+      Buffer.from(ivB64, 'base64')
+    );
+    decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
+    const opened = Buffer.concat([
+      decipher.update(Buffer.from(sealedB64, 'base64')),
+      decipher.final(),
+    ]);
+    return { ok: true, secret: opened.toString('utf8') };
+  } catch {
+    return { ok: false, reason: 'The stored secret of this endpoint could not be opened.' };
+  }
+}
+
 export function verifyWebhookSignature(params: {
   secret: string;
   timestamp: string;
@@ -455,7 +514,7 @@ export class CraftControlPlaneEngine {
     workspaceId: string;
     url: string;
     events: string[];
-  }): { endpoint: Omit<WebhookEndpointRecord, 'secret'>; signingSecretPreview: string } {
+  }): { endpoint: Omit<WebhookEndpointRecord, 'secret'>; signingSecret: string } {
     const check = validateSafeWebhookUrl(input.url);
     if (!check.ok) {
       throw new Error(check.reason);
@@ -474,7 +533,9 @@ export class CraftControlPlaneEngine {
     const { secret: _hidden, ...safeEp } = ep;
     return {
       endpoint: safeEp,
-      signingSecretPreview: `${secret.slice(0, 10)}…`,
+      // The secret is given whole and once. It used to be cut short, so the
+      // subscriber had no way of checking the signature of a delivery.
+      signingSecret: secret,
     };
   }
 

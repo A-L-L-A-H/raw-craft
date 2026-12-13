@@ -268,7 +268,7 @@ export function WebhookHubPanel({
       }),
     onSuccess: (res) => {
       setFormError(null);
-      setLastSecret(res.signingSecretPreview);
+      setLastSecret(res.signingSecret);
       void queryClient.invalidateQueries({ queryKey: ['control-plane', 'webhooks'] });
       onNotify(`Registered HTTPS webhook endpoint ${res.endpoint.url}`);
     },

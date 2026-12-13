@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS webhook_endpoints (
   workspace_id TEXT NOT NULL,
   url TEXT NOT NULL,
   events_json TEXT NOT NULL,
-  secret_hash TEXT NOT NULL,
+  secret_cipher TEXT NOT NULL,
   active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL
 );
