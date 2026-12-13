@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { CodingAgentOrchestrator } from '../../apps/coding-agent/ts-cli/src/index.ts';
 import cloudflareWorker from '../../apps/edge-cloudflare/src/worker.ts';
+import { CraftControlPlaneEngine } from '../../apps/edge-cloudflare/src/controlPlaneCore.ts';
 import { createSqliteControlPlaneEngine } from '../../apps/api/src/bridge/controlPlaneStore.ts';
 import {
   createLocalSqliteD1Adapter,
@@ -139,25 +140,70 @@ test('Phase 2 Cloudflare Worker + D1ControlPlaneStore persists OIDC PKCE + revoc
     assert.equal(health.storageBackend, 'cloudflare-d1');
     assert.equal(health.d1Bound, true);
 
-    // 2. OIDC PKCE S256 authorize -> token -> userinfo -> revoke
+    // 2. The authorization of a client needs a caller.
+    //
+    // The edge worker used to take the identity of the operator from the
+    // body of the request, so an anonymous caller could ask for a code that
+    // carried a role they chose for themselves.
     const verifier = 'craft-pkce-verifier-99bellum-d1-test';
     const challenge = pkceS256(verifier);
-    const authRes = await cloudflareWorker.fetch(
+    const authorizeBody = {
+      clientId: 'craft-web-os',
+      redirectUri: 'http://localhost:3000/auth/callback',
+      codeChallenge: challenge,
+      codeChallengeMethod: 'S256',
+    };
+
+    const anonymousRes = await cloudflareWorker.fetch(
       new Request('https://edge-test.craft.dev/oauth/authorize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          clientId: 'craft-web-os',
-          redirectUri: 'http://localhost:3000/auth/callback',
-          codeChallenge: challenge,
-          codeChallengeMethod: 'S256',
+          ...authorizeBody,
           user: {
-            id: 'usr-edge-admin',
-            email: 'admin@craft.dev',
-            name: 'Edge Admin',
+            id: 'usr-attacker',
+            email: 'attacker@craft.dev',
+            name: 'Attacker',
             role: 'Admin',
           },
         }),
+      }),
+      env
+    );
+    assert.equal(
+      anonymousRes.status,
+      401,
+      'a caller without a token may not authorize a client'
+    );
+
+    // The operator signs in first, and the identity of that token is the
+    // identity the code carries.
+    const operatorToken = new CraftControlPlaneEngine({
+      store: new Map() as never,
+      issuer: 'https://edge-test.craft.dev',
+      signingKey: env.OIDC_SIGNING_KEY,
+      webhookMasterSecret: env.WEBHOOK_SIGNING_SECRET,
+    }).signJwt({
+      iss: 'https://edge-test.craft.dev',
+      sub: 'usr-edge-admin',
+      aud: 'craft-web-os',
+      jti: `at_edge_admin_${Date.now()}`,
+      email: 'admin@craft.dev',
+      name: 'Edge Admin',
+      role: 'Admin',
+      scope: 'openid profile craft:role',
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+
+    const authRes = await cloudflareWorker.fetch(
+      new Request('https://edge-test.craft.dev/oauth/authorize', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${operatorToken}`,
+        },
+        body: JSON.stringify(authorizeBody),
       }),
       env
     );

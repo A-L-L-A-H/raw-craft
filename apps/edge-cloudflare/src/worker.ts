@@ -56,6 +56,53 @@ function timingSafeStrEqual(a: string, b: string): boolean {
 }
 
 /**
+ * The identity of a caller.
+ *
+ * The role is part of it, because the role decides what the caller may do,
+ * so it is read from the token the caller carries and never from the body
+ * of a request.
+ */
+interface EdgeCaller {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+}
+
+/**
+ * The identity of the caller of a request.
+ *
+ * A caller is either an operator with a valid access token or a service
+ * holding the ingest token. Without either there is no caller, and the
+ * caller decides what the request may do.
+ */
+async function resolveCaller(
+  request: Request,
+  env: CloudflareEnv,
+  engine: CraftControlPlaneEngine,
+  d1Store: D1ControlPlaneStore | null
+): Promise<EdgeCaller | null> {
+  const bearer = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() ?? '';
+  if (!bearer) return null;
+
+  // A service that holds the ingest token acts on its own behalf.
+  if (env.CRAFT_INGEST_TOKEN && timingSafeStrEqual(bearer, env.CRAFT_INGEST_TOKEN)) {
+    return { id: 'craft-service', email: 'service@craft.local', name: 'CRAFT Service', role: 'Service' };
+  }
+
+  const claims = engine.verifyJwt(bearer);
+  if (!claims) return null;
+  if (d1Store && (await d1Store.isTokenRevoked(claims.jti))) return null;
+
+  return {
+    id: claims.sub,
+    email: claims.email,
+    name: claims.name,
+    role: claims.role,
+  };
+}
+
+/**
  * Cloudflare Worker Entrypoint — CRAFT Phase 2 Centralized Edge Control Plane:
  * - Persists to Cloudflare D1 (`CONTROL_PLANE_DB`) + KV (`OIDC_SESSIONS_KV`) when bound,
  *   with automatic in-memory fallback for zero-config unit tests.
@@ -118,11 +165,18 @@ export default {
           codeChallenge: string;
           codeChallengeMethod?: string;
           scope?: string;
-          user: { id: string; email: string; name: string; role: string };
         };
 
-        if (!d1Store) {
-          return json(engine.issueAuthorizationCode(body), 201);
+        // The caller has to say who they are. The identity is taken from the
+        // token they carry, never from the request, so an anonymous caller
+        // cannot ask for an authorization code that carries a role they
+        // chose for themselves.
+        const caller = await resolveCaller(request, env, engine, d1Store);
+        if (!caller) {
+          return json(
+            { error: 'unauthorized', message: 'Authentication required to authorize OIDC client.' },
+            401
+          );
         }
 
         const client = ALLOWED_CLIENTS.get(body.clientId);
@@ -138,13 +192,27 @@ export default {
         const code = `craft_ac_${crypto.randomBytes(24).toString('hex')}`;
         const expiresAt = new Date(Date.now() + 60_000).toISOString();
 
+        if (!d1Store) {
+          return json(
+            engine.issueAuthorizationCode({
+              clientId: body.clientId,
+              redirectUri: body.redirectUri,
+              codeChallenge: body.codeChallenge,
+              codeChallengeMethod: body.codeChallengeMethod,
+              scope: body.scope,
+              user: caller,
+            }),
+            201
+          );
+        }
+
         await d1Store.saveAuthCode({
           code,
           clientId: body.clientId,
-          userId: body.user.id,
-          email: body.user.email,
-          name: body.user.name,
-          role: body.user.role,
+          userId: caller.id,
+          email: caller.email,
+          name: caller.name,
+          role: caller.role,
           scope,
           redirectUri: body.redirectUri,
           codeChallenge: body.codeChallenge,
