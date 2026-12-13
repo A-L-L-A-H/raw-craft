@@ -296,6 +296,85 @@ export function runArchitectureBoundaryCheck(rootDir = ROOT): { ok: boolean; err
     }
   }
 
+  // The two Rust processes have distinct domains, and neither is a shadow of
+  // the other. The sidecar is stateless and serves the compute routes; the
+  // core server holds the database and serves the core routes. ADR-003
+  // states the decision.
+  {
+    const manifestPath = path.join(rootDir, 'apps', 'server', 'craft.manifest.json');
+    const adrPath = path.join(rootDir, 'brain', 'decisions', 'ADR-003-two-rust-processes.md');
+
+    if (!fs.existsSync(adrPath)) {
+      errors.push(
+        'Missing brain/decisions/ADR-003-two-rust-processes.md. The decision about the two Rust processes has to be written down.'
+      );
+    }
+
+    if (fs.existsSync(manifestPath)) {
+      const serverManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+        processes?: Array<{
+          id: string;
+          prefix: string;
+          addressVariable: string;
+          ownsDatabase: boolean;
+          routes?: string[];
+        }>;
+      };
+
+      const processes = serverManifest.processes ?? [];
+      if (processes.length !== 2) {
+        errors.push(
+          `apps/server/craft.manifest.json must describe both Rust processes, but it describes ${processes.length}.`
+        );
+      }
+
+      const core = processes.find((p) => p.id === 'core-server');
+      const sidecar = processes.find((p) => p.id === 'compute-sidecar');
+
+      if (!core || !sidecar) {
+        errors.push(
+          'apps/server/craft.manifest.json must name the core server and the compute sidecar.'
+        );
+      } else {
+        if (core.prefix === sidecar.prefix) {
+          errors.push(
+            `The two Rust processes share the prefix "${core.prefix}", so a caller cannot tell them apart.`
+          );
+        }
+        if (core.addressVariable === sidecar.addressVariable) {
+          errors.push(
+            'The two Rust processes share an address variable, so a caller cannot tell them apart.'
+          );
+        }
+        if (sidecar.ownsDatabase) {
+          errors.push(
+            'The compute sidecar must not own a database; it is a pure function of its payload.'
+          );
+        }
+        if (!core.ownsDatabase) {
+          errors.push('The core server owns the database.');
+        }
+
+        // The routes of the sidecar are compute routes, and the routes of
+        // the core server are core routes.
+        for (const route of sidecar.routes ?? []) {
+          if (!route.includes('/compute/')) {
+            errors.push(
+              `The compute sidecar claims the route ${route}, which is not a compute route.`
+            );
+          }
+        }
+        for (const route of core.routes ?? []) {
+          if (!route.includes('/api/core/')) {
+            errors.push(
+              `The core server claims the route ${route}, which is not a core route.`
+            );
+          }
+        }
+      }
+    }
+  }
+
   // 1. Dynamic Workspace Registry & Mandatory craft.manifest.json Guard (zero orphan workspaces)
   const registryPath = path.join(rootDir, 'contracts', 'workspace-registry.json');
   let registry: WorkspaceRegistryDoc | null = null;
