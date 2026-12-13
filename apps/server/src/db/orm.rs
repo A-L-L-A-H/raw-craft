@@ -785,3 +785,102 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod workspace_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use crate::db::schema_sync::sync_declarative_models;
+    use sea_orm::Database;
+
+    /// The workspaces and the work items are real records.
+    #[tokio::test]
+    async fn holds_the_workspaces_and_the_work_items() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        // A workspace is created and can be found again.
+        engine
+            .create(
+                "craft.workspace",
+                &serde_json::json!({ "slug": "ws-probe", "name": "Probe", "motto": "Look" }),
+                None,
+            )
+            .await
+            .expect("the workspace is created");
+
+        let workspaces = engine
+            .search("craft.workspace", &OrmSearchOptions::default())
+            .await
+            .expect("the workspaces are readable");
+        assert_eq!(
+            workspaces.len(),
+            1,
+            "the workspace that was created is there"
+        );
+
+        // A work item belongs to a workspace and is found by it.
+        engine
+            .create(
+                "craft.work_item",
+                &serde_json::json!({
+                    "title": "A task",
+                    "destination_slug": "mission-yard",
+                    "kind": "task",
+                    "status": "open",
+                    "priority": "normal",
+                }),
+                Some("ws-probe"),
+            )
+            .await
+            .expect("the work item is created");
+
+        let items = engine
+            .search(
+                "craft.work_item",
+                &OrmSearchOptions {
+                    workspace_id: Some("ws-probe".to_string()),
+                    ..OrmSearchOptions::default()
+                },
+            )
+            .await
+            .expect("the work items are readable");
+        assert_eq!(items.len(), 1, "the work item is there");
+
+        // A search that names a world finds only the items of that world.
+        let for_mission_yard = engine
+            .search(
+                "craft.work_item",
+                &OrmSearchOptions {
+                    workspace_id: Some("ws-probe".to_string()),
+                    filters: vec![(
+                        "destination_slug".to_string(),
+                        serde_json::json!("mission-yard"),
+                    )],
+                    ..OrmSearchOptions::default()
+                },
+            )
+            .await
+            .expect("the work items are readable");
+        assert_eq!(for_mission_yard.len(), 1);
+
+        let for_garage = engine
+            .search(
+                "craft.work_item",
+                &OrmSearchOptions {
+                    workspace_id: Some("ws-probe".to_string()),
+                    filters: vec![("destination_slug".to_string(), serde_json::json!("garage"))],
+                    ..OrmSearchOptions::default()
+                },
+            )
+            .await
+            .expect("the work items are readable");
+        assert_eq!(for_garage.len(), 0, "a world that holds nothing is empty");
+    }
+}

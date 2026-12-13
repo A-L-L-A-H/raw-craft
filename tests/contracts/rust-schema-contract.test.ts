@@ -90,7 +90,7 @@ test('The schema the server creates holds every model of the contract', () => {
   }
 
   assert.equal(
-    source.includes('DEFAULT_MODELS_COUNT'),
+    /DEFAULT_MODELS_COUNT|DEFAULT_ADDONS_COUNT/.test(source),
     false,
     'the server counts its models from the contract rather than from a constant'
   );

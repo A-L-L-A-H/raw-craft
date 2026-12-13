@@ -82,6 +82,48 @@ test('The Rust server reads its models from the contract', () => {
   );
 });
 
+test('No handler of the Rust server answers with a literal', () => {
+  const files = fs.readdirSync(SERVER_CONTROLLERS).filter((f) => f.endsWith('.rs'));
+  const offenders: string[] = [];
+
+  for (const file of files) {
+    const source = fs.readFileSync(path.join(SERVER_CONTROLLERS, file), 'utf8');
+    const handlers = source.split(/pub async fn /).slice(1);
+
+    for (const handler of handlers) {
+      const name = handler.slice(0, handler.indexOf('(')).trim();
+      if (!name || name.startsWith('routes')) continue;
+
+      // A handler that reaches the engine, the contract or the database
+      // directly is real. One that does not is answering from a literal.
+      const reaches =
+        handler.includes('OrmEngine') ||
+        handler.includes('load_addons_contract') ||
+        handler.includes('ctx.db');
+      if (!reaches) {
+        offenders.push(`${file}: ${name}`);
+        continue;
+      }
+
+      // A handler that returns an empty list is still a literal, even when
+      // it holds the connection.
+      if (
+        /json!\(\{\s*"(records|items|events|workspaces|notifications|models)"\s*:\s*\[\]/.test(
+          handler
+        )
+      ) {
+        offenders.push(`${file}: ${name} answers with an empty list`);
+      }
+    }
+  }
+
+  assert.deepEqual(
+    offenders,
+    [],
+    `every handler of the Rust server has to reach the data: ${offenders.join(', ')}`
+  );
+});
+
 test('The Rust server carries out the actions a model declares', () => {
   const actions = fs.readFileSync(path.join(SERVER_DB, 'actions.rs'), 'utf8');
 
