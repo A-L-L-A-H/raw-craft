@@ -174,6 +174,26 @@ export class CraftTransport {
     return (await res.json()) as T;
   }
 
+  /**
+   * Fetches a route that answers with text rather than with JSON, such as the
+   * generated API documentation.
+   */
+  async requestText(
+    path: string,
+    init?: RequestInit & { bearerToken?: string }
+  ): Promise<string> {
+    const url = this.resolveUrl(path);
+    const { bearerToken, ...rest } = init ?? {};
+    const res = await this.executeFetch(url, {
+      ...rest,
+      headers: this.buildHeaders(rest.headers, bearerToken),
+    });
+    if (!res.ok) {
+      throw await this.parseError(res, path);
+    }
+    return await res.text();
+  }
+
   async requestControlPlaneJson<T>(
     cpPath: string,
     init?: RequestInit & { bearerToken?: string }

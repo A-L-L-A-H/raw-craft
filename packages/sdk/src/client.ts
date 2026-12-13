@@ -17,6 +17,14 @@ import { CraftTransport } from './transport.ts';
 import { createMegaWaveDomains } from './domains/megaWaveDomains.ts';
 import type {
   AddonSummary,
+  DataPlaneHealthDto,
+  GraphAnalysisDto,
+  LedgerEntryInputDto,
+  LedgerReconciliationDto,
+  ObservatorySummaryDto,
+  PlanesTopologyDto,
+  RbacEvaluationDto,
+  WorkflowPlanDto,
   AgentProposalDto,
   AgentSkillDto,
   AiSessionDto,
@@ -65,6 +73,10 @@ export function createCraftSdk(config?: CraftSdkConfig) {
   const system = {
     getHealth: () => transport.requestJson<HealthStatus>('/api/health'),
     getMeta: () => transport.requestJson<MetaInfo>('/api/meta'),
+    getDataPlaneHealth: () =>
+      transport.requestJson<DataPlaneHealthDto>('/api/data-plane/health'),
+    getPlanesTopology: () => transport.requestJson<PlanesTopologyDto>('/api/planes/topology'),
+    getApiDocs: () => transport.requestText('/api/docs'),
     getRouteContract: (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', routePath: string) =>
       getFastifyZodContract(method, routePath),
   };
@@ -154,6 +166,10 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         identity: IdentityStatusDto;
         installedPlugins: InstalledPluginRecord[];
       }>('/api/marketplace/catalog'),
+    getObservatorySummary: (workspaceId = 'ws-studio-zero') =>
+      transport.requestJson<ObservatorySummaryDto>(
+        `/api/plugins/observatory/summary?workspaceId=${encodeURIComponent(workspaceId)}`
+      ),
     install: (pluginId: string, workspaceId: string) =>
       transport.requestJson<{
         installed: InstalledPluginRecord | null;
@@ -558,6 +574,27 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       transport.requestControlPlaneJson<{ deliveries: WebhookDeliveryDto[] }>(
         '/webhooks/deliveries'
       ),
+    receiveInboundWebhook: (
+      source: string,
+      payload: {
+        eventType: string;
+        timestamp: string;
+        signature: string;
+        rawBody: string;
+      }
+    ) =>
+      transport.requestControlPlaneJson<{
+        accepted: boolean;
+        delivery: WebhookDeliveryDto;
+      }>(`/webhooks/inbound/${encodeURIComponent(source)}`, {
+        method: 'POST',
+        headers: {
+          'x-craft-event': payload.eventType,
+          'x-craft-timestamp': payload.timestamp,
+          'x-craft-signature-256': payload.signature,
+        },
+        body: payload.rawBody,
+      }),
     getDxSummary: () => transport.requestControlPlaneJson<DxTelemetrySummaryDto>('/v1/dx/summary'),
     ingestTraces: (payload: Record<string, unknown>, bearerToken?: string) =>
       transport.requestControlPlaneJson<{ acceptedSpans: number }>('/v1/traces', {
@@ -942,6 +979,26 @@ export function createCraftSdk(config?: CraftSdkConfig) {
           createdAt: string;
         }>;
       }>('/api/audit/chain'),
+    evaluateRbac: (payload: { role: string; worldSlug: string; mode: 'read' | 'write' }) =>
+      transport.requestJson<RbacEvaluationDto>('/api/compute/rbac/evaluate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    reconcileLedger: (entries: LedgerEntryInputDto[]) =>
+      transport.requestJson<LedgerReconciliationDto>('/api/compute/reconcile', {
+        method: 'POST',
+        body: JSON.stringify({ entries }),
+      }),
+    buildWorkflowPlan: (code: string) =>
+      transport.requestJson<WorkflowPlanDto>('/api/compute/workflow/plan', {
+        method: 'POST',
+        body: JSON.stringify({ code }),
+      }),
+    analyzeGraph: (payload: { worldSlug?: string; limit?: number }) =>
+      transport.requestJson<GraphAnalysisDto>('/api/compute/graph/analyze', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
   };
 
   /** Flat convenience facade preserving 1-to-1 ergonomics for screens migrating from craftApi. */
@@ -962,6 +1019,15 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     listAddons: addons.list,
     toggleAddon: addons.toggle,
     getMarketplaceCatalog: marketplace.getCatalog,
+    getObservatorySummary: marketplace.getObservatorySummary,
+    getDataPlaneHealth: system.getDataPlaneHealth,
+    getPlanesTopology: system.getPlanesTopology,
+    getApiDocs: system.getApiDocs,
+    evaluateRbac: compute.evaluateRbac,
+    reconcileLedger: compute.reconcileLedger,
+    buildWorkflowPlan: compute.buildWorkflowPlan,
+    analyzeGraph: compute.analyzeGraph,
+    receiveInboundWebhook: controlPlane.receiveInboundWebhook,
     installMarketplacePlugin: marketplace.install,
     toggleMarketplacePlugin: marketplace.toggle,
     uninstallMarketplacePlugin: marketplace.uninstall,

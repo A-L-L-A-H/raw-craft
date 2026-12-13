@@ -746,3 +746,97 @@ export interface WasmInvokeResultDto {
   descriptor: import('@craft/kernel').CraftWasmDescriptor;
 }
 
+
+// ---------------------------------------------------------------------------
+// Data plane topology, the observatory summary and the compute kernels
+// ---------------------------------------------------------------------------
+
+export interface DataPlaneHealthDto {
+  status: string;
+  service: string;
+  plane: 'data-plane';
+  runtime: 'fastify';
+  isolatedWorkspace: string;
+  database: {
+    engine: string;
+    connected: boolean;
+    modelsSynced: number;
+    addonsLoaded: number;
+    path: string;
+  };
+}
+
+export interface PlanesTopologyDto {
+  rootSrcRemoved: boolean;
+  pureRustCoreServer: boolean;
+  contracts: {
+    schemaVersion: string;
+    masterChecksum: string;
+    totalContractedRoutes: number;
+    registeredApps: number;
+    registeredPackages: number;
+    registeredCrates: number;
+  };
+  planes: {
+    web: { workspace: 'apps/web' };
+    apiDataPlane: { workspace: 'apps/api' };
+    controlPlane: { workspace: 'apps/control-plane' };
+    coreServer: { workspace: 'apps/server' };
+  };
+  compute: { reachable: boolean; mode: string; activeEngine: string };
+  controlPlaneGo: { reachable: boolean; baseUrl: string | null };
+}
+
+export interface ObservatorySummaryDto {
+  pluginId: string;
+  addonId: string;
+  workspaceId: string;
+  declaredSlots: string[];
+  ormCounts: { metrics: number; pipelines: number };
+  liveEventCounters: Record<string, number>;
+  lastEventAt: string | null;
+}
+
+export interface ComputeEngineSourceDto {
+  engine: 'rust-compute' | 'ts-parity-fallback';
+}
+
+export interface RbacEvaluationDto extends ComputeEngineSourceDto {
+  allowed: boolean;
+  role: string;
+  worldSlug: string;
+  sensitivity: string;
+  reason: string | null;
+}
+
+export interface LedgerReconciliationDto extends ComputeEngineSourceDto {
+  balanced: boolean;
+  totalDebitCents: string;
+  totalCreditCents: string;
+  varianceCents: string;
+  entryCount: number;
+  checksum: string;
+}
+
+export interface WorkflowPlanDto extends ComputeEngineSourceDto {
+  code: string;
+  name: string;
+  acyclic: boolean;
+  steps: string[];
+}
+
+export interface GraphAnalysisDto extends ComputeEngineSourceDto {
+  scores: Array<{
+    worldSlug: string;
+    degree: number;
+    queueDepth: number;
+    riskScore: number;
+  }>;
+}
+
+export interface LedgerEntryInputDto {
+  refCode: string;
+  debitCents: number | string;
+  creditCents: number | string;
+  currency: string;
+}
