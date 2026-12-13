@@ -1,171 +1,13 @@
 import {
   BELLUM_EXPANSION_WORLDS,
-  fields,
-  resolveBlueprintArchetype,
   type AddonDefinition,
   type BellumExpansionWorldMeta,
-  type BlueprintArchetype,
-  type SelectionOption,
 } from '@craft/kernel';
-
-interface ArchetypeSchemaProfile {
-  codeLabel: string;
-  ownerLabel: string;
-  metricLabel: string;
-  metricType: 'currency' | 'integer';
-  stages: readonly SelectionOption[];
-  advanceLabel: string;
-  resolveLabel: string;
-  defaultOwners: readonly string[];
-  metricSamples: readonly (string | number)[];
-}
-
-const ARCHETYPE_PROFILES: Record<BlueprintArchetype, ArchetypeSchemaProfile> = {
-  governance: {
-    codeLabel: 'Charter / Objective',
-    ownerLabel: 'Executive Owner',
-    metricLabel: 'Target Score (%)',
-    metricType: 'integer',
-    stages: [
-      { value: 'Draft', label: 'Draft' },
-      { value: 'In Review', label: 'In Review' },
-      { value: 'Active', label: 'Active' },
-      { value: 'Ratified', label: 'Ratified' },
-    ],
-    advanceLabel: 'Advance Stage',
-    resolveLabel: 'Ratify',
-    defaultOwners: ['Mina K.', 'Taro N.', 'Hiroshi K.'],
-    metricSamples: [94, 82, 100],
-  },
-  engineering: {
-    codeLabel: 'Artifact / Pipeline',
-    ownerLabel: 'Lead Engineer',
-    metricLabel: 'Coverage / Checks',
-    metricType: 'integer',
-    stages: [
-      { value: 'Queued', label: 'Queued' },
-      { value: 'Running', label: 'Running' },
-      { value: 'Verified', label: 'Verified' },
-      { value: 'Shipped', label: 'Shipped' },
-    ],
-    advanceLabel: 'Promote Stage',
-    resolveLabel: 'Ship',
-    defaultOwners: ['Kade R.', 'Sora T.', 'Devon L.'],
-    metricSamples: [98, 42, 128],
-  },
-  'agent-ai': {
-    codeLabel: 'Agent / Model Spec',
-    ownerLabel: 'AI Operator',
-    metricLabel: 'Eval Score / Runs',
-    metricType: 'integer',
-    stages: [
-      { value: 'Staging', label: 'Staging' },
-      { value: 'Evaluating', label: 'Evaluating' },
-      { value: 'Approved', label: 'Approved' },
-      { value: 'Live', label: 'Live' },
-    ],
-    advanceLabel: 'Advance Gate',
-    resolveLabel: 'Promote Live',
-    defaultOwners: ['Sora T.', 'Patchbot-04', 'Mina K.'],
-    metricSamples: [96, 89, 100],
-  },
-  'finance-ledger': {
-    codeLabel: 'Ledger / Batch Entry',
-    ownerLabel: 'Controller',
-    metricLabel: 'Amount (USD)',
-    metricType: 'currency',
-    stages: [
-      { value: 'Draft', label: 'Draft' },
-      { value: 'Audited', label: 'Audited' },
-      { value: 'Approved', label: 'Approved' },
-      { value: 'Settled', label: 'Settled' },
-    ],
-    advanceLabel: 'Advance Close',
-    resolveLabel: 'Mark Settled',
-    defaultOwners: ['Mina K.', 'LedgerWatch-01', 'Taro N.'],
-    metricSamples: ['$84,000', '$46,500', '$19,200'],
-  },
-  'revenue-commerce': {
-    codeLabel: 'Account / Order',
-    ownerLabel: 'Commercial Lead',
-    metricLabel: 'Value (USD)',
-    metricType: 'currency',
-    stages: [
-      { value: 'Open', label: 'Open' },
-      { value: 'Qualified', label: 'Qualified' },
-      { value: 'Committed', label: 'Committed' },
-      { value: 'Fulfilled', label: 'Fulfilled' },
-    ],
-    advanceLabel: 'Advance Pipeline',
-    resolveLabel: 'Mark Fulfilled',
-    defaultOwners: ['Kenji S.', 'Taro N.', 'HarborBot-02'],
-    metricSamples: ['$62,000', '$28,400', '$14,900'],
-  },
-  'people-culture': {
-    codeLabel: 'Record / Program',
-    ownerLabel: 'People Lead',
-    metricLabel: 'Participants / Units',
-    metricType: 'integer',
-    stages: [
-      { value: 'Draft', label: 'Draft' },
-      { value: 'In Progress', label: 'In Progress' },
-      { value: 'Reviewed', label: 'Reviewed' },
-      { value: 'Completed', label: 'Completed' },
-    ],
-    advanceLabel: 'Advance Cycle',
-    resolveLabel: 'Complete',
-    defaultOwners: ['Rina V.', 'Mina K.', 'Taro N.'],
-    metricSamples: [24, 18, 65],
-  },
-  'supply-physical': {
-    codeLabel: 'Lot / Shipment / Order',
-    ownerLabel: 'Operations Lead',
-    metricLabel: 'Units / Qty',
-    metricType: 'integer',
-    stages: [
-      { value: 'Scheduled', label: 'Scheduled' },
-      { value: 'In Transit', label: 'In Transit' },
-      { value: 'Inspected', label: 'Inspected' },
-      { value: 'Cleared', label: 'Cleared' },
-    ],
-    advanceLabel: 'Advance Flow',
-    resolveLabel: 'Clear Lot',
-    defaultOwners: ['Taro N.', 'FreightBot-09', 'Kade R.'],
-    metricSamples: [480, 125, 960],
-  },
-  'data-observability': {
-    codeLabel: 'Pipeline / Monitor',
-    ownerLabel: 'Platform SRE',
-    metricLabel: 'Nodes / SLA (%)',
-    metricType: 'integer',
-    stages: [
-      { value: 'Detecting', label: 'Detecting' },
-      { value: 'Calibrating', label: 'Calibrating' },
-      { value: 'Verified', label: 'Verified' },
-      { value: 'Nominal', label: 'Nominal' },
-    ],
-    advanceLabel: 'Advance Check',
-    resolveLabel: 'Mark Nominal',
-    defaultOwners: ['InfraBot-07', 'Kade R.', 'Sora T.'],
-    metricSamples: [99, 16, 100],
-  },
-  'security-legal': {
-    codeLabel: 'Policy / Matter / Control',
-    ownerLabel: 'Governance Lead',
-    metricLabel: 'Controls / Risk',
-    metricType: 'integer',
-    stages: [
-      { value: 'Open', label: 'Open' },
-      { value: 'Under Review', label: 'Under Review' },
-      { value: 'Mitigated', label: 'Mitigated' },
-      { value: 'Certified', label: 'Certified' },
-    ],
-    advanceLabel: 'Advance Control',
-    resolveLabel: 'Certify',
-    defaultOwners: ['Aiko M.', 'Mina K.', 'GuardBot-03'],
-    metricSamples: [18, 42, 100],
-  },
-};
+import {
+  deriveExpansionWorldModel,
+  deriveExpansionWorldSchema,
+  deriveExpansionWorldViews,
+} from './bellumWorldSchemas.ts';
 
 /** Hand-crafted high-priority seed overrides for flagship operational sub-worlds */
 const FLAGSHIP_SEED_OVERRIDES: Record<
@@ -343,19 +185,43 @@ function slugToSafeToken(slug: string): string {
 
 function buildExpansionAddon(sub: BellumExpansionWorldMeta): AddonDefinition {
   const safeToken = slugToSafeToken(sub.slug);
-  const archetype = resolveBlueprintArchetype(sub.slug);
-  const profile = ARCHETYPE_PROFILES[archetype];
-  const modelName = `bellum.${safeToken}`;
-  const tableName = `bellum_${safeToken}`;
-  const primaryEntity = sub.ownedEntities[0] ?? sub.category;
-  const secondaryEntity = sub.ownedEntities[1] ?? sub.enterpriseDiscipline;
+  const schema = deriveExpansionWorldSchema(sub, safeToken);
+  const model = deriveExpansionWorldModel(sub, schema, safeToken);
+  const views = deriveExpansionWorldViews(sub, schema, model.name);
   const linkedTarget = sub.neighborSlugs[0] ?? sub.parentWorldSlug;
-  const isCurrencyMetric =
-    profile.metricType === 'currency' ||
-    sub.slug === 'payroll-mint' ||
-    sub.slug === 'capital-desk' ||
-    sub.slug === 'procurement-quay' ||
-    sub.slug === 'revenue-ledger';
+  const isCurrencyMetric = schema.metricType === 'currency';
+
+  /**
+   * Maps a stage of a hand written seed onto a stage of this world.
+   *
+   * The stages of a world are derived from the workflows it follows, so a
+   * seed that names a stage of another domain has to be placed in the stage
+   * that means the same thing here. A stage the world does not have falls
+   * back to the one it does, so a seed is never rejected for a stage that
+   * does not exist.
+   */
+  const resolveSeedStage = (wanted: string): string => {
+    const wantedLower = wanted.trim().toLowerCase();
+    const exact = schema.stages.find((s) => s.value.toLowerCase() === wantedLower);
+    if (exact) return exact.value;
+
+    // The intent of the stage, so a seed written for another domain still
+    // lands on the stage that means the same thing.
+    const intent: ReadonlyArray<[RegExp, readonly string[]]> = [
+      [/commit|won|closed|settl|paid|dispatch|ship|certif|ratif|complete|resolved/i, ['Closed', 'Verified']],
+      [/qualif|audit|review|progress|under/i, ['In Progress', 'Verified']],
+      [/draft|plan|schedul|open|pending|detect/i, ['Draft']],
+      [/approved|live|nomin|active|cleared|mitigated/i, ['Verified', 'In Progress']],
+    ];
+    for (const [pattern, candidates] of intent) {
+      if (!pattern.test(wantedLower)) continue;
+      for (const candidate of candidates) {
+        const match = schema.stages.find((s) => s.value === candidate);
+        if (match) return match.value;
+      }
+    }
+    return schema.stages[0]?.value ?? 'Draft';
+  };
 
   const flagshipSeeds = FLAGSHIP_SEED_OVERRIDES[sub.slug];
   const seedRecords = flagshipSeeds
@@ -365,16 +231,17 @@ function buildExpansionAddon(sub: BellumExpansionWorldMeta): AddonDefinition {
         title: row.title,
         owner: row.owner,
         metric: row.metric,
-        stage: row.stage,
+        stage: resolveSeedStage(row.stage),
         linked_world: linkedTarget,
+        exclusions: schema.explicitExclusions.join('; '),
         notes: row.notes,
       }))
-    : sub.ownedEntities.slice(0, 3).map((entityName, idx) => {
-        const stageOpt = profile.stages[Math.min(idx + 1, profile.stages.length - 1)].value;
-        const owner = profile.defaultOwners[idx % profile.defaultOwners.length];
+    : schema.entities.slice(0, 3).map((entityName, idx) => {
+        const stageOpt = schema.stages[Math.min(idx + 1, schema.stages.length - 1)].value;
+        const owner = schema.defaultOwners[idx % schema.defaultOwners.length];
         const metricVal = isCurrencyMetric
           ? ['$84,000', '$42,500', '$18,900'][idx % 3]
-          : profile.metricSamples[idx % profile.metricSamples.length];
+          : schema.metricSamples[idx % schema.metricSamples.length];
         return {
           id: `b${sub.number}-r${idx + 1}`,
           ref_code: `W${sub.number}-0${idx + 1}`,
@@ -383,6 +250,7 @@ function buildExpansionAddon(sub: BellumExpansionWorldMeta): AddonDefinition {
           metric: metricVal,
           stage: stageOpt,
           linked_world: sub.neighborSlugs[idx % sub.neighborSlugs.length] ?? sub.parentWorldSlug,
+          exclusions: schema.explicitExclusions.join('; '),
           notes: `Governed by ${sub.number} ${sub.name} (${sub.enterpriseDiscipline}). Connected to ${linkedTarget}.`,
         };
       });
@@ -396,74 +264,11 @@ function buildExpansionAddon(sub: BellumExpansionWorldMeta): AddonDefinition {
     depends: ['craft.base'],
     layoutPreset: 'main-rail',
     showWorldQueue: true,
-    models: [
-      {
-        name: modelName,
-        tableName,
-        label: primaryEntity,
-        pluralLabel: `${sub.name} Ledger`,
-        workspaceScoped: true,
-        recName: 'title',
-        fields: {
-          ref_code: fields.char('Ref Code', {
-            required: true,
-            default: `W${sub.number}-NEW`,
-            placeholder: `e.g. W${sub.number}-04`,
-          }),
-          title: fields.char(profile.codeLabel, {
-            required: true,
-            placeholder: `Enter ${primaryEntity} or ${secondaryEntity}…`,
-          }),
-          owner: fields.char(profile.ownerLabel, {
-            default: profile.defaultOwners[0],
-          }),
-          metric: isCurrencyMetric
-            ? fields.currency(
-                profile.metricType === 'currency' ? profile.metricLabel : 'Value (USD)',
-                { default: '$12,500' }
-              )
-            : fields.integer(profile.metricLabel, { default: 100 }),
-          stage: fields.selection('Stage', profile.stages),
-          linked_world: fields.worldRef('Linked World', { default: linkedTarget }),
-          notes: fields.text('Operational Notes', {
-            placeholder: `Context for ${sub.enterpriseDiscipline} handoff or audit trail…`,
-          }),
-        },
-        actions: [
-          {
-            name: 'advance_stage',
-            label: profile.advanceLabel,
-            variant: 'acid',
-            emitsNexusEvent: true,
-          },
-          {
-            name: 'mark_resolved',
-            label: profile.resolveLabel,
-            variant: 'primary',
-            emitsNexusEvent: true,
-          },
-        ],
-      },
-    ],
-    views: [
-      {
-        id: `bellum-${safeToken}-ledger`,
-        wingId: 'ledger',
-        title: `${primaryEntity} Ledger`,
-        subtitle: sub.description,
-        type: 'list',
-        model: modelName,
-        columns: ['ref_code', 'title', 'owner', 'metric', 'stage', 'linked_world'],
-        groupByField: 'stage',
-        rowActions: ['advance_stage', 'mark_resolved'],
-        allowCreate: true,
-        allowEdit: true,
-        allowDelete: true,
-      },
-    ],
+    models: [model],
+    views,
     seeds: [
       {
-        model: modelName,
+        model: model.name,
         workspaceId: 'ws-studio-zero',
         records: seedRecords,
       },

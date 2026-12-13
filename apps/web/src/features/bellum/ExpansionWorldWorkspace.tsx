@@ -10,15 +10,11 @@ import {
   Layers,
   Lock,
   Network,
-  Pencil,
   Plus,
   Power,
-  Search,
   Send,
   ShieldAlert,
   ShieldCheck,
-  Trash2,
-  X,
   Zap,
 } from 'lucide-react';
 import {
@@ -44,11 +40,12 @@ import {
 import type {
   AuthUserRecord,
   NexusEventRecord,
-  OrmRecord,
+  ViewSpec,
   WorkItemRecord,
 } from '@craft/kernel';
 import { CraftButton, SegmentedTabs, WorkItemRow, WorldKpiStrip } from '@craft/ui';
 import { BlueprintArchetypeBanner } from './BlueprintArchetypeBanner';
+import { AddonViewRenderer } from '../addons/AddonViewRenderer';
 import { OidcControlPlanePanel } from '../control-plane/ControlPlanePanels';
 
 interface ExpansionWorldWorkspaceProps {
@@ -132,8 +129,6 @@ export function ExpansionWorldWorkspace({
     { value: 'Active', label: 'Active' },
     { value: 'Completed', label: 'Completed' },
   ];
-  const metricField = modelDef?.fields.metric;
-  const isCurrencyMetric = metricField?.type === 'currency';
 
   const role = currentUser?.role ?? 'Operator';
   const accessPolicy = getWorldAccessPolicy(subWorld.slug);
@@ -143,32 +138,28 @@ export function ExpansionWorldWorkspace({
   const canWrite = writeCheck.allowed;
   const authorityNote = getDomainAuthorityNote(subWorld);
 
-  const isIdentityKeep = subWorld.slug === 'identity-keep';
-  const [activeTab, setActiveTab] = useState<'oidc' | 'ledger' | 'queue' | 'charter'>(
-    isIdentityKeep ? 'oidc' : 'ledger'
+  /**
+   * The views the world declares.
+   *
+   * The schema of the world decides what it keeps and how that is shown. The
+   * workspace renders those views rather than building a table of its own, so
+   * a world that owns different records shows a different screen without the
+   * screen having to know anything about the world.
+   */
+  const declaredViews = useMemo<readonly ViewSpec[]>(
+    () => craftKernel.getAddonByWorldSlug(subWorld.slug)?.views ?? [],
+    [subWorld.slug]
   );
+
+  const isIdentityKeep = subWorld.slug === 'identity-keep';
+  const [activeTab, setActiveTab] = useState<string>(isIdentityKeep ? 'oidc' : 'ledger');
+
+  // A tab that shows records keeps the export controls, whichever view it
+  // happens to be.
+  const isRecordTab = declaredViews.some((view) => (view.wingId ?? view.id) === activeTab);
   useEffect(() => {
     setActiveTab(subWorld.slug === 'identity-keep' ? 'oidc' : 'ledger');
   }, [subWorld.slug]);
-  const [ledgerSearch, setLedgerSearch] = useState('');
-  const [stageFilter, setStageFilter] = useState<string>('ALL');
-  const [showCreateForm, setShowCreateForm] = useState(false);
-  const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
-
-  // Create form state
-  const [formRef, setFormRef] = useState(`W${subWorld.number}-04`);
-  const [formTitle, setFormTitle] = useState('');
-  const [formOwner, setFormOwner] = useState(currentUser?.name ?? 'Mina K.');
-  const [formMetric, setFormMetric] = useState(isCurrencyMetric ? '$24,000' : '95');
-  const [formStage, setFormStage] = useState(stageOptions[0]?.value ?? 'Draft');
-  const [formNotes, setFormNotes] = useState('');
-
-  // Edit drawer state
-  const [editTitle, setEditTitle] = useState('');
-  const [editOwner, setEditOwner] = useState('');
-  const [editMetric, setEditMetric] = useState('');
-  const [editStage, setEditStage] = useState('');
-  const [editNotes, setEditNotes] = useState('');
 
   // Queue form state
   const [newTaskTitle, setNewTaskTitle] = useState('');
@@ -183,94 +174,9 @@ export function ExpansionWorldWorkspace({
 
   const ledgerRecords = ledgerQuery.data?.records ?? [];
 
-  const filteredRecords = useMemo(() => {
-    const q = ledgerSearch.trim().toLowerCase();
-    return ledgerRecords.filter((rec) => {
-      if (stageFilter !== 'ALL' && String(rec.stage ?? '') !== stageFilter) return false;
-      if (!q) return true;
-      const haystack = `${rec.ref_code ?? ''} ${rec.title ?? ''} ${rec.owner ?? ''} ${rec.notes ?? ''}`.toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [ledgerRecords, ledgerSearch, stageFilter]);
-
-  const selectedRecord = useMemo(
-    () => ledgerRecords.find((r) => r.id === selectedRecordId) ?? null,
-    [ledgerRecords, selectedRecordId]
-  );
-
-  const openRecordDrawer = (rec: OrmRecord) => {
-    setSelectedRecordId(rec.id);
-    setEditTitle(String(rec.title ?? ''));
-    setEditOwner(String(rec.owner ?? ''));
-    setEditMetric(String(rec.metric ?? ''));
-    setEditStage(String(rec.stage ?? stageOptions[0]?.value ?? 'Draft'));
-    setEditNotes(String(rec.notes ?? ''));
-  };
-
-  const createLedgerMutation = useMutation({
-    mutationFn: () =>
-      craftApi.ormCreate(modelName, workspaceId, {
-        ref_code: formRef.trim() || `W${subWorld.number}-NEW`,
-        title: formTitle.trim(),
-        owner: formOwner.trim() || currentUser?.name || 'Mina K.',
-        metric: isCurrencyMetric ? formMetric.trim() || '$12,500' : Number(formMetric) || 100,
-        stage: formStage,
-        linked_world: subWorld.neighborSlugs[0] ?? subWorld.parentWorldSlug,
-        notes: formNotes.trim(),
-      }),
-    onSuccess: (res) => {
-      setFormTitle('');
-      setFormNotes('');
-      setShowCreateForm(false);
-      void queryClient.invalidateQueries({ queryKey: ['orm', modelName, workspaceId] });
-      void queryClient.invalidateQueries({ queryKey: ['bellum-overview', workspaceId] });
-      onNotify(`Created "${String(res.record.title)}" in ${subWorld.number} ${subWorld.name} SQLite ledger.`);
-    },
-    onError: (err: Error) => onNotify(`Ledger create blocked: ${err.message}`),
-  });
-
-  const updateLedgerMutation = useMutation({
-    mutationFn: (id: string) =>
-      craftApi.ormWrite(modelName, id, workspaceId, {
-        title: editTitle.trim(),
-        owner: editOwner.trim(),
-        metric: isCurrencyMetric ? editMetric.trim() : Number(editMetric) || 0,
-        stage: editStage,
-        notes: editNotes.trim(),
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['orm', modelName, workspaceId] });
-      onNotify(`Saved changes in ${subWorld.number} ${subWorld.name}.`);
-    },
-    onError: (err: Error) => onNotify(`Save failed: ${err.message}`),
-  });
-
-  const deleteLedgerMutation = useMutation({
-    mutationFn: (id: string) => craftApi.ormUnlink(modelName, id, workspaceId),
-    onSuccess: () => {
-      setSelectedRecordId(null);
-      void queryClient.invalidateQueries({ queryKey: ['orm', modelName, workspaceId] });
-      void queryClient.invalidateQueries({ queryKey: ['bellum-overview', workspaceId] });
-      onNotify(`Deleted record from ${subWorld.number} ${subWorld.name} ledger.`);
-    },
-    onError: (err: Error) => onNotify(`Delete failed: ${err.message}`),
-  });
-
-  const ledgerActionMutation = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: 'advance_stage' | 'mark_resolved' }) =>
-      craftApi.ormAction(modelName, id, action, { workspaceId }),
-    onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: ['orm', modelName, workspaceId] });
-      void queryClient.invalidateQueries({ queryKey: ['nexus-events', workspaceId] });
-      if (selectedRecordId === res.record.id) {
-        setEditStage(String(res.record.stage ?? ''));
-      }
-      onNotify(
-        `Updated "${String(res.record.title)}" → ${String(res.record.stage)} (Nexus pulse synced).`
-      );
-    },
-    onError: (err: Error) => onNotify(`Stage action failed: ${err.message}`),
-  });
+  // The export covers every record of the world. The view that lists them
+  // does the searching and the filtering, so the export does not repeat it.
+  const exportRecords = ledgerRecords;
 
   const subWorldItems = useMemo(
     () => allWorkItems.filter((item) => item.destinationSlug === subWorld.slug),
@@ -369,10 +275,10 @@ export function ExpansionWorldWorkspace({
     const headers = ['id', 'ref_code', 'title', 'owner', 'metric', 'stage', 'linked_world', 'notes'];
     const lines = [
       headers.join(','),
-      ...filteredRecords.map((r) => headers.map((h) => escapeCsv(r[h])).join(',')),
+      ...exportRecords.map((r) => headers.map((h) => escapeCsv(r[h])).join(',')),
     ];
     downloadBlob(`${subWorld.slug}-ledger.csv`, lines.join('\n'), 'text/csv;charset=utf-8;');
-    onNotify(`Exported ${filteredRecords.length} rows to ${subWorld.slug}-ledger.csv`);
+    onNotify(`Exported ${exportRecords.length} rows to ${subWorld.slug}-ledger.csv`);
   };
 
   const handleExportJson = () => {
@@ -382,14 +288,14 @@ export function ExpansionWorldWorkspace({
       worldName: subWorld.name,
       modelName,
       exportedAt: new Date().toISOString(),
-      records: filteredRecords,
+      records: exportRecords,
     };
     downloadBlob(
       `${subWorld.slug}-ledger.json`,
       JSON.stringify(payload, null, 2),
       'application/json;charset=utf-8;'
     );
-    onNotify(`Exported ${filteredRecords.length} rows to ${subWorld.slug}-ledger.json`);
+    onNotify(`Exported ${exportRecords.length} rows to ${subWorld.slug}-ledger.json`);
   };
 
   const resolvedNexusServices = useMemo(() => {
@@ -770,16 +676,21 @@ export function ExpansionWorldWorkspace({
                 <SegmentedTabs
                   ariaLabel={`${subWorld.name} operational sections`}
                   activeId={activeTab}
-                  onChange={(id) => setActiveTab(id as 'oidc' | 'ledger' | 'queue' | 'charter')}
+                  onChange={(id) => setActiveTab(id)}
                   items={[
                     ...(isIdentityKeep ? [{ id: 'oidc', label: 'OIDC Authority & PKCE' }] : []),
-                    { id: 'ledger', label: 'Domain Ledger', count: ledgerRecords.length },
+                    // The views the world declares decide what it shows.
+                    ...declaredViews.map((view) => ({
+                      id: view.wingId ?? view.id,
+                      label: view.title,
+                      count: view.id === declaredViews[0]?.id ? ledgerRecords.length : undefined,
+                    })),
                     { id: 'queue', label: 'Live Queue', count: subWorldItems.length },
                     { id: 'charter', label: 'Domain Charter & Boundaries' },
                   ]}
                 />
 
-                {activeTab === 'ledger' && (
+                {isRecordTab && (
                   <div className="flex items-center gap-2 flex-wrap">
                     <CraftButton variant="paper" size="sm" onClick={handleExportCsv}>
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
@@ -788,15 +699,6 @@ export function ExpansionWorldWorkspace({
                     <CraftButton variant="paper" size="sm" onClick={handleExportJson}>
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>JSON</span>
-                    </CraftButton>
-                    <CraftButton
-                      variant="primary"
-                      size="sm"
-                      disabled={!canWrite}
-                      onClick={() => setShowCreateForm((v) => !v)}
-                    >
-                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>New Record</span>
                     </CraftButton>
                   </div>
                 )}
@@ -807,423 +709,17 @@ export function ExpansionWorldWorkspace({
                 <OidcControlPlanePanel onNotify={onNotify} />
               )}
 
-              {/* TAB 1: REAL SQLITE DOMAIN LEDGER (CRUD + STAGE MACHINE + EXPORT) */}
-              {activeTab === 'ledger' && (
-                <section className="space-y-4">
-                  {/* Inline Create Form */}
-                  {showCreateForm && canWrite && (
-                    <form
-                      data-testid="ledger-create-form"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (!formTitle.trim()) return;
-                        createLedgerMutation.mutate();
-                      }}
-                      className="border border-[var(--craft-border)] bg-[var(--craft-surface-alt)] p-4 space-y-3"
-                    >
-                      <div className="flex items-center justify-between border-b border-[var(--craft-hairline)] pb-2">
-                        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--craft-text)]">
-                          Create {modelDef?.label ?? 'Operational Record'} · {modelName}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowCreateForm(false)}
-                          className="text-[var(--craft-muted)] hover:text-[var(--craft-text)] cursor-pointer"
-                          aria-label="Close create form"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <label className="space-y-1 block">
-                          <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                            Ref Code
-                          </span>
-                          <input
-                            type="text"
-                            required
-                            value={formRef}
-                            onChange={(e) => setFormRef(e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs font-mono bg-[var(--craft-surface)] border border-[var(--craft-border)] text-[var(--craft-text)]"
-                          />
-                        </label>
-                        <label className="space-y-1 block sm:col-span-2">
-                          <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                            {modelDef?.fields.title?.label ?? 'Title'}
-                          </span>
-                          <input
-                            type="text"
-                            required
-                            placeholder={`Enter ${subWorld.ownedEntities[0] ?? 'record'} description…`}
-                            value={formTitle}
-                            onChange={(e) => setFormTitle(e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs bg-[var(--craft-surface)] border border-[var(--craft-border)] text-[var(--craft-text)]"
-                          />
-                        </label>
-                        <label className="space-y-1 block">
-                          <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                            {metricField?.label ?? 'Value'}
-                          </span>
-                          <input
-                            type="text"
-                            value={formMetric}
-                            onChange={(e) => setFormMetric(e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs font-mono bg-[var(--craft-surface)] border border-[var(--craft-border)] text-[var(--craft-text)]"
-                          />
-                        </label>
-                        <label className="space-y-1 block">
-                          <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                            Owner
-                          </span>
-                          <input
-                            type="text"
-                            value={formOwner}
-                            onChange={(e) => setFormOwner(e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs bg-[var(--craft-surface)] border border-[var(--craft-border)] text-[var(--craft-text)]"
-                          />
-                        </label>
-                        <label className="space-y-1 block">
-                          <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                            Initial Stage
-                          </span>
-                          <select
-                            value={formStage}
-                            onChange={(e) => setFormStage(e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs font-mono bg-[var(--craft-surface)] border border-[var(--craft-border)] text-[var(--craft-text)]"
-                          >
-                            {stageOptions.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label className="space-y-1 block sm:col-span-2">
-                          <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                            Operational Notes
-                          </span>
-                          <input
-                            type="text"
-                            placeholder="Audit reference or cross-world handoff context…"
-                            value={formNotes}
-                            onChange={(e) => setFormNotes(e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs bg-[var(--craft-surface)] border border-[var(--craft-border)] text-[var(--craft-text)]"
-                          />
-                        </label>
-                      </div>
-
-                      <div className="flex justify-end gap-2 pt-1">
-                        <CraftButton
-                          type="button"
-                          variant="paper"
-                          size="sm"
-                          onClick={() => setShowCreateForm(false)}
-                        >
-                          Cancel
-                        </CraftButton>
-                        <CraftButton
-                          type="submit"
-                          variant="primary"
-                          size="sm"
-                          disabled={createLedgerMutation.isPending || !formTitle.trim()}
-                        >
-                          {createLedgerMutation.isPending ? 'Committing…' : 'Commit to SQLite'}
-                        </CraftButton>
-                      </div>
-                    </form>
-                  )}
-
-                  {/* Search + Stage Filter Hairline Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--craft-hairline)] pb-3">
-                    <div className="flex items-center gap-1 flex-wrap font-mono text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() => setStageFilter('ALL')}
-                        className={`px-2.5 py-1 cursor-pointer transition-colors ${
-                          stageFilter === 'ALL'
-                            ? 'bg-[var(--craft-text)] text-[var(--craft-surface)] font-bold'
-                            : 'text-[var(--craft-muted)] hover:text-[var(--craft-text)]'
-                        }`}
-                      >
-                        All ({ledgerRecords.length})
-                      </button>
-                      {stageOptions.map((opt) => {
-                        const cnt = ledgerRecords.filter((r) => String(r.stage) === opt.value).length;
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => setStageFilter(opt.value)}
-                            className={`px-2.5 py-1 cursor-pointer transition-colors ${
-                              stageFilter === opt.value
-                                ? 'bg-signal text-ink font-bold'
-                                : 'text-[var(--craft-muted)] hover:text-[var(--craft-text)]'
-                            }`}
-                          >
-                            {opt.label} ({cnt})
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="relative w-full sm:w-64">
-                      <Search
-                        className="w-3.5 h-3.5 text-[var(--craft-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                        aria-hidden="true"
-                      />
-                      <input
-                        type="search"
-                        value={ledgerSearch}
-                        onChange={(e) => setLedgerSearch(e.target.value)}
-                        placeholder={`Filter ${subWorld.name.replace(/^The\s+/i, '')}…`}
-                        className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-[var(--craft-surface-alt)] border border-[var(--craft-hairline)] text-[var(--craft-text)] focus:outline-none focus:border-signal"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Asymmetric 70/30 Tabular Ledger + Optional Detail Drawer */}
-                  <div className="flex flex-col lg:flex-row gap-5 items-start">
-                    <div className="flex-1 min-w-0 w-full overflow-x-auto border border-[var(--craft-border)]">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-[var(--craft-border)] bg-[var(--craft-surface-alt)] font-mono text-[10.5px] uppercase tracking-wider text-[var(--craft-muted)]">
-                            <th className="px-3 py-2.5 font-bold">Ref</th>
-                            <th className="px-3 py-2.5 font-bold">
-                              {modelDef?.fields.title?.label ?? 'Record'}
-                            </th>
-                            {!selectedRecord && (
-                              <th className="px-3 py-2.5 font-bold hidden md:table-cell">Owner</th>
-                            )}
-                            <th className="px-3 py-2.5 font-bold text-right">
-                              {metricField?.label ?? 'Value'}
-                            </th>
-                            <th className="px-3 py-2.5 font-bold">Stage</th>
-                            <th className="px-3 py-2.5 font-bold text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--craft-hairline)] text-[13px]">
-                          {ledgerQuery.isLoading ? (
-                            <tr>
-                              <td colSpan={6} className="px-4 py-8 text-center font-mono text-xs text-[var(--craft-muted)]">
-                                Loading SQLite ledger ({modelName})…
-                              </td>
-                            </tr>
-                          ) : filteredRecords.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} className="px-4 py-8 text-center font-mono text-xs text-[var(--craft-muted)]">
-                                No matching records in {modelName}.
-                              </td>
-                            </tr>
-                          ) : (
-                            filteredRecords.map((rec) => {
-                              const isSelected = rec.id === selectedRecordId;
-                              const isTerminal = String(rec.stage) === terminalStageValue;
-                              return (
-                                <tr
-                                  key={rec.id}
-                                  data-testid={`ledger-row-${String(rec.ref_code ?? rec.id)}`}
-                                  className={`transition-colors ${
-                                    isSelected
-                                      ? 'bg-[var(--craft-surface-alt)]'
-                                      : 'hover:bg-[var(--craft-surface-alt)]/60'
-                                  }`}
-                                >
-                                  <td className="px-3 py-2.5 font-mono text-xs font-bold text-signal whitespace-nowrap">
-                                    {String(rec.ref_code ?? rec.id)}
-                                  </td>
-                                  <td className="px-3 py-2.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => openRecordDrawer(rec)}
-                                      className="text-left font-medium text-[var(--craft-text)] hover:text-signal cursor-pointer block"
-                                    >
-                                      {String(rec.title ?? '')}
-                                    </button>
-                                    {rec.notes ? (
-                                      <div className="text-[11px] text-[var(--craft-muted)] truncate max-w-md mt-0.5">
-                                        {String(rec.notes)}
-                                      </div>
-                                    ) : null}
-                                  </td>
-                                  {!selectedRecord && (
-                                    <td className="px-3 py-2.5 font-mono text-xs text-[var(--craft-muted)] hidden md:table-cell whitespace-nowrap">
-                                      {String(rec.owner ?? '—')}
-                                    </td>
-                                  )}
-                                  <td className="px-3 py-2.5 font-mono text-xs font-bold text-right tabular-nums whitespace-nowrap">
-                                    {String(rec.metric ?? '—')}
-                                  </td>
-                                  <td className="px-3 py-2.5 font-mono text-[11px] whitespace-nowrap">
-                                    <span
-                                      className={
-                                        isTerminal
-                                          ? 'text-[var(--craft-status-pass)] font-bold'
-                                          : 'text-[var(--craft-text)] font-semibold'
-                                      }
-                                    >
-                                      {String(rec.stage ?? '')}
-                                    </span>
-                                  </td>
-                                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                                    <div className="inline-flex items-center gap-1.5">
-                                      {!isTerminal && (
-                                        <button
-                                          type="button"
-                                          disabled={!canWrite || ledgerActionMutation.isPending}
-                                          onClick={() =>
-                                            ledgerActionMutation.mutate({
-                                              id: rec.id,
-                                              action: 'advance_stage',
-                                            })
-                                          }
-                                          className="px-2 py-1 font-mono text-[10.5px] font-bold border border-[var(--craft-border)] hover:bg-signal hover:text-ink disabled:opacity-40 cursor-pointer transition-colors"
-                                        >
-                                          Advance →
-                                        </button>
-                                      )}
-                                      <button
-                                        type="button"
-                                        onClick={() => openRecordDrawer(rec)}
-                                        aria-label={`Inspect ${String(rec.title)}`}
-                                        className="p-1.5 text-[var(--craft-muted)] hover:text-[var(--craft-text)] cursor-pointer"
-                                      >
-                                        <Pencil className="w-3.5 h-3.5" />
-                                      </button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Right Record Inspector & Edit Drawer (30% column) */}
-                    {selectedRecord && (
-                      <aside
-                        data-testid="ledger-detail-drawer"
-                        className="w-full lg:w-[340px] shrink-0 border border-[var(--craft-border)] bg-[var(--craft-surface-alt)] p-4 space-y-3.5"
-                      >
-                        <div className="flex items-start justify-between gap-2 border-b border-[var(--craft-hairline)] pb-2.5">
-                          <div>
-                            <div className="font-mono text-[10px] font-bold uppercase text-signal">
-                              {String(selectedRecord.ref_code ?? selectedRecord.id)} · RECORD INSPECTOR
-                            </div>
-                            <h3 className="font-display text-sm font-extrabold text-[var(--craft-text)] mt-0.5">
-                              {String(selectedRecord.title)}
-                            </h3>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedRecordId(null)}
-                            className="text-[var(--craft-muted)] hover:text-[var(--craft-text)] cursor-pointer"
-                            aria-label="Close inspector"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        <div className="space-y-2.5">
-                          <label className="block space-y-1">
-                            <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                              Title
-                            </span>
-                            <input
-                              type="text"
-                              disabled={!canWrite}
-                              value={editTitle}
-                              onChange={(e) => setEditTitle(e.target.value)}
-                              className="w-full px-2.5 py-1.5 text-xs bg-[var(--craft-surface)] border border-[var(--craft-hairline)] text-[var(--craft-text)] disabled:opacity-60"
-                            />
-                          </label>
-
-                          <div className="grid grid-cols-2 gap-2.5">
-                            <label className="block space-y-1">
-                              <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                                Owner
-                              </span>
-                              <input
-                                type="text"
-                                disabled={!canWrite}
-                                value={editOwner}
-                                onChange={(e) => setEditOwner(e.target.value)}
-                                className="w-full px-2.5 py-1.5 text-xs bg-[var(--craft-surface)] border border-[var(--craft-hairline)] text-[var(--craft-text)] disabled:opacity-60"
-                              />
-                            </label>
-                            <label className="block space-y-1">
-                              <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                                {metricField?.label ?? 'Metric'}
-                              </span>
-                              <input
-                                type="text"
-                                disabled={!canWrite}
-                                value={editMetric}
-                                onChange={(e) => setEditMetric(e.target.value)}
-                                className="w-full px-2.5 py-1.5 text-xs font-mono bg-[var(--craft-surface)] border border-[var(--craft-hairline)] text-[var(--craft-text)] disabled:opacity-60"
-                              />
-                            </label>
-                          </div>
-
-                          <label className="block space-y-1">
-                            <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                              Stage
-                            </span>
-                            <select
-                              disabled={!canWrite}
-                              value={editStage}
-                              onChange={(e) => setEditStage(e.target.value)}
-                              className="w-full px-2.5 py-1.5 text-xs font-mono bg-[var(--craft-surface)] border border-[var(--craft-hairline)] text-[var(--craft-text)] disabled:opacity-60"
-                            >
-                              {stageOptions.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-
-                          <label className="block space-y-1">
-                            <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
-                              Operational Notes
-                            </span>
-                            <textarea
-                              rows={3}
-                              disabled={!canWrite}
-                              value={editNotes}
-                              onChange={(e) => setEditNotes(e.target.value)}
-                              className="w-full px-2.5 py-1.5 text-xs bg-[var(--craft-surface)] border border-[var(--craft-hairline)] text-[var(--craft-text)] disabled:opacity-60"
-                            />
-                          </label>
-                        </div>
-
-                        {canWrite && (
-                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--craft-hairline)]">
-                            <button
-                              type="button"
-                              disabled={deleteLedgerMutation.isPending}
-                              onClick={() => deleteLedgerMutation.mutate(selectedRecord.id)}
-                              className="px-2.5 py-1.5 font-mono text-[11px] text-red-500 hover:bg-red-500/10 inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
-                            </button>
-                            <CraftButton
-                              variant="primary"
-                              size="sm"
-                              disabled={updateLedgerMutation.isPending}
-                              onClick={() => updateLedgerMutation.mutate(selectedRecord.id)}
-                            >
-                              {updateLedgerMutation.isPending ? 'Saving…' : 'Save Record'}
-                            </CraftButton>
-                          </div>
-                        )}
-                      </aside>
-                    )}
-                  </div>
-                </section>
-              )}
+              {/* THE VIEWS THE WORLD DECLARES */}
+              {declaredViews
+                .filter((view) => (view.wingId ?? view.id) === activeTab)
+                .map((view) => (
+                  <AddonViewRenderer
+                    key={view.id}
+                    view={view}
+                    workspaceId={workspaceId}
+                    onNotify={onNotify}
+                  />
+                ))}
 
               {/* TAB 2: LIVE WORK ITEM QUEUE & HANDOFF */}
               {activeTab === 'queue' && (

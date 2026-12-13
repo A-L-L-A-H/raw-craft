@@ -334,7 +334,19 @@ test('All 72 Expansion Worlds own dedicated SQLite ORM models with real CRUD, st
       'ws-studio-zero'
     );
     assert.ok(advanced);
-    assert.equal(advanced.record.stage, 'Audited');
+    // The stages of a world are derived from the workflows it follows, so the
+    // stage the action lands on is the one the model declares next rather
+    // than a fixed name.
+    const billingModel = db.kernel.getModel('bellum.billing_mint');
+    const billingStages = billingModel?.fields.stage?.options ?? [];
+    const draftIdx = billingStages.findIndex((o) => o.value === 'Draft');
+    assert.ok(draftIdx >= 0, 'the world keeps a draft stage');
+    assert.equal(
+      advanced.record.stage,
+      billingStages[draftIdx + 1]?.value,
+      'advancing moves the record to the stage the model declares next'
+    );
+    assert.notEqual(advanced.record.stage, 'Draft', 'the record left the draft stage');
     assert.ok(advanced.nexusEvent, 'Advancing Expansion World stage must emit a Nexus pulse');
 
     const deleted = db.orm.unlink('bellum.billing_mint', created.id, 'ws-studio-zero');
