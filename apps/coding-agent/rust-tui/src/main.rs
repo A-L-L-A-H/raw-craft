@@ -103,22 +103,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         state.type_in_brain_search(key.code);
                     }
                     KeyCode::Down | KeyCode::Char('j') => {
-                        let count = state.visible_tasks().len();
-                        if count > 0 {
-                            state.selected_task = (state.selected_task + 1) % count;
-                            list_state.select(Some(state.selected_task));
-                        }
+                        move_selection(&mut state, &mut list_state, true);
                     }
                     KeyCode::Up | KeyCode::Char('k') => {
-                        let count = state.visible_tasks().len();
-                        if count > 0 {
-                            state.selected_task = if state.selected_task == 0 {
-                                count - 1
-                            } else {
-                                state.selected_task - 1
-                            };
-                            list_state.select(Some(state.selected_task));
-                        }
+                        move_selection(&mut state, &mut list_state, false);
                     }
                     KeyCode::Char('p') => {
                         if !state.staged_patches.is_empty() {
@@ -150,6 +138,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
     terminal.show_cursor()?;
     Ok(())
+}
+
+/// Moves the selection among the tasks that are shown.
+///
+/// The tasks are the ones the query of the search allows, so the selection
+/// moves among those and not among all of them.
+fn move_selection(state: &mut AgentTuiState, list_state: &mut ListState, forward: bool) {
+    let count = state.visible_tasks().len();
+    if count == 0 {
+        return;
+    }
+    state.selected_task = if forward {
+        (state.selected_task + 1) % count
+    } else if state.selected_task == 0 {
+        count - 1
+    } else {
+        state.selected_task - 1
+    };
+    list_state.select(Some(state.selected_task));
 }
 
 /// The commands of the interface that do their work.

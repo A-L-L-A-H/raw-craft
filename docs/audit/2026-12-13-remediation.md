@@ -344,3 +344,58 @@ Two figures were understated instead:
 | `tests/contracts/tui-pkce-spans.test.ts` | The interface signs in for itself and exports what it measured. |
 | `tests/contracts/desktop-tauri-app.test.ts` | The desktop is an application and the mobile surface can be built. |
 | `tests/contracts/mcp-real-client.test.ts` | The protocol is spoken to a server that is really there. |
+
+---
+
+# Wave 9 — Kejujuran_runtime (2026-12-14)
+
+Gelombang ketiga menutup **20 temuan** yang semuanya tentang hal yang
+diklaim tetapi tidak ada: route yang dideklarasikan tapi tak dijawab, secret
+yang diberikan tapi tak bisa dipakai, angka yang ditulis tapi tak dihitung,
+dan live refresh yang tak pernah terjadi.
+
+Rinciannya ada di [`2026-12-14-wave-9-audit.md`](./2026-12-14-wave-9-audit.md).
+
+## Per commit
+
+| Commit | Temuan | Yang diperbaiki |
+|---|---|---|
+| `ee065c8` | W9-1 | Edge menolak caller yang tak bisa diidentifikasi; role dari token. |
+| `a63e7df` | W9-2 | Route yang baca state workspace minta caller. |
+| `0780a33` | W9-3, W9-5 | Challenge minimal, client allowlist, redirect scheme, replay window. |
+| `e0aa558` | W9-4 | Delivery benar-benar mencapai address; retry saat unwell. |
+| `93c8dcf` | W9-6 | Empat contract masuk manifest & sampai ke Go bundle. |
+| `21ea452` | W9-7 | 30 route core server berkontrak; gate dua arah. |
+| `5ba83ae` | W9-8 | Collector Go baca span OTLP standar. |
+| `b94e29d` | W9-9, W9-10 | Migrasi D1 di-apply sebelum deploy; nama binding KV konsisten. |
+| `9faed87` | W9-11 | Introspection & logs dijawab ketiga plane; client bisa mencapainya. |
+| `634abd4` | W9-12 | TUI baca graph, search, ready queue & cycles dari crate brain. |
+| `7deb192` | W9-13 | Priority yang ditawarkan UI = yang contract declares. |
+| `cab541d` | W9-19, W9-20 | Secret utuh, terenkripsi di DB; timestamp dua plane sama. |
+| `af336a9` | W9-14, W9-15 | Semua query key dari satu tempat; model count dihitung. |
+| `17841a0` | W9-16, W9-17, W9-18 | Sign out jujur; flag bootstrapping hidup; export mati hilang. |
+
+## Gate baru (11)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/edge-authorize-auth.test.ts` | Edge authorize butuh caller; role dari token. |
+| `tests/contracts/webhook-dispatch-real.test.ts` | Delivery mencapai address; secret utuh & terenkripsi; timestamp sama. |
+| `tests/contracts/contract-manifest-coverage.test.ts` | Setiap contract di disk ada di manifest & sampai ke Go bundle. |
+| `tests/contracts/core-server-route-contract.test.ts` | Route core server = contract, dua arah. |
+| `tests/contracts/otlp-parity.test.ts` | Dua plane baca span OTLP standar dengan sama. |
+| `tests/contracts/edge-deployment-binding.test.ts` | Migrasi D1 di-apply sebelum deploy; binding KV konsisten. |
+| `tests/contracts/declared-endpoint-implementation.test.ts` | Endpoint yang dideklarasikan dijawab semua plane. |
+| `tests/contracts/tui-brain-graph.test.ts` | TUI memakai API brain; tiap fungsi crate punya konsumen. |
+| `tests/contracts/work-item-priority.test.ts` | Priority = yang contract declares. |
+| `tests/contracts/query-key-consistency.test.ts` | Query key dari satu tempat; realtime me-refresh key yang benar. |
+| `tests/contracts/web-truthfulness.test.ts` | UI bilang apa yang sebenarnya terjadi. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Contract terdaftar | 13 | 17 |
+| Route contract | 147 | 180 |
+| Route core server berkontrak | 0 | 30 |
+| Model yang ditampilkan di overview | 54 (tertulis) | 127 (dihitung) |
