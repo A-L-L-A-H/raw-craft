@@ -109,16 +109,21 @@ export function buildMonorepoKnowledgeGraph(rootDir = process.cwd()): KnowledgeG
     });
   }
 
-  for (const svc of registry.services) {
-    const lang = svc.runtime === 'go' ? 'go' : svc.runtime === 'rust' ? 'rs' : 'ts';
+  // The server planes are workspace apps, but the knowledge graph shows them as
+  // services, because that is how they call each other. A path is described
+  // once in the registry, so the service nodes are derived from the apps whose
+  // category names a plane.
+  for (const app of registry.apps) {
+    if (!app.category.startsWith('plane-')) continue;
+    const lang = app.runtime === 'go' ? 'go' : app.runtime.includes('rust') ? 'rs' : 'ts';
     addNode({
-      id: `service:${svc.id}`,
+      id: `service:${app.id}`,
       kind: 'service',
-      label: svc.id,
-      group: svc.category,
+      label: app.id,
+      group: app.category,
       language: lang,
-      filePath: svc.path,
-      metadata: { runtime: svc.runtime, owner: svc.owner },
+      filePath: app.path,
+      metadata: { runtime: app.runtime, owner: app.owner },
     });
   }
 
@@ -204,12 +209,12 @@ export function buildMonorepoKnowledgeGraph(rootDir = process.cwd()): KnowledgeG
     });
     const ownerNode =
       route.ownerPlane === 'plane-control'
-        ? 'service:@craft/go-control-plane'
+        ? 'service:@craft/control-plane'
         : route.ownerPlane === 'plane-core'
-          ? 'service:@craft/rs-core-server'
+          ? 'service:@craft/server'
           : route.ownerPlane === 'plane-edge'
-            ? 'service:@craft/ts-edge-cloudflare'
-            : 'service:@craft/ts-api';
+            ? 'service:@craft/edge-cloudflare'
+            : 'service:@craft/api';
     if (nodeIds.has(ownerNode)) {
       addEdge(ownerNode, routeId, 'serves_route');
     }
@@ -295,7 +300,7 @@ export function buildMonorepoKnowledgeGraph(rootDir = process.cwd()): KnowledgeG
         filePath: rel,
       });
       addEdge('pkg:@craft/ts-addons', mId, 'uses_model');
-      addEdge('service:@craft/ts-api', mId, 'uses_model');
+      addEdge('service:@craft/api', mId, 'uses_model');
     }
     let wMatch: RegExpExecArray | null;
     while ((wMatch = worldSlugRe.exec(src)) !== null) {
@@ -373,20 +378,20 @@ export function buildMonorepoKnowledgeGraph(rootDir = process.cwd()): KnowledgeG
 
   for (const app of registry.apps) {
     scanWorkspace(`app:${app.id}`, app.path, false);
-  }
-  for (const svc of registry.services) {
-    scanWorkspace(`service:${svc.id}`, svc.path, false);
+    if (app.category.startsWith('plane-')) {
+      scanWorkspace(`service:${app.id}`, app.path, false);
+    }
   }
   for (const pkg of registry.packages) {
     scanWorkspace(`pkg:${pkg.id}`, pkg.path, true, pkg.id);
   }
 
   // Service-to-service cross-plane call edges
-  addEdge('app:@craft/web', 'service:@craft/ts-api', 'calls_plane');
-  addEdge('service:@craft/ts-api', 'service:@craft/go-control-plane', 'calls_plane');
-  addEdge('service:@craft/ts-api', 'service:@craft/rs-core-server', 'calls_plane');
-  addEdge('service:@craft/go-control-plane', 'contract:control-plane.json', 'references_registry');
-  addEdge('service:@craft/rs-core-server', 'pkg:rs-contracts', 'imports');
+  addEdge('app:@craft/web', 'service:@craft/api', 'calls_plane');
+  addEdge('service:@craft/api', 'service:@craft/control-plane', 'calls_plane');
+  addEdge('service:@craft/api', 'service:@craft/server', 'calls_plane');
+  addEdge('service:@craft/control-plane', 'contract:control-plane.json', 'references_registry');
+  addEdge('service:@craft/server', 'pkg:craft-contracts', 'imports');
 
   const cycles = detectCycles(pkgImportAdj);
   for (const cycle of cycles) {

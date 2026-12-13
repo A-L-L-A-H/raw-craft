@@ -130,44 +130,14 @@
   },
   "apps": [
     {
-      "id": "@craft/web",
-      "path": "apps/web",
-      "category": "surface-web",
-      "runtime": "vite-react",
-      "owner": "team-world-ui",
+      "id": "@craft/api",
+      "path": "apps/api",
+      "category": "plane-data",
+      "runtime": "fastify-ts",
+      "owner": "team-data-plane",
       "port": 3000,
-      "strictUiGovernance": true,
-      "description": "Primary CRAFT World OS web application (Vite + React SPA served via Fastify with Next.js App Router parity)."
-    },
-    {
-      "id": "@craft/landing",
-      "path": "apps/landing",
-      "category": "surface-web",
-      "runtime": "static-html",
-      "owner": "team-growth-web",
-      "port": null,
       "strictUiGovernance": false,
-      "description": "Public CRAFT marketing and Cloudflare Pages landing surface."
-    },
-    {
-      "id": "@craft/desktop",
-      "path": "apps/desktop",
-      "category": "surface-native",
-      "runtime": "tauri-rust",
-      "owner": "team-native-surfaces",
-      "port": null,
-      "strictUiGovernance": false,
-      "description": "Desktop Tauri v2 local-first shell with SQLite outbox and agent bridge."
-    },
-    {
-      "id": "@craft/mobile",
-      "path": "apps/mobile",
-      "category": "surface-native",
-      "runtime": "tauri-rust",
-      "owner": "team-native-surfaces",
-      "port": null,
-      "strictUiGovernance": false,
-      "description": "Mobile Tauri v2 Android/iOS client configuration."
+      "description": "Fastify 5 Data Plane API, SQLite ORM Kernel, Workflows, AI Service, Observability, and local fallback bridge."
     },
     {
       "id": "@craft/coding-agent",
@@ -180,16 +150,6 @@
       "description": "Forge Loom Coding Agent CLI, Eval Arena, Policy Guard, MCP Broker, and Ratatui TUI v2."
     },
     {
-      "id": "@craft/api",
-      "path": "apps/api",
-      "category": "plane-data",
-      "runtime": "fastify-ts",
-      "owner": "team-data-plane",
-      "port": 3000,
-      "strictUiGovernance": false,
-      "description": "Fastify 5 Data Plane API, SQLite ORM Kernel, Workflows, AI Service, Observability, and local fallback bridge."
-    },
-    {
       "id": "@craft/control-plane",
       "path": "apps/control-plane",
       "category": "plane-control",
@@ -198,6 +158,16 @@
       "port": 8080,
       "strictUiGovernance": false,
       "description": "Isolated Go 1.23 Control Plane microservice (OIDC PKCE, HMAC Webhooks, OTLP Telemetry, HLC Brain Sync)."
+    },
+    {
+      "id": "@craft/desktop",
+      "path": "apps/desktop",
+      "category": "surface-native",
+      "runtime": "tauri-rust",
+      "owner": "team-native-surfaces",
+      "port": null,
+      "strictUiGovernance": false,
+      "description": "Desktop Tauri v2 local-first shell with SQLite outbox and agent bridge."
     },
     {
       "id": "@craft/edge-cloudflare",
@@ -210,58 +180,47 @@
       "description": "Cloudflare Workers edge control plane (OIDC PKCE, HMAC webhooks, OTLP DX, Brain sync, local-first sync)."
     },
     {
+      "id": "@craft/landing",
+      "path": "apps/landing",
+      "category": "surface-web",
+      "runtime": "static-html",
+      "owner": "team-growth-web",
+      "port": null,
+      "strictUiGovernance": false,
+      "description": "Public CRAFT marketing and Cloudflare Pages landing surface."
+    },
+    {
+      "id": "@craft/mobile",
+      "path": "apps/mobile",
+      "category": "surface-native",
+      "runtime": "tauri-rust",
+      "owner": "team-native-surfaces",
+      "port": null,
+      "strictUiGovernance": false,
+      "description": "Mobile Tauri v2 Android/iOS client configuration."
+    },
+    {
       "id": "@craft/server",
       "path": "apps/server",
       "category": "plane-core",
       "runtime": "rust-loco",
       "owner": "team-rust-core",
-      "port": 8081,
+      "port": 5150,
       "strictUiGovernance": false,
-      "description": "Rust / Loco.rs / SeaORM core server and compute-rust sidecar."
-    }
-  ],
-  "services": [
+      "description": "100% pure Rust Core Server (Loco.rs + SeaORM) with a real session and profile layer, and the deterministic Axum Compute Sidecar."
+    },
     {
-      "id": "@craft/api",
-      "path": "apps/api",
-      "category": "plane-data",
-      "runtime": "fastify-ts",
-      "owner": "team-data-plane",
+      "id": "@craft/web",
+      "path": "apps/web",
+      "category": "surface-web",
+      "runtime": "vite-react",
+      "owner": "team-world-ui",
       "port": 3000,
-      "strictUiGovernance": false,
-      "description": "Fastify 5 Data Plane API, SQLite ORM Kernel, Workflows, AI Service, Observability, and local fallback bridge."
-    },
-    {
-      "id": "@craft/go-control-plane",
-      "path": "apps/control-plane",
-      "category": "plane-control",
-      "runtime": "go",
-      "owner": "team-control-plane",
-      "port": 8080,
-      "strictUiGovernance": false,
-      "description": "Isolated Go 1.23 Control Plane microservice (OIDC PKCE, HMAC Webhooks, OTLP, HLC Brain Sync)."
-    },
-    {
-      "id": "@craft/ts-edge-cloudflare",
-      "path": "apps/edge-cloudflare",
-      "category": "plane-edge",
-      "runtime": "cloudflare-workers",
-      "owner": "team-edge-platform",
-      "port": 8787,
-      "strictUiGovernance": false,
-      "description": "Cloudflare Workers + D1 Edge Control Plane deployment adhering to contracts/control-plane.json."
-    },
-    {
-      "id": "@craft/rs-core-server",
-      "path": "apps/server",
-      "category": "plane-core",
-      "runtime": "rust",
-      "owner": "team-rust-core",
-      "port": 4000,
-      "strictUiGovernance": false,
-      "description": "100% pure Rust Core Server (Loco.rs + SeaORM) and deterministic Axum Compute Sidecar."
+      "strictUiGovernance": true,
+      "description": "Primary CRAFT World OS web application (Vite + React SPA served via Fastify with Next.js App Router parity)."
     }
   ],
+  "services": [],
   "packages": [
     {
       "id": "@craft/ts-types",
