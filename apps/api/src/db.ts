@@ -32,6 +32,7 @@ import {
 import { CraftAuthService } from './authService.ts';
 import type { IdentityMode, IdentityProvider, IdentityStatus } from './identityProvider.ts';
 import { LOCAL_AUTH_ADDON_MANIFEST } from './plugins/localAuthPlugin.ts';
+import { getMarketplaceArtifact } from './plugins/marketplaceCatalog.ts';
 import { CraftOrmEngine } from './orm/ormEngine.ts';
 import { syncDeclarativeModels, type SyncReport } from './orm/schemaSync.ts';
 
@@ -160,23 +161,44 @@ export class CraftDatabase {
     }
   }
 
+  /**
+   * The digest of the module of a plugin.
+   *
+   * The seeded rows used to carry the word "core-builtin" in the digest
+   * column, and the catalogue reported that word as if it were the digest of
+   * a module. The digest is computed from the module itself, so what is
+   * reported is what is installed.
+   */
+  private seededModuleDigest(pluginId: string): { sha256: string; sizeBytes: number } {
+    const artifact = getMarketplaceArtifact(pluginId);
+    if (artifact) {
+      return { sha256: artifact.sha256, sizeBytes: artifact.sizeBytes };
+    }
+    // A plugin that is not in the catalogue has no module to hash, so it
+    // carries no digest at all rather than a word that looks like one.
+    return { sha256: '', sizeBytes: 0 };
+  }
+
   private seedStarterPlugins(): void {
     const now = new Date().toISOString();
     const stmt = this.db.prepare(`
       INSERT OR IGNORE INTO "craft_installed_plugins"
-        ("id", "name", "version", "kind", "world_slug", "enabled", "core_protected", "sha256", "size_bytes", "manifest_json", "installed_at")
-      VALUES (?, ?, ?, ?, ?, 1, 1, 'core-builtin', 0, NULL, ?)
+        ("id", "name", "version", "kind", "world_slug", "enabled", "core_protected", "sha256", "size_bytes", "manifest_json", "wasm_blob", "source", "installed_at")
+      VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?, NULL, NULL, 'catalog', ?)
     `);
 
     for (const id of STARTER_ADDON_IDS) {
       const addon = this.kernel.getAddon(id) ?? getCatalogAddonById(id);
       if (!addon) continue;
+      const digest = this.seededModuleDigest(addon.id);
       stmt.run(
         addon.id,
         addon.name,
         addon.version,
         addon.worldSlug ? 'world' : 'bundle',
         addon.worldSlug ?? null,
+        digest.sha256,
+        digest.sizeBytes,
         now
       );
     }
@@ -188,19 +210,22 @@ export class CraftDatabase {
     const now = new Date().toISOString();
     const stmt = this.db.prepare(`
       INSERT OR IGNORE INTO "craft_installed_plugins"
-        ("id", "name", "version", "kind", "world_slug", "enabled", "core_protected", "sha256", "size_bytes", "manifest_json", "installed_at")
-      VALUES (?, ?, ?, ?, ?, 1, 0, 'core-builtin', 0, NULL, ?)
+        ("id", "name", "version", "kind", "world_slug", "enabled", "core_protected", "sha256", "size_bytes", "manifest_json", "wasm_blob", "source", "installed_at")
+      VALUES (?, ?, ?, ?, ?, 1, 0, ?, ?, NULL, NULL, 'catalog', ?)
     `);
 
     for (const id of pluginIds) {
       const addon = this.kernel.getAddon(id) ?? getCatalogAddonById(id);
       if (!addon) continue;
+      const digest = this.seededModuleDigest(addon.id);
       stmt.run(
         addon.id,
         addon.name,
         addon.version,
         addon.worldSlug ? 'world' : 'bundle',
         addon.worldSlug ?? null,
+        digest.sha256,
+        digest.sizeBytes,
         now
       );
     }
