@@ -141,15 +141,32 @@ function asArray(v: string | string[] | undefined): string[] {
  * timestamp has to be a function of the content rather than of the clock.
  * The newest task that carries one decides it, and the epoch is the fallback
  * for an index with nothing dated in it.
+ *
+ * A decision carries a date and a task carries a moment, so the two are
+ * compared as moments. Comparing them as text made a date of the year win
+ * over a moment of the same year, and the index reported a date where a
+ * moment was expected.
  */
 function deriveGeneratedAt(tasks: BrainTaskRecord[], decisions: BrainDecisionRecord[]): string {
-  const stamps: string[] = [
-    ...tasks.map((t) => t.updatedAt),
-    ...decisions.map((d) => d.date),
-  ].filter((stamp) => typeof stamp === 'string' && stamp.length > 0);
+  const taskStamps = tasks
+    .map((t) => t.updatedAt)
+    .filter((stamp): stamp is string => typeof stamp === 'string' && stamp.length > 0);
 
-  if (stamps.length === 0) return '2026-12-12T00:00:00Z';
-  return stamps.reduce((latest, stamp) => (stamp > latest ? stamp : latest));
+  // The newest task decides the moment, so the index reports the same
+  // shape the tasks carry.
+  if (taskStamps.length > 0) {
+    return taskStamps.reduce((latest, stamp) => (stamp > latest ? stamp : latest));
+  }
+
+  // Without a dated task the newest decision decides it, and a date is
+  // widened to the start of that day.
+  const decisionDates = decisions
+    .map((d) => d.date)
+    .filter((date): date is string => typeof date === 'string' && date.length > 0);
+
+  if (decisionDates.length === 0) return '2026-12-12T00:00:00Z';
+  const newest = decisionDates.reduce((latest, date) => (date > latest ? date : latest));
+  return /T/.test(newest) ? newest : `${newest}T00:00:00.000Z`;
 }
 
 function confinePath(baseDir: string, targetPath: string): string {
