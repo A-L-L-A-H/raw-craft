@@ -116,3 +116,47 @@ test('The realtime hook invalidates the keys the queries carry', () => {
     );
   }
 });
+
+/**
+ * Every stream the server writes has to be listened for.
+ *
+ * The stream of the sync carried the deltas of the local-first outbox, and
+ * nothing listened for it: the deltas were written by the server and read
+ * by nobody, so a change that came from another device never showed up.
+ */
+test('Every stream the server writes is listened for', () => {
+  const realtime = fs.readFileSync(
+    path.join(ROOT, 'apps', 'web', 'src', 'app', 'hooks', 'useCraftRealtime.ts'),
+    'utf8'
+  );
+
+  // The two streams the server writes.
+  assert.match(
+    realtime,
+    /subscribeWorkspaceEvents\(/,
+    'the interface listens for the events of the workspace'
+  );
+  assert.match(
+    realtime,
+    /subscribeSyncEvents\(/,
+    'the interface listens for the deltas of the sync'
+  );
+
+  // Both are closed when the workspace changes, so nothing is left open.
+  const closes = realtime.match(/\.close\(\)/g) ?? [];
+  assert.ok(closes.length >= 2, 'both streams are closed when the workspace changes');
+});
+
+test('The stream of the sync is listened for by name', () => {
+  const sdk = fs.readFileSync(path.join(ROOT, 'packages', 'sdk', 'src', 'client.ts'), 'utf8');
+
+  const start = sdk.indexOf('subscribeSyncEvents:');
+  assert.ok(start > 0, 'the client can listen for the deltas of the sync');
+
+  const block = sdk.slice(start, start + 1200);
+  assert.match(
+    block,
+    /SYNC_STREAM_EVENT_NAMES/,
+    'the deltas are listened for by the name the server writes'
+  );
+});
