@@ -83,10 +83,23 @@ test('Gate 1: All 99 Bellum Worlds (27 Primary + 72 Expansion) + craft.base regi
     return Number(match[1]);
   };
 
+  // The Rust core server reads its schema from the contract of the models,
+  // not from the TypeScript registry. The constant is compared against the
+  // contract as well, so the two cannot disagree.
+  const modelsContract = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'contracts', 'models.json'), 'utf8')
+  ) as { models: Array<{ name: string }> };
+
+  assert.equal(
+    modelsContract.models.length,
+    models.size,
+    `The contract of the models must hold as many models as the registry resolves (${models.size})`
+  );
+
   assert.equal(
     readRustConstant('DEFAULT_MODELS_COUNT'),
-    models.size,
-    `Rust DEFAULT_MODELS_COUNT must match live kernel models count (${models.size})`
+    modelsContract.models.length,
+    `Rust DEFAULT_MODELS_COUNT must match the models the contract holds (${modelsContract.models.length})`
   );
   assert.equal(
     readRustConstant('DEFAULT_ADDONS_COUNT'),

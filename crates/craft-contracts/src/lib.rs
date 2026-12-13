@@ -14,6 +14,12 @@ pub const FORGE_LOOM_SCHEMA_RAW: &str = include_str!("../../../contracts/forge-l
 pub const WORKSPACE_REGISTRY_RAW: &str = include_str!("../../../contracts/workspace-registry.json");
 pub const ENV_SCHEMA_RAW: &str = include_str!("../../../contracts/env-schema.json");
 pub const DESIGN_TOKENS_RAW: &str = include_str!("../../../contracts/design-tokens.json");
+/// The models of the workspace, after every extension has been merged in.
+///
+/// The Rust core server reads its schema from here, the same contract the
+/// TypeScript data plane reads, so the two cannot disagree about what a table
+/// holds.
+pub const MODELS_RAW: &str = include_str!("../../../contracts/models.json");
 /// Golden vectors shared by the TypeScript engines and the Rust crates, so both
 /// sides are checked against the same expected decisions.
 pub const ENGINE_PARITY_VECTORS_RAW: &str =
@@ -129,6 +135,94 @@ pub fn load_forge_loom_contract() -> Result<ForgeLoomContract, ContractError> {
 }
 
 // ---------------------------------------------------------------------------
+// The model registry
+// ---------------------------------------------------------------------------
+
+/// One column of a model.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelFieldContract {
+    #[serde(rename = "type")]
+    pub field_type: String,
+    pub label: String,
+    #[serde(default)]
+    pub required: bool,
+    #[serde(default)]
+    pub default: Option<serde_json::Value>,
+    #[serde(default)]
+    pub options: Vec<SelectionOptionContract>,
+    #[serde(default)]
+    pub placeholder: Option<String>,
+    #[serde(default)]
+    pub readonly: bool,
+    #[serde(default)]
+    pub searchable: bool,
+    #[serde(default)]
+    pub align: Option<String>,
+}
+
+/// One value a selection field can hold.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SelectionOptionContract {
+    pub value: String,
+    pub label: String,
+}
+
+/// One action a model declares.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelActionContract {
+    pub name: String,
+    pub label: String,
+    #[serde(default)]
+    pub variant: Option<String>,
+    #[serde(default)]
+    pub emits_nexus_event: bool,
+}
+
+/// One model of the workspace.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelContract {
+    pub name: String,
+    pub table_name: String,
+    pub label: String,
+    pub plural_label: String,
+    pub workspace_scoped: bool,
+    pub rec_name: String,
+    #[serde(default)]
+    pub fields: std::collections::BTreeMap<String, ModelFieldContract>,
+    #[serde(default)]
+    pub actions: Vec<ModelActionContract>,
+    #[serde(default)]
+    pub order_by: Option<String>,
+}
+
+/// The whole model registry.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelsContract {
+    pub version: String,
+    pub description: String,
+    pub models: Vec<ModelContract>,
+}
+
+/// Reads the model registry.
+pub fn load_models_contract() -> Result<ModelsContract, ContractError> {
+    Ok(serde_json::from_str(MODELS_RAW)?)
+}
+
+/// The model of a name, as the contract records it.
+#[must_use]
+pub fn find_model_contract<'a>(
+    models: &'a ModelsContract,
+    name: &str,
+) -> Option<&'a ModelContract> {
+    models.models.iter().find(|m| m.name == name)
+}
+
+// ---------------------------------------------------------------------------
 // Shared engine parity vectors
 // ---------------------------------------------------------------------------
 
@@ -213,4 +307,68 @@ pub fn load_engine_parity_vectors() -> Result<EngineParityVectors, ContractError
 
 pub fn load_workspace_registry() -> Result<WorkspaceRegistryContract, ContractError> {
     Ok(serde_json::from_str(WORKSPACE_REGISTRY_RAW)?)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    #[test]
+    fn reads_the_model_registry_of_the_workspace() {
+        let models = load_models_contract().expect("the model registry is readable");
+        assert!(
+            models.models.len() >= 120,
+            "the workspace keeps a hundred and twenty models, found {}",
+            models.models.len()
+        );
+    }
+
+    #[test]
+    fn every_model_names_its_table_and_its_record() {
+        let models = load_models_contract().expect("the model registry is readable");
+        for model in &models.models {
+            assert!(
+                !model.table_name.is_empty(),
+                "the model '{}' names no table",
+                model.name
+            );
+            assert!(
+                !model.rec_name.is_empty(),
+                "the model '{}' names no record field",
+                model.name
+            );
+        }
+    }
+
+    #[test]
+    fn a_model_is_found_by_its_name() {
+        let models = load_models_contract().expect("the model registry is readable");
+        let found = find_model_contract(&models, "craft.workspace")
+            .expect("the workspace model is in the registry");
+        assert_eq!(found.table_name, "craft_workspaces");
+        assert!(found.fields.contains_key("name"));
+    }
+
+    #[test]
+    fn every_column_carries_its_type_and_its_label() {
+        let models = load_models_contract().expect("the model registry is readable");
+        for model in &models.models {
+            for (name, field) in &model.fields {
+                assert!(
+                    !field.field_type.is_empty(),
+                    "the column '{}.{}' has no type",
+                    model.name,
+                    name
+                );
+                assert!(
+                    !field.label.is_empty(),
+                    "the column '{}.{}' has no label",
+                    model.name,
+                    name
+                );
+            }
+        }
+    }
 }
