@@ -265,6 +265,7 @@ export function WorldAddonRenderer({
           widgetKey={view.widgetKey}
           world={world}
           workspaceId={workspaceId}
+          nexusEvents={nexusEvents}
           health={health}
           meta={meta}
           isHealthError={isHealthError}

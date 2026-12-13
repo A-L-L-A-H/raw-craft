@@ -21,6 +21,20 @@
     "statusFail": "#DC2626",
     "statusInfo": "#2563EB"
   },
+  "tokenDescriptions": {
+    "graphiteInk": "Primary structural outlines & dark canvas",
+    "deepCharcoal": "Raised surfaces, rails and secondary canvas",
+    "bonePaper": "Editorial workspace ground",
+    "warmWhite": "Card and sheet surfaces",
+    "signalOrange": "Primary action & active beacons",
+    "rust": "Failure state and destructive emphasis",
+    "acidYellow": "Healthy state & completion stamps",
+    "steelGrey": "Muted text, hairlines and inactive chrome",
+    "statusPass": "Passing checks and healthy indicators",
+    "statusWarn": "Warnings and states that need attention",
+    "statusFail": "Failures and blocked work",
+    "statusInfo": "Informational notices"
+  },
   "semantic": {
     "dark": {
       "canvas": "#101217",
@@ -64,5 +78,9 @@
     "body": "\"Public Sans\", ui-sans-serif, system-ui, sans-serif",
     "mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, monospace"
   },
-  "enforcedWebPackages": ["@craft/theme", "@craft/ui", "@craft/sdk"]
+  "enforcedWebPackages": [
+    "@craft/theme",
+    "@craft/ui",
+    "@craft/sdk"
+  ]
 }
