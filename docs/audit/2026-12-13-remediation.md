@@ -245,6 +245,74 @@ reverted on its own.
 |---|---|---|
 | `feat(mcp)` | H14 | The broker speaks the protocol to a server over a transport, performs the handshake and calls the tools that server offers. The local tools stay as a labelled fallback. |
 
+## Phase 8 — The second pass (21 commits)
+
+The audit was verified before it was worked on, and the verification showed
+that some of its figures were wrong and that some of its findings were
+bigger than it said. A second pass then looked at the areas the first one
+did not, and found fifteen more.
+
+### The figures that were wrong
+
+- **M6** — the marketplace did not offer controls that always failed: the
+  interface already hid the buttons for a plugin it may not remove. What
+  was true is that the seeded rows carried the word `core-builtin` in the
+  digest column and the catalogue reported it as if it were a digest.
+- **H10 and H12** — the loose response contracts were twelve of a hundred
+  and thirty five, not a hundred and twenty six, and the client covered a
+  hundred and twenty seven of them, not twenty eight of a hundred and
+  twenty three.
+
+### The findings that were bigger than they were said to be
+
+- **The Rust core server** was described as a server whose handlers were
+  stubs. It was worse than that: twenty three of its thirty routes were
+  stubs, its seed wrote nothing, its password hashing was a different
+  derivation from the one the data plane used, and nothing called it at
+  all. It is a server now, with its own schema, its own registry and its
+  own address.
+
+### What was closed
+
+| Commit | Finding | What changed |
+|---|---|---|
+| `fix(sse)` | M9 | Every event the server names reaches the browser. The client listened for one of the seven. |
+| `fix(marketplace)` | M6 | The digest of a seeded plugin is the digest of its module. |
+| `fix(go)` | M10 | Every request of the control plane carries an identifier of its own, and the control plane has a job of its own in the gates. |
+| `fix(widgets)` | M4 | The governance, the circuit and the palette widgets show the world that exists. |
+| `fix(ui)` | M5 | The application asks the shared provider for its toast, so there is one mechanism. |
+| `feat(contract)` | H7 | The models and the add-ons are contracts, so a server written in another language can read them. |
+| `feat(rust)` | M2 | The core server reads the registry, creates its schema from it, and answers with the records it holds. |
+| `feat(rust)` | H7 | The actions a model declares are carried out, and the stage of a record is the field the data plane picks. |
+| `feat(rust)` | M3 | The core server is reachable, under a prefix of its own, and the compose file starts it. |
+| `feat(rust)` | M2 | The password is hashed the way the data plane hashes it, and the demo operators are written when the server starts. |
+| `refactor(ui)` | M5 | The shared controls are used instead of the ones the application wrote for itself. |
+| `refactor(ui)` | M5 | The controls nothing reaches are gone. |
+| `refactor(blocks)` | M5 | The auth surface has one home. |
+| `refactor(web)` | M5 | The panels read their records through the shared hooks, so they invalidate each other. |
+| `fix(contract)` | H14 | The revocation of a session is a contracted route the client can reach. |
+| `fix(rust)` | H14 | The webhook is signed the same way on both sides, and the two are held to the same value. |
+| `fix(ci)` | M8 | The contract tests are not run twice. |
+
+### The gates that hold this in place
+
+| Gate | What it keeps |
+|---|---|
+| `tests/contracts/sse-event-names.test.ts` | Every event the server names is one the client hears. |
+| `tests/contracts/marketplace-seed-digest.test.ts` | A seeded plugin carries the digest of its module. |
+| `tests/contracts/go-request-id.test.ts` | Every request of the control plane has an identifier of its own. |
+| `tests/contracts/widget-real-data.test.ts` | The widgets show the world that exists. |
+| `tests/contracts/ui-toast-single-mechanism.test.ts` | The operator is told things through one mechanism. |
+| `tests/contracts/model-contract-parity.test.ts` | The contract of the models is the models the workspace keeps. |
+| `tests/contracts/rust-schema-contract.test.ts` | The core server creates its schema from the contract. |
+| `tests/contracts/rust-orm-real.test.ts` | No handler of the core server answers with a literal, and the two sides hash a password the same way. |
+| `tests/contracts/rust-core-server-wired.test.ts` | The core server is reachable and it lives under a prefix of its own. |
+| `tests/contracts/ui-primitive-adoption.test.ts` | The application uses the shared controls. |
+| `tests/contracts/ui-export-hygiene.test.ts` | Every export of the shared packages is reached. |
+| `tests/contracts/oidc-revoke-contract.test.ts` | The revocation of a session is reachable from the client. |
+| `tests/contracts/webhook-signing-parity.test.ts` | The two sides sign a webhook the same way. |
+| `tests/contracts/test-script-overlap.test.ts` | The tests are not run twice. |
+
 ## Where the numbers changed
 
 Two of the figures of the audit were wrong, and working on them showed it:
