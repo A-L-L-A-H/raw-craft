@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generatedAt": "2026-12-12T07:00:00.000Z",
-  "checksum": "60976d4958c0c81dbaa05f2e74039e0cc4366d000c3a745f2bd849bafa4797bd",
+  "checksum": "4b85c46bd791a2822a578a9164e1a56ab25d735d65bc3658ca2c5486684bf011",
   "stats": {
     "totalTasks": 6,
     "byStatus": {
@@ -16,7 +16,7 @@
       "local-first-sync": 1,
       "control-plane": 1
     },
-    "decisionsCount": 2,
+    "decisionsCount": 3,
     "contextPacksCount": 1
   },
   "tasks": [
@@ -205,7 +205,7 @@
       "status": "accepted",
       "date": "2026-12-12",
       "filePath": "decisions/ADR-001-polyglot-monorepo.md",
-      "contentHash": "b0c31d4713cdc146"
+      "contentHash": "b81a1e95eb01fc82"
     },
     {
       "id": "ADR-002",
@@ -213,7 +213,15 @@
       "status": "accepted",
       "date": "2026-12-12",
       "filePath": "decisions/ADR-002-cloudflare-edge-control-plane.md",
-      "contentHash": "e241e1006c0ffded"
+      "contentHash": "6113cdb2e58faabe"
+    },
+    {
+      "id": "ADR-003",
+      "title": "Two Rust Processes With Distinct Domains (Compute Sidecar And Core Server)",
+      "status": "accepted",
+      "date": "2026-12-14",
+      "filePath": "decisions/ADR-003-two-rust-processes.md",
+      "contentHash": "0c57a9e40378ac63"
     }
   ],
   "contextPacks": [

@@ -25,7 +25,7 @@ function asParams(request: FastifyRequest): ParamsRecord {
 export const signalTowerServerPlugin: CraftServerPlugin = {
   id: 'plugin.signal_tower',
   addonId: 'addon.signal_tower',
-  registerRoutes: ({ fastify, db, kernel, eventBus, enforceWorldRbac }) => {
+  registerRoutes: ({ fastify, db, kernel, eventBus, enforceWorldRbac, enforceMutationAuth }) => {
     const aiService = new CraftAiService(db);
 
     const ensureMounted = (reply: import('fastify').FastifyReply): boolean => {
@@ -57,6 +57,9 @@ export const signalTowerServerPlugin: CraftServerPlugin = {
 
       fastify.post('/api/ai/stream', async (request, reply) => {
         if (!ensureMounted(reply)) return;
+        // The route calls the model, so it costs something. It is a route
+        // that acts, and it passes the gate every route that acts passes.
+        if (!enforceMutationAuth(request, reply)) return;
         const body = asBody(request);
         const workspaceId = defaultWs(body.workspaceId);
         const worldSlug = typeof body.worldSlug === 'string' ? body.worldSlug : 'signal-tower';
@@ -107,6 +110,7 @@ export const signalTowerServerPlugin: CraftServerPlugin = {
 
       fastify.post('/api/ai/agent-plan', async (request, reply) => {
         if (!ensureMounted(reply)) return;
+        if (!enforceMutationAuth(request, reply)) return;
         try {
           const body = asBody(request);
           const workspaceId = defaultWs(body.workspaceId);
@@ -161,6 +165,7 @@ export const signalTowerServerPlugin: CraftServerPlugin = {
 
       fastify.post('/api/ai/proposals/:id/reject', (request, reply) => {
         if (!ensureMounted(reply)) return;
+        if (!enforceMutationAuth(request, reply)) return;
         try {
           const params = asParams(request);
           const proposal = aiService.rejectProposal(params.id);

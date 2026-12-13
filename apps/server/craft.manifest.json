@@ -7,5 +7,71 @@
   "owner": "team-rust-core",
   "port": 5150,
   "strictUiGovernance": false,
-  "description": "100% pure Rust Core Server (Loco.rs + SeaORM) with a real session and profile layer, and the deterministic Axum Compute Sidecar."
+  "description": "100% pure Rust Core Server (Loco.rs + SeaORM) with a real session and profile layer, and the deterministic Axum Compute Sidecar.",
+  "processes": [
+    {
+      "id": "core-server",
+      "crate": "craft-server",
+      "path": "apps/server",
+      "kind": "stateful-server",
+      "prefix": "/api/core",
+      "port": 5150,
+      "addressVariable": "CRAFT_CORE_SERVER_URL",
+      "ownsState": true,
+      "ownsDatabase": true,
+      "routes": [
+        "GET /api/core/health",
+        "GET /api/core/meta",
+        "POST /api/core/auth/register",
+        "POST /api/core/auth/login",
+        "POST /api/core/auth/logout",
+        "GET /api/core/auth/me",
+        "PATCH /api/core/auth/profile",
+        "GET /api/core/addons",
+        "POST /api/core/addons/:slug/toggle",
+        "GET /api/core/orm/models",
+        "GET /api/core/orm/:model",
+        "POST /api/core/orm/:model",
+        "PATCH /api/core/orm/:model/:id",
+        "DELETE /api/core/orm/:model/:id",
+        "POST /api/core/orm/:model/:id/action/:action",
+        "GET /api/core/workspaces",
+        "GET /api/core/workspaces/:id/settings",
+        "PATCH /api/core/workspaces/:id/settings",
+        "GET /api/core/nexus/events",
+        "POST /api/core/nexus/events",
+        "GET /api/core/work-items",
+        "POST /api/core/work-items",
+        "PATCH /api/core/work-items/:id",
+        "DELETE /api/core/work-items/:id",
+        "POST /api/core/work-items/:id/handoff",
+        "GET /api/core/notifications",
+        "PATCH /api/core/notifications/:id/read",
+        "POST /api/core/notifications/read-all"
+      ],
+      "decision": "brain/decisions/ADR-003-two-rust-processes.md"
+    },
+    {
+      "id": "compute-sidecar",
+      "crate": "craft-compute-rust",
+      "path": "apps/server/compute-rust",
+      "kind": "stateless-compute",
+      "prefix": "/compute",
+      "port": 4000,
+      "addressVariable": "CRAFT_RUST_ENGINE_URL",
+      "ownsState": false,
+      "ownsDatabase": false,
+      "routes": [
+        "GET /compute/health",
+        "POST /compute/rbac/evaluate",
+        "POST /compute/ledger/reconcile",
+        "POST /compute/workflow/plan",
+        "POST /compute/graph/analyze",
+        "POST /compute/audit/hash",
+        "POST /compute/webhook/sign",
+        "POST /compute/sync/merge"
+      ],
+      "decision": "brain/decisions/ADR-003-two-rust-processes.md"
+    }
+  ]
 }

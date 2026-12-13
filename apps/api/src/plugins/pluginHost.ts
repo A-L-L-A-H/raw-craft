@@ -28,6 +28,13 @@ export interface CraftPluginServerContext {
   eventBus: typeof craftEventBus;
   resolveRequestRole: (request: FastifyRequest) => AuthRole;
   enforceWorldRbac: RbacEnforcer;
+  /**
+   * The gate a route that writes has to pass.
+   *
+   * A plugin that writes without it is a route anyone may call, so the
+   * gate is handed to every plugin rather than left to each one to find.
+   */
+  enforceMutationAuth: MutationAuthEnforcer;
   subscribeEvent: (
     eventTypes: readonly CraftRealtimeEventType[] | '*',
     listener: (event: CraftRealtimeEvent) => void
@@ -193,6 +200,7 @@ export class CraftServerPluginHost {
         eventBus: craftEventBus,
         resolveRequestRole: this.rbac.resolveRequestRole,
         enforceWorldRbac: this.rbac.enforceWorldRbac,
+        enforceMutationAuth: this.rbac.enforceMutationAuth,
       });
     }
     return this;
@@ -238,6 +246,7 @@ export class CraftServerPluginHost {
       eventBus: craftEventBus,
       resolveRequestRole: this.rbac.resolveRequestRole,
       enforceWorldRbac: this.rbac.enforceWorldRbac,
+      enforceMutationAuth: this.rbac.enforceMutationAuth,
       subscribeEvent,
     });
 
