@@ -4,7 +4,16 @@ use axum::{
     routing::{get, post},
     Router,
 };
-use craft_audit::{compute_audit_hash, AuditHashInput};
+use craft_audit::{compute_audit_hash, sign_webhook_payload, AuditHashInput};
+
+/// What the sidecar needs to sign a webhook payload.
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WebhookSignRequest {
+    secret: String,
+    timestamp: String,
+    raw_body: String,
+}
 use craft_contracts::load_schema_version;
 use craft_graph::{analyze_constellation, GraphEdgeInput};
 use craft_ledger::{reconcile_double_entry, LedgerEntryInput};
@@ -63,6 +72,7 @@ async fn health(headers: HeaderMap) -> Json<Value> {
             "/compute/workflow/plan",
             "/compute/graph/analyze",
             "/compute/audit/hash",
+            "/compute/webhook/sign",
             "/compute/sync/merge"
         ]
     }))
@@ -90,6 +100,18 @@ async fn audit_hash(Json(req): Json<AuditHashInput>) -> Json<Value> {
     Json(json!(compute_audit_hash(&req)))
 }
 
+/// Signs a webhook payload the way the edge worker signs one.
+///
+/// The signing lived in the audit crate and nothing called it, so the edge
+/// worker carried its own implementation of the same thing. The sidecar
+/// signs now, and the two sides are held to the same expected value.
+async fn webhook_sign(Json(req): Json<WebhookSignRequest>) -> Json<Value> {
+    match sign_webhook_payload(&req.secret, &req.timestamp, &req.raw_body) {
+        Some(signature) => Json(json!({ "signature": signature })),
+        None => Json(json!({ "error": "The payload could not be signed." })),
+    }
+}
+
 async fn sync_merge(Json(req): Json<SyncMergeInput>) -> Json<Value> {
     Json(json!(resolve_sync_conflict(&req)))
 }
@@ -105,6 +127,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/compute/workflow/plan", post(workflow_plan))
         .route("/compute/graph/analyze", post(graph_analyze))
         .route("/compute/audit/hash", post(audit_hash))
+        .route("/compute/webhook/sign", post(webhook_sign))
         .route("/compute/sync/merge", post(sync_merge));
 
     let port: u16 = std::env::var("RUST_COMPUTE_PORT")
