@@ -13,6 +13,7 @@ members = [
     "apps/server/compute-rust",
     "apps/coding-agent/rust-tui",
     "apps/desktop/src-tauri",
+    "apps/mobile/src-tauri",
 ]
 
 [workspace.package]
@@ -36,6 +37,7 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 rust_decimal = { version = "1.36", features = ["serde-with-str"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tauri = { version = "2", features = [] }
 sha2 = "0.10"
 thiserror = "2"
 tokio = { version = "1", features = ["full"] }

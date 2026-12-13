@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "tauri": "tauri",
     "dev": "tauri dev",
-    "build": "tauri build"
+    "build": "tauri build",
+    "dev:web": "npm --workspace @craft/web run dev"
   }
 }

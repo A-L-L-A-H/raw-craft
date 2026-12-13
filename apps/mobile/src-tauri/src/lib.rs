@@ -1,5 +1,11 @@
 use serde::{Deserialize, Serialize};
 
+pub mod commands;
+
+/// The state the mobile application holds.
+#[derive(Debug)]
+pub struct MobileState;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MobileRuntimeStatus {
     pub app_id: &'static str,
@@ -25,6 +31,7 @@ pub struct MobileQueuedMutation {
 
 /// Returns the canonical mobile native bridge capabilities aligned with `@craft/sdk`
 /// and `contracts/api-routes.json`.
+#[must_use]
 pub fn mobile_runtime_status() -> MobileRuntimeStatus {
     MobileRuntimeStatus {
         app_id: "@craft/mobile",
@@ -41,6 +48,7 @@ pub fn mobile_runtime_status() -> MobileRuntimeStatus {
 
 /// Validates a mobile HLC string (`<13-digit-ms>#<4-digit-counter>@<device-id>`)
 /// before enqueuing to the native offline outbox.
+#[must_use]
 pub fn is_valid_mobile_hlc(raw: &str) -> bool {
     let parts: Vec<&str> = raw.split('#').collect();
     if parts.len() != 2 || parts[0].len() != 13 || !parts[0].chars().all(|c| c.is_ascii_digit()) {
@@ -52,4 +60,21 @@ pub fn is_valid_mobile_hlc(raw: &str) -> bool {
         && tail[0].chars().all(|c| c.is_ascii_digit())
         && !tail[1].is_empty()
         && tail[1].len() <= 32
+}
+
+/// Starts the mobile application.
+///
+/// The application binds the commands the window needs, so the mobile
+/// surface reaches the same routes the rest of the workspace speaks to.
+pub fn run() {
+    tauri::Builder::default()
+        .manage(MobileState)
+        .invoke_handler(tauri::generate_handler![
+            commands::mobile_runtime_status,
+            commands::mobile_validate_hlc,
+        ])
+        .run(tauri::generate_context!())
+        .unwrap_or_else(|err| {
+            eprintln!("the mobile application could not be started: {err}");
+        });
 }

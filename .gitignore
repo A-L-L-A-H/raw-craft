@@ -14,3 +14,7 @@ target/
 # The knowledge graph the server indexes from the working tree. It is a cache
 # of the source, so it goes stale on every change and is rebuilt on demand.
 brain/knowledge-graph.json
+
+# The schemas Tauri generates from the configuration of the application. They
+# are produced by the build script, so they are not kept in the repository.
+apps/*/src-tauri/gen/

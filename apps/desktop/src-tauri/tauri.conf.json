@@ -4,9 +4,9 @@
   "version": "4.0.0",
   "identifier": "com.craft.bellum.desktop",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm --workspace @craft/web run dev",
     "devUrl": "http://localhost:3000",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm --workspace @craft/web run build",
     "frontendDist": "../../dist"
   },
   "app": {
