@@ -8,6 +8,7 @@ import {
   type WorldSlug,
 } from '@craft/kernel';
 import { craftApi } from '@craft/sdk';
+import { useModelRecords } from '@craft/blocks';
 import { craftKernel } from '@craft/addons';
 import type { NexusEventRecord, WorkItemRecord } from '@craft/kernel';
 import { CraftButton, CraftInput, CraftSelect, CraftTag } from '@craft/ui';
@@ -288,14 +289,12 @@ export function WorldLedgerVisualizer({ world, workspaceId }: WorldLedgerVisuali
     return null;
   }, [addon]);
 
-  const recordsQuery = useQuery({
-    queryKey: ['orm-ledger', numericTarget?.model.name, workspaceId],
-    queryFn: () =>
-      numericTarget
-        ? craftApi.ormSearch(numericTarget.model.name, { workspaceId })
-        : Promise.resolve({ records: [] }),
-    enabled: Boolean(numericTarget),
-  });
+  // The records are read through the shared hook, so the panels and the
+  // model views of the package invalidate each other the same way.
+  const recordsQuery = useModelRecords(
+    numericTarget?.model.name,
+    workspaceId
+  );
 
   const rows = useMemo(() => {
     if (!numericTarget) return [];
