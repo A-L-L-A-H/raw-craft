@@ -17,9 +17,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Keyed per run attempt so a fresh push never queues behind an older
-  # release attempt on the same ref.
-  group: release-${{ github.repository }}-${{ github.ref }}-${{ github.run_id }}
+  # Serialized per repository and ref, so two release attempts for the same
+  # ref cannot run at once. Keying on run_id gave every attempt its own group
+  # and excluded nothing.
+  group: release-${{ github.repository }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -35,6 +36,11 @@ jobs:
       released: ${{ steps.plan.outputs.released }}
       version: ${{ steps.plan.outputs.version }}
       tag_name: ${{ steps.plan.outputs.tag_name }}
+    # This job mirrors the released version back into refs/heads/dev, so it
+    # shares the group with the promotion jobs that write the same branch.
+    concurrency:
+      group: dev-branch-updates
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
