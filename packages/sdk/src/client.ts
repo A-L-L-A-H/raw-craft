@@ -656,6 +656,21 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       transport.requestControlPlaneJson<OidcUserinfoDto>('/oauth/userinfo', {
         bearerToken: accessToken,
       }),
+    /**
+     * Ends the session of an access token.
+     *
+     * The control plane had this route and the client had no way to reach
+     * it, so a session could not be ended from the application.
+     */
+    oidcRevokeToken: (accessToken?: string) =>
+      transport.requestControlPlaneJson<{ revoked: boolean; jti: string }>(
+        '/oauth/revoke',
+        {
+          method: 'POST',
+          body: JSON.stringify({}),
+          bearerToken: accessToken,
+        }
+      ),
     listWebhookEndpoints: (workspaceId?: string) =>
       transport.requestControlPlaneJson<{ endpoints: WebhookEndpointDto[] }>(
         `/webhooks/endpoints${workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ''}`
@@ -1178,6 +1193,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     oidcAuthorize: controlPlane.oidcAuthorize,
     oidcExchangeToken: controlPlane.oidcExchangeToken,
     oidcUserinfo: controlPlane.oidcUserinfo,
+    oidcRevokeToken: controlPlane.oidcRevokeToken,
     listWebhookEndpoints: controlPlane.listWebhookEndpoints,
     registerWebhookEndpoint: controlPlane.registerWebhookEndpoint,
     dispatchWebhookEvent: controlPlane.dispatchWebhookEvent,
