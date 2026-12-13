@@ -12,6 +12,19 @@ services:
     ports:
       - "4000:4000"
 
+  core-server-rust:
+    # The Rust core server, which serves the routes of the core plane under a
+    # prefix of its own.
+    image: rust:1.88-slim
+    working_dir: /workspace
+    command: cargo run --release -p craft-server
+    environment:
+      RUST_LOG: info
+    volumes:
+      - ..:/workspace
+    ports:
+      - "5150:5150"
+
   control-plane-go:
     image: golang:1.23-alpine
     working_dir: /workspace/apps/control-plane
@@ -33,11 +46,13 @@ services:
     command: npm run api:dev
     depends_on:
       - server-rust
+      - core-server-rust
       - control-plane-go
     environment:
       NODE_ENV: production
       PORT: "3000"
       CRAFT_RUST_ENGINE_URL: http://server-rust:4000
+      CRAFT_CORE_SERVER_URL: http://core-server-rust:5150
       CRAFT_CONTROL_PLANE_GO_URL: http://control-plane-go:8080
       CRAFT_EDGE_URL: ${CRAFT_EDGE_URL:-}
       CRAFT_INGEST_TOKEN: ${CRAFT_INGEST_TOKEN:-}

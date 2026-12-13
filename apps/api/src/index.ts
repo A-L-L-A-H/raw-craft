@@ -8,6 +8,7 @@ import { registerKernelRoutes } from './ormRouter.ts';
 import { registerControlPlaneRoutes } from './bridge/controlPlaneRouter.ts';
 import { registerDataPlaneRoutes } from './routes/dataPlane.ts';
 import { registerGoControlPlaneProxy } from './routes/controlPlaneProxy.ts';
+import { registerCoreServerProxy } from './routes/coreServerProxy.ts';
 import { registerZodContractValidation } from './routes/zodValidationHook.ts';
 import { registerHttpHardening } from './plugins/httpHardening.ts';
 import { registerObservabilityRoutes } from './observability/observabilityRoutes.ts';
@@ -107,6 +108,11 @@ export async function createCraftFastifyApp(
 
   // 2. Optional live proxy to external Go Control Plane (CRAFT_CONTROL_PLANE_GO_URL) before local handlers
   registerGoControlPlaneProxy(app);
+
+  // 2b. Optional live proxy to the Rust Core Server (CRAFT_CORE_SERVER_URL).
+  // The core server lives under a prefix of its own, so its routes are told
+  // apart from the routes of this server.
+  registerCoreServerProxy(app);
 
   // 3. Native Fastify 5 Data Plane routes (/api/data-plane/health, /api/planes/topology, /api/openapi.json, /api/docs, /api/bootstrap, /api/events/stream)
   await registerDataPlaneRoutes(app, db);

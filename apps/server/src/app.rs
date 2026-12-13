@@ -36,7 +36,10 @@ impl Hooks for App {
 
     fn routes(_ctx: &AppContext) -> AppRoutes {
         AppRoutes::with_default_routes()
-            .prefix("/api")
+            // The routes of the core server live under a prefix of their
+            // own, so the data plane can tell them from its own and route
+            // them to the right server.
+            .prefix("/api/core")
             .add_route(crate::controllers::health::routes())
             .add_route(crate::controllers::meta::routes())
             .add_route(crate::controllers::auth::routes())

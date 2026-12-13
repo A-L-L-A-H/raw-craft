@@ -98,6 +98,14 @@
       "purpose": "Upstream URL for Rust Compute Sidecar (default http://127.0.0.1:4000)"
     },
     {
+      "key": "CRAFT_CORE_SERVER_URL",
+      "ownerPlane": "plane-core",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "Upstream URL for the Rust Core Server (default http://127.0.0.1:5150)"
+    },
+    {
       "key": "OIDC_CLIENT_ID",
       "ownerPlane": "plane-control",
       "sensitivity": "public",
