@@ -3,6 +3,7 @@ import type { CraftDatabase } from './db.ts';
 import { WorkflowRunEngine } from './workflowEngine.ts';
 import { ALL_99_WORLDS, getBellumStats } from '@craft/kernel';
 import { listSensitiveWorldSlugs } from '@craft/kernel';
+import type { WorkItemRecord } from '@craft/kernel';
 import { craftEventBus, type CraftRealtimeEventType } from './realtime/eventBus.ts';
 import { createRequestRbacHelpers, extractBearerToken } from './plugins/pluginHost.ts';
 
@@ -24,6 +25,27 @@ function asBody(request: FastifyRequest): BodyRecord {
 
 function asParams(request: FastifyRequest): ParamsRecord {
   return (request.params ?? {}) as ParamsRecord;
+}
+
+/**
+ * The priority of a work item, if the one that was given is one.
+ *
+ * The priority used to be taken as it was, so a value the contract does not
+ * declare was stored as it was and the item carried a priority that nothing
+ * else understood.
+ */
+function readPriority(value: unknown): WorkItemRecord['priority'] | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim().toLowerCase();
+  if (
+    trimmed === 'low' ||
+    trimmed === 'normal' ||
+    trimmed === 'high' ||
+    trimmed === 'urgent'
+  ) {
+    return trimmed;
+  }
+  return undefined;
 }
 
 export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase): void {
@@ -468,7 +490,7 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
         destinationSlug: targetSlug,
         title: String(title ?? ''),
         kind: typeof kind === 'string' ? (kind as 'task' | 'issue' | 'agent-run' | 'note') : undefined,
-        priority: typeof priority === 'string' ? (priority as 'low' | 'normal' | 'high' | 'urgent') : undefined,
+        priority: readPriority(priority),
         assignee: typeof assignee === 'string' ? assignee : undefined,
       });
       return reply.code(201).send({ item });
@@ -504,7 +526,7 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
         {
           title: typeof title === 'string' ? title : undefined,
           status: typeof status === 'string' ? (status as 'open' | 'in_progress' | 'done') : undefined,
-          priority: typeof priority === 'string' ? (priority as 'low' | 'normal' | 'high' | 'urgent') : undefined,
+          priority: readPriority(priority),
           kind: typeof kind === 'string' ? (kind as 'task' | 'issue' | 'agent-run' | 'note') : undefined,
           assignee: typeof assignee === 'string' ? assignee : undefined,
           destinationSlug: typeof destinationSlug === 'string' ? destinationSlug : undefined,
