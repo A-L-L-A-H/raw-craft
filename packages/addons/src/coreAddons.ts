@@ -46,6 +46,16 @@ export const BASE_NEXUS_ADDON: AddonDefinition = {
           { value: 'full-99', label: 'Full 99 Bellum' },
         ]),
         focus_mode: fields.boolean('Focus Mode', { default: false }),
+        // The interface language of the workspace. The switcher writes it here,
+        // so the choice survives a reload and follows the workspace.
+        locale: fields.selection(
+          'Interface Language',
+          [
+            { value: 'en', label: 'English' },
+            { value: 'id', label: 'Bahasa Indonesia' },
+          ],
+          { default: 'en' }
+        ),
       },
     },
     {

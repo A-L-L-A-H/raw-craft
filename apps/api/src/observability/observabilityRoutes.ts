@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { KnowledgeGraphSnapshot, OtelSpanRecord } from '@craft/ts-types';
-import { tsApiTelemetry } from '../telemetry.ts';
+import { tsApiTelemetry } from './telemetry.ts';
 
 async function loadKnowledgeGraphSnapshot(forceRefresh: boolean): Promise<KnowledgeGraphSnapshot> {
   const rootDir = process.cwd();
@@ -14,7 +14,7 @@ async function loadKnowledgeGraphSnapshot(forceRefresh: boolean): Promise<Knowle
       // fall through and rebuild dynamically
     }
   }
-  const mod = await import('../../../tooling/graph-index.ts');
+  const mod = await import('../../../../tooling/graph-index.ts');
   const snapshot = mod.buildMonorepoKnowledgeGraph(rootDir);
   try {
     fs.mkdirSync(path.dirname(cachedPath), { recursive: true });

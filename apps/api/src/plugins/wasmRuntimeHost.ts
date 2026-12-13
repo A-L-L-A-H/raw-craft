@@ -2,8 +2,10 @@ import crypto from 'node:crypto';
 import {
   instantiateCraftWasmBytes,
   WASM_CAPABILITY_EVENT_EMIT,
+  WASM_CAPABILITY_IDENTITY,
   WASM_CAPABILITY_ORM_READ,
   WASM_CAPABILITY_ORM_WRITE,
+  WASM_CAPABILITY_UI_RENDER,
   type CraftWasmDescriptor,
   type CraftWasmInstanceHandle,
 } from '@craft/kernel';
@@ -138,6 +140,13 @@ function isOpcodePermitted(opcode: number, capabilities: number): boolean {
   //   3xx = ORM write
   //   4xx = EventBus emit
   //   5xx = Identity / Auth verify
+  //
+  // Every band is checked against a capability. An opcode outside the known
+  // bands is refused rather than allowed, so a module cannot reach a syscall
+  // it was never granted.
+  if (opcode >= 100 && opcode < 200) {
+    return (capabilities & WASM_CAPABILITY_UI_RENDER) !== 0;
+  }
   if (opcode >= 200 && opcode < 300) {
     return (capabilities & WASM_CAPABILITY_ORM_READ) !== 0;
   }
@@ -147,5 +156,8 @@ function isOpcodePermitted(opcode: number, capabilities: number): boolean {
   if (opcode >= 400 && opcode < 500) {
     return (capabilities & WASM_CAPABILITY_EVENT_EMIT) !== 0;
   }
-  return true;
+  if (opcode >= 500 && opcode < 600) {
+    return (capabilities & WASM_CAPABILITY_IDENTITY) !== 0;
+  }
+  return false;
 }

@@ -86,6 +86,9 @@ const WorkspaceSettingsResponseSchema = z.looseObject({
   settings: z.looseObject({
     workspaceId: z.string(),
     enabledWorlds: z.array(z.string()),
+    // The interface language of the workspace. The switcher writes it, so it
+    // has to be part of the response contract.
+    locale: z.enum(['en', 'id']).optional(),
   }),
 });
 
@@ -448,6 +451,7 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       enabledSubWorlds: z.array(z.string()).optional(),
       focusMode: z.boolean().optional(),
       progressiveMode: z.enum(['focused', 'full-99']).optional(),
+      locale: z.enum(['en', 'id']).optional(),
     }),
     response: WorkspaceSettingsResponseSchema,
   },

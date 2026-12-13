@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
     '@craft/theme',
     '@craft/sdk',
     '@craft/blocks',
+    '@craft/ts-addon-i18n',
+    '@craft/ts-types',
   ],
   turbopack: {
     root: repoRoot,
@@ -36,6 +38,8 @@ const nextConfig: NextConfig = {
       '@craft/theme': '../../packages/theme/src/index.ts',
       '@craft/sdk': '../../packages/sdk/src/index.ts',
       '@craft/blocks': '../../packages/blocks/src/index.ts',
+      '@craft/ts-addon-i18n': '../../packages/ts-addon-i18n/src/index.ts',
+      '@craft/ts-types': '../../packages/ts-types/src/index.ts',
     },
   },
   async rewrites() {
@@ -62,6 +66,8 @@ const nextConfig: NextConfig = {
       '@craft/theme': path.resolve(repoRoot, 'packages/theme/src/index.ts'),
       '@craft/sdk': path.resolve(repoRoot, 'packages/sdk/src/index.ts'),
       '@craft/blocks': path.resolve(repoRoot, 'packages/blocks/src/index.ts'),
+      '@craft/ts-addon-i18n': path.resolve(repoRoot, 'packages/ts-addon-i18n/src/index.ts'),
+      '@craft/ts-types': path.resolve(repoRoot, 'packages/ts-types/src/index.ts'),
     };
     return config;
   },
