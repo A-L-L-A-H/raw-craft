@@ -4,6 +4,7 @@ import {
   InMemoryControlPlaneStore,
   computePkceS256,
   computeWebhookSignature,
+  deliverWebhook,
   validateRedirectUri,
   validateSafeWebhookUrl,
   verifyWebhookSignature,
@@ -412,11 +413,12 @@ export default {
         };
         if (!d1Store) {
           return json(
-            engine.dispatchSignedWebhook({
+            await engine.dispatchSignedWebhook({
               workspaceId: body.workspaceId,
               eventType: body.eventType,
               payload: body.payload ?? {},
-            })
+            }),
+            202
           );
         }
 
@@ -445,6 +447,7 @@ export default {
             eventType: body.eventType,
             signatureValid: true,
             statusCode: 202,
+            delivered: false,
             payloadJson: rawBody,
             createdAt: new Date().toISOString(),
           };
@@ -452,6 +455,19 @@ export default {
           deliveries.push(synthetic);
         } else {
           for (const ep of endpoints) {
+            // The webhook is posted to the address it names. It used to be
+            // recorded as delivered with a fixed status, and nothing ever
+            // reached the address.
+            //
+            // The signature is made with the master secret, because the
+            // database keeps only the hash of the secret of an endpoint and
+            // a hash cannot sign.
+            const signature = computeWebhookSignature(
+              env.WEBHOOK_SIGNING_SECRET ?? engine.getMasterWebhookSecretForTesting(),
+              timestamp,
+              rawBody
+            );
+            const outcome = await deliverWebhook(ep.url, body.eventType, rawBody, timestamp, signature);
             const del: WebhookDeliveryRecord = {
               id: `whd_${crypto.randomUUID().slice(0, 12)}`,
               endpointId: ep.id,
@@ -459,7 +475,8 @@ export default {
               source: ep.url,
               eventType: body.eventType,
               signatureValid: true,
-              statusCode: 202,
+              statusCode: outcome.statusCode,
+              delivered: outcome.delivered,
               payloadJson: rawBody,
               createdAt: new Date().toISOString(),
             };

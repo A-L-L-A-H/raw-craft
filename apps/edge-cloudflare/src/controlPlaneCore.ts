@@ -48,6 +48,10 @@ export interface WebhookDeliveryRecord {
   eventType: string;
   signatureValid: boolean;
   statusCode: number;
+  /**
+   * Whether the endpoint answered. A status without it was never observed.
+   */
+  delivered?: boolean;
   payloadJson: string;
   createdAt: string;
 }
@@ -213,6 +217,48 @@ export function verifyWebhookSignature(params: {
     return { valid: false, reason: 'Invalid HMAC-SHA256 webhook signature.' };
   }
   return { valid: true };
+}
+
+/**
+ * Posts a payload to a webhook endpoint and reports what it answered.
+ *
+ * The webhook used to be recorded as delivered with a fixed status of 202,
+ * and nothing ever reached the address it named. The status is now the one
+ * the endpoint answered with, and a failure to reach it is reported as such.
+ *
+ * The delivery is made here so that the memory store and the database store
+ * behave the same way.
+ */
+export async function deliverWebhook(
+  url: string,
+  eventType: string,
+  rawBody: string,
+  timestamp: string,
+  signature: string
+): Promise<{ statusCode: number; delivered: boolean }> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Craft-Event': eventType,
+          'X-Craft-Timestamp': timestamp,
+          'X-Craft-Signature-256': signature,
+        },
+        body: rawBody,
+      });
+    } catch {
+      continue;
+    }
+    if (response.ok) return { statusCode: response.status, delivered: true };
+    // The endpoint answered and refused, so trying again would not help.
+    if (response.status < 500 && response.status !== 429) {
+      return { statusCode: response.status, delivered: true };
+    }
+  }
+  return { statusCode: 0, delivered: false };
 }
 
 export class CraftControlPlaneEngine {
@@ -432,11 +478,11 @@ export class CraftControlPlaneEngine {
     };
   }
 
-  dispatchSignedWebhook(input: {
+  async dispatchSignedWebhook(input: {
     workspaceId: string;
     eventType: string;
     payload: Record<string, unknown>;
-  }): { deliveries: WebhookDeliveryRecord[]; signatureHeader: string; timestamp: string } {
+  }): Promise<{ deliveries: WebhookDeliveryRecord[]; signatureHeader: string; timestamp: string }> {
     const timestamp = String(Math.floor(Date.now() / 1000));
     const rawBody = JSON.stringify({
       eventType: input.eventType,
@@ -460,6 +506,7 @@ export class CraftControlPlaneEngine {
         eventType: input.eventType,
         signatureValid: true,
         statusCode: 202,
+        delivered: false,
         payloadJson: rawBody,
         createdAt: new Date().toISOString(),
       };
@@ -467,6 +514,13 @@ export class CraftControlPlaneEngine {
       deliveries.push(synthetic);
     } else {
       for (const ep of endpoints) {
+        // The webhook is posted to the address it names. It used to be
+        // recorded as delivered with a fixed status, and nothing ever
+        // reached the address.
+        // The memory store keeps the secret of the endpoint, so each one is
+        // signed with its own.
+        const signature = computeWebhookSignature(ep.secret, timestamp, rawBody);
+        const outcome = await deliverWebhook(ep.url, input.eventType, rawBody, timestamp, signature);
         const del: WebhookDeliveryRecord = {
           id: `whd_${crypto.randomUUID().slice(0, 12)}`,
           endpointId: ep.id,
@@ -474,7 +528,8 @@ export class CraftControlPlaneEngine {
           source: ep.url,
           eventType: input.eventType,
           signatureValid: true,
-          statusCode: 202,
+          statusCode: outcome.statusCode,
+          delivered: outcome.delivered,
           payloadJson: rawBody,
           createdAt: new Date().toISOString(),
         };

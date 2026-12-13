@@ -1,7 +1,11 @@
 package webhook
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -51,5 +55,79 @@ func TestATimestampThatIsNotATimestampIsRefused(t *testing.T) {
 
 	if VerifySignature(secret, "not-a-number", body, SignPayload(secret, "not-a-number", body)) {
 		t.Error("a timestamp that is not a number was accepted")
+	}
+}
+
+// TestADeliveryReachesTheEndpoint
+//
+// The delivery used to be recorded with a fixed status of 202 and nothing
+// ever reached the address it named.
+func TestADeliveryReachesTheEndpoint(t *testing.T) {
+	received := make(chan string, 1)
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		received <- string(body)
+		if r.Header.Get("X-Craft-Signature-256") == "" {
+			t.Error("the delivery carried no signature")
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	// The address of the test server carries a certificate of its own, so
+	// the delivery trusts it.
+	dispatchClient = server.Client()
+
+	// The endpoint of the test is on the loopback, which the guard refuses
+	// on purpose, so the delivery is made directly.
+	ep := Endpoint{
+		ID:     "ep-test",
+		URL:    server.URL,
+		Active: true,
+		secret: "test-webhook-hmac-secret-256bit",
+	}
+	timestamp := time.Now().UTC().Format(time.RFC3339)
+	body := `{"hello":"world"}`
+	signature := SignPayload([]byte(ep.secret), timestamp, body)
+
+	status, delivered := deliver(ep, "craft.brain.synced", body, timestamp, signature)
+	if !delivered {
+		t.Error("the delivery was not marked as delivered")
+	}
+	if status != http.StatusOK {
+		t.Errorf("the delivery reported %d, expected %d", status, http.StatusOK)
+	}
+
+	select {
+	case body := <-received:
+		if !strings.Contains(body, "hello") {
+			t.Errorf("the endpoint received %q, expected the payload", body)
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("the endpoint was never reached")
+	}
+}
+
+// TestADeliveryThatCannotReachItsEndpointIsReportedAsSuch
+func TestADeliveryThatCannotReachItsEndpointIsReportedAsSuch(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	address := server.URL
+	dispatchClient = server.Client()
+	server.Close()
+
+	ep := Endpoint{
+		ID:     "ep-test",
+		URL:    address,
+		Active: true,
+		secret: "test-webhook-hmac-secret-256bit",
+	}
+	timestamp := time.Now().UTC().Format(time.RFC3339)
+	body := `{"hello":"world"}`
+	signature := SignPayload([]byte(ep.secret), timestamp, body)
+
+	_, delivered := deliver(ep, "craft.brain.synced", body, timestamp, signature)
+	if delivered {
+		t.Error("a delivery that reached nothing was marked as delivered")
 	}
 }

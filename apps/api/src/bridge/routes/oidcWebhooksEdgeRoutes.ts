@@ -149,7 +149,7 @@ export function registerOidcWebhooksEdgeRoutes(
     });
   });
 
-  fastify.post('/api/control-plane/webhooks/dispatch', (req, reply) => {
+  fastify.post('/api/control-plane/webhooks/dispatch', async (req, reply) => {
     const caller = resolveCaller(req);
     if (!caller) {
       return reply.code(401).send({ error: 'Authentication required.' });
@@ -159,7 +159,7 @@ export function registerOidcWebhooksEdgeRoutes(
       eventType?: string;
       payload?: Record<string, unknown>;
     };
-    const out = engine.dispatchSignedWebhook({
+    const out = await engine.dispatchSignedWebhook({
       workspaceId: String(body.workspaceId ?? 'ws-studio-zero'),
       eventType: String(body.eventType ?? 'brain.task.synced'),
       payload: body.payload ?? {},
