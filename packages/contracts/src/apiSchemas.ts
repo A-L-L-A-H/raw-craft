@@ -82,6 +82,106 @@ const AuthSessionResponseSchema = z.looseObject({
   user: AuthUserResponseSchema,
 });
 
+// ---------------------------------------------------------------------------
+// Response schemas for the routes that used to assert nothing
+// ---------------------------------------------------------------------------
+
+/** The engine that answered a compute kernel. */
+const ComputeEngineSchema = z.enum(['rust-compute', 'ts-parity-fallback']);
+
+/** One step of a workflow run. */
+const WorkflowRunStepResponseSchema = z.looseObject({
+  slug: z.string(),
+  worldSlug: z.string(),
+  action: z.string(),
+  status: z.string(),
+  completedAt: z.string().nullable().optional(),
+});
+
+/** A workflow run, as the engine reports it. */
+const WorkflowRunResponseSchema = z.looseObject({
+  id: z.string(),
+  workspaceId: z.string(),
+  workflowCode: z.string(),
+  workflowName: z.string(),
+  mode: z.string(),
+  status: z.string(),
+  currentStepIndex: z.number().int().nonnegative(),
+  workItemId: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  steps: z.array(WorkflowRunStepResponseSchema),
+});
+
+/** One proposal the agent produced. */
+const AgentProposalResponseSchema = z.looseObject({
+  id: z.string(),
+  workspaceId: z.string(),
+  agentPersona: z.string(),
+  missionPrompt: z.string(),
+  toolName: z.string(),
+  toolArgs: z.record(z.string(), z.unknown()),
+  rationale: z.string(),
+  status: z.string(),
+  executionResult: z.string().nullable(),
+  createdAt: z.string(),
+  decidedAt: z.string().nullable(),
+});
+
+/** The result of a ledger reconciliation, reported in exact decimal strings. */
+const LedgerReconciliationResponseSchema = z.looseObject({
+  engine: ComputeEngineSchema,
+  balanced: z.boolean(),
+  totalDebitCents: z.string(),
+  totalCreditCents: z.string(),
+  varianceCents: z.string(),
+  entryCount: z.number().int().nonnegative(),
+  checksum: z.string(),
+});
+
+/** The result of a workflow plan. */
+const WorkflowPlanResponseSchema = z.looseObject({
+  engine: ComputeEngineSchema,
+  code: z.string(),
+  name: z.string(),
+  acyclic: z.boolean(),
+  steps: z.array(z.string()),
+});
+
+/** The result of a graph analysis. */
+const GraphAnalysisResponseSchema = z.looseObject({
+  engine: ComputeEngineSchema,
+  scores: z.array(
+    z.looseObject({
+      worldSlug: z.string(),
+      degree: z.number(),
+      queueDepth: z.number(),
+      riskScore: z.number(),
+    })
+  ),
+});
+
+/** One entry of the compute benchmark. */
+const ComputeKernelBenchmarkResponseSchema = z.looseObject({
+  id: z.string(),
+  endpoint: z.string(),
+  label: z.string(),
+  engine: ComputeEngineSchema,
+  passed: z.boolean(),
+  durationMs: z.number().nonnegative(),
+  summary: z.string(),
+});
+
+/** The report of the compute benchmark. */
+const ComputeParityBenchmarkResponseSchema = z.looseObject({
+  checkedAt: z.string(),
+  mode: z.string(),
+  contractChecksum: z.string(),
+  allPassed: z.boolean(),
+  totalDurationMs: z.number().nonnegative(),
+  kernels: z.array(ComputeKernelBenchmarkResponseSchema),
+});
+
 const WorkspaceSettingsResponseSchema = z.looseObject({
   settings: z.looseObject({
     workspaceId: z.string(),
@@ -268,6 +368,10 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       notifications: z.array(AnyRecord),
       nexusEvents: z.array(AnyRecord),
       demoUsers: z.array(AnyRecord),
+      // The handler also reports who the caller is and what is installed, so
+      // the contract names both.
+      identity: IdentityStatusResponseSchema,
+      installedPlugins: z.array(AnyRecord),
       generatedAt: z.string(),
     }),
   },
@@ -582,7 +686,10 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     path: '/api/workflows/runs/:id/step',
     params: IdParams,
     body: z.looseObject({}).optional(),
-    response: AnyRecord,
+    response: z.looseObject({
+      run: WorkflowRunResponseSchema,
+      committedEventSummary: z.string().nullable(),
+    }),
   },
   'POST /api/workflows/runs/:id/reset': {
     method: 'POST',
@@ -631,7 +738,10 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       agentPersona: z.string().max(120).optional(),
       missionPrompt: z.string().trim().min(1),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      proposals: z.array(AgentProposalResponseSchema),
+      summary: z.string(),
+    }),
   },
   'POST /api/ai/proposals/:id/approve': {
     method: 'POST',
@@ -877,7 +987,9 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     body: z.looseObject({
       resourceSpans: z.array(AnyRecord).optional(),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      acceptedSpans: z.number().int().nonnegative(),
+    }),
   },
   'POST /api/control-plane/v1/metrics': {
     method: 'POST',
@@ -886,7 +998,9 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       metrics: z.array(AnyRecord).optional(),
       resourceMetrics: z.array(AnyRecord).optional(),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      acceptedMetrics: z.number().int().nonnegative(),
+    }),
   },
   'GET /api/control-plane/v1/dx/summary': {
     method: 'GET',
@@ -966,7 +1080,19 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     body: z.object({
       mutations: z.array(AnyRecord),
     }),
-    response: z.looseObject({ cursorHlc: z.string() }),
+    response: z.looseObject({
+      cursorHlc: z.string(),
+      // The offline outbox reads the outcome of every mutation, so the
+      // contract has to name it.
+      results: z.array(
+        z.looseObject({
+          mutationId: z.string(),
+          outcome: z.string(),
+          serverHlc: z.string(),
+          reason: z.string(),
+        })
+      ),
+    }),
   },
   'GET /api/sync/pull': {
     method: 'GET',
@@ -1004,7 +1130,14 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       worldSlug: z.string().optional(),
       mode: z.enum(['read', 'write']).optional(),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      engine: ComputeEngineSchema,
+      allowed: z.boolean(),
+      role: z.string(),
+      worldSlug: z.string(),
+      sensitivity: z.string(),
+      reason: z.string().nullable(),
+    }),
   },
   'POST /api/compute/reconcile': {
     method: 'POST',
@@ -1034,7 +1167,7 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     method: 'POST',
     path: '/api/compute/workflow/plan',
     body: z.object({ code: z.string().trim().min(1).optional() }),
-    response: AnyRecord,
+    response: WorkflowPlanResponseSchema,
   },
   'POST /api/compute/graph/analyze': {
     method: 'POST',
@@ -1043,13 +1176,13 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       edges: z.array(z.object({ from: z.string(), to: z.string() })).optional(),
       queueDepths: z.record(z.string(), z.number()).optional(),
     }),
-    response: AnyRecord,
+    response: GraphAnalysisResponseSchema,
   },
   'POST /api/compute/benchmark': {
     method: 'POST',
     path: '/api/compute/benchmark',
     body: z.looseObject({}).optional(),
-    response: AnyRecord,
+    response: ComputeParityBenchmarkResponseSchema,
   },
   'GET /api/desktop/harness': {
     method: 'GET',
@@ -1360,7 +1493,12 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     body: z.looseObject({
       checksumSha256: z.string().trim().min(1),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      packId: z.string(),
+      name: z.string(),
+      installedSkills: z.number().int().nonnegative(),
+      updatedMcpBindings: z.number().int().nonnegative(),
+    }),
   },
   'GET /api/control-plane/policy': {
     method: 'GET',
@@ -1402,7 +1540,16 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     body: z.looseObject({
       checksumSha256: z.string().trim().min(1),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      verified: z.boolean(),
+      restored: z.looseObject({
+        policy: z.boolean(),
+        mcpServers: z.number().int().nonnegative(),
+        skills: z.number().int().nonnegative(),
+        sessions: z.number().int().nonnegative(),
+        patches: z.number().int().nonnegative(),
+      }),
+    }),
   },
   'GET /api/control-plane/brain/dag': {
     method: 'GET',
