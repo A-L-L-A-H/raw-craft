@@ -80,13 +80,18 @@ jobs:
           set -euo pipefail
           # dev must contain every commit that is on main. Merge main back into
           # dev first so a promotion never has to be blocked on a stale branch.
+          #
+          # The merge uses the "ours" strategy, which records main as a parent
+          # of dev without touching any file. A plain merge would stop on a
+          # conflict and leave the sync unfinished; here the content of dev is
+          # kept and main is simply marked as merged in.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote set-url origin "https://github-actions[bot]:${{ github.token }}@github.com/${{ github.repository }}.git"
           git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main refs/heads/dev:refs/remotes/origin/dev
           dev_sha="$(git rev-parse refs/remotes/origin/dev)"
           git checkout -B dev refs/remotes/origin/dev
-          git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+          git merge -s ours --no-edit -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
           # Push the merge result. The lease is taken from the ref we just
           # fetched; if dev moved in the meantime the push is refused and the
           # merge is retried against the new head rather than overwriting it.
@@ -95,7 +100,7 @@ jobs:
             git fetch --no-tags origin refs/heads/dev:refs/remotes/origin/dev
             dev_sha="$(git rev-parse refs/remotes/origin/dev)"
             git checkout -B dev refs/remotes/origin/dev
-            git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+            git merge -s ours --no-edit -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
             git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha" || {
               echo "::error::Could not merge main into dev."
               exit 1
@@ -276,14 +281,14 @@ jobs:
             echo "dev fast-forwarded to main $EXPECTED_MAIN_SHA."
           else
             git checkout -B dev origin/dev
-            git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+            git merge -s ours --no-edit -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
             # Retry once against a moved dev rather than overwriting it.
             if ! git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha"; then
               echo "dev moved while syncing; retrying against the new head."
               git fetch --no-tags origin refs/heads/dev:refs/remotes/origin/dev
               dev_sha="$(git rev-parse refs/remotes/origin/dev)"
               git checkout -B dev refs/remotes/origin/dev
-              git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+              git merge -s ours --no-edit -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
               git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha" || {
                 echo "::error::Could not merge main into dev."
                 exit 1
