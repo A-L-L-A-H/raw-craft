@@ -30,4 +30,7 @@ pre-push:
           exit 1
         fi
     contract-gate:
-      run: npm run contracts:test
+      # The whole suite is run here, not only the contract files: the
+      # contract files are a part of it, so running both would run them
+      # twice.
+      run: npm test
