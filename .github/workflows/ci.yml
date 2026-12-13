@@ -214,10 +214,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@0a12ed9d1a96ab950c8f026ed9f722fe0da65ef
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
           go-version: '1.23'
-          cache-dependency-path: apps/control-plane/go.sum
       # The control plane is part of the workspace, so its tests are part of
       # the gates. They were written but never run.
       - name: Check formatting
