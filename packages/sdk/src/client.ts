@@ -15,6 +15,12 @@ import type {
   WorkspaceSettingsRecord,
 } from '@craft/kernel';
 import { CraftTransport } from './transport.ts';
+import {
+  AGENT_STREAM_EVENT_NAMES,
+  STREAM_OPEN_EVENT_NAME,
+  SYNC_STREAM_EVENT_NAMES,
+  normalizeAgentStreamEvent,
+} from './sseEvents.ts';
 import { createMegaWaveDomains } from './domains/megaWaveDomains.ts';
 import type {
   AddonSummary,
@@ -526,6 +532,13 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         model: done.model ?? 'gemini-4-hydrogen',
       };
     },
+    /**
+     * The live events of the coding agent.
+     *
+     * Every frame the server names is heard, not only the forge one. The
+     * names live in one place, so a frame the server writes is a frame the
+     * client receives.
+     */
     subscribeAgentEvents: (handlers: {
       onEvent: (event: LiveAgentStreamEvent) => void;
       onOpen?: () => void;
@@ -534,11 +547,20 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       transport.subscribeEventSource<LiveAgentStreamEvent>(
         transport.resolveControlPlaneUrl('/agent/stream'),
         {
-          onMessage: handlers.onEvent,
+          // Every frame the server names is heard, and the frame is
+          // normalised so the interface reads one shape whatever kind of
+          // frame it is.
+          onMessage: (payload, eventName) => {
+            handlers.onEvent(
+              eventName
+                ? normalizeAgentStreamEvent(eventName, payload)
+                : (payload as LiveAgentStreamEvent)
+            );
+          },
           onOpen: handlers.onOpen,
           onError: handlers.onError,
-          eventNames: ['forge.event'],
-          openEventNames: ['connected'],
+          eventNames: [...AGENT_STREAM_EVENT_NAMES],
+          openEventNames: [STREAM_OPEN_EVENT_NAME],
         }
       ),
     subscribeSyncEvents: (
@@ -555,6 +577,10 @@ export function createCraftSdk(config?: CraftSdkConfig) {
           onMessage: handlers.onEvent,
           onOpen: handlers.onOpen,
           onError: handlers.onError,
+          // The server names the deltas it writes, so they have to be listened
+          // for by name; without this the stream carries nothing at all.
+          eventNames: [...SYNC_STREAM_EVENT_NAMES],
+          openEventNames: [STREAM_OPEN_EVENT_NAME],
         }
       ),
   };

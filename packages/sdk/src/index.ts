@@ -9,6 +9,13 @@ export {
 export { craftQueryKeys } from './queryKeys.ts';
 export { CraftSdkProvider, useCraftSdk } from './react.tsx';
 export {
+  AGENT_STREAM_EVENT_NAMES,
+  STREAM_OPEN_EVENT_NAME,
+  SYNC_STREAM_EVENT_NAMES,
+  normalizeAgentStreamEvent,
+  type AgentStreamEventName,
+} from './sseEvents.ts';
+export {
   CraftApiError,
   CraftTransport,
   normalizeBaseUrl,

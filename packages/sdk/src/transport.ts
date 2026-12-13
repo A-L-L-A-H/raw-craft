@@ -284,7 +284,15 @@ export class CraftTransport {
   subscribeEventSource<TEvent>(
     url: string,
     handlers: {
-      onMessage: (event: TEvent) => void;
+      /**
+       * Called with the frame that arrived.
+       *
+       * The name of the frame comes with it, because a frame the server
+       * names carries that name and the name says what the frame is. A
+       * caller that listens to several kinds of event cannot tell one from
+       * another without it.
+       */
+      onMessage: (event: TEvent, eventName?: string) => void;
       onError?: () => void;
       onOpen?: () => void;
       eventNames?: string[];
@@ -297,10 +305,10 @@ export class CraftTransport {
       return { close: () => {} };
     }
     const es = new EventSourceCtor(url);
-    const dispatchData = (raw: string) => {
+    const dispatchData = (raw: string, eventName?: string) => {
       try {
         const parsed = JSON.parse(raw) as TEvent;
-        handlers.onMessage(parsed);
+        handlers.onMessage(parsed, eventName);
       } catch {
         // Ignore heartbeat or malformed non-JSON SSE frames
       }
@@ -318,7 +326,7 @@ export class CraftTransport {
     }
     for (const eventName of handlers.eventNames ?? []) {
       es.addEventListener(eventName, (ev) => {
-        dispatchData((ev as MessageEvent<string>).data);
+        dispatchData((ev as MessageEvent<string>).data, eventName);
       });
     }
     es.onerror = () => {
