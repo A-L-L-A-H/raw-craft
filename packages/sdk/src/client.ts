@@ -1,4 +1,5 @@
 import { getFastifyZodContract } from '@craft/contracts';
+import { encodeWasmBase64 } from '@craft/kernel';
 import type {
   AuthSessionSummary,
   AuthUserRecord,
@@ -17,6 +18,14 @@ import { CraftTransport } from './transport.ts';
 import { createMegaWaveDomains } from './domains/megaWaveDomains.ts';
 import type {
   AddonSummary,
+  DataPlaneHealthDto,
+  GraphAnalysisDto,
+  LedgerEntryInputDto,
+  LedgerReconciliationDto,
+  ObservatorySummaryDto,
+  PlanesTopologyDto,
+  RbacEvaluationDto,
+  WorkflowPlanDto,
   AgentProposalDto,
   AgentSkillDto,
   AiSessionDto,
@@ -39,12 +48,15 @@ import type {
   EvalReplayRecordDto,
   EvalRunRecordDto,
   IdentityStatusDto,
+  KnowledgeGraphSnapshotDto,
   LiveAgentStreamEvent,
   MarketplacePluginCatalogItemDto,
   McpServerDto,
   OfflineWorkspaceSnapshotDto,
   OidcDiscoveryDto,
   OidcUserinfoDto,
+  ObservabilityTracesDto,
+  OtelSpanRecordDto,
   PatchBatchDto,
   PolicyEvaluationDto,
   PolicyGuardConfigDto,
@@ -65,6 +77,10 @@ export function createCraftSdk(config?: CraftSdkConfig) {
   const system = {
     getHealth: () => transport.requestJson<HealthStatus>('/api/health'),
     getMeta: () => transport.requestJson<MetaInfo>('/api/meta'),
+    getDataPlaneHealth: () =>
+      transport.requestJson<DataPlaneHealthDto>('/api/data-plane/health'),
+    getPlanesTopology: () => transport.requestJson<PlanesTopologyDto>('/api/planes/topology'),
+    getApiDocs: () => transport.requestText('/api/docs'),
     getRouteContract: (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', routePath: string) =>
       getFastifyZodContract(method, routePath),
   };
@@ -147,6 +163,40 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       ),
   };
 
+  /**
+   * The spans the server recorded.
+   *
+   * The collector lives in the server process, so these are the requests the
+   * server really handled rather than a description of a boot that never
+   * happened.
+   */
+  const observability = {
+    getTraces: (options?: { limit?: number; plane?: string }) => {
+      const query = new URLSearchParams();
+      if (options?.limit !== undefined) query.set('limit', String(options.limit));
+      if (options?.plane) query.set('plane', options.plane);
+      const search = query.toString();
+      return transport.requestJson<ObservabilityTracesDto>(
+        `/api/observability/traces${search ? `?${search}` : ''}`
+      );
+    },
+    ingestSpans: (spans: OtelSpanRecordDto[]) =>
+      transport.requestJson<{ accepted: number }>('/api/observability/ingest', {
+        method: 'POST',
+        body: JSON.stringify({ spans }),
+      }),
+    /**
+     * The knowledge graph the server indexed from the working tree.
+     *
+     * The panel used to describe a graph it built itself, so it showed the
+     * planes it knew about rather than the ones that exist.
+     */
+    getInventoryGraph: (refresh?: boolean) =>
+      transport.requestJson<KnowledgeGraphSnapshotDto>(
+        `/api/inventory/graph${refresh ? '?refresh=1' : ''}`
+      ),
+  };
+
   const marketplace = {
     getCatalog: () =>
       transport.requestJson<{
@@ -154,6 +204,10 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         identity: IdentityStatusDto;
         installedPlugins: InstalledPluginRecord[];
       }>('/api/marketplace/catalog'),
+    getObservatorySummary: (workspaceId = 'ws-studio-zero') =>
+      transport.requestJson<ObservatorySummaryDto>(
+        `/api/plugins/observatory/summary?workspaceId=${encodeURIComponent(workspaceId)}`
+      ),
     install: (pluginId: string, workspaceId: string) =>
       transport.requestJson<{
         installed: InstalledPluginRecord | null;
@@ -194,6 +248,49 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       transport.requestJson<WasmBundleDto>(
         `/api/plugins/${encodeURIComponent(pluginId)}/wasm/bundle`
       ),
+    /**
+     * Installs a module that was built outside the workspace.
+     *
+     * The Bazaar only knew the plugins that shipped with it, so a module
+     * from elsewhere could not be installed at all. The bytes are offered
+     * together with their digest, and the server checks the digest before it
+     * loads anything.
+     */
+    uploadWasmModule: (payload: {
+      pluginId: string;
+      wasmBytes: Uint8Array;
+      sha256: string;
+      name?: string;
+      version?: string;
+      worldSlug?: string;
+      workspaceId?: string;
+    }) =>
+      transport.requestJson<{
+        installed: InstalledPluginRecord;
+        plugin: {
+          pluginId: string;
+          sha256: string;
+          sizeBytes: number;
+          abiVersion: number;
+          capabilities: number;
+          descriptor: Record<string, unknown>;
+        };
+        settings: WorkspaceSettingsRecord;
+        identity: IdentityStatusDto;
+        installedPlugins: InstalledPluginRecord[];
+        catalog: MarketplacePluginCatalogItemDto[];
+      }>('/api/marketplace/upload', {
+        method: 'POST',
+        body: JSON.stringify({
+          pluginId: payload.pluginId,
+          wasmBase64: encodeWasmBase64(payload.wasmBytes),
+          sha256: payload.sha256,
+          ...(payload.name ? { name: payload.name } : {}),
+          ...(payload.version ? { version: payload.version } : {}),
+          ...(payload.worldSlug ? { worldSlug: payload.worldSlug } : {}),
+          ...(payload.workspaceId ? { workspaceId: payload.workspaceId } : {}),
+        }),
+      }),
     invokeWasm: (pluginId: string, payload: { opcode: number; arg?: number; workspaceId?: string }) =>
       transport.requestJson<WasmInvokeResultDto>(
         `/api/plugins/${encodeURIComponent(pluginId)}/wasm/invoke`,
@@ -558,6 +655,27 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       transport.requestControlPlaneJson<{ deliveries: WebhookDeliveryDto[] }>(
         '/webhooks/deliveries'
       ),
+    receiveInboundWebhook: (
+      source: string,
+      payload: {
+        eventType: string;
+        timestamp: string;
+        signature: string;
+        rawBody: string;
+      }
+    ) =>
+      transport.requestControlPlaneJson<{
+        accepted: boolean;
+        delivery: WebhookDeliveryDto;
+      }>(`/webhooks/inbound/${encodeURIComponent(source)}`, {
+        method: 'POST',
+        headers: {
+          'x-craft-event': payload.eventType,
+          'x-craft-timestamp': payload.timestamp,
+          'x-craft-signature-256': payload.signature,
+        },
+        body: payload.rawBody,
+      }),
     getDxSummary: () => transport.requestControlPlaneJson<DxTelemetrySummaryDto>('/v1/dx/summary'),
     ingestTraces: (payload: Record<string, unknown>, bearerToken?: string) =>
       transport.requestControlPlaneJson<{ acceptedSpans: number }>('/v1/traces', {
@@ -942,6 +1060,26 @@ export function createCraftSdk(config?: CraftSdkConfig) {
           createdAt: string;
         }>;
       }>('/api/audit/chain'),
+    evaluateRbac: (payload: { role: string; worldSlug: string; mode: 'read' | 'write' }) =>
+      transport.requestJson<RbacEvaluationDto>('/api/compute/rbac/evaluate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    reconcileLedger: (entries: LedgerEntryInputDto[]) =>
+      transport.requestJson<LedgerReconciliationDto>('/api/compute/reconcile', {
+        method: 'POST',
+        body: JSON.stringify({ entries }),
+      }),
+    buildWorkflowPlan: (code: string) =>
+      transport.requestJson<WorkflowPlanDto>('/api/compute/workflow/plan', {
+        method: 'POST',
+        body: JSON.stringify({ code }),
+      }),
+    analyzeGraph: (payload: { worldSlug?: string; limit?: number }) =>
+      transport.requestJson<GraphAnalysisDto>('/api/compute/graph/analyze', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
   };
 
   /** Flat convenience facade preserving 1-to-1 ergonomics for screens migrating from craftApi. */
@@ -962,10 +1100,20 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     listAddons: addons.list,
     toggleAddon: addons.toggle,
     getMarketplaceCatalog: marketplace.getCatalog,
+    getObservatorySummary: marketplace.getObservatorySummary,
+    getDataPlaneHealth: system.getDataPlaneHealth,
+    getPlanesTopology: system.getPlanesTopology,
+    getApiDocs: system.getApiDocs,
+    evaluateRbac: compute.evaluateRbac,
+    reconcileLedger: compute.reconcileLedger,
+    buildWorkflowPlan: compute.buildWorkflowPlan,
+    analyzeGraph: compute.analyzeGraph,
+    receiveInboundWebhook: controlPlane.receiveInboundWebhook,
     installMarketplacePlugin: marketplace.install,
     toggleMarketplacePlugin: marketplace.toggle,
     uninstallMarketplacePlugin: marketplace.uninstall,
     getPluginWasmBundle: marketplace.getWasmBundle,
+    uploadMarketplaceWasmModule: marketplace.uploadWasmModule,
     invokePluginWasm: marketplace.invokeWasm,
     listOrmModels: orm.listModels,
     ormSearch: orm.search,
@@ -1069,6 +1217,9 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     listSwarmRuns: megaWave.swarm.list,
     runSwarmDag: megaWave.swarm.run,
     getSwarmRun: megaWave.swarm.get,
+    getObservabilityTraces: observability.getTraces,
+    ingestObservabilitySpans: observability.ingestSpans,
+    getInventoryGraph: observability.getInventoryGraph,
   };
 
   return {
@@ -1077,6 +1228,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     auth,
     addons,
     marketplace,
+    observability,
     orm,
     workspaces,
     nexus,

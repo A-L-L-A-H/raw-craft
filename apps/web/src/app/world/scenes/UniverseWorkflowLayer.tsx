@@ -1,4 +1,5 @@
 import { getWorkflowByCode, type WorldSlug } from '@craft/kernel';
+import { AccessibleSvgNode } from '@craft/ui';
 
 interface UniverseWorkflowLayerProps {
   workflowCode: string | null;
@@ -83,11 +84,11 @@ export function UniverseWorkflowLayer({
         const isActive = activeStepIndex !== null && idx === activeStepIndex;
         const fill = isActive ? '#FF6A24' : isCompleted ? '#D9F04A' : '#FAF8F2';
         return (
-          <g
+          <AccessibleSvgNode
             key={`node-${step.order}`}
             transform={`translate(${pos.x + pos.size * 0.34}, ${pos.y - pos.size * 0.34})`}
-            onClick={() => onSelectWorld?.(step.worldSlug)}
-            style={{ cursor: onSelectWorld ? 'pointer' : 'default' }}
+            label={`${step.worldSlug} workflow step`}
+            onActivate={() => onSelectWorld?.(step.worldSlug)}
           >
             {isActive && (
               <circle
@@ -111,7 +112,7 @@ export function UniverseWorkflowLayer({
             >
               {isCompleted ? '✓' : step.order}
             </text>
-          </g>
+          </AccessibleSvgNode>
         );
       })}
     </g>

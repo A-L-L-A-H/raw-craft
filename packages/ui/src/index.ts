@@ -98,3 +98,6 @@ export type {
   TimelineEntry,
   TimelineEvent,
 } from './VuexyPrimitives';
+
+export { AccessibleSvgNode } from './AccessibleSvgNode';
+export type { AccessibleSvgNodeProps } from './AccessibleSvgNode';

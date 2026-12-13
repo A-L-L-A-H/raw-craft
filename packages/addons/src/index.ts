@@ -110,3 +110,9 @@ export {
   BELLUM_EXPANSION_ADDONS,
   getExpansionModelName,
 };
+export {
+  deriveExpansionWorldModel,
+  deriveExpansionWorldSchema,
+  deriveExpansionWorldViews,
+  type ExpansionWorldSchema,
+} from './bellumWorldSchemas.ts';

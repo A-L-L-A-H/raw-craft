@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GitBranch, Play, Plus, Save, ShieldAlert, Trash2 } from 'lucide-react';
 import { craftApi, type BrainTaskDto } from '@craft/sdk';
-import { CraftButton } from '@craft/ui';
+import { AccessibleSvgNode, CraftButton } from '@craft/ui';
 
 interface VisualBrainDagEditorProps {
   onNotify: (msg: string) => void;
@@ -254,11 +254,11 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
                     ? 'var(--craft-accent)'
                     : 'var(--craft-border)';
               return (
-                <g
+                <AccessibleSvgNode
                   key={t.id}
                   transform={`translate(${pos.x}, ${pos.y})`}
-                  onClick={() => loadTaskIntoForm(t)}
-                  style={{ cursor: 'pointer' }}
+                  label={`${t.id} task`}
+                  onActivate={() => loadTaskIntoForm(t)}
                 >
                   <rect
                     width="190"
@@ -297,7 +297,7 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
                   >
                     {t.title.length > 24 ? `${t.title.slice(0, 23)}…` : t.title}
                   </text>
-                </g>
+                </AccessibleSvgNode>
               );
             })}
           </svg>

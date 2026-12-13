@@ -16,6 +16,7 @@ import {
   registerZodContractValidation,
 } from '../../apps/api/src/index.ts';
 import { registerDataPlaneRoutes } from '../../apps/api/src/routes/dataPlane.ts';
+import { registerObservabilityRoutes } from '../../apps/api/src/observability/observabilityRoutes.ts';
 import {
   hydrateMarketplaceRuntime,
   registerMarketplaceRoutes,
@@ -89,6 +90,10 @@ test('Zod Gate 2: Live Fastify 5 route table matches contracts/api-routes.json a
     await registerDataPlaneRoutes(app, db);
     registerKernelRoutes(app, db);
     registerControlPlaneRoutes(app, db);
+    // The observability surface carries the contracted trace routes, so it is
+    // mounted here too. Leaving it out would let a contracted route be
+    // missing from the live table without the gate noticing.
+    registerObservabilityRoutes(app);
     // The Signal Tower / Observatory API surface is mounted through the modular
     // marketplace plugin host, so the live route table only matches the Zod
     // registry once the plugin routes are bound.

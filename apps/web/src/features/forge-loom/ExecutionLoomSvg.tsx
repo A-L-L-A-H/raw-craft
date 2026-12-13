@@ -1,4 +1,5 @@
 import type { CodingAgentSessionDto, CodingAgentStatusDto } from '@craft/sdk';
+import { AccessibleSvgNode } from '@craft/ui';
 
 interface LiveEventItem {
   type: string;
@@ -213,11 +214,11 @@ export function ExecutionLoomSvg({
             const run = executedRoles.get(role);
             const isSelected = selectedRole === role;
             return (
-              <g
+              <AccessibleSvgNode
                 key={role}
                 transform={`translate(278, ${y})`}
-                onClick={() => onSelectRole(role)}
-                style={{ cursor: 'pointer' }}
+                label={`${role} sub-agent`}
+                onActivate={() => onSelectRole(role)}
               >
                 <rect
                   width="176"
@@ -256,7 +257,7 @@ export function ExecutionLoomSvg({
                 >
                   {(info?.mountedSkills?.length ?? 0)} skills · {(info?.mountedMcpServers?.length ?? 0)} MCP
                 </text>
-              </g>
+              </AccessibleSvgNode>
             );
           })}
 

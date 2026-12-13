@@ -82,6 +82,106 @@ const AuthSessionResponseSchema = z.looseObject({
   user: AuthUserResponseSchema,
 });
 
+// ---------------------------------------------------------------------------
+// Response schemas for the routes that used to assert nothing
+// ---------------------------------------------------------------------------
+
+/** The engine that answered a compute kernel. */
+const ComputeEngineSchema = z.enum(['rust-compute', 'ts-parity-fallback']);
+
+/** One step of a workflow run. */
+const WorkflowRunStepResponseSchema = z.looseObject({
+  slug: z.string(),
+  worldSlug: z.string(),
+  action: z.string(),
+  status: z.string(),
+  completedAt: z.string().nullable().optional(),
+});
+
+/** A workflow run, as the engine reports it. */
+const WorkflowRunResponseSchema = z.looseObject({
+  id: z.string(),
+  workspaceId: z.string(),
+  workflowCode: z.string(),
+  workflowName: z.string(),
+  mode: z.string(),
+  status: z.string(),
+  currentStepIndex: z.number().int().nonnegative(),
+  workItemId: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  steps: z.array(WorkflowRunStepResponseSchema),
+});
+
+/** One proposal the agent produced. */
+const AgentProposalResponseSchema = z.looseObject({
+  id: z.string(),
+  workspaceId: z.string(),
+  agentPersona: z.string(),
+  missionPrompt: z.string(),
+  toolName: z.string(),
+  toolArgs: z.record(z.string(), z.unknown()),
+  rationale: z.string(),
+  status: z.string(),
+  executionResult: z.string().nullable(),
+  createdAt: z.string(),
+  decidedAt: z.string().nullable(),
+});
+
+/** The result of a ledger reconciliation, reported in exact decimal strings. */
+const LedgerReconciliationResponseSchema = z.looseObject({
+  engine: ComputeEngineSchema,
+  balanced: z.boolean(),
+  totalDebitCents: z.string(),
+  totalCreditCents: z.string(),
+  varianceCents: z.string(),
+  entryCount: z.number().int().nonnegative(),
+  checksum: z.string(),
+});
+
+/** The result of a workflow plan. */
+const WorkflowPlanResponseSchema = z.looseObject({
+  engine: ComputeEngineSchema,
+  code: z.string(),
+  name: z.string(),
+  acyclic: z.boolean(),
+  steps: z.array(z.string()),
+});
+
+/** The result of a graph analysis. */
+const GraphAnalysisResponseSchema = z.looseObject({
+  engine: ComputeEngineSchema,
+  scores: z.array(
+    z.looseObject({
+      worldSlug: z.string(),
+      degree: z.number(),
+      queueDepth: z.number(),
+      riskScore: z.number(),
+    })
+  ),
+});
+
+/** One entry of the compute benchmark. */
+const ComputeKernelBenchmarkResponseSchema = z.looseObject({
+  id: z.string(),
+  endpoint: z.string(),
+  label: z.string(),
+  engine: ComputeEngineSchema,
+  passed: z.boolean(),
+  durationMs: z.number().nonnegative(),
+  summary: z.string(),
+});
+
+/** The report of the compute benchmark. */
+const ComputeParityBenchmarkResponseSchema = z.looseObject({
+  checkedAt: z.string(),
+  mode: z.string(),
+  contractChecksum: z.string(),
+  allPassed: z.boolean(),
+  totalDurationMs: z.number().nonnegative(),
+  kernels: z.array(ComputeKernelBenchmarkResponseSchema),
+});
+
 const WorkspaceSettingsResponseSchema = z.looseObject({
   settings: z.looseObject({
     workspaceId: z.string(),
@@ -103,7 +203,14 @@ const WorkItemResponseSchema = z.looseObject({
 /* MARKETPLACE PLUGIN, WASM & IDENTITY PRIMITIVE SCHEMAS                      */
 /* ========================================================================= */
 
-const WasmPluginKindEnum = z.enum(['system-auth', 'system-i18n', 'world', 'bundle']);
+const WasmPluginKindEnum = z.enum([
+  'system-auth',
+  'system-i18n',
+  'world',
+  'bundle',
+  // A module somebody uploaded, which is not part of the shipped catalogue.
+  'third-party',
+]);
 
 const PluginIdParams = z.object({ pluginId: NonEmptyId });
 
@@ -140,6 +247,9 @@ const InstalledPluginRecordResponseSchema = z.looseObject({
   sha256: z.string(),
   sizeBytes: z.number().int().nonnegative(),
   installedAt: z.string(),
+  // Where the plugin came from, so an uploaded module is told apart from a
+  // shipped one.
+  source: z.enum(['catalog', 'upload']).optional(),
 });
 
 const MarketplaceCatalogItemResponseSchema = z.looseObject({
@@ -198,6 +308,132 @@ const WasmSyscallResponseSchema = z.looseObject({
   opcode: z.number().int(),
   arg: z.number().int(),
   authorized: z.boolean(),
+});
+
+/* ========================================================================= */
+/* OBSERVABILITY PRIMITIVE SCHEMAS                                           */
+/* ========================================================================= */
+
+/**
+ * One recorded span.
+ *
+ * The server writes these from its own request hooks, so the shape is the one
+ * the collector produces rather than something a client may invent.
+ */
+const OtelSpanRecordSchema = z.looseObject({
+  spanId: z.string(),
+  traceId: z.string(),
+  parentSpanId: z.string().optional(),
+  serviceName: z.string(),
+  plane: z.string(),
+  operationName: z.string(),
+  kind: z.enum(['client', 'server', 'internal', 'db']),
+  statusCode: z.enum(['OK', 'ERROR']),
+  durationMs: z.number().nonnegative(),
+  startTimeIso: z.string(),
+  recordedAt: z.string(),
+  attributes: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+});
+
+/** The spans of one trace, gathered under the operation that started it. */
+const OtelTraceGroupSchema = z.looseObject({
+  traceId: z.string(),
+  rootOperation: z.string(),
+  startedAt: z.string(),
+  totalDurationMs: z.number().nonnegative(),
+  spanCount: z.number().int().nonnegative(),
+  errorCount: z.number().int().nonnegative(),
+  planes: z.array(z.string()),
+  spans: z.array(OtelSpanRecordSchema),
+});
+
+/**
+ * The summary of everything the server has recorded.
+ *
+ * The Observatory reads this instead of describing a boot that never
+ * happened.
+ */
+const ObservabilityTracesResponseSchema = z.looseObject({
+  totalSpans: z.number().int().nonnegative(),
+  errorSpans: z.number().int().nonnegative(),
+  avgLatencyMs: z.number().nonnegative(),
+  p95LatencyMs: z.number().nonnegative(),
+  activePlanes: z.array(z.string()),
+  traces: z.array(OtelTraceGroupSchema),
+  recentSpans: z.array(OtelSpanRecordSchema),
+});
+
+/** The answer to an ingest: how many of the offered spans were kept. */
+const ObservabilityIngestResponseSchema = z.looseObject({
+  accepted: z.number().int().nonnegative(),
+});
+
+/**
+ * The shape of the monorepo knowledge graph.
+ *
+ * The graph is indexed from the working tree, so the nodes and the edges are
+ * what the indexer found rather than what someone declared.
+ */
+const KnowledgeGraphNodeSchema = z.looseObject({
+  id: z.string(),
+  kind: z.enum([
+    'app',
+    'service',
+    'package',
+    'contract',
+    'route',
+    'model',
+    'function',
+    'world',
+    'character',
+    'avatar',
+  ]),
+  label: z.string(),
+  group: z.string(),
+  language: z.enum(['ts', 'rs', 'go', 'json']).optional(),
+  tier: z.number().int().optional(),
+  filePath: z.string().optional(),
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+});
+
+const KnowledgeGraphEdgeSchema = z.looseObject({
+  id: z.string(),
+  from: z.string(),
+  to: z.string(),
+  kind: z.enum([
+    'imports',
+    'serves_route',
+    'uses_model',
+    'owns_world',
+    'defines_function',
+    'references_registry',
+    'calls_plane',
+  ]),
+});
+
+const KnowledgeGraphSnapshotSchema = z.looseObject({
+  version: z.string(),
+  generatedAt: z.string(),
+  checksum: z.string(),
+  stats: z.looseObject({
+    totalNodes: z.number().int().nonnegative(),
+    totalEdges: z.number().int().nonnegative(),
+    byKind: z.record(z.string(), z.number().int().nonnegative()),
+    cyclesCount: z.number().int().nonnegative(),
+    anomaliesCount: z.number().int().nonnegative(),
+  }),
+  nodes: z.array(KnowledgeGraphNodeSchema),
+  edges: z.array(KnowledgeGraphEdgeSchema),
+  cycles: z.array(z.array(z.string())),
+  anomalies: z.array(
+    z.looseObject({
+      id: z.string(),
+      severity: z.enum(['error', 'warn']),
+      code: z.string(),
+      message: z.string(),
+      nodeId: z.string().optional(),
+    })
+  ),
 });
 
 /* ========================================================================= */
@@ -268,6 +504,10 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       notifications: z.array(AnyRecord),
       nexusEvents: z.array(AnyRecord),
       demoUsers: z.array(AnyRecord),
+      // The handler also reports who the caller is and what is installed, so
+      // the contract names both.
+      identity: IdentityStatusResponseSchema,
+      installedPlugins: z.array(AnyRecord),
       generatedAt: z.string(),
     }),
   },
@@ -277,6 +517,33 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     query: WorkspaceQuery,
     isSseStream: true,
     response: z.any(),
+  },
+
+  /* === OBSERVABILITY (2) === */
+  'GET /api/observability/traces': {
+    method: 'GET',
+    path: '/api/observability/traces',
+    query: z.object({
+      limit: z.coerce.number().int().min(1).max(200).optional(),
+      plane: z.string().min(1).optional(),
+    }),
+    response: ObservabilityTracesResponseSchema,
+  },
+  'POST /api/observability/ingest': {
+    method: 'POST',
+    path: '/api/observability/ingest',
+    body: z.object({
+      spans: z.array(OtelSpanRecordSchema).optional(),
+    }),
+    response: ObservabilityIngestResponseSchema,
+  },
+  'GET /api/inventory/graph': {
+    method: 'GET',
+    path: '/api/inventory/graph',
+    query: z.object({
+      refresh: z.enum(['0', '1', 'true', 'false']).optional(),
+    }),
+    response: KnowledgeGraphSnapshotSchema,
   },
 
   /* === DATA PLANE ORM, AUTH, WORKSPACE, WORKFLOW & AI ROUTES (42) === */
@@ -582,7 +849,10 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     path: '/api/workflows/runs/:id/step',
     params: IdParams,
     body: z.looseObject({}).optional(),
-    response: AnyRecord,
+    response: z.looseObject({
+      run: WorkflowRunResponseSchema,
+      committedEventSummary: z.string().nullable(),
+    }),
   },
   'POST /api/workflows/runs/:id/reset': {
     method: 'POST',
@@ -631,7 +901,10 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       agentPersona: z.string().max(120).optional(),
       missionPrompt: z.string().trim().min(1),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      proposals: z.array(AgentProposalResponseSchema),
+      summary: z.string(),
+    }),
   },
   'POST /api/ai/proposals/:id/approve': {
     method: 'POST',
@@ -668,6 +941,36 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     response: z.looseObject({
       installed: InstalledPluginRecordResponseSchema.nullable(),
       installedCount: z.number().int().nonnegative().optional(),
+      settings: WorkspaceSettingsFullResponseSchema,
+      identity: IdentityStatusResponseSchema,
+      installedPlugins: z.array(InstalledPluginRecordResponseSchema),
+      catalog: z.array(MarketplaceCatalogItemResponseSchema),
+    }),
+  },
+  'POST /api/marketplace/upload': {
+    method: 'POST',
+    path: '/api/marketplace/upload',
+    body: z.looseObject({
+      pluginId: z.string().trim().min(1),
+      name: z.string().trim().min(1).optional(),
+      version: z.string().trim().min(1).optional(),
+      // The module is offered as base64 together with the digest of the
+      // bytes it stands for, so the server can check it before it is loaded.
+      wasmBase64: z.string().trim().min(1),
+      sha256: z.string().trim().regex(/^[a-f0-9]{64}$/i),
+      worldSlug: z.string().trim().min(1).optional(),
+      workspaceId: z.string().trim().min(1).optional(),
+    }),
+    response: z.looseObject({
+      installed: InstalledPluginRecordResponseSchema,
+      plugin: z.looseObject({
+        pluginId: z.string(),
+        sha256: z.string(),
+        sizeBytes: z.number().int().nonnegative(),
+        abiVersion: z.number().int().nonnegative(),
+        capabilities: z.number().int().nonnegative(),
+        descriptor: AnyRecord,
+      }),
       settings: WorkspaceSettingsFullResponseSchema,
       identity: IdentityStatusResponseSchema,
       installedPlugins: z.array(InstalledPluginRecordResponseSchema),
@@ -877,7 +1180,9 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     body: z.looseObject({
       resourceSpans: z.array(AnyRecord).optional(),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      acceptedSpans: z.number().int().nonnegative(),
+    }),
   },
   'POST /api/control-plane/v1/metrics': {
     method: 'POST',
@@ -886,7 +1191,9 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       metrics: z.array(AnyRecord).optional(),
       resourceMetrics: z.array(AnyRecord).optional(),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      acceptedMetrics: z.number().int().nonnegative(),
+    }),
   },
   'GET /api/control-plane/v1/dx/summary': {
     method: 'GET',
@@ -966,7 +1273,19 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     body: z.object({
       mutations: z.array(AnyRecord),
     }),
-    response: z.looseObject({ cursorHlc: z.string() }),
+    response: z.looseObject({
+      cursorHlc: z.string(),
+      // The offline outbox reads the outcome of every mutation, so the
+      // contract has to name it.
+      results: z.array(
+        z.looseObject({
+          mutationId: z.string(),
+          outcome: z.string(),
+          serverHlc: z.string(),
+          reason: z.string(),
+        })
+      ),
+    }),
   },
   'GET /api/sync/pull': {
     method: 'GET',
@@ -1004,7 +1323,14 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       worldSlug: z.string().optional(),
       mode: z.enum(['read', 'write']).optional(),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      engine: ComputeEngineSchema,
+      allowed: z.boolean(),
+      role: z.string(),
+      worldSlug: z.string(),
+      sensitivity: z.string(),
+      reason: z.string().nullable(),
+    }),
   },
   'POST /api/compute/reconcile': {
     method: 'POST',
@@ -1034,7 +1360,7 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     method: 'POST',
     path: '/api/compute/workflow/plan',
     body: z.object({ code: z.string().trim().min(1).optional() }),
-    response: AnyRecord,
+    response: WorkflowPlanResponseSchema,
   },
   'POST /api/compute/graph/analyze': {
     method: 'POST',
@@ -1043,13 +1369,13 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       edges: z.array(z.object({ from: z.string(), to: z.string() })).optional(),
       queueDepths: z.record(z.string(), z.number()).optional(),
     }),
-    response: AnyRecord,
+    response: GraphAnalysisResponseSchema,
   },
   'POST /api/compute/benchmark': {
     method: 'POST',
     path: '/api/compute/benchmark',
     body: z.looseObject({}).optional(),
-    response: AnyRecord,
+    response: ComputeParityBenchmarkResponseSchema,
   },
   'GET /api/desktop/harness': {
     method: 'GET',
@@ -1360,7 +1686,12 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     body: z.looseObject({
       checksumSha256: z.string().trim().min(1),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      packId: z.string(),
+      name: z.string(),
+      installedSkills: z.number().int().nonnegative(),
+      updatedMcpBindings: z.number().int().nonnegative(),
+    }),
   },
   'GET /api/control-plane/policy': {
     method: 'GET',
@@ -1402,7 +1733,16 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     body: z.looseObject({
       checksumSha256: z.string().trim().min(1),
     }),
-    response: AnyRecord,
+    response: z.looseObject({
+      verified: z.boolean(),
+      restored: z.looseObject({
+        policy: z.boolean(),
+        mcpServers: z.number().int().nonnegative(),
+        skills: z.number().int().nonnegative(),
+        sessions: z.number().int().nonnegative(),
+        patches: z.number().int().nonnegative(),
+      }),
+    }),
   },
   'GET /api/control-plane/brain/dag': {
     method: 'GET',

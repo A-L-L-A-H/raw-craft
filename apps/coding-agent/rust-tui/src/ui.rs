@@ -24,25 +24,34 @@ pub(crate) fn render_tui(frame: &mut Frame<'_>, state: &AgentTuiState, list_stat
     } else {
         "SSE:POLL"
     };
+    // The header says where the token came from and how many spans are
+    // waiting to be sent, so both are a measurement rather than a claim.
+    let auth_label = match state.auth.token() {
+        Some(_) => format!("Auth:{}", state.auth.source),
+        None => "Auth:none".to_string(),
+    };
     let header = Paragraph::new(Line::from(vec![
         Span::styled(
             " CRAFT FORGE LOOM TUI v2 ",
             Style::default()
                 .fg(Color::Black)
-                .bg(Color::Rgb(255, 106, 36))
+                .bg(Color::Rgb(255, 106, 34))
                 .add_modifier(Modifier::BOLD),
         ),
         Span::raw(format!(
-            "  {} · Contract v{} ({}) · Batches:{} · Patches:{} · Packs:{} · Skills:{} ",
+            "  {} · {} · Contract v{} ({}) · Batches:{} · Patches:{} · Packs:{} · Skills:{} · Spans:{} ",
             sse_label,
+            auth_label,
             state.contract_version,
             &state.contract_checksum[..10.min(state.contract_checksum.len())],
             state.patch_batches.len(),
             state.staged_patches.len(),
             state.cartridge_catalog.len(),
-            state.skills.len()
+            state.skills.len(),
+            state.spans.len()
         )),
     ]))
+
     .block(
         Block::default()
             .borders(Borders::ALL)

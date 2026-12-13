@@ -5,7 +5,7 @@
   "category": "plane-core",
   "runtime": "rust",
   "owner": "team-rust-core",
-  "port": 4000,
+  "port": 5150,
   "strictUiGovernance": false,
   "description": "100% pure Rust Core Server (Loco.rs + SeaORM) with a real session and profile layer, and the deterministic Axum Compute Sidecar."
 }

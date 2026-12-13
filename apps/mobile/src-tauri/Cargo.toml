@@ -1,0 +1,29 @@
+[package]
+name = "craft-mobile-tauri"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "CRAFT 99 Bellum Local-First Mobile Core (Tauri v2 + SQLite Outbox + HLC Sync)"
+
+[lib]
+name = "craft_mobile_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "craft-mobile"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+craft-contracts.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

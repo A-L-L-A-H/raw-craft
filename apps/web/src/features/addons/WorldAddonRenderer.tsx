@@ -23,8 +23,9 @@ import {
   type SegmentedTabItem,
   type WorldKpiMetric,
 } from '@craft/ui';
-import { ModelCardGridView, ModelListView, WorldOperationsQueue } from '@craft/blocks';
+import { WorldOperationsQueue } from '@craft/blocks';
 import { WorldWidgetRenderer } from './WorldWidgets';
+import { AddonViewRenderer } from './AddonViewRenderer';
 import {
   WorldAnalyticsMatrix,
   WorldKanbanBoard,
@@ -257,26 +258,6 @@ export function WorldAddonRenderer({
   const activePrimarySlot = primarySlots.find((slot) => slot.id === localTab);
 
   const renderSingleView = (view: ViewSpec) => {
-    if (view.type === 'list') {
-      return (
-        <ModelListView
-          key={view.id}
-          view={view}
-          workspaceId={workspaceId}
-          onNotify={onNotify}
-        />
-      );
-    }
-    if (view.type === 'cards') {
-      return (
-        <ModelCardGridView
-          key={view.id}
-          view={view}
-          workspaceId={workspaceId}
-          onNotify={onNotify}
-        />
-      );
-    }
     if (view.type === 'widget' && view.widgetKey) {
       return (
         <WorldWidgetRenderer
@@ -295,7 +276,16 @@ export function WorldAddonRenderer({
         />
       );
     }
-    return null;
+    // The records a world keeps are rendered the same way everywhere, so the
+    // screens do not each build a table of their own.
+    return (
+      <AddonViewRenderer
+        key={view.id}
+        view={view}
+        workspaceId={workspaceId}
+        onNotify={onNotify}
+      />
+    );
   };
 
   const handleInstallNow = async () => {

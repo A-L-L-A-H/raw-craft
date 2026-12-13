@@ -188,6 +188,17 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      # The desktop and mobile surfaces are Tauri applications, so the
+      # workspace builds them and needs the libraries they link against.
+      - name: Install the Tauri system libraries
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Lint with clippy

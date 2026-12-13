@@ -73,10 +73,25 @@ test('Gate 1: All 99 Bellum Worlds (27 Primary + 72 Expansion) + craft.base regi
     }
   }
 
+  // The Rust side publishes the model and add-on counts as constants. Read the
+  // values rather than matching the whole line, so the check compares the
+  // numbers instead of the formatting of the source.
   const rustDomainSrc = fs.readFileSync(path.join(ROOT, 'apps/server/src/domain/mod.rs'), 'utf8');
-  assert.ok(
-    rustDomainSrc.includes(`DEFAULT_MODELS_COUNT: usize = ${models.size};`),
+  const readRustConstant = (name: string): number => {
+    const match = new RegExp(`${name}\\s*:\\s*usize\\s*=\\s*(\\d+)\\s*;`).exec(rustDomainSrc);
+    assert.ok(match, `Rust ${name} must be declared as a usize constant`);
+    return Number(match[1]);
+  };
+
+  assert.equal(
+    readRustConstant('DEFAULT_MODELS_COUNT'),
+    models.size,
     `Rust DEFAULT_MODELS_COUNT must match live kernel models count (${models.size})`
+  );
+  assert.equal(
+    readRustConstant('DEFAULT_ADDONS_COUNT'),
+    craftKernel.listAddons().length,
+    `Rust DEFAULT_ADDONS_COUNT must match live kernel add-ons count (${craftKernel.listAddons().length})`
   );
 });
 

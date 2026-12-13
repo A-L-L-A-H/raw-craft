@@ -1,4 +1,5 @@
 mod app;
+mod auth;
 mod sse;
 mod ui;
 
@@ -128,6 +129,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     KeyCode::Char('e') => state.export_cartridge_seal().await,
                     KeyCode::Char('u') => state.resume_latest_pipeline().await,
                     KeyCode::Char('s') => state.sync_brain_to_edge().await,
+                    // The interface signs in for itself with the
+                    // authorization code flow and PKCE, and sends the spans
+                    // it recorded to the collector.
+                    KeyCode::Char('S') => state.sign_in_with_pkce("usr-mina").await,
+                    KeyCode::Char('E') => state.export_spans().await,
                     _ => {}
                 }
             }

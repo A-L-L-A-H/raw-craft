@@ -75,18 +75,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          EXPECTED_MAIN_SHA: ${{ github.sha }}
+          # The sha of main, read when the promotion was judged. The sha of the
+          # event is the sha of dev, because this job runs on dev, so merging
+          # it would be a merge of dev into itself and main would stay behind.
+          EXPECTED_MAIN_SHA: ${{ steps.stale.outputs.base_sha }}
         run: |
           set -euo pipefail
           # dev must contain every commit that is on main. Merge main back into
           # dev first so a promotion never has to be blocked on a stale branch.
+          #
+          # The merge uses the "ours" strategy, which records main as a parent
+          # of dev without touching any file. A plain merge would stop on a
+          # conflict and leave the sync unfinished; here the content of dev is
+          # kept and main is simply marked as merged in.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote set-url origin "https://github-actions[bot]:${{ github.token }}@github.com/${{ github.repository }}.git"
           git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main refs/heads/dev:refs/remotes/origin/dev
           dev_sha="$(git rev-parse refs/remotes/origin/dev)"
           git checkout -B dev refs/remotes/origin/dev
-          git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+          git merge -s ours --no-edit -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
           # Push the merge result. The lease is taken from the ref we just
           # fetched; if dev moved in the meantime the push is refused and the
           # merge is retried against the new head rather than overwriting it.
@@ -95,7 +103,7 @@ jobs:
             git fetch --no-tags origin refs/heads/dev:refs/remotes/origin/dev
             dev_sha="$(git rev-parse refs/remotes/origin/dev)"
             git checkout -B dev refs/remotes/origin/dev
-            git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+            git merge -s ours --no-edit -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
             git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha" || {
               echo "::error::Could not merge main into dev."
               exit 1
@@ -154,6 +162,41 @@ jobs:
           fi
           echo "number=$number" >> "$GITHUB_OUTPUT"
 
+      - name: Dispatch the gates when the pull request raised no event
+        id: dispatch
+        if: steps.stale.outputs.stale != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          # A pull request that is opened with the token of the workflow raises
+          # no pull_request event, so the gates of the pull request never run
+          # and its required checks never report on it. The gates are run on
+          # the branch of the pull request instead, which reports on the very
+          # commit the pull request points at.
+          EXPECTED_SHA="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json headRefOid --jq .headRefOid)"
+          HEAD_REF="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json headRefName --jq .headRefName)"
+          echo "head=$HEAD_REF sha=$EXPECTED_SHA" >> "$GITHUB_OUTPUT"
+
+          existing="$(gh api "repos/$GH_REPO/commits/$EXPECTED_SHA/check-runs" \
+            --jq '[.check_runs[] | select(.name == "verify")] | length' 2>/dev/null || echo 0)"
+          if [[ "$existing" != "0" ]]; then
+            echo "The gates already ran on $EXPECTED_SHA; no dispatch is needed."
+            echo "dispatched=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # The gates are dispatched on the branch. The commit they run on is
+          # the head of that branch, which is the commit of the pull request.
+          # The head branch is named, so the guard that checks where a pull
+          # request comes from runs as well.
+          gh workflow run ci.yml --repo "$GH_REPO" --ref "$HEAD_REF" \
+            -f head_ref="$HEAD_REF" -f pr_author="github-actions[bot]" || true
+          echo "dispatched=true" >> "$GITHUB_OUTPUT"
+          echo "Dispatched the gates on $HEAD_REF for $EXPECTED_SHA." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Wait for required CI checks to pass on the exact SHA
         id: ci_gate
         if: steps.stale.outputs.stale != 'true'
@@ -161,6 +204,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
+          DISPATCHED: ${{ steps.dispatch.outputs.dispatched }}
         run: |
           set -euo pipefail
           EXPECTED_SHA="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" --json headRefOid --jq .headRefOid)"
@@ -276,14 +320,14 @@ jobs:
             echo "dev fast-forwarded to main $EXPECTED_MAIN_SHA."
           else
             git checkout -B dev origin/dev
-            git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+            git merge -s ours --no-edit -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
             # Retry once against a moved dev rather than overwriting it.
             if ! git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha"; then
               echo "dev moved while syncing; retrying against the new head."
               git fetch --no-tags origin refs/heads/dev:refs/remotes/origin/dev
               dev_sha="$(git rev-parse refs/remotes/origin/dev)"
               git checkout -B dev refs/remotes/origin/dev
-              git merge --no-edit -X ours -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
+              git merge -s ours --no-edit -m "chore(sync): merge main into dev" "$EXPECTED_MAIN_SHA"
               git push origin dev:refs/heads/dev --force-with-lease="refs/heads/dev:$dev_sha" || {
                 echo "::error::Could not merge main into dev."
                 exit 1

@@ -4,7 +4,13 @@ import type { AddonDefinition } from './types.ts';
 /* CRAFT WASM COMPONENT ABI (SAFE DECLARATIVE UI + HOST SYSCALLS)          */
 /* ========================================================================= */
 
-export type CraftWasmPluginKind = 'system-auth' | 'system-i18n' | 'world' | 'bundle';
+export type CraftWasmPluginKind =
+  | 'system-auth'
+  | 'system-i18n'
+  | 'world'
+  | 'bundle'
+  /** A module somebody uploaded, which is not part of the shipped catalogue. */
+  | 'third-party';
 
 export const WASM_CAPABILITY_UI_RENDER = 1 << 0;
 export const WASM_CAPABILITY_ORM_READ = 1 << 1;
@@ -131,6 +137,15 @@ export interface MarketplacePluginCatalogItem {
   capabilities: string[];
 }
 
+/**
+ * Where an installed plugin came from.
+ *
+ * A plugin from the catalogue is compiled into the server. An uploaded one
+ * carries its own module, so it is kept apart from the shipped ones and it
+ * can be told apart from them at any time.
+ */
+export type InstalledPluginSource = 'catalog' | 'upload';
+
 export interface InstalledPluginRecord {
   id: string;
   name: string;
@@ -143,6 +158,8 @@ export interface InstalledPluginRecord {
   sizeBytes: number;
   installedAt: string;
   addonManifest?: AddonDefinition;
+  /** Where the plugin came from. */
+  source?: InstalledPluginSource;
 }
 
 /* ========================================================================= */

@@ -154,14 +154,17 @@ export function checkDataPlaneRouteParity(rootDir = ROOT): RouteParityReport {
     }
   }
 
-  // Route mounts are spread across the ORM router, the native Fastify route module and
-  // the modular server-plugin layer (apps/api/src/plugins). Scanning only the first two
-  // reports false parity drift whenever a route group is moved into a plugin.
+  // Route mounts are spread across the ORM router, the native Fastify route module,
+  // the modular server-plugin layer (apps/api/src/plugins) and the observability
+  // surface (apps/api/src/observability). Scanning only the first two reports false
+  // parity drift whenever a route group is moved into a plugin, and scanning only
+  // the first three lets an uncontracted route hide in the observability folder.
   const mountedSet = new Set<string>();
   const dataPlaneSources = [
     path.join(rootDir, 'apps', 'api', 'src', 'ormRouter.ts'),
     path.join(rootDir, 'apps', 'api', 'src', 'routes', 'dataPlane.ts'),
     ...walk(path.join(rootDir, 'apps', 'api', 'src', 'plugins'), /\.ts$/),
+    ...walk(path.join(rootDir, 'apps', 'api', 'src', 'observability'), /\.ts$/),
   ];
 
   for (const sourcePath of dataPlaneSources) {

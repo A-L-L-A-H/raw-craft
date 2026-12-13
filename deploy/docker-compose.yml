@@ -1,6 +1,7 @@
 services:
   server-rust:
-    image: rust:1.82-slim
+    # The workspace pulls in `time`, which needs Rust 1.88 or newer.
+    image: rust:1.88-slim
     working_dir: /workspace
     command: cargo run --release -p craft-compute-rust
     environment:

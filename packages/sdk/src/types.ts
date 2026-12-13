@@ -746,3 +746,191 @@ export interface WasmInvokeResultDto {
   descriptor: import('@craft/kernel').CraftWasmDescriptor;
 }
 
+
+// ---------------------------------------------------------------------------
+// Data plane topology, the observatory summary and the compute kernels
+// ---------------------------------------------------------------------------
+
+export interface DataPlaneHealthDto {
+  status: string;
+  service: string;
+  plane: 'data-plane';
+  runtime: 'fastify';
+  isolatedWorkspace: string;
+  database: {
+    engine: string;
+    connected: boolean;
+    modelsSynced: number;
+    addonsLoaded: number;
+    path: string;
+  };
+}
+
+export interface PlanesTopologyDto {
+  rootSrcRemoved: boolean;
+  pureRustCoreServer: boolean;
+  contracts: {
+    schemaVersion: string;
+    masterChecksum: string;
+    totalContractedRoutes: number;
+    registeredApps: number;
+    registeredPackages: number;
+    registeredCrates: number;
+  };
+  planes: {
+    web: { workspace: 'apps/web' };
+    apiDataPlane: { workspace: 'apps/api' };
+    controlPlane: { workspace: 'apps/control-plane' };
+    coreServer: { workspace: 'apps/server' };
+  };
+  compute: { reachable: boolean; mode: string; activeEngine: string };
+  controlPlaneGo: { reachable: boolean; baseUrl: string | null };
+}
+
+export interface ObservatorySummaryDto {
+  pluginId: string;
+  addonId: string;
+  workspaceId: string;
+  declaredSlots: string[];
+  ormCounts: { metrics: number; pipelines: number };
+  liveEventCounters: Record<string, number>;
+  lastEventAt: string | null;
+}
+
+export interface ComputeEngineSourceDto {
+  engine: 'rust-compute' | 'ts-parity-fallback';
+}
+
+export interface RbacEvaluationDto extends ComputeEngineSourceDto {
+  allowed: boolean;
+  role: string;
+  worldSlug: string;
+  sensitivity: string;
+  reason: string | null;
+}
+
+export interface LedgerReconciliationDto extends ComputeEngineSourceDto {
+  balanced: boolean;
+  totalDebitCents: string;
+  totalCreditCents: string;
+  varianceCents: string;
+  entryCount: number;
+  checksum: string;
+}
+
+export interface WorkflowPlanDto extends ComputeEngineSourceDto {
+  code: string;
+  name: string;
+  acyclic: boolean;
+  steps: string[];
+}
+
+export interface GraphAnalysisDto extends ComputeEngineSourceDto {
+  scores: Array<{
+    worldSlug: string;
+    degree: number;
+    queueDepth: number;
+    riskScore: number;
+  }>;
+}
+
+export interface LedgerEntryInputDto {
+  refCode: string;
+  debitCents: number | string;
+  creditCents: number | string;
+  currency: string;
+}
+
+export interface OtelSpanRecordDto {
+  spanId: string;
+  traceId: string;
+  parentSpanId?: string;
+  serviceName: string;
+  plane: string;
+  operationName: string;
+  kind: 'client' | 'server' | 'internal' | 'db';
+  statusCode: 'OK' | 'ERROR';
+  durationMs: number;
+  startTimeIso: string;
+  recordedAt: string;
+  attributes: Record<string, string | number | boolean>;
+}
+
+export interface OtelTraceGroupDto {
+  traceId: string;
+  rootOperation: string;
+  startedAt: string;
+  totalDurationMs: number;
+  spanCount: number;
+  errorCount: number;
+  planes: string[];
+  spans: OtelSpanRecordDto[];
+}
+
+export interface ObservabilityTracesDto {
+  totalSpans: number;
+  errorSpans: number;
+  avgLatencyMs: number;
+  p95LatencyMs: number;
+  activePlanes: string[];
+  traces: OtelTraceGroupDto[];
+  recentSpans: OtelSpanRecordDto[];
+}
+
+export interface KnowledgeGraphNodeDto {
+  id: string;
+  kind:
+    | 'app'
+    | 'service'
+    | 'package'
+    | 'contract'
+    | 'route'
+    | 'model'
+    | 'function'
+    | 'world'
+    | 'character'
+    | 'avatar';
+  label: string;
+  group: string;
+  language?: 'ts' | 'rs' | 'go' | 'json';
+  tier?: number;
+  filePath?: string;
+  metadata?: Record<string, string | number | boolean>;
+}
+
+export interface KnowledgeGraphEdgeDto {
+  id: string;
+  from: string;
+  to: string;
+  kind:
+    | 'imports'
+    | 'serves_route'
+    | 'uses_model'
+    | 'owns_world'
+    | 'defines_function'
+    | 'references_registry'
+    | 'calls_plane';
+}
+
+export interface KnowledgeGraphSnapshotDto {
+  version: string;
+  generatedAt: string;
+  checksum: string;
+  stats: {
+    totalNodes: number;
+    totalEdges: number;
+    byKind: Record<string, number>;
+    cyclesCount: number;
+    anomaliesCount: number;
+  };
+  nodes: KnowledgeGraphNodeDto[];
+  edges: KnowledgeGraphEdgeDto[];
+  cycles: string[][];
+  anomalies: Array<{
+    id: string;
+    severity: 'error' | 'warn';
+    code: string;
+    message: string;
+    nodeId?: string;
+  }>;
+}

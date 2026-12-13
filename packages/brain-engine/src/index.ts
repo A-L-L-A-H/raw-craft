@@ -134,6 +134,24 @@ function asArray(v: string | string[] | undefined): string[] {
   return [v];
 }
 
+/**
+ * The timestamp the compiled index reports, derived from its content.
+ *
+ * The verification gate compares the compiled files byte for byte, so the
+ * timestamp has to be a function of the content rather than of the clock.
+ * The newest task that carries one decides it, and the epoch is the fallback
+ * for an index with nothing dated in it.
+ */
+function deriveGeneratedAt(tasks: BrainTaskRecord[], decisions: BrainDecisionRecord[]): string {
+  const stamps: string[] = [
+    ...tasks.map((t) => t.updatedAt),
+    ...decisions.map((d) => d.date),
+  ].filter((stamp) => typeof stamp === 'string' && stamp.length > 0);
+
+  if (stamps.length === 0) return '2026-12-12T00:00:00Z';
+  return stamps.reduce((latest, stamp) => (stamp > latest ? stamp : latest));
+}
+
 function confinePath(baseDir: string, targetPath: string): string {
   const normalizedBase = path.resolve(baseDir);
   const resolved = path.resolve(targetPath);
@@ -283,7 +301,11 @@ export function buildBrainIndex(brainDir: string): {
 
   const index: BrainIndexDocument = {
     version: '1.0.0',
-    generatedAt: '2026-12-12T00:00:00Z',
+    // The timestamp is derived from the content rather than from the clock, so
+    // recompiling the index produces the same bytes. The verification gate
+    // compares the compiled files byte for byte, so a wall clock stamp would
+    // make it fail on every run.
+    generatedAt: deriveGeneratedAt(tasks, decisions),
     checksum,
     stats: {
       totalTasks: tasks.length,

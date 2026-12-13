@@ -335,5 +335,31 @@ export function listMarketplaceCatalog(db: CraftDatabase): MarketplacePluginCata
     });
   }
 
+  // A module somebody uploaded is not in the shipped catalogue, so it is
+  // listed from what was installed.
+  for (const rec of installedMap.values()) {
+    if (artifacts.has(rec.id)) continue;
+    items.push({
+      id: rec.id,
+      name: rec.name,
+      version: rec.version,
+      kind: rec.kind,
+      worldSlug: rec.worldSlug,
+      continent: null,
+      category: 'Uploaded Modules',
+      description: `A module that was uploaded and verified against its SHA-256 digest.`,
+      depends: [],
+      coreProtected: rec.coreProtected,
+      installed: true,
+      enabled: rec.enabled,
+      sha256: rec.sha256,
+      sizeBytes: rec.sizeBytes,
+      abiVersion: 1,
+      modelsCount: 0,
+      slotsCount: 0,
+      capabilities: [],
+    });
+  }
+
   return items;
 }
