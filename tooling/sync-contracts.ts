@@ -32,6 +32,14 @@ const STATIC_CONTRACTS = [
   'workspace-registry.json',
   'env-schema.json',
   'design-tokens.json',
+  // The registry of the avatars and the characters are read by the graph
+  // index, and the golden vectors are read by the Rust crates and by the
+  // eval arena. They used to sit outside the manifest, so they had no
+  // checksum of their own and never reached the Go bundle.
+  'avatar-registry.json',
+  'character-registry.json',
+  'engine-parity-vectors.json',
+  'eval-vectors.json',
 ] as const;
 
 function writeCanonicalJson(dir: string, filename: string, data: unknown): string {

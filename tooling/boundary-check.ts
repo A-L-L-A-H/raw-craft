@@ -506,6 +506,23 @@ export function runArchitectureBoundaryCheck(rootDir = ROOT): { ok: boolean; err
         errors.push(`Missing ${requiredContract} in contracts/schema-version.json. Run \`npm run contracts:sync\`.`);
       }
     }
+
+    // Every contract that sits in the directory has to be in the manifest.
+    //
+    // The check above only asks whether the contracts the manifest names are
+    // there. A contract that sat outside it had no checksum of its own, was
+    // not part of the master checksum, and never reached the Go bundle, and
+    // nothing said so.
+    const contractsDir = path.join(rootDir, 'contracts');
+    for (const file of fs.readdirSync(contractsDir).filter((f) => f.endsWith('.json'))) {
+      if (file === 'schema-version.json') continue;
+      if (!manifest.files[file]) {
+        errors.push(
+          `Contract contracts/${file} is not in contracts/schema-version.json, so it has no checksum and never reaches the Go bundle. Add it to STATIC_CONTRACTS in tooling/sync-contracts.ts and run \`npm run contracts:sync\`.`
+        );
+      }
+    }
+
     const goBundleDir = path.join(rootDir, 'apps', 'control-plane', 'internal', 'contracts', 'bundle');
     for (const [name, expectedHash] of Object.entries(manifest.files)) {
       const target = path.join(rootDir, 'contracts', name);
