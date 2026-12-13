@@ -10,7 +10,14 @@ pub struct Model {
     pub id: String,
     pub email: String,
     pub name: String,
+    /// The role the user holds, which decides what they may do.
+    pub role: String,
     pub title: String,
+    /// The part of the workspace the user belongs to.
+    pub department: String,
+    /// The world the user works in.
+    #[sea_orm(column_name = "home_world_slug")]
+    pub home_world_slug: String,
     #[sea_orm(column_name = "avatar_url")]
     pub avatar_url: String,
     pub bio: String,

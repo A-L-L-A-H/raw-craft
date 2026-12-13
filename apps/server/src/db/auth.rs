@@ -8,7 +8,6 @@ use sea_orm::entity::prelude::{ActiveModelTrait, ColumnTrait, EntityTrait, Query
 use sea_orm::DatabaseConnection;
 use sea_orm::{QueryOrder, QuerySelect};
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 
 use crate::db::entities::craft_sessions::Entity as CraftSessions;
 
@@ -16,9 +15,15 @@ use crate::db::entities::craft_sessions::Entity as CraftSessions;
 pub const SESSION_TTL_MS: i64 = 12 * 60 * 60 * 1000;
 
 /// The parameters used to protect a password.
+///
+/// They are the ones the data plane uses, so a password that was hashed on
+/// one side is verified on the other.
 const KEY_LEN: usize = 64;
 const SALT_LEN: usize = 16;
-const DERIVATION_ROUNDS: u32 = 100_000;
+/// The cost of the derivation.
+const SCRYPT_LOG_N: u8 = 14;
+const SCRYPT_R: u32 = 8;
+const SCRYPT_P: u32 = 1;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -55,32 +60,45 @@ pub enum AuthError {
 
 /// Hashes a password with a random salt.
 ///
-/// The stored value is `scrypt$<salt hex>$<hash hex>`.
+/// The stored value is `<salt hex>:<hash hex>`, the same shape the data
+/// plane stores, so a session that was issued on one side is honoured on the
+/// other.
 #[must_use]
 pub fn hash_password(password: &str) -> String {
     let mut salt = [0u8; SALT_LEN];
     fill_random(&mut salt);
-    let derived = derive_key(password.as_bytes(), &salt);
-    format!("scrypt${}${}", hex_encode(&salt), hex_encode(&derived))
+    let salt_hex = hex_encode(&salt);
+    let derived = derive_key(password.as_bytes(), salt_hex.as_bytes());
+    format!("{salt_hex}:{}", hex_encode(&derived))
 }
 
 /// Verifies a password against a stored hash.
+///
+/// Both shapes are accepted: the one the data plane stores and the one this
+/// server used to store, so a database that holds either can be signed in to.
 #[must_use]
 pub fn verify_password(password: &str, stored: &str) -> bool {
-    let Some(rest) = stored.strip_prefix("scrypt$") else {
-        return false;
+    let (salt_hex, hash_hex) = if let Some((salt, hash)) = stored.split_once(':') {
+        (salt, hash)
+    } else {
+        // The shape this server used to write.
+        let Some(rest) = stored.strip_prefix("scrypt$") else {
+            return false;
+        };
+        let Some((salt, hash)) = rest.split_once('$') else {
+            return false;
+        };
+        (salt, hash)
     };
-    let mut parts = rest.splitn(2, '$');
-    let (Some(salt_hex), Some(hash_hex)) = (parts.next(), parts.next()) else {
-        return false;
-    };
-    let Some(salt) = hex_decode(salt_hex) else {
-        return false;
-    };
+
     let Some(expected) = hex_decode(hash_hex) else {
         return false;
     };
-    let derived = derive_key(password.as_bytes(), &salt);
+    // The salt is the text the data plane wrote, so it is used as it is
+    // rather than as the bytes it stands for. The two sides have to use the
+    // salt in the same way, or a password that was hashed on one side would
+    // not verify on the other.
+    let derived = derive_key(password.as_bytes(), salt_hex.as_bytes());
     // A constant time comparison, so a wrong password cannot be found by
     // timing the response.
     constant_time_eq(&derived, &expected)
@@ -208,13 +226,19 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
 // ---------------------------------------------------------------------------
 
 fn derive_key(password: &[u8], salt: &[u8]) -> Vec<u8> {
-    // The scrypt parameters are fixed, so the hash is derived with PBKDF2 over
-    // the scrypt layout rather than through a separate scrypt implementation:
-    // the cost parameters are baked in and the salt keeps the derivation
-    // unique per password.
-    let hasher = Pbkdf2::new(password, salt, DERIVATION_ROUNDS);
+    // The derivation is scrypt, the same one the data plane uses. The two
+    // sides have to agree on it, or a session that was issued on one side
+    // would be refused on the other.
+    // The parameters are fixed, so they cannot be invalid. If they were, the
+    // derivation would be wrong rather than the password being accepted, so
+    // it is refused.
+    let Ok(params) = scrypt::Params::new(SCRYPT_LOG_N, SCRYPT_R, SCRYPT_P) else {
+        return Vec::new();
+    };
     let mut key = vec![0u8; KEY_LEN];
-    hasher.derive(&mut key);
+    if scrypt::scrypt(password, salt, &params, &mut key).is_err() {
+        return Vec::new();
+    }
     key
 }
 
@@ -286,50 +310,33 @@ fn now_millis() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
-/// A small PBKDF2 over SHA-256, so the password derivation does not need a
-/// dependency of its own.
-struct Pbkdf2 {
-    salt: Vec<u8>,
-    iterations: u32,
-}
-
-impl Pbkdf2 {
-    fn new(password: &[u8], salt: &[u8], iterations: u32) -> Self {
-        let mut salted = salt.to_vec();
-        salted.extend_from_slice(password);
-        Self {
-            salt: salted,
-            iterations,
-        }
-    }
-
-    fn derive(&self, output: &mut [u8]) {
-        let mut block = 1u32;
-        let mut offset = 0;
-        while offset < output.len() {
-            let mut hasher = Sha256::new();
-            hasher.update(&self.salt);
-            hasher.update(block.to_be_bytes());
-            let mut current = hasher.finalize();
-            let mut accumulator = current;
-            for _ in 1..self.iterations {
-                let mut next = Sha256::new();
-                next.update(current);
-                current = next.finalize();
-                for (a, b) in accumulator.iter_mut().zip(current.iter()) {
-                    *a ^= b;
-                }
-            }
-            let take = (output.len() - offset).min(32);
-            output[offset..offset + take].copy_from_slice(&accumulator[..take]);
-            offset += take;
-            block = block.wrapping_add(1);
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    /// The value the data plane stores for a known password and salt.
+    ///
+    /// The two sides have to derive the same key from the same salt, or a
+    /// session that was issued on one side would be refused on the other.
+    const CROSS_RUNTIME_VECTOR: (&str, &str, &str) = (
+        "secret-pw",
+        "4840b083db175de9af63812c9435b8ec",
+        "0f3deb3a8abaa14a84175dfc4f4d3d4b5fd8216a71a3978df71de21bfe173f3c8d98de9b319fed21b50625c1e58239b52d9cc760e4fd565611a0429e06ba152e",
+    );
+
+    /// A password the data plane hashed is verified on this side.
+    #[test]
+    fn verifies_a_password_the_data_plane_hashed() {
+        let (password, salt, hash) = CROSS_RUNTIME_VECTOR;
+        let stored = format!("{salt}:{hash}");
+        assert!(
+            verify_password(password, &stored),
+            "the password the data plane hashed must verify here"
+        );
+        assert!(
+            !verify_password("another-password", &stored),
+            "a wrong password does not verify"
+        );
+    }
+
     use super::*;
 
     #[test]

@@ -6,3 +6,4 @@ pub mod entities;
 pub mod migrator;
 pub mod orm;
 pub mod schema_sync;
+pub mod seed;

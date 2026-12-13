@@ -29,7 +29,10 @@ pub async fn demo_users(State(ctx): State<AppContext>) -> Result<Response> {
                 "id": user.id,
                 "email": user.email,
                 "name": user.name,
+                "role": user.role,
                 "title": user.title,
+                "department": user.department,
+                "homeWorldSlug": user.home_world_slug,
                 "avatarUrl": user.avatar_url,
                 "bio": user.bio,
             })
@@ -78,7 +81,10 @@ pub async fn demo_login(
             "id": user.id,
             "email": user.email,
             "name": user.name,
+            "role": user.role,
             "title": user.title,
+            "department": user.department,
+            "homeWorldSlug": user.home_world_slug,
             "avatarUrl": user.avatar_url,
             "bio": user.bio,
         },
@@ -124,10 +130,28 @@ pub async fn register(State(ctx): State<AppContext>, Json(body): Json<Value>) ->
         id: sea_orm::ActiveValue::Set(id.clone()),
         email: sea_orm::ActiveValue::Set(email.to_string()),
         name: sea_orm::ActiveValue::Set(name.to_string()),
+        role: sea_orm::ActiveValue::Set(
+            body.get("role")
+                .and_then(Value::as_str)
+                .unwrap_or("Operator")
+                .to_string(),
+        ),
         title: sea_orm::ActiveValue::Set(
             body.get("title")
                 .and_then(Value::as_str)
                 .unwrap_or("Workspace Operator")
+                .to_string(),
+        ),
+        department: sea_orm::ActiveValue::Set(
+            body.get("department")
+                .and_then(Value::as_str)
+                .unwrap_or("The Core")
+                .to_string(),
+        ),
+        home_world_slug: sea_orm::ActiveValue::Set(
+            body.get("homeWorldSlug")
+                .and_then(Value::as_str)
+                .unwrap_or("headquarters")
                 .to_string(),
         ),
         avatar_url: sea_orm::ActiveValue::Set(String::new()),
@@ -187,7 +211,10 @@ pub async fn login(State(ctx): State<AppContext>, Json(body): Json<Value>) -> Re
             "id": user.id,
             "email": user.email,
             "name": user.name,
+            "role": user.role,
             "title": user.title,
+            "department": user.department,
+            "homeWorldSlug": user.home_world_slug,
             "avatarUrl": user.avatar_url,
             "bio": user.bio,
         },

@@ -148,6 +148,64 @@ test('The Rust server carries out the actions a model declares', () => {
   );
 });
 
+test('The Rust server hashes a password the way the data plane does', () => {
+  const auth = fs.readFileSync(path.join(SERVER_DB, 'auth.rs'), 'utf8');
+
+  // The derivation is scrypt on both sides, with the same salt and the same
+  // parameters. A session that was issued on one side has to be honoured on
+  // the other, so the two have to agree on how a password is protected.
+  assert.ok(
+    auth.includes('scrypt::scrypt('),
+    'the password is protected with scrypt, the derivation the data plane uses'
+  );
+  assert.equal(
+    /Pbkdf2/.test(auth),
+    false,
+    'the password must not be derived with PBKDF2; the two sides have to agree'
+  );
+
+  // The stored value is the shape the data plane stores.
+  assert.ok(
+    auth.includes('format!("{}:{}", hex_encode(&salt), hex_encode(&derived))') ||
+      auth.includes('format!("{salt_hex}:{}", hex_encode(&derived))'),
+    'the stored value is the shape the data plane stores'
+  );
+
+  // A vector the data plane produced is held to.
+  assert.ok(
+    auth.includes('CROSS_RUNTIME_VECTOR'),
+    'the crate holds a vector the data plane produced'
+  );
+});
+
+test('The Rust server writes the data its routes read', () => {
+  const seed = fs.readFileSync(path.join(SERVER_DB, 'seed.rs'), 'utf8');
+  const app = fs.readFileSync(path.join(ROOT, 'apps', 'server', 'src', 'app.rs'), 'utf8');
+
+  assert.ok(
+    seed.includes('seed_demo_operators'),
+    'the server writes the demo operators'
+  );
+  assert.ok(
+    app.includes('seed_demo_operators'),
+    'the server writes them when it starts'
+  );
+
+  // The operators carry the role that decides what they may do, and the
+  // data plane carries the same three.
+  assert.ok(seed.includes('"usr-mina"'), 'the admin operator is written');
+  assert.ok(seed.includes('"usr-taro"'), 'the director operator is written');
+  assert.ok(seed.includes('"usr-kade"'), 'the engineer operator is written');
+
+  const fastify = fs.readFileSync(
+    path.join(ROOT, 'apps', 'api', 'src', 'authService.ts'),
+    'utf8'
+  );
+  for (const id of ['usr-mina', 'usr-taro', 'usr-kade']) {
+    assert.ok(fastify.includes(id), `the data plane writes '${id}' too`);
+  }
+});
+
 test('The Rust server holds tests of its own for the engine', () => {
   const orm = fs.readFileSync(path.join(SERVER_DB, 'orm.rs'), 'utf8');
   const testCount = (orm.match(/#\[tokio::test\]/g) ?? []).length;
