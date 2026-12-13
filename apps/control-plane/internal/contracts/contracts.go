@@ -92,3 +92,57 @@ func VerifyBundleIntegrity() (*SchemaVersion, error) {
 	}
 	return sv, nil
 }
+
+// OidcClient is one client the control plane may issue a code for.
+type OidcClient struct {
+	ClientID      string   `json:"clientId"`
+	Type          string   `json:"type"`
+	AllowedScopes []string `json:"allowedScopes"`
+}
+
+// ControlPlaneContract is the part of the contract the control plane reads.
+type ControlPlaneContract struct {
+	Oidc struct {
+		Clients []OidcClient `json:"clients"`
+	} `json:"oidc"`
+	Webhooks struct {
+		MaxReplaySkewSeconds int `json:"maxReplaySkewSeconds"`
+	} `json:"webhooks"`
+}
+
+// LoadControlPlaneContract reads the contract of the control plane.
+func LoadControlPlaneContract() (*ControlPlaneContract, error) {
+	raw, err := embeddedBundle.ReadFile("bundle/control-plane.json")
+	if err != nil {
+		return nil, fmt.Errorf("read embedded control-plane.json: %w", err)
+	}
+	var out ControlPlaneContract
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("parse control-plane.json: %w", err)
+	}
+	return &out, nil
+}
+
+// AllowedOidcClient finds the client of an id, when the contract declares it.
+func AllowedOidcClient(clientID string) (*OidcClient, bool) {
+	contract, err := LoadControlPlaneContract()
+	if err != nil {
+		return nil, false
+	}
+	for i := range contract.Oidc.Clients {
+		if contract.Oidc.Clients[i].ClientID == clientID {
+			return &contract.Oidc.Clients[i], true
+		}
+	}
+	return nil, false
+}
+
+// WebhookReplaySkewSeconds is how far the timestamp of an inbound webhook may
+// be from now.
+func WebhookReplaySkewSeconds() int {
+	contract, err := LoadControlPlaneContract()
+	if err != nil || contract.Webhooks.MaxReplaySkewSeconds <= 0 {
+		return 300
+	}
+	return contract.Webhooks.MaxReplaySkewSeconds
+}

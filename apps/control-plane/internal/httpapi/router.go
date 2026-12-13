@@ -224,12 +224,12 @@ func (s *Server) registerRoutes() {
 		if req.WorkspaceID == "" {
 			req.WorkspaceID = "ws-studio-zero"
 		}
-		ep, preview, err := s.webhooks.Register(req.WorkspaceID, req.URL, req.Events)
+		ep, secret, err := s.webhooks.Register(req.WorkspaceID, req.URL, req.Events)
 		if err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
-		writeJSON(w, http.StatusCreated, map[string]any{"endpoint": ep, "signingSecretPreview": preview})
+		writeJSON(w, http.StatusCreated, map[string]any{"endpoint": ep, "signingSecret": secret})
 	})
 	s.mux.HandleFunc("GET /api/control-plane/webhooks/endpoints", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := s.authenticate(r); !ok {
@@ -314,7 +314,13 @@ func (s *Server) registerRoutes() {
 		accepted := s.otel.IngestMetrics(req.Metrics)
 		writeJSON(w, http.StatusAccepted, map[string]any{"acceptedMetrics": accepted})
 	})
-	s.mux.HandleFunc("GET /api/control-plane/v1/dx/summary", func(w http.ResponseWriter, _ *http.Request) {
+	s.mux.HandleFunc("GET /api/control-plane/v1/dx/summary", func(w http.ResponseWriter, r *http.Request) {
+		// The spans of the workspace are its own business, so a caller has
+		// to say who it is before it can read them.
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
 		writeJSON(w, http.StatusOK, s.otel.Summary())
 	})
 	s.mux.HandleFunc("POST /api/control-plane/v1/brain/sync/push", func(w http.ResponseWriter, r *http.Request) {
@@ -333,10 +339,20 @@ func (s *Server) registerRoutes() {
 		writeJSON(w, http.StatusOK, map[string]any{"synced": true, "applied": applied, "ignoredStale": stale})
 	})
 	s.mux.HandleFunc("GET /api/control-plane/v1/brain/sync/pull", func(w http.ResponseWriter, r *http.Request) {
+		// The tasks of the workspace are its own business, so a caller has
+		// to say who it is before it can read them.
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
 		tasks := s.brain.Pull(r.URL.Query().Get("sinceHlc"))
 		writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks, "count": len(tasks)})
 	})
-	s.mux.HandleFunc("GET /api/control-plane/v1/brain/status", func(w http.ResponseWriter, _ *http.Request) {
+	s.mux.HandleFunc("GET /api/control-plane/v1/brain/status", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
 		tasks := s.brain.Pull("")
 		writeJSON(w, http.StatusOK, map[string]any{
 			"syncedTasksCount": len(tasks),

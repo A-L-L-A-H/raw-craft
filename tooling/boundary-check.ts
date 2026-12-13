@@ -187,9 +187,82 @@ export function checkDataPlaneRouteParity(rootDir = ROOT): RouteParityReport {
   };
 }
 
+/**
+ * The routes the Rust core server answers, read out of its source.
+ *
+ * The routes are written as `.add("/path", get(handler).post(handler))`, so
+ * the path is read and the methods are read from the names of the handlers
+ * that follow it.
+ */
+export function checkCoreServerRouteParity(rootDir = ROOT): RouteParityReport {
+  const apiRoutesPath = path.join(rootDir, 'contracts', 'api-routes.json');
+  const apiRoutesDoc = JSON.parse(fs.readFileSync(apiRoutesPath, 'utf8')) as {
+    rustCoreServerRoutes?: Array<{ method: string; path: string }>;
+  };
+
+  const contractedSet = new Set<string>();
+  for (const r of apiRoutesDoc.rustCoreServerRoutes ?? []) {
+    contractedSet.add(`${r.method.toUpperCase()} ${r.path}`);
+  }
+
+  const mountedSet = new Set<string>();
+  const controllersDir = path.join(rootDir, 'apps', 'server', 'src', 'controllers');
+  if (fs.existsSync(controllersDir)) {
+    for (const file of fs.readdirSync(controllersDir)) {
+      if (!file.endsWith('.rs') || file === 'mod.rs') continue;
+      const source = fs.readFileSync(path.join(controllersDir, file), 'utf8');
+
+      const start = source.indexOf('pub fn routes() -> Routes');
+      if (start === -1) continue;
+      const end = source.indexOf('\n}', start);
+      const block = source.slice(start, end === -1 ? undefined : end);
+
+      const addPattern = /\.add\(\s*"([^"]+)"/g;
+      let match: RegExpExecArray | null;
+      while ((match = addPattern.exec(block)) !== null) {
+        const rest = block.slice(match.index + match[0].length);
+        const nextAdd = rest.indexOf('.add(');
+        const segment = nextAdd === -1 ? rest : rest.slice(0, nextAdd);
+
+        for (const method of ['get', 'post', 'patch', 'put', 'delete'] as const) {
+          if (new RegExp(`\\b${method}\\(`).test(segment)) {
+            mountedSet.add(`${method.toUpperCase()} /api/core${match[1]}`);
+          }
+        }
+      }
+    }
+  }
+
+  const missingFromContract = [...mountedSet].filter((r) => !contractedSet.has(r)).sort();
+  const missingFromRouter = [...contractedSet].filter((r) => !mountedSet.has(r)).sort();
+
+  return {
+    contractedCount: contractedSet.size,
+    mountedCount: mountedSet.size,
+    missingFromContract,
+    missingFromRouter,
+  };
+}
+
 export function runArchitectureBoundaryCheck(rootDir = ROOT): { ok: boolean; errors: string[] } {
   const errors: string[] = [];
 
+  // The routes of the Rust core server have to be in the contract.
+  //
+  // The core server answers under a prefix of its own, and the data plane
+  // hands those paths over to it. The routes used to sit outside the
+  // contract, so nothing said what the core server answers.
+  const coreServerParity = checkCoreServerRouteParity(rootDir);
+  for (const route of coreServerParity.missingFromContract) {
+    errors.push(
+      `The core server answers ${route}, which is not in contracts/api-routes.json. Add it to rustCoreServerRoutes and run \`npm run contracts:sync\`.`
+    );
+  }
+  for (const route of coreServerParity.missingFromRouter) {
+    errors.push(
+      `contracts/api-routes.json names ${route}, which the core server does not answer.`
+    );
+  }
   // 0. Zero Root src/ Guard, 4-Plane Isolation & Pure Rust apps/server
   if (fs.existsSync(path.join(rootDir, 'src'))) {
     errors.push(
@@ -506,6 +579,23 @@ export function runArchitectureBoundaryCheck(rootDir = ROOT): { ok: boolean; err
         errors.push(`Missing ${requiredContract} in contracts/schema-version.json. Run \`npm run contracts:sync\`.`);
       }
     }
+
+    // Every contract that sits in the directory has to be in the manifest.
+    //
+    // The check above only asks whether the contracts the manifest names are
+    // there. A contract that sat outside it had no checksum of its own, was
+    // not part of the master checksum, and never reached the Go bundle, and
+    // nothing said so.
+    const contractsDir = path.join(rootDir, 'contracts');
+    for (const file of fs.readdirSync(contractsDir).filter((f) => f.endsWith('.json'))) {
+      if (file === 'schema-version.json') continue;
+      if (!manifest.files[file]) {
+        errors.push(
+          `Contract contracts/${file} is not in contracts/schema-version.json, so it has no checksum and never reaches the Go bundle. Add it to STATIC_CONTRACTS in tooling/sync-contracts.ts and run \`npm run contracts:sync\`.`
+        );
+      }
+    }
+
     const goBundleDir = path.join(rootDir, 'apps', 'control-plane', 'internal', 'contracts', 'bundle');
     for (const [name, expectedHash] of Object.entries(manifest.files)) {
       const target = path.join(rootDir, 'contracts', name);

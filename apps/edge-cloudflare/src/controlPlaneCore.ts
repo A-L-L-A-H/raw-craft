@@ -48,6 +48,10 @@ export interface WebhookDeliveryRecord {
   eventType: string;
   signatureValid: boolean;
   statusCode: number;
+  /**
+   * Whether the endpoint answered. A status without it was never observed.
+   */
+  delivered?: boolean;
   payloadJson: string;
   createdAt: string;
 }
@@ -196,6 +200,65 @@ export function computeWebhookSignature(secret: string, timestamp: string, rawBo
   return `sha256=${mac}`;
 }
 
+/**
+ * The secret of an endpoint, kept in the database.
+ *
+ * The database used to keep only the hash of the secret, and the hash was
+ * never read. A delivery had to be signed with the master secret then, while
+ * the subscriber holds the secret of its own endpoint, so the subscriber
+ * could not check the signature of anything it received.
+ *
+ * The secret is kept encrypted with a key that comes from the master secret,
+ * so the delivery to an endpoint can be signed with the secret of that
+ * endpoint, the way the Go plane does it.
+ */
+export function encryptWebhookSecret(secret: string, masterSecret: string): string {
+  const key = crypto.createHash('sha256').update(`craft-webhook-secret:${masterSecret}`).digest();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const sealed = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `v1:${iv.toString('base64')}:${tag.toString('base64')}:${sealed.toString('base64')}`;
+}
+
+/**
+ * Reads back the secret of an endpoint.
+ *
+ * A secret that was kept by an older version of the database, which kept
+ * only the hash of it, cannot be read back, and the caller is told so.
+ */
+export function decryptWebhookSecret(
+  stored: string,
+  masterSecret: string
+): { ok: true; secret: string } | { ok: false; reason: string } {
+  if (!stored.startsWith('v1:')) {
+    return {
+      ok: false,
+      reason: 'The secret of this endpoint was kept as a hash and cannot be read back.',
+    };
+  }
+  const [, ivB64, tagB64, sealedB64] = stored.split(':');
+  if (!ivB64 || !tagB64 || !sealedB64) {
+    return { ok: false, reason: 'The stored secret of this endpoint is malformed.' };
+  }
+  try {
+    const key = crypto.createHash('sha256').update(`craft-webhook-secret:${masterSecret}`).digest();
+    const decipher = crypto.createDecipheriv(
+      'aes-256-gcm',
+      key,
+      Buffer.from(ivB64, 'base64')
+    );
+    decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
+    const opened = Buffer.concat([
+      decipher.update(Buffer.from(sealedB64, 'base64')),
+      decipher.final(),
+    ]);
+    return { ok: true, secret: opened.toString('utf8') };
+  } catch {
+    return { ok: false, reason: 'The stored secret of this endpoint could not be opened.' };
+  }
+}
+
 export function verifyWebhookSignature(params: {
   secret: string;
   timestamp: string;
@@ -213,6 +276,48 @@ export function verifyWebhookSignature(params: {
     return { valid: false, reason: 'Invalid HMAC-SHA256 webhook signature.' };
   }
   return { valid: true };
+}
+
+/**
+ * Posts a payload to a webhook endpoint and reports what it answered.
+ *
+ * The webhook used to be recorded as delivered with a fixed status of 202,
+ * and nothing ever reached the address it named. The status is now the one
+ * the endpoint answered with, and a failure to reach it is reported as such.
+ *
+ * The delivery is made here so that the memory store and the database store
+ * behave the same way.
+ */
+export async function deliverWebhook(
+  url: string,
+  eventType: string,
+  rawBody: string,
+  timestamp: string,
+  signature: string
+): Promise<{ statusCode: number; delivered: boolean }> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Craft-Event': eventType,
+          'X-Craft-Timestamp': timestamp,
+          'X-Craft-Signature-256': signature,
+        },
+        body: rawBody,
+      });
+    } catch {
+      continue;
+    }
+    if (response.ok) return { statusCode: response.status, delivered: true };
+    // The endpoint answered and refused, so trying again would not help.
+    if (response.status < 500 && response.status !== 429) {
+      return { statusCode: response.status, delivered: true };
+    }
+  }
+  return { statusCode: 0, delivered: false };
 }
 
 export class CraftControlPlaneEngine {
@@ -409,7 +514,7 @@ export class CraftControlPlaneEngine {
     workspaceId: string;
     url: string;
     events: string[];
-  }): { endpoint: Omit<WebhookEndpointRecord, 'secret'>; signingSecretPreview: string } {
+  }): { endpoint: Omit<WebhookEndpointRecord, 'secret'>; signingSecret: string } {
     const check = validateSafeWebhookUrl(input.url);
     if (!check.ok) {
       throw new Error(check.reason);
@@ -428,15 +533,17 @@ export class CraftControlPlaneEngine {
     const { secret: _hidden, ...safeEp } = ep;
     return {
       endpoint: safeEp,
-      signingSecretPreview: `${secret.slice(0, 10)}…`,
+      // The secret is given whole and once. It used to be cut short, so the
+      // subscriber had no way of checking the signature of a delivery.
+      signingSecret: secret,
     };
   }
 
-  dispatchSignedWebhook(input: {
+  async dispatchSignedWebhook(input: {
     workspaceId: string;
     eventType: string;
     payload: Record<string, unknown>;
-  }): { deliveries: WebhookDeliveryRecord[]; signatureHeader: string; timestamp: string } {
+  }): Promise<{ deliveries: WebhookDeliveryRecord[]; signatureHeader: string; timestamp: string }> {
     const timestamp = String(Math.floor(Date.now() / 1000));
     const rawBody = JSON.stringify({
       eventType: input.eventType,
@@ -460,6 +567,7 @@ export class CraftControlPlaneEngine {
         eventType: input.eventType,
         signatureValid: true,
         statusCode: 202,
+        delivered: false,
         payloadJson: rawBody,
         createdAt: new Date().toISOString(),
       };
@@ -467,6 +575,13 @@ export class CraftControlPlaneEngine {
       deliveries.push(synthetic);
     } else {
       for (const ep of endpoints) {
+        // The webhook is posted to the address it names. It used to be
+        // recorded as delivered with a fixed status, and nothing ever
+        // reached the address.
+        // The memory store keeps the secret of the endpoint, so each one is
+        // signed with its own.
+        const signature = computeWebhookSignature(ep.secret, timestamp, rawBody);
+        const outcome = await deliverWebhook(ep.url, input.eventType, rawBody, timestamp, signature);
         const del: WebhookDeliveryRecord = {
           id: `whd_${crypto.randomUUID().slice(0, 12)}`,
           endpointId: ep.id,
@@ -474,7 +589,8 @@ export class CraftControlPlaneEngine {
           source: ep.url,
           eventType: input.eventType,
           signatureValid: true,
-          statusCode: 202,
+          statusCode: outcome.statusCode,
+          delivered: outcome.delivered,
           payloadJson: rawBody,
           createdAt: new Date().toISOString(),
         };

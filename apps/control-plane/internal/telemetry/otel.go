@@ -4,18 +4,21 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"math"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
 
 type SpanRecord struct {
-	SpanID        string  `json:"spanId"`
-	TraceID       string  `json:"traceId"`
-	ServiceName   string  `json:"serviceName"`
-	OperationName string  `json:"operationName"`
-	StatusCode    string  `json:"statusCode"`
-	DurationMs    float64 `json:"durationMs"`
-	RecordedAt    string  `json:"recordedAt"`
+	SpanID        string         `json:"spanId"`
+	TraceID       string         `json:"traceId"`
+	ServiceName   string         `json:"serviceName"`
+	OperationName string         `json:"operationName"`
+	StatusCode    string         `json:"statusCode"`
+	DurationMs    float64        `json:"durationMs"`
+	Attributes    map[string]any `json:"attributes"`
+	RecordedAt    string         `json:"recordedAt"`
 }
 
 type MetricRecord struct {
@@ -83,20 +86,14 @@ func (c *Collector) IngestTraces(payload map[string]any) int {
 				if opName == "" {
 					opName = "craft.span"
 				}
-				dur, _ := sp["durationMs"].(float64)
-				statusCode := "OK"
-				if st, ok := sp["status"].(map[string]any); ok {
-					if code, ok := st["code"].(string); ok && code == "ERROR" {
-						statusCode = "ERROR"
-					}
-				}
 				ingested = append(ingested, SpanRecord{
 					SpanID:        spanID,
 					TraceID:       traceID,
 					ServiceName:   serviceName,
 					OperationName: opName,
-					StatusCode:    statusCode,
-					DurationMs:    dur,
+					StatusCode:    spanStatus(sp),
+					DurationMs:    spanDurationMs(sp),
+					Attributes:    spanAttributes(sp),
 					RecordedAt:    now,
 				})
 			}
@@ -110,6 +107,106 @@ func (c *Collector) IngestTraces(payload map[string]any) int {
 	}
 	c.mu.Unlock()
 	return len(ingested)
+}
+
+// spanStatus reads the status of a span.
+//
+// The standard form of OTLP/JSON carries the code as a number, where 2
+// means an error, and the form this plane used before carried it as a
+// string. Only the string was read, so every span of a collector that
+// speaks the standard was recorded as a good one.
+func spanStatus(sp map[string]any) string {
+	st, ok := sp["status"].(map[string]any)
+	if !ok {
+		return "OK"
+	}
+	switch code := st["code"].(type) {
+	case float64:
+		if code == 2 {
+			return "ERROR"
+		}
+	case string:
+		if code == "ERROR" || code == "STATUS_CODE_ERROR" {
+			return "ERROR"
+		}
+	}
+	return "OK"
+}
+
+// spanDurationMs reads how long a span took.
+//
+// The standard form of OTLP/JSON carries the start and the end as
+// nanoseconds since the epoch, and the form this plane used before carried
+// a duration in milliseconds. Only the duration was read, so every span of
+// a collector that speaks the standard was recorded as having taken no
+// time at all.
+func spanDurationMs(sp map[string]any) float64 {
+	if dur, ok := sp["durationMs"].(float64); ok && dur != 0 {
+		return math.Round(dur*100) / 100
+	}
+	start, hasStart := unixNano(sp["startTimeUnixNano"])
+	end, hasEnd := unixNano(sp["endTimeUnixNano"])
+	if hasStart && hasEnd && end >= start {
+		return math.Round((float64(end-start)/1e6)*100) / 100
+	}
+	return 0
+}
+
+// unixNano reads a number of nanoseconds, which the standard carries as a
+// string because it does not fit in a number of 64 bits.
+func unixNano(raw any) (uint64, bool) {
+	switch value := raw.(type) {
+	case float64:
+		if value < 0 {
+			return 0, false
+		}
+		return uint64(value), true
+	case string:
+		parsed, err := strconv.ParseUint(strings.TrimSpace(value), 10, 64)
+		if err != nil {
+			return 0, false
+		}
+		return parsed, true
+	case uint64:
+		return value, true
+	case int64:
+		if value < 0 {
+			return 0, false
+		}
+		return uint64(value), true
+	}
+	return 0, false
+}
+
+// spanAttributes reads the attributes of a span.
+func spanAttributes(sp map[string]any) map[string]any {
+	attrs := map[string]any{}
+	list, _ := sp["attributes"].([]any)
+	for _, aRaw := range list {
+		a, _ := aRaw.(map[string]any)
+		key, _ := a["key"].(string)
+		if key == "" {
+			continue
+		}
+		value, ok := a["value"].(map[string]any)
+		if !ok {
+			attrs[key] = ""
+			continue
+		}
+		switch {
+		case value["stringValue"] != nil:
+			attrs[key] = value["stringValue"]
+		case value["intValue"] != nil:
+			attrs[key] = value["intValue"]
+		case value["doubleValue"] != nil:
+			attrs[key] = value["doubleValue"]
+		case value["boolValue"] != nil:
+			attrs[key] = value["boolValue"]
+		default:
+			attrs[key] = ""
+		}
+	}
+	return attrs
 }
 
 func (c *Collector) IngestMetrics(items []MetricRecord) int {

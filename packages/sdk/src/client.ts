@@ -678,7 +678,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     registerWebhookEndpoint: (payload: { workspaceId: string; url: string; events: string[] }) =>
       transport.requestControlPlaneJson<{
         endpoint: WebhookEndpointDto;
-        signingSecretPreview: string;
+        signingSecret: string;
       }>('/webhooks/endpoints', {
         method: 'POST',
         body: JSON.stringify(payload),

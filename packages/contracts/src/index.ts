@@ -57,11 +57,23 @@ export function getAllContractedGatewayRoutes(): ApiRouteSpec[] {
   ];
 }
 
+/**
+ * The routes the Rust core server answers.
+ *
+ * The core server lives under a prefix of its own, and the data plane hands
+ * the paths of that prefix over to it. The routes used to sit outside the
+ * contract, so nothing said what the core server answers.
+ */
+export function getAllContractedCoreServerRoutes(): ApiRouteSpec[] {
+  return [...API_ROUTES_CONTRACT.rustCoreServerRoutes];
+}
+
 export function getAllContractedRoutes(): ApiRouteSpec[] {
   return [
     ...getAllContractedDataPlaneRoutes(),
     ...getAllContractedGatewayRoutes(),
     ...API_ROUTES_CONTRACT.rustComputeEndpoints,
+    ...getAllContractedCoreServerRoutes(),
   ];
 }
 
@@ -75,6 +87,7 @@ export interface ContractParitySummary {
   workflowsCount: number;
   contractedGatewayRoutesCount: number;
   contractedDataPlaneRoutesCount: number;
+  contractedCoreServerRoutesCount: number;
   totalContractedRoutesCount: number;
   registeredAppsCount: number;
   registeredPackagesCount: number;
@@ -87,6 +100,7 @@ export interface ContractParitySummary {
 export function getContractParitySummary(): ContractParitySummary {
   const dataPlaneCount = getAllContractedDataPlaneRoutes().length;
   const gatewayCount = getAllContractedGatewayRoutes().length;
+  const coreServerCount = getAllContractedCoreServerRoutes().length;
   return {
     schemaVersion: SCHEMA_VERSION_CONTRACT.schemaVersion,
     masterChecksum: SCHEMA_VERSION_CONTRACT.masterChecksum,
@@ -98,8 +112,12 @@ export function getContractParitySummary(): ContractParitySummary {
     workflowsCount: WORKFLOWS_CONTRACT.workflows.length,
     contractedGatewayRoutesCount: gatewayCount,
     contractedDataPlaneRoutesCount: dataPlaneCount,
+    contractedCoreServerRoutesCount: coreServerCount,
     totalContractedRoutesCount:
-      dataPlaneCount + gatewayCount + API_ROUTES_CONTRACT.rustComputeEndpoints.length,
+      dataPlaneCount +
+      gatewayCount +
+      API_ROUTES_CONTRACT.rustComputeEndpoints.length +
+      coreServerCount,
     registeredAppsCount: WORKSPACE_REGISTRY_CONTRACT.apps.length,
     registeredPackagesCount: WORKSPACE_REGISTRY_CONTRACT.packages.length,
     registeredCratesCount: WORKSPACE_REGISTRY_CONTRACT.crates.length,

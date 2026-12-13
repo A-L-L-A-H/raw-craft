@@ -7,11 +7,16 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
 	"net/netip"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/craft-universe/craft-control-plane/internal/contracts"
 )
 
 type Endpoint struct {
@@ -32,8 +37,11 @@ type Delivery struct {
 	EventType      string `json:"eventType"`
 	SignatureValid bool   `json:"signatureValid"`
 	StatusCode     int    `json:"statusCode"`
-	PayloadJSON    string `json:"payloadJson"`
-	CreatedAt      string `json:"createdAt"`
+	// Delivered says whether the endpoint answered. A status without it was
+	// never observed.
+	Delivered   bool   `json:"delivered"`
+	PayloadJSON string `json:"payloadJson"`
+	CreatedAt   string `json:"createdAt"`
 }
 
 type Hub struct {
@@ -83,7 +91,21 @@ func SignPayload(secret []byte, timestamp, rawBody string) string {
 	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
 }
 
+// VerifySignature checks the signature of an inbound webhook.
+//
+// The timestamp is part of what is signed, but it is also checked against
+// the clock: a signature that was captured earlier would otherwise be
+// accepted for ever, because it stays valid.
 func VerifySignature(secret []byte, timestamp, rawBody, signatureHeader string) bool {
+	seconds, err := strconv.ParseInt(strings.TrimSpace(timestamp), 10, 64)
+	if err != nil {
+		return false
+	}
+	skew := int64(contracts.WebhookReplaySkewSeconds())
+	now := time.Now().Unix()
+	if seconds > now+skew || seconds < now-skew {
+		return false
+	}
 	expected := SignPayload(secret, timestamp, rawBody)
 	return hmac.Equal([]byte(expected), []byte(strings.TrimSpace(signatureHeader)))
 }
@@ -108,7 +130,9 @@ func (h *Hub) Register(workspaceID, targetURL string, events []string) (Endpoint
 	h.mu.Lock()
 	h.endpoints = append([]Endpoint{ep}, h.endpoints...)
 	h.mu.Unlock()
-	return ep, secret[:12] + "...", nil
+	// The secret is given whole and once. It used to be cut short, so the
+	// subscriber had no way of checking the signature of a delivery.
+	return ep, secret, nil
 }
 
 func (h *Hub) ListEndpoints(workspaceID string) []Endpoint {
@@ -123,20 +147,84 @@ func (h *Hub) ListEndpoints(workspaceID string) []Endpoint {
 	return out
 }
 
+// dispatchTimeout bounds one attempt to deliver a webhook.
+const dispatchTimeout = 10 * time.Second
+
+// dispatchClient is the client the deliveries are made with.
+//
+// It is a variable so a test may trust the certificate of a server of its
+// own. In production it is the ordinary client.
+var dispatchClient = &http.Client{Timeout: dispatchTimeout}
+
+// dispatchAttempts is how many times a delivery is tried before it is
+// given up on.
+const dispatchAttempts = 3
+
+// deliver posts a payload to an endpoint and reports what the endpoint
+// answered.
+//
+// The webhook used to be recorded as delivered with a fixed status of 202,
+// and nothing ever reached the address. The status is now the one the
+// endpoint answered with, and a failure to reach it is reported as such.
+func deliver(ep Endpoint, eventType, rawBody, timestamp, signature string) (int, bool) {
+	client := dispatchClient
+	var lastStatus int
+	for attempt := 0; attempt < dispatchAttempts; attempt++ {
+		req, err := http.NewRequest(http.MethodPost, ep.URL, strings.NewReader(rawBody))
+		if err != nil {
+			return 0, false
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Craft-Event", eventType)
+		req.Header.Set("X-Craft-Timestamp", timestamp)
+		req.Header.Set("X-Craft-Signature-256", signature)
+
+		res, err := client.Do(req)
+		if err != nil {
+			continue
+		}
+		// The body has to be drained, or the connection is not released.
+		_, _ = io.Copy(io.Discard, res.Body)
+		_ = res.Body.Close()
+		lastStatus = res.StatusCode
+		if res.StatusCode >= 200 && res.StatusCode < 300 {
+			return res.StatusCode, true
+		}
+		if res.StatusCode < 500 && res.StatusCode != 429 {
+			// The endpoint answered and refused, so trying again would not
+			// help.
+			return res.StatusCode, true
+		}
+	}
+	return lastStatus, false
+}
+
 func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([]Delivery, string, string) {
 	rawBytes, _ := json.Marshal(payload)
 	rawBody := string(rawBytes)
-	ts := time.Now().UTC().Format(time.RFC3339)
+	// The timestamp of a delivery is the number of seconds since the epoch,
+	// the way the edge worker writes it. It used to be a date and a time,
+	// which the other plane could not read, so a signature made here was
+	// refused there.
+	ts := strconv.FormatInt(time.Now().UTC().Unix(), 10)
 	masterSig := SignPayload(h.masterSecret, ts, rawBody)
 
-	h.mu.Lock()
-	defer h.mu.Unlock()
+	h.mu.RLock()
+	targets := make([]Endpoint, 0, len(h.endpoints))
+	for _, ep := range h.endpoints {
+		if ep.Active && ep.WorkspaceID == workspaceID {
+			targets = append(targets, ep)
+		}
+	}
+	h.mu.RUnlock()
 
 	var created []Delivery
-	for _, ep := range h.endpoints {
-		if !ep.Active || ep.WorkspaceID != workspaceID {
-			continue
-		}
+	for _, ep := range targets {
+		// Each endpoint has its own secret, so the signature it receives is
+		// one it can check.
+		signature := SignPayload([]byte(ep.secret), ts, rawBody)
+		statusCode, delivered := deliver(ep, eventType, rawBody, ts, signature)
+
 		d := Delivery{
 			ID:             "del_" + randomHex(8),
 			EndpointID:     ep.ID,
@@ -144,16 +232,21 @@ func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([
 			Source:         ep.URL,
 			EventType:      eventType,
 			SignatureValid: true,
-			StatusCode:     202,
+			StatusCode:     statusCode,
+			Delivered:      delivered,
 			PayloadJSON:    rawBody,
 			CreatedAt:      ts,
 		}
+		h.mu.Lock()
 		h.deliveries = append([]Delivery{d}, h.deliveries...)
+		h.mu.Unlock()
 		created = append(created, d)
 	}
+	h.mu.Lock()
 	if len(h.deliveries) > 200 {
 		h.deliveries = h.deliveries[:200]
 	}
+	h.mu.Unlock()
 	return created, masterSig, ts
 }
 
