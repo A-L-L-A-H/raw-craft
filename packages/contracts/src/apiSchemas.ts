@@ -203,7 +203,14 @@ const WorkItemResponseSchema = z.looseObject({
 /* MARKETPLACE PLUGIN, WASM & IDENTITY PRIMITIVE SCHEMAS                      */
 /* ========================================================================= */
 
-const WasmPluginKindEnum = z.enum(['system-auth', 'system-i18n', 'world', 'bundle']);
+const WasmPluginKindEnum = z.enum([
+  'system-auth',
+  'system-i18n',
+  'world',
+  'bundle',
+  // A module somebody uploaded, which is not part of the shipped catalogue.
+  'third-party',
+]);
 
 const PluginIdParams = z.object({ pluginId: NonEmptyId });
 
@@ -240,6 +247,9 @@ const InstalledPluginRecordResponseSchema = z.looseObject({
   sha256: z.string(),
   sizeBytes: z.number().int().nonnegative(),
   installedAt: z.string(),
+  // Where the plugin came from, so an uploaded module is told apart from a
+  // shipped one.
+  source: z.enum(['catalog', 'upload']).optional(),
 });
 
 const MarketplaceCatalogItemResponseSchema = z.looseObject({
@@ -931,6 +941,36 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     response: z.looseObject({
       installed: InstalledPluginRecordResponseSchema.nullable(),
       installedCount: z.number().int().nonnegative().optional(),
+      settings: WorkspaceSettingsFullResponseSchema,
+      identity: IdentityStatusResponseSchema,
+      installedPlugins: z.array(InstalledPluginRecordResponseSchema),
+      catalog: z.array(MarketplaceCatalogItemResponseSchema),
+    }),
+  },
+  'POST /api/marketplace/upload': {
+    method: 'POST',
+    path: '/api/marketplace/upload',
+    body: z.looseObject({
+      pluginId: z.string().trim().min(1),
+      name: z.string().trim().min(1).optional(),
+      version: z.string().trim().min(1).optional(),
+      // The module is offered as base64 together with the digest of the
+      // bytes it stands for, so the server can check it before it is loaded.
+      wasmBase64: z.string().trim().min(1),
+      sha256: z.string().trim().regex(/^[a-f0-9]{64}$/i),
+      worldSlug: z.string().trim().min(1).optional(),
+      workspaceId: z.string().trim().min(1).optional(),
+    }),
+    response: z.looseObject({
+      installed: InstalledPluginRecordResponseSchema,
+      plugin: z.looseObject({
+        pluginId: z.string(),
+        sha256: z.string(),
+        sizeBytes: z.number().int().nonnegative(),
+        abiVersion: z.number().int().nonnegative(),
+        capabilities: z.number().int().nonnegative(),
+        descriptor: AnyRecord,
+      }),
       settings: WorkspaceSettingsFullResponseSchema,
       identity: IdentityStatusResponseSchema,
       installedPlugins: z.array(InstalledPluginRecordResponseSchema),

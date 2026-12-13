@@ -14,6 +14,7 @@ import {
   type CraftWasmPluginKind,
   type HealthStatus,
   type InstalledPluginRecord,
+  type InstalledPluginSource,
   type MetaInfo,
   type NexusEventRecord,
   type NotificationRecord,
@@ -70,6 +71,10 @@ interface RawInstalledPluginRow {
   sha256: string;
   size_bytes: number;
   manifest_json: string | null;
+  /** The bytes of a module somebody uploaded. */
+  wasm_blob: Uint8Array | null;
+  /** Where the plugin came from: the catalogue or an upload. */
+  source: string;
   installed_at: string;
 }
 
@@ -130,9 +135,29 @@ export class CraftDatabase {
         "sha256" TEXT NOT NULL,
         "size_bytes" INTEGER NOT NULL DEFAULT 0,
         "manifest_json" TEXT,
+        "wasm_blob" BLOB,
+        "source" TEXT NOT NULL DEFAULT 'catalog',
         "installed_at" TEXT NOT NULL
       );
     `);
+
+    // A database that was created before the binary column existed still
+    // has to carry a module somebody uploaded, so the columns are added
+    // when they are missing.
+    const columns = (
+      this.db.prepare('PRAGMA table_info("craft_installed_plugins")').all() as unknown as Array<{
+        name: string;
+      }>
+    ).map((c) => c.name);
+
+    if (!columns.includes('wasm_blob')) {
+      this.db.exec('ALTER TABLE "craft_installed_plugins" ADD COLUMN "wasm_blob" BLOB');
+    }
+    if (!columns.includes('source')) {
+      this.db.exec(
+        `ALTER TABLE "craft_installed_plugins" ADD COLUMN "source" TEXT NOT NULL DEFAULT 'catalog'`
+      );
+    }
   }
 
   private seedStarterPlugins(): void {
@@ -290,18 +315,25 @@ export class CraftDatabase {
       sha256: row.sha256,
       sizeBytes: row.size_bytes,
       installedAt: row.installed_at,
+      source: (row.source === 'upload' ? 'upload' : 'catalog') as InstalledPluginSource,
     }));
   }
 
   public persistInstalledPlugin(
-    entry: Omit<InstalledPluginRecord, 'installedAt'> & { addonManifest?: AddonDefinition }
+    entry: Omit<InstalledPluginRecord, 'installedAt'> & {
+      addonManifest?: AddonDefinition;
+      /** The bytes of the module, when it was uploaded rather than shipped. */
+      wasmBytes?: Uint8Array;
+      /** Where the plugin came from. */
+      source?: InstalledPluginSource;
+    }
   ): InstalledPluginRecord {
     const now = new Date().toISOString();
     this.db
       .prepare(`
         INSERT INTO "craft_installed_plugins"
-          ("id", "name", "version", "kind", "world_slug", "enabled", "core_protected", "sha256", "size_bytes", "manifest_json", "installed_at")
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ("id", "name", "version", "kind", "world_slug", "enabled", "core_protected", "sha256", "size_bytes", "manifest_json", "wasm_blob", "source", "installed_at")
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT("id") DO UPDATE SET
           "name" = excluded."name",
           "version" = excluded."version",
@@ -310,7 +342,9 @@ export class CraftDatabase {
           "enabled" = excluded."enabled",
           "sha256" = excluded."sha256",
           "size_bytes" = excluded."size_bytes",
-          "manifest_json" = excluded."manifest_json"
+          "manifest_json" = excluded."manifest_json",
+          "wasm_blob" = excluded."wasm_blob",
+          "source" = excluded."source"
       `)
       .run(
         entry.id,
@@ -323,6 +357,8 @@ export class CraftDatabase {
         entry.sha256,
         entry.sizeBytes,
         entry.addonManifest ? JSON.stringify(entry.addonManifest) : null,
+        entry.wasmBytes ? Buffer.from(entry.wasmBytes) : null,
+        entry.source ?? 'catalog',
         now
       );
 
@@ -330,6 +366,20 @@ export class CraftDatabase {
       ...entry,
       installedAt: now,
     };
+  }
+
+  /**
+   * The bytes of an uploaded module.
+   *
+   * A plugin that came from the catalogue has its module compiled into the
+   * server, so only an uploaded one has bytes to read back.
+   */
+  public readInstalledPluginModule(pluginId: string): Uint8Array | null {
+    const row = this.db
+      .prepare('SELECT "wasm_blob" FROM "craft_installed_plugins" WHERE "id" = ?')
+      .get(pluginId) as { wasm_blob: Uint8Array | null } | undefined;
+    if (!row?.wasm_blob) return null;
+    return new Uint8Array(Buffer.from(row.wasm_blob));
   }
 
   public setInstalledPluginEnabled(pluginId: string, enabled: boolean): InstalledPluginRecord | null {

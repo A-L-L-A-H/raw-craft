@@ -1,4 +1,5 @@
 import { getFastifyZodContract } from '@craft/contracts';
+import { encodeWasmBase64 } from '@craft/kernel';
 import type {
   AuthSessionSummary,
   AuthUserRecord,
@@ -247,6 +248,49 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       transport.requestJson<WasmBundleDto>(
         `/api/plugins/${encodeURIComponent(pluginId)}/wasm/bundle`
       ),
+    /**
+     * Installs a module that was built outside the workspace.
+     *
+     * The Bazaar only knew the plugins that shipped with it, so a module
+     * from elsewhere could not be installed at all. The bytes are offered
+     * together with their digest, and the server checks the digest before it
+     * loads anything.
+     */
+    uploadWasmModule: (payload: {
+      pluginId: string;
+      wasmBytes: Uint8Array;
+      sha256: string;
+      name?: string;
+      version?: string;
+      worldSlug?: string;
+      workspaceId?: string;
+    }) =>
+      transport.requestJson<{
+        installed: InstalledPluginRecord;
+        plugin: {
+          pluginId: string;
+          sha256: string;
+          sizeBytes: number;
+          abiVersion: number;
+          capabilities: number;
+          descriptor: Record<string, unknown>;
+        };
+        settings: WorkspaceSettingsRecord;
+        identity: IdentityStatusDto;
+        installedPlugins: InstalledPluginRecord[];
+        catalog: MarketplacePluginCatalogItemDto[];
+      }>('/api/marketplace/upload', {
+        method: 'POST',
+        body: JSON.stringify({
+          pluginId: payload.pluginId,
+          wasmBase64: encodeWasmBase64(payload.wasmBytes),
+          sha256: payload.sha256,
+          ...(payload.name ? { name: payload.name } : {}),
+          ...(payload.version ? { version: payload.version } : {}),
+          ...(payload.worldSlug ? { worldSlug: payload.worldSlug } : {}),
+          ...(payload.workspaceId ? { workspaceId: payload.workspaceId } : {}),
+        }),
+      }),
     invokeWasm: (pluginId: string, payload: { opcode: number; arg?: number; workspaceId?: string }) =>
       transport.requestJson<WasmInvokeResultDto>(
         `/api/plugins/${encodeURIComponent(pluginId)}/wasm/invoke`,
@@ -1069,6 +1113,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     toggleMarketplacePlugin: marketplace.toggle,
     uninstallMarketplacePlugin: marketplace.uninstall,
     getPluginWasmBundle: marketplace.getWasmBundle,
+    uploadMarketplaceWasmModule: marketplace.uploadWasmModule,
     invokePluginWasm: marketplace.invokeWasm,
     listOrmModels: orm.listModels,
     ormSearch: orm.search,

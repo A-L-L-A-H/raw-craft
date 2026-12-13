@@ -56,6 +56,7 @@
     { "method": "POST", "path": "/api/ai/proposals/:id/reject", "ownerPlane": "plane-data", "purpose": "Reject pending AI operational proposal" },
     { "method": "GET", "path": "/api/marketplace/catalog", "ownerPlane": "plane-data", "purpose": "List Bazaar Marketplace plugin catalog with install and enable state" },
     { "method": "POST", "path": "/api/marketplace/install", "ownerPlane": "plane-data", "purpose": "Install a SHA-256 verified WASM marketplace plugin and sync its workspace worlds" },
+    { "method": "POST", "path": "/api/marketplace/upload", "ownerPlane": "plane-data", "purpose": "Install a third-party WASM module that was uploaded, verified against its SHA-256 digest" },
     { "method": "POST", "path": "/api/marketplace/:pluginId/toggle", "ownerPlane": "plane-data", "purpose": "Enable or disable an installed marketplace plugin and mount or unmount its world" },
     { "method": "DELETE", "path": "/api/marketplace/:pluginId", "ownerPlane": "plane-data", "purpose": "Uninstall a marketplace plugin with optional workspace data purge" },
     { "method": "GET", "path": "/api/plugins/:pluginId/wasm/bundle", "ownerPlane": "plane-data", "purpose": "Fetch SHA-256 verified WASM bundle bytes and descriptor for an active plugin" },

@@ -8,6 +8,7 @@ import {
   Power,
   Shield,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { craftApi, type MarketplacePluginCatalogItemDto } from '@craft/sdk';
 import type { WorldSlug } from '@craft/kernel';
@@ -118,6 +119,44 @@ export function BazaarMarketplaceView({
     },
   });
 
+  /**
+   * Installs a module that was built outside the workspace.
+   *
+   * The file is read here, hashed here, and the bytes are offered to the
+   * server with the digest, so the server can check them itself before it
+   * loads anything.
+   */
+  const uploadMut = useMutation({
+    mutationFn: async (file: File) => {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const sha256 = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+
+      const pluginId = `addon.uploaded.${file.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-+|-+$/g, '')}`;
+      return craftApi.uploadMarketplaceWasmModule({
+        pluginId,
+        wasmBytes: bytes,
+        sha256,
+        name: file.name,
+        workspaceId,
+      });
+    },
+    onSuccess: async (res) => {
+      setActionError(null);
+      await refreshAll();
+      onNotify(
+        `Installed uploaded module ${res.installed.name} (${res.installed.sha256.slice(0, 12)}).`
+      );
+    },
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : 'Module upload failed';
+      setActionError(msg);
+      onNotify(msg);
+    },
+  });
+
   const catalog = catalogQuery.data?.catalog ?? [];
 
   // A new filter starts at the first page again, so the operator is never
@@ -215,21 +254,44 @@ export function BazaarMarketplaceView({
         title="Bazaar WASM Component Store"
         subtitle="Cold-start minimal kernel · Install Auth, i18n, or any of the 99 Worlds on demand"
         headerAction={
-          universePackItem && !universePackItem.installed ? (
-            <CraftButton
-              variant="acid"
-              size="sm"
-              disabled={installMut.isPending}
-              onClick={() => installMut.mutate('bundle.universe_99')}
-            >
-              <Package className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {installMut.isPending && installMut.variables === 'bundle.universe_99'
-                  ? 'Installing 99 Worlds…'
-                  : 'Install Full 99-World Pack'}
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* A module built elsewhere is installed from a file here. The
+                digest is computed before it is sent, so the server can check
+                the bytes it received against the bytes that were read. */}
+            <label className="cursor-pointer">
+              <span className="sr-only">Upload a WASM module</span>
+              <input
+                type="file"
+                accept=".wasm,application/wasm"
+                className="sr-only"
+                disabled={uploadMut.isPending}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) uploadMut.mutate(file);
+                  event.target.value = '';
+                }}
+              />
+              <span className="inline-flex items-center gap-2 px-2.5 py-1 border border-[var(--craft-border)] rounded-[3px] text-xs cursor-pointer hover:bg-[var(--craft-surface-alt)] bg-[var(--craft-surface)] text-[var(--craft-text)]">
+                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                {uploadMut.isPending ? 'Verifying upload…' : 'Upload Module'}
               </span>
-            </CraftButton>
-          ) : null
+            </label>
+            {universePackItem && !universePackItem.installed ? (
+              <CraftButton
+                variant="acid"
+                size="sm"
+                disabled={installMut.isPending}
+                onClick={() => installMut.mutate('bundle.universe_99')}
+              >
+                <Package className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {installMut.isPending && installMut.variables === 'bundle.universe_99'
+                    ? 'Installing 99 Worlds…'
+                    : 'Install Full 99-World Pack'}
+                </span>
+              </CraftButton>
+            ) : null}
+          </div>
         }
       >
         <div className="space-y-4">

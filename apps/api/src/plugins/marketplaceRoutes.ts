@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import {
+  decodeWasmBase64,
   encodeWasmBase64,
   isValidWorldSlug,
   getExpansionWorldBySlug,
@@ -19,7 +20,7 @@ import {
   createRequestRbacHelpers,
 } from './pluginHost.ts';
 import { signalTowerServerPlugin } from './signalTowerPlugin.ts';
-import { CraftWasmBackendHost } from './wasmRuntimeHost.ts';
+import { CraftWasmBackendHost, computeWasmSha256Hex } from './wasmRuntimeHost.ts';
 import {
   getMarketplaceArtifact,
   listMarketplaceCatalog,
@@ -63,9 +64,40 @@ export async function hydrateMarketplaceRuntime(
     const artifact = getMarketplaceArtifact(rec.id);
     if (artifact) {
       await wasmHost.registerVerifiedModule(artifact.id, artifact.wasmBytes, artifact.sha256);
+    } else {
+      // A module that was uploaded is not in the catalogue, so its bytes are
+      // read back from the database and put into the host again.
+      const uploadedBytes = db.readInstalledPluginModule(rec.id);
+      if (uploadedBytes) {
+        await wasmHost.registerVerifiedModule(rec.id, uploadedBytes, rec.sha256);
+      }
     }
     mountServerCompanionPlugin(rec.id, pluginHost);
   }
+}
+
+/**
+ * The bytes of an installed plugin, whether it shipped or was uploaded.
+ *
+ * A plugin from the catalogue carries its module in the server, so the
+ * artefact holds the bytes. An uploaded plugin carries its module in the
+ * database, so the bytes are read back from there.
+ */
+async function resolvePluginModule(
+  pluginId: string,
+  db: CraftDatabase,
+  wasmHost: CraftWasmBackendHost
+): Promise<{ sha256: string; wasmBytes: Uint8Array } | null> {
+  const artifact = getMarketplaceArtifact(pluginId);
+  if (artifact) {
+    return { sha256: artifact.sha256, wasmBytes: artifact.wasmBytes };
+  }
+  const uploaded = db.readInstalledPluginModule(pluginId);
+  if (uploaded) {
+    const record = db.listInstalledPlugins().find((p) => p.id === pluginId);
+    return { sha256: record?.sha256 ?? '', wasmBytes: uploaded };
+  }
+  return null;
 }
 
 async function installSinglePlugin(
@@ -77,43 +109,50 @@ async function installSinglePlugin(
   options: { skipResync?: boolean } = {}
 ): Promise<InstalledPluginRecord> {
   const artifact = getMarketplaceArtifact(pluginId);
-  if (!artifact) {
+  const module = await resolvePluginModule(pluginId, db, wasmHost);
+  if (!artifact && !module) {
     throw new Error(`Unknown plugin "${pluginId}" in Bazaar Marketplace.`);
   }
 
   // Verify SHA-256 & WebAssembly binary validity, then load into WASM host
-  await wasmHost.registerVerifiedModule(artifact.id, artifact.wasmBytes, artifact.sha256);
+  if (module) {
+    await wasmHost.registerVerifiedModule(pluginId, module.wasmBytes, module.sha256);
+  }
 
-  if (artifact.id === LOCAL_AUTH_PLUGIN_ID) {
+  if (pluginId === LOCAL_AUTH_PLUGIN_ID) {
     mountLocalAuthPlugin(db, { seedDemoOperators: true });
-  } else if (artifact.addonManifest) {
+  } else if (artifact?.addonManifest) {
     db.kernel.registerAddon(artifact.addonManifest, { replace: true });
     if (!options.skipResync) {
       db.resyncSchemaAndSeeds();
     }
-    mountServerCompanionPlugin(artifact.id, pluginHost);
+    mountServerCompanionPlugin(pluginId, pluginHost);
   }
 
+  const existingRecord = db.listInstalledPlugins().find((p) => p.id === pluginId);
   const record = db.persistInstalledPlugin({
-    id: artifact.id,
-    name: artifact.name,
-    version: artifact.version,
-    kind: artifact.kind,
-    worldSlug: artifact.worldSlug,
+    id: pluginId,
+    name: artifact?.name ?? existingRecord?.name ?? pluginId,
+    version: artifact?.version ?? existingRecord?.version ?? '0.0.0',
+    kind: artifact?.kind ?? existingRecord?.kind ?? 'third-party',
+    worldSlug: artifact?.worldSlug ?? existingRecord?.worldSlug ?? null,
     enabled: true,
-    coreProtected: artifact.coreProtected,
-    sha256: artifact.sha256,
-    sizeBytes: artifact.sizeBytes,
+    coreProtected: artifact?.coreProtected ?? false,
+    sha256: module?.sha256 ?? existingRecord?.sha256 ?? '',
+    sizeBytes: module?.wasmBytes.byteLength ?? existingRecord?.sizeBytes ?? 0,
+    wasmBytes: module?.wasmBytes,
+    source: artifact ? 'catalog' : 'upload',
   });
 
-  if (artifact.worldSlug && !options.skipResync) {
+  const worldSlug = artifact?.worldSlug ?? existingRecord?.worldSlug ?? null;
+  if (worldSlug && !options.skipResync) {
     const settings = db.getWorkspaceSettings(workspaceId);
-    if (isValidWorldSlug(artifact.worldSlug)) {
-      const nextWorlds = Array.from(new Set([...settings.enabledWorlds, artifact.worldSlug]));
+    if (isValidWorldSlug(worldSlug)) {
+      const nextWorlds = Array.from(new Set([...settings.enabledWorlds, worldSlug]));
       db.updateWorkspaceSettings(workspaceId, { enabledWorlds: nextWorlds });
-    } else if (getExpansionWorldBySlug(artifact.worldSlug)) {
+    } else if (getExpansionWorldBySlug(worldSlug)) {
       const nextSubs = Array.from(
-        new Set([...(settings.enabledSubWorlds ?? []), artifact.worldSlug])
+        new Set([...(settings.enabledSubWorlds ?? []), worldSlug])
       );
       db.updateWorkspaceSettings(workspaceId, { enabledSubWorlds: nextSubs });
     }
@@ -140,6 +179,127 @@ export function registerMarketplaceRoutes(
       identity: db.getIdentityStatus(),
       installedPlugins: db.listInstalledPlugins(),
     });
+  });
+
+  /**
+   * Installs a module somebody uploaded.
+   *
+   * The Bazaar only knew the plugins that shipped with the workspace, so a
+   * module built elsewhere could not be installed at all. The module is
+   * offered as bytes together with the digest of those bytes, and the digest
+   * is checked before anything is loaded, so a module that was changed on the
+   * way here is refused rather than run.
+   */
+  fastify.post('/api/marketplace/upload', async (request, reply) => {
+    if (!enforceMutationAuth(request, reply)) return;
+    try {
+      const body = (request.body ?? {}) as {
+        pluginId?: unknown;
+        name?: unknown;
+        version?: unknown;
+        wasmBase64?: unknown;
+        sha256?: unknown;
+        worldSlug?: unknown;
+        workspaceId?: unknown;
+      };
+
+      const pluginId = typeof body.pluginId === 'string' ? body.pluginId.trim() : '';
+      const wasmBase64 = typeof body.wasmBase64 === 'string' ? body.wasmBase64.trim() : '';
+      const expectedSha256 = typeof body.sha256 === 'string' ? body.sha256.trim().toLowerCase() : '';
+      const workspaceId = defaultWs(body.workspaceId);
+
+      if (!pluginId) {
+        return reply.code(400).send({ error: 'pluginId is required.' });
+      }
+      if (!wasmBase64) {
+        return reply.code(400).send({ error: 'wasmBase64 is required.' });
+      }
+      if (!/^[a-f0-9]{64}$/.test(expectedSha256)) {
+        return reply.code(400).send({
+          error: 'sha256 must be the 64 character hex digest of the module.',
+          code: 'WASM_DIGEST_REQUIRED',
+        });
+      }
+      if (!/^addon\.[a-z0-9._-]+$/i.test(pluginId) && !/^[a-z0-9][a-z0-9._-]*$/i.test(pluginId)) {
+        return reply.code(400).send({ error: 'pluginId has an unusable form.', code: 'WASM_BAD_PLUGIN_ID' });
+      }
+      if (getMarketplaceArtifact(pluginId)) {
+        return reply.code(409).send({
+          error: `Plugin "${pluginId}" is part of the shipped catalogue and cannot be replaced by an upload.`,
+          code: 'WASM_PLUGIN_ID_RESERVED',
+        });
+      }
+
+      const wasmBytes = decodeWasmBase64(wasmBase64);
+      if (wasmBytes.byteLength === 0) {
+        return reply.code(400).send({ error: 'The uploaded module is empty.', code: 'WASM_EMPTY' });
+      }
+
+      // The digest is checked before the module is looked at, so a module
+      // that was changed on the way here never reaches the host.
+      const actualSha256 = computeWasmSha256Hex(wasmBytes);
+      if (actualSha256 !== expectedSha256) {
+        return reply.code(400).send({
+          error: `SHA-256 mismatch: the module hashes to ${actualSha256}.`,
+          code: 'WASM_DIGEST_MISMATCH',
+        });
+      }
+
+      // The host verifies the digest again and refuses a binary that is not
+      // a valid WebAssembly module.
+      const module = await wasmHost.registerVerifiedModule(pluginId, wasmBytes, expectedSha256);
+
+      const worldSlug =
+        typeof body.worldSlug === 'string' && body.worldSlug.trim()
+          ? body.worldSlug.trim()
+          : module.descriptor.worldSlug ?? null;
+
+      const installed = db.persistInstalledPlugin({
+        id: pluginId,
+        name:
+          typeof body.name === 'string' && body.name.trim()
+            ? body.name.trim()
+            : module.descriptor.name,
+        version:
+          typeof body.version === 'string' && body.version.trim()
+            ? body.version.trim()
+            : module.descriptor.version,
+        kind: 'third-party',
+        worldSlug,
+        enabled: true,
+        coreProtected: false,
+        sha256: actualSha256,
+        sizeBytes: wasmBytes.byteLength,
+        wasmBytes,
+        source: 'upload',
+      });
+
+      craftEventBus.publish({
+        type: 'nexus:event',
+        workspaceId,
+        summary: `Bazaar installed uploaded module ${installed.name} (${actualSha256.slice(0, 12)})`,
+      });
+
+      return reply.code(201).send({
+        installed,
+        plugin: {
+          pluginId: module.pluginId,
+          sha256: module.sha256,
+          sizeBytes: module.sizeBytes,
+          abiVersion: module.abiVersion,
+          capabilities: module.capabilities,
+          descriptor: module.descriptor,
+        },
+        settings: db.getWorkspaceSettings(workspaceId),
+        identity: db.getIdentityStatus(),
+        installedPlugins: db.listInstalledPlugins(),
+        catalog: listMarketplaceCatalog(db),
+      });
+    } catch (err) {
+      return reply
+        .code(400)
+        .send({ error: err instanceof Error ? err.message : 'Module upload failed' });
+    }
   });
 
   fastify.post('/api/marketplace/install', async (request, reply) => {
@@ -249,9 +409,14 @@ export function registerMarketplaceRoutes(
         }
       } else {
         const artifact = getMarketplaceArtifact(pluginId);
-        if (nextEnabled && artifact) {
-          await wasmHost.registerVerifiedModule(artifact.id, artifact.wasmBytes, artifact.sha256);
-          if (artifact.addonManifest) {
+        if (nextEnabled) {
+          // An uploaded module is read back from the database, so enabling it
+          // works the same way for a shipped and an uploaded plugin.
+          const module = await resolvePluginModule(pluginId, db, wasmHost);
+          if (module) {
+            await wasmHost.registerVerifiedModule(pluginId, module.wasmBytes, module.sha256);
+          }
+          if (artifact?.addonManifest) {
             db.kernel.registerAddon(artifact.addonManifest, { replace: true });
             db.resyncSchemaAndSeeds();
             mountServerCompanionPlugin(pluginId, pluginHost);
@@ -262,18 +427,19 @@ export function registerMarketplaceRoutes(
           db.kernel.unregisterAddon(pluginId);
         }
 
-        if (artifact?.worldSlug) {
+        const toggledWorldSlug = artifact?.worldSlug ?? existing.worldSlug ?? null;
+        if (toggledWorldSlug) {
           const settings = db.getWorkspaceSettings(workspaceId);
-          if (isValidWorldSlug(artifact.worldSlug)) {
+          if (isValidWorldSlug(toggledWorldSlug)) {
             const nextWorlds = nextEnabled
-              ? Array.from(new Set([...settings.enabledWorlds, artifact.worldSlug]))
-              : settings.enabledWorlds.filter((s) => s !== artifact.worldSlug);
+              ? Array.from(new Set([...settings.enabledWorlds, toggledWorldSlug]))
+              : settings.enabledWorlds.filter((s) => s !== toggledWorldSlug);
             db.updateWorkspaceSettings(workspaceId, { enabledWorlds: nextWorlds });
-          } else if (getExpansionWorldBySlug(artifact.worldSlug)) {
+          } else if (getExpansionWorldBySlug(toggledWorldSlug)) {
             const subs = settings.enabledSubWorlds ?? [];
             const nextSubs = nextEnabled
-              ? Array.from(new Set([...subs, artifact.worldSlug]))
-              : subs.filter((s) => s !== artifact.worldSlug);
+              ? Array.from(new Set([...subs, toggledWorldSlug]))
+              : subs.filter((s) => s !== toggledWorldSlug);
             db.updateWorkspaceSettings(workspaceId, { enabledSubWorlds: nextSubs });
           }
         }
@@ -303,6 +469,7 @@ export function registerMarketplaceRoutes(
       const workspaceId = defaultWs(query.workspaceId);
 
       const artifact = getMarketplaceArtifact(pluginId);
+      const installedRecord = db.listInstalledPlugins().find((p) => p.id === pluginId);
       if (pluginId === LOCAL_AUTH_PLUGIN_ID) {
         unmountLocalAuthPlugin(db, purgeData);
       } else {
@@ -315,16 +482,17 @@ export function registerMarketplaceRoutes(
         return reply.code(404).send({ error: `Plugin "${pluginId}" is not installed.` });
       }
 
-      if (artifact?.worldSlug) {
+      const removedWorldSlug = artifact?.worldSlug ?? installedRecord?.worldSlug ?? null;
+      if (removedWorldSlug) {
         const settings = db.getWorkspaceSettings(workspaceId);
-        if (isValidWorldSlug(artifact.worldSlug)) {
+        if (isValidWorldSlug(removedWorldSlug)) {
           db.updateWorkspaceSettings(workspaceId, {
-            enabledWorlds: settings.enabledWorlds.filter((s) => s !== artifact.worldSlug),
+            enabledWorlds: settings.enabledWorlds.filter((s) => s !== removedWorldSlug),
           });
-        } else if (getExpansionWorldBySlug(artifact.worldSlug)) {
+        } else if (getExpansionWorldBySlug(removedWorldSlug)) {
           db.updateWorkspaceSettings(workspaceId, {
             enabledSubWorlds: (settings.enabledSubWorlds ?? []).filter(
-              (s) => s !== artifact.worldSlug
+              (s) => s !== removedWorldSlug
             ),
           });
         }
