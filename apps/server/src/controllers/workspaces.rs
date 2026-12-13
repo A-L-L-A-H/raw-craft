@@ -1,5 +1,7 @@
+use crate::controllers::gate::refuse_unauthenticated;
 use crate::db::orm::{OrmEngine, OrmSearchOptions};
 use axum::extract::Query;
+use axum::http::HeaderMap;
 use loco_rs::prelude::*;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -76,8 +78,12 @@ fn default_settings(workspace_id: &str) -> serde_json::Map<String, Value> {
 pub async fn settings_patch(
     Path(id): Path<String>,
     State(ctx): State<AppContext>,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
 
     // The settings are written as the model declares them: the lists of
@@ -183,8 +189,12 @@ pub async fn nexus_list(
 pub async fn nexus_emit(
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
     Json(payload): Json<Value>,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = workspace_of(&query);
 
@@ -249,8 +259,12 @@ pub async fn work_items_list(
 pub async fn work_items_create(
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = workspace_of(&query);
 
@@ -288,8 +302,12 @@ pub async fn work_items_patch(
     Path(id): Path<String>,
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = workspace_of(&query);
 
@@ -330,7 +348,11 @@ pub async fn work_items_delete(
     Path(id): Path<String>,
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = workspace_of(&query);
 
@@ -355,8 +377,12 @@ pub async fn work_items_handoff(
     Path(id): Path<String>,
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
     Json(payload): Json<Value>,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = workspace_of(&query);
 
@@ -468,7 +494,11 @@ pub async fn notifications_read(
     Path(id): Path<String>,
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = workspace_of(&query);
 
@@ -497,7 +527,11 @@ pub async fn notifications_read(
 pub async fn notifications_read_all(
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = workspace_of(&query);
 

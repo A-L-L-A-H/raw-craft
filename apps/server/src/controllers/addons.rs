@@ -1,3 +1,5 @@
+use crate::controllers::gate::refuse_unauthenticated;
+use axum::http::HeaderMap;
 use craft_contracts::load_addons_contract;
 use loco_rs::prelude::*;
 use serde_json::{json, Value};
@@ -44,8 +46,12 @@ pub async fn list_addons(_ctx: State<AppContext>) -> Result<Response> {
 pub async fn toggle_addon(
     Path(slug): Path<String>,
     State(ctx): State<AppContext>,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let workspace_id = body
         .get("workspaceId")
         .and_then(Value::as_str)

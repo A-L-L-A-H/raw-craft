@@ -57,8 +57,26 @@ export function useCraftRealtime(workspaceId: string): CraftRealtimeState {
       },
     });
 
+    // The stream of the sync carries the deltas of the local-first outbox.
+    //
+    // It is a stream of its own, and nothing listened for it: the deltas
+    // were written by the server and read by nobody, so a change that came
+    // from another device never showed up on the screen.
+    const syncSub = craftSdk.streams.subscribeSyncEvents(workspaceId, {
+      onOpen: () => setConnected(true),
+      onError: () => setConnected(false),
+      onEvent: () => {
+        setEventsReceived((c) => c + 1);
+        void queryClient.invalidateQueries({
+          queryKey: craftQueryKeys.bootstrap(workspaceId),
+        });
+        void queryClient.invalidateQueries({ queryKey: craftQueryKeys.orm.all });
+      },
+    });
+
     return () => {
       sub.close();
+      syncSub.close();
       setConnected(false);
     };
   }, [workspaceId, queryClient]);

@@ -1,5 +1,7 @@
+use crate::controllers::gate::refuse_unauthenticated;
 use crate::db::orm::{OrmEngine, OrmError, OrmSearchOptions};
 use axum::extract::Query;
+use axum::http::HeaderMap;
 use loco_rs::prelude::*;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -68,8 +70,12 @@ pub async fn orm_create(
     Path(model): Path<String>,
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
     Json(values): Json<Value>,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = query_string(&query, "workspaceId");
 
@@ -90,8 +96,12 @@ pub async fn orm_write(
     Path((model, id)): Path<(String, String)>,
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
     Json(values): Json<Value>,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = query_string(&query, "workspaceId");
 
@@ -118,7 +128,11 @@ pub async fn orm_unlink(
     Path((model, id)): Path<(String, String)>,
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = query_string(&query, "workspaceId");
 
@@ -156,8 +170,12 @@ pub async fn orm_action(
     Path((model, id, action)): Path<(String, String, String)>,
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
     Json(params): Json<Value>,
 ) -> Result<Response> {
+    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = query_string(&query, "workspaceId");
 
