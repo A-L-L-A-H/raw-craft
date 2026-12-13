@@ -75,7 +75,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          EXPECTED_MAIN_SHA: ${{ github.sha }}
+          # The sha of main, read when the promotion was judged. The sha of the
+          # event is the sha of dev, because this job runs on dev, so merging
+          # it would be a merge of dev into itself and main would stay behind.
+          EXPECTED_MAIN_SHA: ${{ steps.stale.outputs.base_sha }}
         run: |
           set -euo pipefail
           # dev must contain every commit that is on main. Merge main back into
