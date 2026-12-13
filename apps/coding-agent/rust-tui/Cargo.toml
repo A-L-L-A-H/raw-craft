@@ -5,16 +5,20 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "CRAFT Coding Agent TUI (Ratatui) with Internal Brain Index, OIDC PKCE Auth, and Cloudflare OTel DX Telemetry"
+description = "CRAFT Coding Agent TUI (Ratatui) with Internal Brain Index, OIDC authorization code flow with PKCE S256, and OpenTelemetry span export"
 
 [dependencies]
+base64.workspace = true
 craft-brain-core.workspace = true
 craft-contracts.workspace = true
 crossterm.workspace = true
+hex.workspace = true
+rand.workspace = true
 ratatui.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 tokio.workspace = true
 
 [lints]

@@ -729,13 +729,17 @@ dependencies = [
 name = "craft-coding-agent-tui"
 version = "4.0.0"
 dependencies = [
+ "base64 0.22.1",
  "craft-brain-core",
  "craft-contracts",
  "crossterm",
+ "hex",
+ "rand 0.8.8",
  "ratatui",
  "reqwest",
  "serde",
  "serde_json",
+ "sha2",
  "tokio",
 ]
 

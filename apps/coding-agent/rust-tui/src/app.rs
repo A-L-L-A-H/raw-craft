@@ -1,3 +1,7 @@
+use crate::auth::{
+    build_otlp_payload, random_hex_id, CraftAccessToken, CraftAuthorizationCode, CraftSpanRecord,
+    PkcePair,
+};
 use crate::sse::SseMessage;
 use craft_brain_core::{load_brain_index, BrainIndexDocument};
 use craft_contracts::{load_forge_loom_contract, load_schema_version};
@@ -47,6 +51,47 @@ pub(crate) struct SubAgentSummary {
     pub(crate) status: String,
 }
 
+/// The token the interface holds, and where it came from.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SessionAuth {
+    /// The token, when the interface has one.
+    pub(crate) access_token: Option<String>,
+    /// Where the token came from, so the operator can tell a signed-in
+    /// interface from one that was handed a token.
+    pub(crate) source: &'static str,
+    /// When the token stops being valid.
+    pub(crate) expires_at_ms: Option<u64>,
+}
+
+impl SessionAuth {
+    /// The token, if there is one.
+    ///
+    /// A token that has expired is not returned, so a request is never made
+    /// with a token the server would refuse.
+    pub(crate) fn token(&self) -> Option<&str> {
+        self.access_token
+            .as_deref()
+            .filter(|t| !t.is_empty())
+            .filter(|_| self.is_valid())
+    }
+
+    /// Whether the token is still within its lifetime.
+    pub(crate) fn is_valid(&self) -> bool {
+        let Some(expires_at_ms) = self.expires_at_ms else {
+            // A token from the environment says nothing about its lifetime,
+            // so it is used until the server refuses it.
+            return true;
+        };
+        let now_ms = u64::try_from(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_millis()),
+        )
+        .unwrap_or(0);
+        now_ms < expires_at_ms
+    }
+}
+
 pub(crate) struct AgentTuiState {
     pub(crate) active_tab: TuiTab,
     pub(crate) index: BrainIndexDocument,
@@ -56,7 +101,11 @@ pub(crate) struct AgentTuiState {
     pub(crate) contract_checksum: String,
     pub(crate) contract_version: String,
     pub(crate) sse_connected: bool,
-    pub(crate) spans_emitted: u64,
+    /// The spans the interface recorded. The count is the length of this,
+    /// so it says what was sent rather than what was hoped.
+    pub(crate) spans: Vec<CraftSpanRecord>,
+    /// The token the interface holds.
+    pub(crate) auth: SessionAuth,
     pub(crate) sub_agents: Vec<SubAgentSummary>,
     pub(crate) staged_patches: Vec<Value>,
     pub(crate) selected_patch: usize,
@@ -87,16 +136,29 @@ impl AgentTuiState {
         let edge_url = std::env::var("CRAFT_EDGE_URL")
             .unwrap_or_else(|_| "http://localhost:3000/api/control-plane".to_string());
 
+        // A token that was placed in the environment is taken, but the
+        // interface can also sign in for itself with the authorization code
+        // flow and PKCE.
+        let auth = match std::env::var("CRAFT_OIDC_ACCESS_TOKEN") {
+            Ok(token) if !token.trim().is_empty() => SessionAuth {
+                access_token: Some(token.trim().to_string()),
+                source: "environment",
+                expires_at_ms: None,
+            },
+            _ => SessionAuth::default(),
+        };
+
         Ok(Self {
             active_tab: TuiTab::BrainAndPipeline,
             index,
             selected_task: 0,
             edge_url,
-            status_line: "[1-4/Tab] Views · [n] Prompt · [a/x/r] Patch · [b/A/X/R] Batch · [c/i/e] Cartridges · [u] Resume · [d] Doctor · [q] Quit".to_string(),
+            status_line: "[1-4/Tab] Views · [n] Prompt · [a/x/r] Patch · [b/A/X/R] Batch · [c/i/e] Cartridges · [u] Resume · [d] Doctor · [s] Sign in · [q] Quit".to_string(),
             contract_checksum,
             contract_version,
             sse_connected: false,
-            spans_emitted: 0,
+            spans: Vec::new(),
+            auth,
             sub_agents: vec![
                 SubAgentSummary {
                     role: "architect",
@@ -241,6 +303,158 @@ impl AgentTuiState {
         }
     }
 
+    /// Signs the interface in with the authorization code flow and PKCE S256.
+    ///
+    /// The interface used to depend on a token somebody had placed in the
+    /// environment, which expired without anybody noticing. It now asks the
+    /// server for a code it can redeem itself: the verifier is kept, the
+    /// challenge is shown, and the code is exchanged for a token.
+    pub(crate) async fn sign_in_with_pkce(&mut self, demo_user_id: &str) {
+        let client = reqwest::Client::new();
+        let pair = PkcePair::generate();
+        let started = Instant::now();
+
+        let authorize_payload = json!({
+            "clientId": "craft-web-os",
+            "redirectUri": "http://localhost:3000/auth/callback",
+            "codeChallenge": pair.challenge,
+            "codeChallengeMethod": "S256",
+            "scope": "openid profile craft:role",
+            "demoUserId": demo_user_id,
+        });
+
+        let authorize_url = format!("{}/oauth/authorize", self.edge_url.trim_end_matches('/'));
+        let code = match client
+            .post(&authorize_url)
+            .json(&authorize_payload)
+            .send()
+            .await
+        {
+            Ok(res) if res.status().is_success() => {
+                match res.json::<CraftAuthorizationCode>().await {
+                    Ok(issued) => issued.code,
+                    Err(err) => {
+                        self.status_line = format!("Authorize response unreadable: {err}");
+                        return;
+                    }
+                }
+            }
+            Ok(res) => {
+                let status = res.status();
+                let body = res.text().await.unwrap_or_default();
+                self.status_line = format!("Authorize refused ({status}): {body}");
+                return;
+            }
+            Err(err) => {
+                self.status_line = format!("Authorize failed: {err}");
+                return;
+            }
+        };
+
+        let token_payload = json!({
+            "code": code,
+            "clientId": "craft-web-os",
+            "redirectUri": "http://localhost:3000/auth/callback",
+            "codeVerifier": pair.verifier,
+        });
+
+        let token_url = format!("{}/oauth/token", self.edge_url.trim_end_matches('/'));
+        match client.post(&token_url).json(&token_payload).send().await {
+            Ok(res) if res.status().is_success() => match res.json::<CraftAccessToken>().await {
+                Ok(tokens) => {
+                    let expires_at_ms = u64::try_from(
+                        std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map_or(0, |d| d.as_millis())
+                            + u128::from(tokens.expires_in) * 1000,
+                    )
+                    .unwrap_or(0);
+                    self.auth = SessionAuth {
+                        access_token: Some(tokens.access_token.clone()),
+                        source: "pkce",
+                        expires_at_ms: Some(expires_at_ms),
+                    };
+                    self.record_span(
+                        "auth.pkce_exchange",
+                        started.elapsed().as_secs_f64() * 1000.0,
+                        "OK",
+                    );
+                    self.push_feed(format!(
+                        "auth: PKCE S256 exchange succeeded (scope: {})",
+                        tokens.scope
+                    ));
+                    self.status_line =
+                        "Signed in with the authorization code flow (PKCE S256).".to_string();
+                }
+                Err(err) => {
+                    self.status_line = format!("Token response unreadable: {err}");
+                }
+            },
+            Ok(res) => {
+                let status = res.status();
+                let body = res.text().await.unwrap_or_default();
+                self.status_line = format!("Token exchange refused ({status}): {body}");
+            }
+            Err(err) => {
+                self.status_line = format!("Token exchange failed: {err}");
+            }
+        }
+    }
+
+    /// Records a span that really happened.
+    pub(crate) fn record_span(&mut self, name: &str, duration_ms: f64, status: &str) {
+        self.spans.push(CraftSpanRecord {
+            trace_id: random_hex_id(16),
+            span_id: random_hex_id(8),
+            parent_span_id: None,
+            name: name.to_string(),
+            duration_ms,
+            status: status.to_string(),
+            attributes: std::collections::BTreeMap::from([(
+                "interface".to_string(),
+                "craft-coding-agent-tui".to_string(),
+            )]),
+        });
+    }
+
+    /// Sends the recorded spans to the collector.
+    ///
+    /// The count the interface showed was a constant, so it said four spans
+    /// whatever happened. The spans are recorded as they happen and sent as
+    /// the ones that were recorded.
+    pub(crate) async fn export_spans(&mut self) {
+        if self.spans.is_empty() {
+            self.status_line = "No spans were recorded, so there is nothing to send.".to_string();
+            return;
+        }
+
+        let client = reqwest::Client::new();
+        let payload = build_otlp_payload("craft-coding-agent-tui", &self.spans);
+        let count = self.spans.len();
+
+        let endpoint = format!("{}/v1/traces", self.edge_url.trim_end_matches('/'));
+        let mut req = client.post(&endpoint);
+        if let Some(token) = self.auth.token() {
+            req = req.bearer_auth(token);
+        }
+
+        match req.json(&payload).send().await {
+            Ok(res) if res.status().is_success() => {
+                self.push_feed(format!("telemetry: sent {count} span(s) to the collector"));
+                self.status_line = format!("Exported {count} span(s) to the collector.");
+                // The spans that were sent are not sent again.
+                self.spans.clear();
+            }
+            Ok(res) => {
+                let status = res.status();
+                self.status_line = format!("Span export refused ({status})");
+            }
+            Err(err) => {
+                self.status_line = format!("Span export failed: {err}");
+            }
+        }
+    }
+
     pub(crate) async fn dispatch_prompt(&mut self) {
         let trimmed = self.prompt_input.trim().to_string();
         if trimmed.is_empty() {
@@ -249,7 +463,7 @@ impl AgentTuiState {
         }
         self.prompt_modal_open = false;
         let client = reqwest::Client::new();
-        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let token = self.auth.token().unwrap_or_default().to_string();
 
         let (endpoint, payload) = if self.prompt_is_pipeline {
             (
@@ -316,7 +530,7 @@ impl AgentTuiState {
             return;
         };
         let client = reqwest::Client::new();
-        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/agent/pipelines/{pipe_id}/resume",
             self.edge_url.trim_end_matches('/')
@@ -372,7 +586,7 @@ impl AgentTuiState {
     pub(crate) async fn run_verifier_subagent(&mut self) {
         let started = Instant::now();
         let client = reqwest::Client::new();
-        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let token = self.auth.token().unwrap_or_default().to_string();
         if let Some(ver) = self.sub_agents.iter_mut().find(|s| s.role == "verifier") {
             ver.status = "RUNNING".to_string();
         }
@@ -387,7 +601,9 @@ impl AgentTuiState {
         match req.json(&payload).send().await {
             Ok(res) if res.status().is_success() => {
                 let ms = started.elapsed().as_secs_f64() * 1000.0;
-                self.spans_emitted += 4;
+                // The span records what the verifier did and how long it
+                // took, so the count of the spans is a measurement.
+                self.record_span("verifier.gates", ms, "OK");
                 if let Some(ver) = self.sub_agents.iter_mut().find(|s| s.role == "verifier") {
                     ver.status = format!("PASS ({ms:.0}ms)");
                 }
@@ -425,7 +641,7 @@ impl AgentTuiState {
         };
         let action = if approve { "approve" } else { "reject" };
         let client = reqwest::Client::new();
-        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/agent/patches/{patch_id}/{action}",
             self.edge_url.trim_end_matches('/')
@@ -458,7 +674,7 @@ impl AgentTuiState {
             return;
         };
         let client = reqwest::Client::new();
-        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/agent/patches/{patch_id}/rollback",
             self.edge_url.trim_end_matches('/')
@@ -497,7 +713,7 @@ impl AgentTuiState {
         };
         let action = if approve { "approve" } else { "reject" };
         let client = reqwest::Client::new();
-        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/agent/batches/{batch_id}/{action}",
             self.edge_url.trim_end_matches('/')
@@ -532,7 +748,7 @@ impl AgentTuiState {
             return;
         };
         let client = reqwest::Client::new();
-        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/agent/batches/{batch_id}/rollback",
             self.edge_url.trim_end_matches('/')
@@ -575,7 +791,7 @@ impl AgentTuiState {
             return;
         };
         let client = reqwest::Client::new();
-        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/cartridges/install",
             self.edge_url.trim_end_matches('/')
@@ -629,7 +845,7 @@ impl AgentTuiState {
     pub(crate) async fn sync_brain_to_edge(&mut self) {
         let started = Instant::now();
         let client = reqwest::Client::new();
-        let token = std::env::var("CRAFT_OIDC_ACCESS_TOKEN").unwrap_or_default();
+        let token = self.auth.token().unwrap_or_default().to_string();
         let tasks: Vec<_> = self
             .index
             .tasks
