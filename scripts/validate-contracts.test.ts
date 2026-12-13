@@ -275,7 +275,10 @@ test('Gate 6: Live HTTP integration contract across Health, Meta, Add-Ons, ORM C
       nexusCapabilitiesCount: number;
       addonsCount: number;
     };
-    assert.equal(meta.worldsCount, 27);
+    // The universe holds the twenty seven primary worlds and the seventy
+    // two expansion ones. It used to count only the primary ones, so the
+    // two planes reported different sizes for the same workspace.
+    assert.equal(meta.worldsCount, 99);
     assert.equal(meta.nexusCapabilitiesCount, NEXUS_CAPABILITIES.length);
     assert.equal(meta.addonsCount, 102);
 

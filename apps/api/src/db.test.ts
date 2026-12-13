@@ -50,7 +50,11 @@ test('Full 101-Addon Universe ORM boots without SQL migrations when createCraftK
     assert.equal(health.database.addonsLoaded, 102); // 101 universe addons + auth.local
 
     const meta = db.getMeta();
-    assert.equal(meta.worldsCount, 27);
+    // The universe holds the twenty seven primary worlds and the seventy
+    // two expansion ones. It used to count only the primary ones, so the
+    // two planes reported different sizes for the same workspace.
+    assert.equal(meta.worldsCount, 99);
+    assert.equal(meta.destinationsCount, 99);
     assert.equal(meta.addonsCount, 102);
     assert.ok(meta.workspacesCount >= 2);
     assert.ok(meta.workItemsCount >= 10);

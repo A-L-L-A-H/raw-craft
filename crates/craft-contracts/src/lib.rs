@@ -11,9 +11,9 @@ pub const SYNC_PROTOCOL_RAW: &str = include_str!("../../../contracts/sync-protoc
 pub const CONTROL_PLANE_RAW: &str = include_str!("../../../contracts/control-plane.json");
 pub const API_ROUTES_RAW: &str = include_str!("../../../contracts/api-routes.json");
 pub const FORGE_LOOM_SCHEMA_RAW: &str = include_str!("../../../contracts/forge-loom.schema.json");
-pub const WORKSPACE_REGISTRY_RAW: &str = include_str!("../../../contracts/workspace-registry.json");
 pub const ENV_SCHEMA_RAW: &str = include_str!("../../../contracts/env-schema.json");
 pub const DESIGN_TOKENS_RAW: &str = include_str!("../../../contracts/design-tokens.json");
+pub const WORKSPACE_REGISTRY_RAW: &str = include_str!("../../../contracts/workspace-registry.json");
 /// The models of the workspace, after every extension has been merged in.
 ///
 /// The Rust core server reads its schema from here, the same contract the
@@ -81,24 +81,6 @@ pub struct WorkflowChain {
 pub struct WorkflowsContract {
     pub version: String,
     pub workflows: Vec<WorkflowChain>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WorkspaceEntry {
-    pub id: String,
-    pub path: String,
-    pub category: String,
-    pub runtime: String,
-    pub owner: String,
-    pub description: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct WorkspaceRegistryContract {
-    pub version: String,
-    pub owner: String,
-    pub apps: Vec<WorkspaceEntry>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -346,8 +328,87 @@ pub fn load_engine_parity_vectors() -> Result<EngineParityVectors, ContractError
     Ok(serde_json::from_str(ENGINE_PARITY_VECTORS_RAW)?)
 }
 
+/// The registry of the workspace.
+///
+/// It says which apps, packages and crates the workspace holds, so a
+/// server can report what it really is rather than a number that was
+/// written down.
 pub fn load_workspace_registry() -> Result<WorkspaceRegistryContract, ContractError> {
     Ok(serde_json::from_str(WORKSPACE_REGISTRY_RAW)?)
+}
+
+/// One world of the universe.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UniverseWorld {
+    pub number: u32,
+    pub slug: String,
+    pub name: String,
+    pub continent: String,
+    pub category: String,
+}
+
+/// One continent of the universe.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UniverseContinent {
+    pub id: String,
+    pub roman: String,
+    pub name: String,
+}
+
+/// One capability of the Nexus.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NexusCapability {
+    pub id: String,
+    pub name: String,
+    pub summary: String,
+}
+
+/// The universe of the workspace.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UniverseContract {
+    pub version: String,
+    pub invariant: String,
+    pub continents: Vec<UniverseContinent>,
+    pub primary_worlds: Vec<UniverseWorld>,
+    pub expansion_worlds: Vec<UniverseWorld>,
+    pub nexus_capabilities: Vec<NexusCapability>,
+}
+
+/// Reads the universe of the workspace.
+///
+/// It says how many worlds there are and how they are grouped, so a
+/// server can report what it really holds rather than a number that was
+/// written down.
+pub fn load_universe_contract() -> Result<UniverseContract, ContractError> {
+    Ok(serde_json::from_str(UNIVERSE_99_RAW)?)
+}
+
+/// The registry of the workspace.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceRegistryContract {
+    pub version: String,
+    pub owner: String,
+    pub apps: Vec<WorkspaceEntry>,
+    pub packages: Vec<WorkspaceEntry>,
+    pub crates: Vec<WorkspaceEntry>,
+}
+
+/// One entry of the registry.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceEntry {
+    pub id: String,
+    pub path: String,
+    pub category: String,
+    pub runtime: String,
+    pub owner: String,
+    #[serde(default)]
+    pub description: String,
 }
 
 #[cfg(test)]
