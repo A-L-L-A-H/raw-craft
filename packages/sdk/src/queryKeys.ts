@@ -2,6 +2,11 @@ export const craftQueryKeys = {
   all: ['craft'] as const,
   health: () => ['craft', 'health'] as const,
   meta: () => ['craft', 'meta'] as const,
+  /**
+   * The one payload the interface reads at the start.
+   */
+  bootstrap: (workspaceId?: string) =>
+    ['craft', 'bootstrap', workspaceId ?? 'all'] as const,
   auth: {
     all: ['craft', 'auth'] as const,
     demoUsers: () => ['craft', 'auth', 'demo-users'] as const,
@@ -15,8 +20,13 @@ export const craftQueryKeys = {
   addons: {
     list: (workspaceId: string) => ['craft', 'addons', workspaceId] as const,
   },
+  bellum: {
+    overview: (workspaceId: string) => ['craft', 'bellum-overview', workspaceId] as const,
+  },
   orm: {
+    all: ['craft', 'orm'] as const,
     models: () => ['craft', 'orm', 'models'] as const,
+    model: (model: string) => ['craft', 'orm', model] as const,
     search: (model: string, workspaceId: string, search?: string) =>
       ['craft', 'orm', model, workspaceId, search ?? ''] as const,
   },
@@ -26,21 +36,40 @@ export const craftQueryKeys = {
       ['craft', 'work-items', workspaceId ?? 'all', destinationSlug ?? 'all'] as const,
   },
   nexus: {
+    all: ['craft', 'nexus-events'] as const,
     events: (workspaceId?: string, limit = 25) =>
-      ['craft', 'nexus', workspaceId ?? 'all', limit] as const,
+      ['craft', 'nexus-events', workspaceId ?? 'all', limit] as const,
   },
   notifications: {
+    all: ['craft', 'notifications'] as const,
     list: (workspaceId?: string) => ['craft', 'notifications', workspaceId ?? 'all'] as const,
   },
   workflows: {
     runs: (workspaceId: string) => ['craft', 'workflows', 'runs', workspaceId] as const,
   },
   ai: {
+    all: ['craft', 'ai'] as const,
     status: () => ['craft', 'ai', 'status'] as const,
     sessions: (workspaceId: string) => ['craft', 'ai', 'sessions', workspaceId] as const,
     proposals: (workspaceId: string) => ['craft', 'ai', 'proposals', workspaceId] as const,
   },
+  marketplace: {
+    catalog: () => ['craft', 'marketplace', 'catalog'] as const,
+  },
+  observatory: {
+    graph: () => ['craft', 'observatory', 'graph'] as const,
+    traces: (planeFilter?: string) =>
+      planeFilter
+        ? (['craft', 'observatory', 'traces', planeFilter] as const)
+        : (['craft', 'observatory', 'traces'] as const),
+  },
+  swarm: {
+    all: ['craft', 'swarm'] as const,
+    list: () => ['craft', 'swarm', 'list'] as const,
+    detail: (runId: string) => ['craft', 'swarm', 'detail', runId] as const,
+  },
   controlPlane: {
+    all: ['craft', 'control-plane'] as const,
     oidcDiscovery: () => ['craft', 'control-plane', 'oidc', 'discovery'] as const,
     oidcJwks: () => ['craft', 'control-plane', 'oidc', 'jwks'] as const,
     webhooks: (workspaceId?: string) =>
@@ -54,6 +83,7 @@ export const craftQueryKeys = {
     edgeStatus: () => ['craft', 'control-plane', 'edge', 'status'] as const,
   },
   forgeLoom: {
+    all: ['craft', 'forge-loom'] as const,
     status: () => ['craft', 'forge-loom', 'status'] as const,
     pipelines: () => ['craft', 'forge-loom', 'pipelines'] as const,
     batches: () => ['craft', 'forge-loom', 'batches'] as const,
@@ -64,8 +94,10 @@ export const craftQueryKeys = {
     evals: () => ['craft', 'forge-loom', 'evals'] as const,
     explorerTree: (dir: string) => ['craft', 'forge-loom', 'explorer', 'tree', dir] as const,
     explorerFile: (filePath: string) => ['craft', 'forge-loom', 'explorer', 'file', filePath] as const,
+    explorerGrep: (pattern: string) => ['craft', 'forge-loom', 'explorer', 'grep', pattern] as const,
   },
   compute: {
+    all: ['craft', 'compute'] as const,
     status: () => ['craft', 'compute', 'status'] as const,
     desktopHarness: () => ['craft', 'compute', 'desktop-harness'] as const,
     auditChain: () => ['craft', 'compute', 'audit-chain'] as const,

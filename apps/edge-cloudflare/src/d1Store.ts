@@ -2,6 +2,7 @@ import { compareHlc } from '@craft/sync-client';
 import type {
   OidcAuthCodeRecord,
   OidcTokenClaims,
+  OtelLogRecord,
   OtelMetricRecord,
   OtelSpanRecord,
   SyncedBrainTask,
@@ -44,6 +45,8 @@ export interface AsyncControlPlaneStore {
   listWebhookDeliveries(limit?: number): Promise<WebhookDeliveryRecord[]>;
   saveOtelSpans(spans: OtelSpanRecord[]): Promise<void>;
   saveOtelMetrics(metrics: OtelMetricRecord[]): Promise<void>;
+  saveOtelLogs(logs: OtelLogRecord[]): Promise<void>;
+  listOtelLogs(limit?: number): Promise<OtelLogRecord[]>;
   getDxSummary(): Promise<{
     totalSpans: number;
     errorSpans: number;
@@ -349,6 +352,52 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
         )
         .run();
     }
+  }
+
+  async saveOtelLogs(logs: OtelLogRecord[]): Promise<void> {
+    for (const l of logs) {
+      await this.d1
+        .prepare(
+          `INSERT OR REPLACE INTO otel_logs
+           (id, service_name, severity, body, trace_id, attributes_json, recorded_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(
+          l.id,
+          l.serviceName,
+          l.severity,
+          l.body,
+          l.traceId,
+          JSON.stringify(l.attributes),
+          l.recordedAt
+        )
+        .run();
+    }
+  }
+
+  async listOtelLogs(limit = 50): Promise<OtelLogRecord[]> {
+    const res = await this.d1
+      .prepare('SELECT * FROM otel_logs ORDER BY recorded_at DESC LIMIT ?')
+      .bind(limit)
+      .all<{
+        id: string;
+        service_name: string;
+        severity: string;
+        body: string;
+        trace_id: string;
+        attributes_json: string;
+        recorded_at: string;
+      }>();
+
+    return (res.results ?? []).map((r) => ({
+      id: r.id,
+      serviceName: r.service_name,
+      severity: r.severity,
+      body: r.body,
+      traceId: r.trace_id,
+      attributes: JSON.parse(r.attributes_json) as Record<string, unknown>,
+      recordedAt: r.recorded_at,
+    }));
   }
 
   async getDxSummary() {

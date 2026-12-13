@@ -193,6 +193,39 @@ export function registerOidcWebhooksEdgeRoutes(
     return reply.send({ deliveries: store.listWebhookDeliveries(50) });
   });
 
+  // The introspection of a token.
+  //
+  // The document of the discovery names the endpoint, and it was never
+  // implemented, so a resource server had no way of asking whether a token
+  // is still good.
+  fastify.post('/api/control-plane/oauth/introspect', (req, reply) => {
+    const body = req.body as { token?: string };
+    const token = String(body?.token ?? '').trim();
+    if (!token) {
+      return reply.code(400).send({ error: 'invalid_request', error_description: 'A token is required.' });
+    }
+    const claims = engine.verifyJwt(token);
+    if (!claims) {
+      // The standard says a token that is not good is not an error, it is
+      // an answer that says the token is not active.
+      return reply.send({ active: false });
+    }
+    return reply.send({
+      active: true,
+      sub: claims.sub,
+      email: claims.email,
+      name: claims.name,
+      role: claims.role,
+      scope: claims.scope,
+      aud: claims.aud,
+      iss: claims.iss,
+      jti: claims.jti,
+      iat: claims.iat,
+      exp: claims.exp,
+      token_type: 'Bearer',
+    });
+  });
+
   // 3. OPENTELEMETRY (OTel) DX TRACKER + BRAIN TASK SYNC
   fastify.post('/api/control-plane/v1/traces', (req, reply) => {
     const caller = resolveCaller(req);
@@ -218,6 +251,25 @@ export function registerOidcWebhooksEdgeRoutes(
       edgeUpstreamConfigured: Boolean(process.env.CRAFT_EDGE_URL),
       ...store.getDxSummary(),
     });
+  });
+
+  // The logs of OTLP/JSON. The contract declares the endpoint, and it was
+  // never implemented, so the signal was dropped.
+  fastify.post('/api/control-plane/v1/logs', (req, reply) => {
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply.code(401).send({ error: 'Valid OIDC or session token required for OTel logs.' });
+    }
+    const result = engine.ingestOtlpLogs((req.body ?? {}) as Parameters<typeof engine.ingestOtlpLogs>[0]);
+    return reply.code(202).send(result);
+  });
+
+  fastify.get('/api/control-plane/v1/logs', (req, reply) => {
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply.code(401).send({ error: 'Authentication required.' });
+    }
+    return reply.send({ logs: store.listOtelLogs(50) });
   });
 
   fastify.post('/api/control-plane/v1/brain/sync/push', async (req, reply) => {

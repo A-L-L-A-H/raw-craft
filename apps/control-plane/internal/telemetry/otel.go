@@ -33,6 +33,7 @@ type Collector struct {
 	mu      sync.RWMutex
 	spans   []SpanRecord
 	metrics []MetricRecord
+	logs    []LogRecord
 }
 
 func NewCollector() *Collector {
@@ -207,6 +208,153 @@ func spanAttributes(sp map[string]any) map[string]any {
 		}
 	}
 	return attrs
+}
+
+// LogRecord is a log that was recorded.
+type LogRecord struct {
+	ID          string         `json:"id"`
+	ServiceName string         `json:"serviceName"`
+	Severity    string         `json:"severity"`
+	Body        string         `json:"body"`
+	TraceID     string         `json:"traceId"`
+	Attributes  map[string]any `json:"attributes"`
+	RecordedAt  string         `json:"recordedAt"`
+}
+
+// IngestLogs reads the logs of OTLP/JSON.
+//
+// The contract declares the endpoint of the logs, and it was never
+// implemented, so the signal was dropped wherever it came from.
+func (c *Collector) IngestLogs(payload map[string]any) int {
+	now := time.Now().UTC().Format(time.RFC3339)
+	var ingested []LogRecord
+
+	rlList, _ := payload["resourceLogs"].([]any)
+	for _, rlRaw := range rlList {
+		rl, _ := rlRaw.(map[string]any)
+		serviceName := "craft-coding-agent"
+		if res, ok := rl["resource"].(map[string]any); ok {
+			if attrs, ok := res["attributes"].([]any); ok {
+				for _, aRaw := range attrs {
+					a, _ := aRaw.(map[string]any)
+					if a["key"] == "service.name" {
+						if v, ok := a["value"].(map[string]any); ok {
+							if s, ok := v["stringValue"].(string); ok && s != "" {
+								serviceName = s
+							}
+						}
+					}
+				}
+			}
+		}
+
+		scopeLogs, _ := rl["scopeLogs"].([]any)
+		for _, slRaw := range scopeLogs {
+			sl, _ := slRaw.(map[string]any)
+			records, _ := sl["logRecords"].([]any)
+			for _, lrRaw := range records {
+				lr, _ := lrRaw.(map[string]any)
+
+				severity := "INFO"
+				if text, ok := lr["severityText"].(string); ok && text != "" {
+					severity = text
+				} else if number, ok := lr["severityNumber"].(float64); ok {
+					severity = severityName(int(number))
+				}
+
+				body := ""
+				if b, ok := lr["body"].(map[string]any); ok {
+					if s, ok := b["stringValue"].(string); ok {
+						body = s
+					}
+				}
+				traceID, _ := lr["traceId"].(string)
+
+				ingested = append(ingested, LogRecord{
+					ID:          "lg_" + randomHex(6),
+					ServiceName: serviceName,
+					Severity:    severity,
+					Body:        body,
+					TraceID:     traceID,
+					Attributes:  logAttributes(lr),
+					RecordedAt:  now,
+				})
+			}
+		}
+	}
+
+	c.mu.Lock()
+	c.logs = append(ingested, c.logs...)
+	if len(c.logs) > 500 {
+		c.logs = c.logs[:500]
+	}
+	c.mu.Unlock()
+	return len(ingested)
+}
+
+// logAttributes reads the attributes of a log.
+func logAttributes(lr map[string]any) map[string]any {
+	attrs := map[string]any{}
+	list, _ := lr["attributes"].([]any)
+	for _, aRaw := range list {
+		a, _ := aRaw.(map[string]any)
+		key, _ := a["key"].(string)
+		if key == "" {
+			continue
+		}
+		value, ok := a["value"].(map[string]any)
+		if !ok {
+			attrs[key] = ""
+			continue
+		}
+		switch {
+		case value["stringValue"] != nil:
+			attrs[key] = value["stringValue"]
+		case value["intValue"] != nil:
+			attrs[key] = value["intValue"]
+		case value["doubleValue"] != nil:
+			attrs[key] = value["doubleValue"]
+		case value["boolValue"] != nil:
+			attrs[key] = value["boolValue"]
+		default:
+			attrs[key] = ""
+		}
+	}
+	return attrs
+}
+
+// severityName is the name of a severity, from the number the standard
+// carries. The numbers are the ones the standard of the severity defines,
+// from TRACE at 1 to FATAL at 24.
+func severityName(number int) string {
+	switch {
+	case number <= 2:
+		return "TRACE"
+	case number <= 4:
+		return "DEBUG"
+	case number <= 8:
+		return "INFO"
+	case number <= 12:
+		return "WARN"
+	case number <= 17:
+		return "ERROR"
+	case number <= 24:
+		return "FATAL"
+	default:
+		return "INFO"
+	}
+}
+
+// ListLogs reads the logs that were recorded.
+func (c *Collector) ListLogs(limit int) []LogRecord {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if limit <= 0 || limit > len(c.logs) {
+		limit = len(c.logs)
+	}
+	out := make([]LogRecord, limit)
+	copy(out, c.logs[:limit])
+	return out
 }
 
 func (c *Collector) IngestMetrics(items []MetricRecord) int {

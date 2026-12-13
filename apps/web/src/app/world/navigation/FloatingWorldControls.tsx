@@ -27,7 +27,7 @@ import {
 import { useTheme } from '@craft/theme';
 import { useSfx } from '@craft/sfx';
 import { useTranslation } from '@craft/ts-addon-i18n';
-import type { AuthUserRecord, ContinentId, WorkspaceRecord } from '@craft/kernel';
+import type { AuthUserRecord, WorkspaceRecord } from '@craft/kernel';
 import type { IdentityStatusDto } from '@craft/sdk';
 import { resolveSpineSection } from '@craft/kernel';
 import { CraftCrownMark, CraftIconButton } from '@craft/ui';
@@ -35,7 +35,6 @@ import { CraftCrownMark, CraftIconButton } from '@craft/ui';
 interface FloatingWorldControlsProps {
   pathname: string;
   currentWorld: { number: string; name: string } | null;
-  currentContinentId: ContinentId | null;
   workspaces: WorkspaceRecord[];
   activeWorkspaceId: string;
   currentUser: AuthUserRecord | null;

@@ -129,3 +129,44 @@ test('Every control of the shared packages is reached', () => {
     `every block of the shared package has to be reached: ${unreachedBlocks.join(', ')}`
   );
 });
+
+test('Every export of the application is reached', () => {
+  // The barrel of a package is not the only place an export can be. A
+  // function that is exported from a file of its own reaches nobody, and
+  // the barrel check does not see it.
+  const appFiles = walk(WEB_SRC).filter((f) => !f.endsWith('.test.ts'));
+
+  // Everything the application holds. A test reaches an export as well,
+  // because a test that reaches it keeps it working.
+  const wholeApp = walk(WEB_SRC)
+    .map((f) => fs.readFileSync(f, 'utf8'))
+    .join('\n');
+
+  const unreached: string[] = [];
+
+  for (const file of appFiles) {
+    const source = fs.readFileSync(file, 'utf8');
+
+    for (const match of source.matchAll(
+      /export\s+(?:function|const|class)\s+([A-Za-z][A-Za-z0-9_]*)/g
+    )) {
+      const name = match[1];
+
+      // The name has to be used somewhere other than where it is written.
+      const usedElsewhere = walk(WEB_SRC).some((other) => {
+        if (other === file) return false;
+        return occurrences(fs.readFileSync(other, 'utf8'), name) > 0;
+      });
+
+      if (!usedElsewhere) {
+        unreached.push(`${path.relative(ROOT, file)}: ${name}`);
+      }
+    }
+  }
+
+  assert.deepEqual(
+    unreached,
+    [],
+    `every export of the application has to be reached: ${unreached.join(', ')}`
+  );
+});

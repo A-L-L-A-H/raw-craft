@@ -6,6 +6,7 @@ import {
   type ControlPlaneStore,
   type OidcAuthCodeRecord,
   type OidcTokenClaims,
+  type OtelLogRecord,
   type OtelMetricRecord,
   type OtelSpanRecord,
   type SyncedBrainTask,
@@ -78,6 +79,15 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         metric_name TEXT NOT NULL,
         metric_value REAL NOT NULL,
         unit TEXT NOT NULL,
+        attributes_json TEXT NOT NULL,
+        recorded_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cp_otel_logs (
+        id TEXT PRIMARY KEY,
+        service_name TEXT NOT NULL,
+        severity TEXT NOT NULL,
+        body TEXT NOT NULL,
+        trace_id TEXT NOT NULL,
         attributes_json TEXT NOT NULL,
         recorded_at TEXT NOT NULL
       );
@@ -282,6 +292,48 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         m.recordedAt
       );
     }
+  }
+
+  saveOtelLogs(logs: OtelLogRecord[]): void {
+    const stmt = this.db.prepare(
+      `INSERT OR REPLACE INTO cp_otel_logs
+       (id, service_name, severity, body, trace_id, attributes_json, recorded_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    );
+    for (const l of logs) {
+      stmt.run(
+        l.id,
+        l.serviceName,
+        l.severity,
+        l.body,
+        l.traceId,
+        JSON.stringify(l.attributes),
+        l.recordedAt
+      );
+    }
+  }
+
+  listOtelLogs(limit = 50): OtelLogRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM cp_otel_logs ORDER BY recorded_at DESC LIMIT ?')
+      .all(limit) as Array<{
+      id: string;
+      service_name: string;
+      severity: string;
+      body: string;
+      trace_id: string;
+      attributes_json: string;
+      recorded_at: string;
+    }>;
+    return rows.map((r) => ({
+      id: r.id,
+      serviceName: r.service_name,
+      severity: r.severity,
+      body: r.body,
+      traceId: r.trace_id,
+      attributes: JSON.parse(r.attributes_json) as Record<string, unknown>,
+      recordedAt: r.recorded_at,
+    }));
   }
 
   getDxSummary() {

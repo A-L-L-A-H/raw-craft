@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GitBranch, Play, Plus, Save, ShieldAlert, Trash2 } from 'lucide-react';
-import { craftApi, type BrainTaskDto } from '@craft/sdk';
+import { craftQueryKeys, craftApi, type BrainTaskDto } from '@craft/sdk';
 import {
   AccessibleSvgNode,
   CraftButton,
@@ -29,7 +29,7 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
   const [formError, setFormError] = useState<string | null>(null);
 
   const dagQuery = useQuery({
-    queryKey: ['control-plane', 'brain-dag'],
+    queryKey: craftQueryKeys.controlPlane.brainDag(),
     queryFn: () => craftApi.getBrainDag(),
   });
 
@@ -133,7 +133,7 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
     onSuccess: (res) => {
       setFormError(null);
       setSelectedId(res.task.id);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(`Saved /brain/tasks/${res.task.id}.md & recompiled DAG (checksum ${res.index.checksum.slice(0, 10)}).`);
     },
     onError: (err: Error) => {
@@ -147,7 +147,7 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
     onSuccess: (res) => {
       setFormError(null);
       resetForNewTask();
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(`Deleted /brain/tasks/${res.deletedId}.md and recompiled DAG.`);
     },
     onError: (err: Error) => {

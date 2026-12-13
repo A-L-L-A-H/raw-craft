@@ -10,7 +10,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { CraftAlert, CraftButton } from '@craft/ui';
-import { craftApi } from '@craft/sdk';
+import { craftQueryKeys, craftApi } from '@craft/sdk';
 
 export function EdgeSyncBridgePanel({ onNotify }: { onNotify: (msg: string) => void }) {
   const queryClient = useQueryClient();
@@ -18,7 +18,7 @@ export function EdgeSyncBridgePanel({ onNotify }: { onNotify: (msg: string) => v
   const [lastProbeDetail, setLastProbeDetail] = useState<string | null>(null);
 
   const statusQuery = useQuery({
-    queryKey: ['control-plane', 'edge-bridge-status'],
+    queryKey: craftQueryKeys.controlPlane.edgeStatus(),
     queryFn: () => craftApi.getEdgeBridgeStatus(),
   });
 
@@ -27,7 +27,7 @@ export function EdgeSyncBridgePanel({ onNotify }: { onNotify: (msg: string) => v
     onSuccess: (res) => {
       setBridgeError(null);
       setLastProbeDetail(res.entry.detail);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane', 'edge-bridge-status'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.edgeStatus() });
       onNotify(res.entry.detail);
     },
     onError: (err: Error) => {
@@ -41,7 +41,7 @@ export function EdgeSyncBridgePanel({ onNotify }: { onNotify: (msg: string) => v
     onSuccess: (res) => {
       setBridgeError(null);
       setLastProbeDetail(res.entry.detail);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(res.entry.detail);
     },
     onError: (err: Error) => {
@@ -55,7 +55,7 @@ export function EdgeSyncBridgePanel({ onNotify }: { onNotify: (msg: string) => v
     onSuccess: (res) => {
       setBridgeError(null);
       setLastProbeDetail(res.entry.detail);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(res.entry.detail);
     },
     onError: (err: Error) => {

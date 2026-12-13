@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -161,5 +162,104 @@ func TestTheScopeOfAClientIsBoundedByTheContract(t *testing.T) {
 		if scope == "craft:brain:write" {
 			t.Error("the web client may write the brain, which it should not")
 		}
+	}
+}
+
+// TestTheIntrospectionOfATokenAnswers
+//
+// The document of the discovery names the endpoint of the introspection,
+// and it was never implemented, so a resource server had no way of asking
+// whether a token is still good.
+func TestTheIntrospectionOfATokenAnswers(t *testing.T) {
+	server := NewServer(config.Config{
+		OidcIssuer:           "https://control-test.craft.dev",
+		OidcSigningKey:       []byte("test-signing-key-256bit-verified"),
+		WebhookSigningSecret: []byte("test-webhook-hmac-secret-256bit"),
+		IngestToken:          "test-ingest-bearer-token",
+	})
+	handler := server.Handler()
+
+	// A token that is not there is not active.
+	req := httptest.NewRequest(http.MethodPost, "/api/control-plane/oauth/introspect", strings.NewReader(`{"token":"not-a-token"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("the introspection answered %d, expected 200", rec.Code)
+	}
+	var out map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("the answer was not JSON: %v", err)
+	}
+	if out["active"] != false {
+		t.Errorf("a token that is not there was reported as %v, expected false", out["active"])
+	}
+
+	// A token without one is refused, because there is nothing to report.
+	req = httptest.NewRequest(http.MethodPost, "/api/control-plane/oauth/introspect", strings.NewReader(`{}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("the introspection answered %d to a request without a token, expected 400", rec.Code)
+	}
+}
+
+// TestTheLogsAreTaken
+//
+// The contract declares the endpoint of the logs, and it was never
+// implemented, so the signal was dropped.
+func TestTheLogsAreTaken(t *testing.T) {
+	server := NewServer(config.Config{
+		OidcIssuer:           "https://control-test.craft.dev",
+		OidcSigningKey:       []byte("test-signing-key-256bit-verified"),
+		WebhookSigningSecret: []byte("test-webhook-hmac-secret-256bit"),
+		IngestToken:          "test-ingest-bearer-token",
+	})
+	handler := server.Handler()
+
+	payload := `{"resourceLogs":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"craft-test"}}]},"scopeLogs":[{"logRecords":[{"severityText":"ERROR","body":{"stringValue":"something went wrong"},"traceId":"trace-1"}]}]}]}`
+
+	req := httptest.NewRequest(http.MethodPost, "/api/control-plane/v1/logs", strings.NewReader(payload))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer test-ingest-bearer-token")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("the logs answered %d, expected 202", rec.Code)
+	}
+	var out map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("the answer was not JSON: %v", err)
+	}
+	if out["acceptedLogs"] != float64(1) {
+		t.Errorf("the plane took %v logs, expected 1", out["acceptedLogs"])
+	}
+
+	// The log is kept, so it can be read back.
+	req = httptest.NewRequest(http.MethodGet, "/api/control-plane/v1/logs", nil)
+	req.Header.Set("Authorization", "Bearer test-ingest-bearer-token")
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("the logs were read with %d, expected 200", rec.Code)
+	}
+	var read map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &read); err != nil {
+		t.Fatalf("the answer was not JSON: %v", err)
+	}
+	logs, _ := read["logs"].([]any)
+	if len(logs) != 1 {
+		t.Fatalf("the plane holds %d logs, expected 1", len(logs))
+	}
+	first, _ := logs[0].(map[string]any)
+	if first["body"] != "something went wrong" {
+		t.Errorf("the log reads %v, expected the message", first["body"])
+	}
+	if first["severity"] != "ERROR" {
+		t.Errorf("the severity reads %v, expected ERROR", first["severity"])
 	}
 }

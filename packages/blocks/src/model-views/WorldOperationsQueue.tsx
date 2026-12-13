@@ -47,12 +47,12 @@ export function WorldOperationsQueue({
   }, [world]);
 
   const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['work-items'] });
     qc.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
-    qc.invalidateQueries({ queryKey: ['nexus-events'] });
-    qc.invalidateQueries({ queryKey: ['notifications'] });
-    qc.invalidateQueries({ queryKey: ['orm', 'craft.work_item'] });
-    qc.invalidateQueries({ queryKey: ['meta'] });
+    qc.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+    qc.invalidateQueries({ queryKey: craftQueryKeys.nexus.all });
+    qc.invalidateQueries({ queryKey: craftQueryKeys.notifications.all });
+    qc.invalidateQueries({ queryKey: craftQueryKeys.orm.model('craft.work_item') });
+    qc.invalidateQueries({ queryKey: craftQueryKeys.meta() });
   };
 
   const createMut = useMutation({

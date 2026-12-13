@@ -18,12 +18,10 @@ import {
   X,
 } from 'lucide-react';
 import { CraftAlert, CraftButton } from '@craft/ui';
-import {
-  craftApi,
+import { craftQueryKeys, craftApi,
   craftSdk,
   type BrainTaskDto,
-  type CodingAgentSessionDto,
-} from '@craft/sdk';
+  type CodingAgentSessionDto, } from '@craft/sdk';
 import { ExecutionLoomSvg } from './ExecutionLoomSvg';
 
 const SwarmDagPanel = lazy(() =>
@@ -99,12 +97,12 @@ export function ForgeLoomWorkbench({ onNotify }: { onNotify: (msg: string) => vo
   const [liveEvents, setLiveEvents] = useState<LiveEventItem[]>([]);
 
   const agentQuery = useQuery({
-    queryKey: ['control-plane', 'coding-agent-status'],
+    queryKey: craftQueryKeys.forgeLoom.status(),
     queryFn: () => craftApi.getCodingAgentStatus(),
   });
 
   const dxQuery = useQuery({
-    queryKey: ['control-plane', 'dx-summary'],
+    queryKey: craftQueryKeys.controlPlane.dxSummary(),
     queryFn: () => craftApi.getDxSummary(),
   });
 
@@ -144,7 +142,7 @@ export function ForgeLoomWorkbench({ onNotify }: { onNotify: (msg: string) => vo
           parsed.type === 'eval.completed' ||
           parsed.type === 'eval.replayed'
         ) {
-          void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+          void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
         }
       },
       onError: () => setSseConnected(false),
@@ -164,7 +162,7 @@ export function ForgeLoomWorkbench({ onNotify }: { onNotify: (msg: string) => vo
     onSuccess: (res) => {
       setSessionError(null);
       setSelectedSessionId(res.session.id);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(res.session.summary);
     },
     onError: (err: Error) => {
@@ -184,7 +182,7 @@ export function ForgeLoomWorkbench({ onNotify }: { onNotify: (msg: string) => vo
     onSuccess: (res) => {
       setSessionError(null);
       setSelectedSessionId(res.session.id);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(`Session ${res.session.id} finished (${res.session.status}) via ${provider}.`);
     },
     onError: (err: Error) => {

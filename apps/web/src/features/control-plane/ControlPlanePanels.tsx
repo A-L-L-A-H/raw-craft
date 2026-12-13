@@ -10,10 +10,8 @@ import {
   ShieldCheck,
   Webhook,
 } from 'lucide-react';
-import {
-  craftApi,
-  type OidcUserinfoDto,
-} from '@craft/sdk';
+import { craftQueryKeys, craftApi,
+  type OidcUserinfoDto, } from '@craft/sdk';
 import { CraftAlert, CraftButton, CraftInput, CraftSelect } from '@craft/ui';
 import { ForgeLoomWorkbench } from '../forge-loom/ForgeLoomWorkbench';
 import { VisualBrainDagEditor } from '../forge-loom/VisualBrainDagEditor';
@@ -48,12 +46,12 @@ export function OidcControlPlanePanel({ onNotify }: { onNotify: (msg: string) =>
   const [handshakeError, setHandshakeError] = useState<string | null>(null);
 
   const discoveryQuery = useQuery({
-    queryKey: ['control-plane', 'oidc-discovery'],
+    queryKey: craftQueryKeys.controlPlane.oidcDiscovery(),
     queryFn: () => craftApi.getOidcDiscovery(),
   });
 
   const jwksQuery = useQuery({
-    queryKey: ['control-plane', 'oidc-jwks'],
+    queryKey: craftQueryKeys.controlPlane.oidcJwks(),
     queryFn: () => craftApi.getOidcJwks(),
   });
 
@@ -250,12 +248,12 @@ export function WebhookHubPanel({
   const [formError, setFormError] = useState<string | null>(null);
 
   const endpointsQuery = useQuery({
-    queryKey: ['control-plane', 'webhooks', 'endpoints', workspaceId],
+    queryKey: craftQueryKeys.controlPlane.webhooks(workspaceId),
     queryFn: () => craftApi.listWebhookEndpoints(workspaceId),
   });
 
   const deliveriesQuery = useQuery({
-    queryKey: ['control-plane', 'webhooks', 'deliveries'],
+    queryKey: craftQueryKeys.controlPlane.webhookDeliveries(),
     queryFn: () => craftApi.listWebhookDeliveries(),
   });
 
@@ -269,7 +267,7 @@ export function WebhookHubPanel({
     onSuccess: (res) => {
       setFormError(null);
       setLastSecret(res.signingSecret);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane', 'webhooks'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.webhooks() });
       onNotify(`Registered HTTPS webhook endpoint ${res.endpoint.url}`);
     },
     onError: (err: Error) => {
@@ -290,7 +288,7 @@ export function WebhookHubPanel({
         },
       }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: ['control-plane', 'webhooks', 'deliveries'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.webhookDeliveries() });
       onNotify(`Dispatched HMAC-SHA256 signed event to ${res.deliveries.length} subscriber(s).`);
     },
     onError: (err: Error) => onNotify(`Dispatch failed: ${err.message}`),
@@ -479,12 +477,12 @@ export function BrainTaskSyncPanel({ onNotify }: { onNotify: (msg: string) => vo
   } | null>(null);
 
   const brainPullQuery = useQuery({
-    queryKey: ['control-plane', 'brain-pull'],
+    queryKey: craftQueryKeys.controlPlane.brainPull(),
     queryFn: () => craftApi.getBrainSyncPull(),
   });
 
   const brainStatusQuery = useQuery({
-    queryKey: ['control-plane', 'brain-status'],
+    queryKey: craftQueryKeys.controlPlane.brainStatus(),
     queryFn: () => craftApi.getBrainControlPlaneStatus(),
   });
 
@@ -496,7 +494,7 @@ export function BrainTaskSyncPanel({ onNotify }: { onNotify: (msg: string) => vo
         readyQueue: res.readyQueue,
         cyclesCount: res.cycles.length,
       });
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(`Synced ${res.applied} Internal Brain tasks (checksum ${res.checksum.slice(0, 10)}).`);
     },
     onError: (err: Error) => onNotify(`Brain sync failed: ${err.message}`),

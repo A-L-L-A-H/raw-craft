@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Cpu, GitFork, Lock, Play } from 'lucide-react';
 import { CraftAlert, CraftButton, CraftCheckbox } from '@craft/ui';
-import { craftApi, type SwarmDagNodeDto } from '@craft/sdk';
+import { craftQueryKeys, craftApi, type SwarmDagNodeDto } from '@craft/sdk';
 
 export function SwarmDagPanel({
   activeTaskId,
@@ -19,7 +19,7 @@ export function SwarmDagPanel({
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
 
   const swarmQuery = useQuery({
-    queryKey: ['craft', 'swarm', 'list'],
+    queryKey: craftQueryKeys.swarm.all,
     queryFn: () => craftApi.listSwarmRuns(),
   });
 
@@ -27,7 +27,7 @@ export function SwarmDagPanel({
   const activeRunId = selectedRunId ?? runs[0]?.id ?? null;
 
   const detailQuery = useQuery({
-    queryKey: ['craft', 'swarm', 'detail', activeRunId],
+    queryKey: craftQueryKeys.swarm.detail(activeRunId),
     queryFn: () => (activeRunId ? craftApi.getSwarmRun(activeRunId) : Promise.resolve(null)),
     enabled: Boolean(activeRunId),
   });
@@ -62,7 +62,7 @@ export function SwarmDagPanel({
       }),
     onSuccess: (res) => {
       setSelectedRunId(res.run.id);
-      void queryClient.invalidateQueries({ queryKey: ['craft', 'swarm'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.swarm.all });
       onNotify(res.run.summary);
     },
     onError: (err: Error) => {

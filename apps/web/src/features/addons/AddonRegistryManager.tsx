@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { craftApi } from '@craft/sdk';
+import { craftQueryKeys, craftApi } from '@craft/sdk';
 import { CraftButton, SectionHeader, SegmentedTabs } from '@craft/ui';
 
 export function AddonRegistryManager({
@@ -14,20 +14,20 @@ export function AddonRegistryManager({
   const [tab, setTab] = useState<'addons' | 'models'>('addons');
 
   const addonsQuery = useQuery({
-    queryKey: ['addons', workspaceId],
+    queryKey: craftQueryKeys.addons.list(workspaceId),
     queryFn: () => craftApi.listAddons(workspaceId),
   });
 
   const modelsQuery = useQuery({
-    queryKey: ['orm-models'],
+    queryKey: craftQueryKeys.orm.models(),
     queryFn: craftApi.listOrmModels,
   });
 
   const toggleMut = useMutation({
     mutationFn: (slug: string) => craftApi.toggleAddon(slug, workspaceId),
     onSuccess: (_res, slug) => {
-      qc.invalidateQueries({ queryKey: ['addons', workspaceId] });
-      qc.invalidateQueries({ queryKey: ['settings', workspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(workspaceId) });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.workspaces.settings(workspaceId) });
       onNotify?.(`Toggled Add-On "${slug}" in SQLite.`);
     },
   });

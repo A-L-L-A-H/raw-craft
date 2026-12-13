@@ -117,7 +117,11 @@ test('Phase 2 Cloudflare Worker + D1ControlPlaneStore persists OIDC PKCE + revoc
       WEBHOOK_SIGNING_SECRET: 'test-webhook-hmac-secret-256bit',
       CRAFT_INGEST_TOKEN: 'test-ingest-bearer-token',
       CONTROL_PLANE_DB: createLocalSqliteD1Adapter(memDb),
-      CONTROL_PLANE_KV: {
+      // The binding is named OIDC_SESSIONS_KV, the way the worker and the
+      // wrangler configuration name it. The test used to name it
+      // CONTROL_PLANE_KV, which the worker never reads, so the whole path
+      // of the revocation through the key-value store was never walked.
+      OIDC_SESSIONS_KV: {
         async get(key: string) {
           return kvStore.get(key) ?? null;
         },
@@ -351,6 +355,14 @@ test('Phase 2 Cloudflare Worker + D1ControlPlaneStore persists OIDC PKCE + revoc
       env
     );
     assert.equal(revokeRes.status, 200);
+
+    // The revocation is written to the key-value store, so a token is
+    // refused by a worker that never touches the database for it.
+    assert.ok(
+      [...kvStore.keys()].some((k) => k.startsWith('revoked:')),
+      'the revocation is written to the key-value store'
+    );
+
     const revokedUiRes = await cloudflareWorker.fetch(
       new Request('https://edge-test.craft.dev/oauth/userinfo', {
         headers: { Authorization: `Bearer ${tokens.access_token}` },

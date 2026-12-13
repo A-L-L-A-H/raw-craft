@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Save, ShieldCheck, Upload } from 'lucide-react';
-import {
-  craftApi,
+import { craftQueryKeys, craftApi,
   type OfflineWorkspaceSnapshotDto,
   type PolicyEvaluationDto,
-  type PolicyGuardConfigDto,
-} from '@craft/sdk';
+  type PolicyGuardConfigDto, } from '@craft/sdk';
 import {
   CraftButton,
   CraftCheckbox,
@@ -48,7 +46,7 @@ export function PolicyGuardSnapshotPanel({
   }, [policy]);
 
   const auditQuery = useQuery({
-    queryKey: ['control-plane', 'audit-chain'],
+    queryKey: craftQueryKeys.compute.auditChain(),
     queryFn: () => craftApi.listAuditChain(),
   });
 
@@ -68,7 +66,7 @@ export function PolicyGuardSnapshotPanel({
         autoRollbackOnFail: autoRollback,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify('Policy Guard rules saved to SQLite & sealed in SHA-256 audit ledger.');
     },
     onError: (err: Error) => onNotify(`Policy update blocked: ${err.message}`),
@@ -111,7 +109,7 @@ export function PolicyGuardSnapshotPanel({
       setImportStatus(
         `SHA-256 VERIFIED · Restored ${res.restored.mcpServers} MCP servers, ${res.restored.skills} skills, ${res.restored.sessions} sessions, ${res.restored.patches} patches.`
       );
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify('Offline workspace snapshot verified & restored cleanly.');
     },
     onError: (err: Error) => {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Radio, Send, Sparkles } from 'lucide-react';
 import { UNIVERSE_WORLDS, type WorldSlug } from '@craft/kernel';
-import { craftApi } from '@craft/sdk';
+import { craftQueryKeys, craftApi } from '@craft/sdk';
 import { CraftAlert, CraftButton, CraftInput, CraftSelect } from '@craft/ui';
 
 interface SignalTowerHubProps {
@@ -31,12 +31,12 @@ export function SignalTowerHub({ workspaceId, onNotify }: SignalTowerHubProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const statusQuery = useQuery({
-    queryKey: ['ai-status'],
+    queryKey: craftQueryKeys.ai.status(),
     queryFn: () => craftApi.getAiStatus(),
   });
 
   const sessionsQuery = useQuery({
-    queryKey: ['ai-sessions', workspaceId],
+    queryKey: craftQueryKeys.ai.sessions(workspaceId),
     queryFn: () => craftApi.listAiSessions(workspaceId),
   });
 
@@ -51,8 +51,8 @@ export function SignalTowerHub({ workspaceId, onNotify }: SignalTowerHubProps) {
         assignee: 'Signal Tower AI',
       }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] });
-      void queryClient.invalidateQueries({ queryKey: ['meta'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.meta() });
       onNotify(`Converted Signal Tower output into work item "${res.item.title}"`);
     },
     onError: (err: Error) => onNotify(`Could not create work item: ${err.message}`),
@@ -81,7 +81,7 @@ export function SignalTowerHub({ workspaceId, onNotify }: SignalTowerHubProps) {
         }
       );
       if (result.sessionId) setActiveSessionId(result.sessionId);
-      void queryClient.invalidateQueries({ queryKey: ['ai-sessions', workspaceId] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.ai.sessions(workspaceId) });
       onNotify(`Signal Tower stream completed via ${result.model}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to reach Gemini backend.';

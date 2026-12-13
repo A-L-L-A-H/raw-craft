@@ -9,12 +9,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import { CraftButton } from '@craft/ui';
-import {
-  craftApi,
+import { craftQueryKeys, craftApi,
   type CodingAgentSessionDto,
   type EvalReplayRecordDto,
-  type EvalRunRecordDto,
-} from '@craft/sdk';
+  type EvalRunRecordDto, } from '@craft/sdk';
 
 type EvalModeChoice = 'deterministic' | 'live_gemini' | 'live_openai';
 type ProviderFilter = 'all' | 'deterministic' | 'gemini' | 'openai-compatible';
@@ -36,7 +34,7 @@ export function EvalArenaPanel({
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const evalsQuery = useQuery({
-    queryKey: ['control-plane', 'agent-evals'],
+    queryKey: craftQueryKeys.forgeLoom.evals(),
     queryFn: () => craftApi.getAgentEvals(),
   });
 
@@ -58,7 +56,7 @@ export function EvalArenaPanel({
     onSuccess: (res) => {
       setErrorBanner(null);
       setSelectedRunId(res.run.id);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(
         `Eval run ${res.run.id} (${res.run.provider}) finished: ${res.run.overallScorePct}% (${res.run.passedCases}/${res.run.totalCases} passed).`
       );
@@ -74,7 +72,7 @@ export function EvalArenaPanel({
     onSuccess: (res) => {
       setErrorBanner(null);
       setSelectedReplayId(res.replay.id);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(
         `Replayed session ${res.replay.sourceSessionId}: ${res.replay.reproducibilityScorePct}% reproducible (${res.replay.driftCount} drift).`
       );

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { craftSdk, type CraftRealtimeDeltaEventDto } from '@craft/sdk';
+import { craftQueryKeys, craftSdk, type CraftRealtimeDeltaEventDto } from '@craft/sdk';
 
 export interface CraftRealtimeState {
   connected: boolean;
@@ -28,23 +28,31 @@ export function useCraftRealtime(workspaceId: string): CraftRealtimeState {
         setEventsReceived((c) => c + 1);
 
         if (event.type.startsWith('work_item:')) {
-          void queryClient.invalidateQueries({ queryKey: ['craft', 'work-items'] });
-          void queryClient.invalidateQueries({ queryKey: ['craft', 'bootstrap'] });
+          void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+          void queryClient.invalidateQueries({
+            queryKey: craftQueryKeys.bootstrap(workspaceId),
+          });
         } else if (event.type.startsWith('orm:')) {
-          void queryClient.invalidateQueries({ queryKey: ['craft', 'orm'] });
+          void queryClient.invalidateQueries({ queryKey: craftQueryKeys.orm.all });
           if (event.model) {
-            void queryClient.invalidateQueries({ queryKey: ['craft', 'orm', event.model] });
+            void queryClient.invalidateQueries({
+              queryKey: craftQueryKeys.orm.model(event.model),
+            });
           }
         } else if (event.type === 'notification:updated') {
-          void queryClient.invalidateQueries({ queryKey: ['craft', 'notifications'] });
-          void queryClient.invalidateQueries({ queryKey: ['craft', 'bootstrap'] });
+          void queryClient.invalidateQueries({ queryKey: craftQueryKeys.notifications.all });
+          void queryClient.invalidateQueries({
+            queryKey: craftQueryKeys.bootstrap(workspaceId),
+          });
         } else if (event.type === 'nexus:event') {
-          void queryClient.invalidateQueries({ queryKey: ['craft', 'nexus-events'] });
+          void queryClient.invalidateQueries({ queryKey: craftQueryKeys.nexus.all });
         } else if (event.type === 'sync:applied') {
-          void queryClient.invalidateQueries({ queryKey: ['craft', 'bootstrap'] });
-          void queryClient.invalidateQueries({ queryKey: ['craft', 'orm'] });
+          void queryClient.invalidateQueries({
+            queryKey: craftQueryKeys.bootstrap(workspaceId),
+          });
+          void queryClient.invalidateQueries({ queryKey: craftQueryKeys.orm.all });
         } else if (event.type === 'swarm:updated') {
-          void queryClient.invalidateQueries({ queryKey: ['craft', 'swarm'] });
+          void queryClient.invalidateQueries({ queryKey: craftQueryKeys.swarm.all });
         }
       },
     });

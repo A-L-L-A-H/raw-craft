@@ -33,13 +33,11 @@ import {
   getExpansionWorldBySlug,
   getParentPrimaryWorld,
 } from '@craft/kernel';
-import {
-  CraftSdkProvider,
+import { craftQueryKeys, CraftSdkProvider,
   craftApi,
   getAuthToken,
   setAuthToken,
-  type IdentityStatusDto,
-} from '@craft/sdk';
+  type IdentityStatusDto, } from '@craft/sdk';
 import { ShellContext, useShell } from './app/shell/ShellContext';
 import { useShellShortcuts } from './app/shell/useShellShortcuts';
 import { UniverseScene } from './app/world/scenes/UniverseScene';
@@ -169,7 +167,7 @@ function CraftShellLayout() {
 
   // Unified single-roundtrip bootstrap payload (replaces 8 initial waterfall queries)
   const bootstrapQuery = useQuery({
-    queryKey: ['craft', 'bootstrap', activeWorkspaceId],
+    queryKey: craftQueryKeys.bootstrap(activeWorkspaceId),
     queryFn: () => craftApi.getBootstrap(activeWorkspaceId),
     staleTime: 15_000,
   });
@@ -180,10 +178,10 @@ function CraftShellLayout() {
 
   const refreshBootstrap = useCallback(async () => {
     await Promise.all([
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] }),
-      qc.invalidateQueries({ queryKey: ['craft', 'marketplace', 'catalog'] }),
-      qc.invalidateQueries({ queryKey: ['addons', activeWorkspaceId] }),
-      qc.invalidateQueries({ queryKey: ['orm-models'] }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.marketplace.catalog() }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(activeWorkspaceId) }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.orm.models() }),
     ]);
   }, [activeWorkspaceId, qc]);
 
@@ -191,8 +189,13 @@ function CraftShellLayout() {
     if (!getAuthToken()) {
       setCurrentUser(null);
       setAuthSessions([]);
+      setAuthBootstrapping(false);
       return;
     }
+    // The identity of the operator is being looked for, so the interface
+    // says so while it waits. It used to say it was ready before it had
+    // even asked, and never said it was looking.
+    setAuthBootstrapping(true);
     try {
       const me = await craftApi.getAuthMe();
       setCurrentUser(me.user);
@@ -201,6 +204,8 @@ function CraftShellLayout() {
       setAuthToken(null);
       setCurrentUser(null);
       setAuthSessions([]);
+    } finally {
+      setAuthBootstrapping(false);
     }
   }, []);
 
@@ -226,23 +231,23 @@ function CraftShellLayout() {
       locale?: CraftLocale;
     }) => craftApi.updateWorkspaceSettings(activeWorkspaceId, payload),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
-      qc.invalidateQueries({ queryKey: ['addons', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(activeWorkspaceId) });
     },
   });
 
   const toggleAddonMutation = useMutation({
     mutationFn: (slug: WorldSlug) => craftApi.toggleAddon(slug, activeWorkspaceId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
-      qc.invalidateQueries({ queryKey: ['addons', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(activeWorkspaceId) });
     },
   });
 
   const recordNexusMutation = useMutation({
     mutationFn: craftApi.recordNexusEvent,
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
       sfx.play('pulse');
       showToast(`Nexus pulse emitted: ${res.event.summary}`);
     },
@@ -271,9 +276,9 @@ function CraftShellLayout() {
       return { ...res, queuedOffline: false };
     },
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap'] });
-      qc.invalidateQueries({ queryKey: ['work-items'] });
-      qc.invalidateQueries({ queryKey: ['orm', 'craft.work_item'] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap() });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.orm.model('craft.work_item') });
       sfx.play('confirm');
       showToast(
         res.queuedOffline
@@ -286,14 +291,14 @@ function CraftShellLayout() {
   const markReadMutation = useMutation({
     mutationFn: craftApi.markNotificationRead,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
     },
   });
 
   const markAllReadMutation = useMutation({
     mutationFn: () => craftApi.markAllNotificationsRead(activeWorkspaceId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
       showToast('All workspace notifications marked read.');
     },
   });
@@ -392,7 +397,7 @@ function CraftShellLayout() {
     }) => {
       const res = await craftApi.updateAuthProfile(patch);
       setCurrentUser(res.user);
-      qc.invalidateQueries({ queryKey: ['auth-demo-users'] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.auth.demoUsers() });
       showToast('Operator profile saved to SQLite.');
     },
     [qc, showToast]
@@ -404,7 +409,17 @@ function CraftShellLayout() {
         await craftApi.logout();
       }
     } catch {
-      // ignore if token already expired
+      // The session is ended on the server first. If that fails, the
+      // session is still good there, so the interface has to say so
+      // rather than claim the person is signed out.
+      setAuthToken(null);
+      setCurrentUser(null);
+      setAuthSessions([]);
+      showToast(
+        'The session could not be ended on the server. Sign out again once it answers.'
+      );
+      navigate({ to: '/auth' });
+      return;
     }
     setAuthToken(null);
     setCurrentUser(null);
@@ -610,7 +625,6 @@ function CraftShellLayout() {
       <FloatingWorldControls
         pathname={pathname}
         currentWorld={currentBellumWorld ?? currentWorld}
-        currentContinentId={currentContinentId}
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspace.id}
         currentUser={currentUser}
@@ -870,8 +884,8 @@ function SettingsPage() {
     navigateWorld,
   } = useShell();
 
-  const healthQuery = useQuery({ queryKey: ['craft-health'], queryFn: craftApi.getHealth });
-  const metaQuery = useQuery({ queryKey: ['meta'], queryFn: craftApi.getMeta });
+  const healthQuery = useQuery({ queryKey: craftQueryKeys.health(), queryFn: craftApi.getHealth });
+  const metaQuery = useQuery({ queryKey: craftQueryKeys.meta(), queryFn: craftApi.getMeta });
 
   return (
     <EnterpriseSettingsBlock
@@ -1053,12 +1067,12 @@ function DestinationPage() {
   }, [slug, firstWingId]);
 
   const healthQuery = useQuery({
-    queryKey: ['craft-health'],
+    queryKey: craftQueryKeys.health(),
     queryFn: craftApi.getHealth,
     enabled: slug === 'portal-gate',
   });
   const metaQuery = useQuery({
-    queryKey: ['meta'],
+    queryKey: craftQueryKeys.meta(),
     queryFn: craftApi.getMeta,
     enabled: slug === 'portal-gate',
   });

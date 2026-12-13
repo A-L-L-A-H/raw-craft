@@ -10,7 +10,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { craftApi, type MarketplacePluginCatalogItemDto } from '@craft/sdk';
+import { craftQueryKeys, craftApi, type MarketplacePluginCatalogItemDto } from '@craft/sdk';
 import type { WorldSlug } from '@craft/kernel';
 import {
   CraftAlert,
@@ -54,15 +54,15 @@ export function BazaarMarketplaceView({
   const [catalogPageSize, setCatalogPageSize] = useState(60);
 
   const catalogQuery = useQuery({
-    queryKey: ['craft', 'marketplace', 'catalog'],
+    queryKey: craftQueryKeys.marketplace.catalog(),
     queryFn: () => craftApi.getMarketplaceCatalog(),
   });
 
   const refreshAll = async () => {
     await Promise.all([
-      qc.invalidateQueries({ queryKey: ['craft', 'marketplace', 'catalog'] }),
-      qc.invalidateQueries({ queryKey: ['addons', workspaceId] }),
-      qc.invalidateQueries({ queryKey: ['orm-models'] }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.marketplace.catalog() }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(workspaceId) }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.orm.models() }),
       refreshBootstrap(),
     ]);
   };

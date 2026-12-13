@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bot, Check, ShieldCheck, Sparkles, X } from 'lucide-react';
-import { craftApi } from '@craft/sdk';
+import { craftQueryKeys, craftApi } from '@craft/sdk';
 import { CraftAlert, CraftButton, CraftCodeBlock, CraftInput } from '@craft/ui';
 
 interface CrewAgentConsoleProps {
@@ -31,7 +31,7 @@ export function CrewAgentConsole({ workspaceId, onNotify }: CrewAgentConsoleProp
   const [planError, setPlanError] = useState<string | null>(null);
 
   const proposalsQuery = useQuery({
-    queryKey: ['agent-proposals', workspaceId],
+    queryKey: craftQueryKeys.ai.proposals(workspaceId),
     queryFn: () => craftApi.listAgentProposals(workspaceId),
   });
 
@@ -45,7 +45,7 @@ export function CrewAgentConsole({ workspaceId, onNotify }: CrewAgentConsoleProp
     onSuccess: (res) => {
       setPlanError(null);
       setMissionPrompt('');
-      void queryClient.invalidateQueries({ queryKey: ['agent-proposals', workspaceId] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.ai.proposals(workspaceId) });
       onNotify(`${persona} proposed ${res.proposals.length} action(s) awaiting your approval.`);
     },
     onError: (err: Error) => {
@@ -57,10 +57,10 @@ export function CrewAgentConsole({ workspaceId, onNotify }: CrewAgentConsoleProp
   const approveMutation = useMutation({
     mutationFn: (id: string) => craftApi.approveAgentProposal(id),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: ['agent-proposals', workspaceId] });
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] });
-      void queryClient.invalidateQueries({ queryKey: ['nexus-events'] });
-      void queryClient.invalidateQueries({ queryKey: ['workspace-settings'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.ai.proposals(workspaceId) });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.nexus.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workspaces.all });
       onNotify(res.proposal.executionResult ?? 'Approved and executed agent action.');
     },
     onError: (err: Error) => onNotify(`Execution error: ${err.message}`),
@@ -69,7 +69,7 @@ export function CrewAgentConsole({ workspaceId, onNotify }: CrewAgentConsoleProp
   const rejectMutation = useMutation({
     mutationFn: (id: string) => craftApi.rejectAgentProposal(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['agent-proposals', workspaceId] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.ai.proposals(workspaceId) });
       onNotify('Rejected agent proposal.');
     },
     onError: (err: Error) => onNotify(`Rejection error: ${err.message}`),

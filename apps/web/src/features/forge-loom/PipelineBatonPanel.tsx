@@ -2,11 +2,9 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, GitCompare, Play, RotateCw, Square } from 'lucide-react';
 import { CraftAlert, CraftButton, EmptyState, SectionHeader, StatusIndicator } from '@craft/ui';
-import {
-  craftApi,
+import { craftQueryKeys, craftApi,
   type DurablePipelineDto,
-  type PipelineStageArtifactDto,
-} from '@craft/sdk';
+  type PipelineStageArtifactDto, } from '@craft/sdk';
 
 function stageToIndicator(
   status: PipelineStageArtifactDto['status']
@@ -50,7 +48,7 @@ export function PipelineBatonPanel({
   const [actionError, setActionError] = useState<string | null>(null);
 
   const pipelinesQuery = useQuery({
-    queryKey: ['control-plane', 'agent-pipelines'],
+    queryKey: craftQueryKeys.forgeLoom.pipelines(),
     queryFn: () => craftApi.listPipelines(),
   });
 
@@ -66,7 +64,7 @@ export function PipelineBatonPanel({
     onSuccess: (res) => {
       setActionError(null);
       setSelectedPipelineId(res.pipeline.id);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(`Pipeline ${res.pipeline.id} finished with status: ${res.pipeline.status}.`);
     },
     onError: (err: Error) => {
@@ -80,7 +78,7 @@ export function PipelineBatonPanel({
     onSuccess: (res) => {
       setActionError(null);
       setSelectedPipelineId(res.pipeline.id);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(`Resumed pipeline ${res.pipeline.id} (${res.pipeline.status}).`);
     },
     onError: (err: Error) => {
@@ -93,7 +91,7 @@ export function PipelineBatonPanel({
     mutationFn: (pipelineId: string) => craftApi.abortPipeline(pipelineId, 'Aborted from Forge Loom Workbench'),
     onSuccess: (res) => {
       setActionError(null);
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       onNotify(`Aborted pipeline ${res.pipeline.id}.`);
     },
     onError: (err: Error) => {

@@ -131,12 +131,13 @@ Sebelum menyentuh akun Cloudflare, klik **Run D1 Edge Dry-Run** di panel **Phase
 ```bash
 cd apps/edge-cloudflare
 npx wrangler d1 create craft-control-plane
-npx wrangler kv namespace create CONTROL_PLANE_KV
+npx wrangler kv namespace create OIDC_SESSIONS_KV
 ```
 Salin `database_id` D1 dan `id` KV ke `apps/edge-cloudflare/wrangler.toml`, lalu terapkan migrasi SQL:
 ```bash
 npx wrangler d1 migrations apply craft-control-plane --remote
 ```
+> Nama binding KV harus `OIDC_SESSIONS_KV`, sama dengan yang dibaca worker dan ditulis di `wrangler.toml`. Binding lain tidak akan dipakai, dan revokasi token tidak akan tersimpan.
 
 ### Langkah 3 — Set Secrets Produksi di Cloudflare Worker
 Jangan pernah menaruh secret di repo atau frontend. Setel via Wrangler secret:
