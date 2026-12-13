@@ -7,7 +7,7 @@ import {
   type UniverseWorldMeta,
   type WorldSlug,
 } from '@craft/kernel';
-import { craftApi } from '@craft/sdk';
+import { craftQueryKeys, craftApi } from '@craft/sdk';
 import { useModelRecords } from '@craft/blocks';
 import { craftKernel } from '@craft/addons';
 import type { NexusEventRecord, WorkItemRecord } from '@craft/kernel';
@@ -55,7 +55,7 @@ export function WorldKanbanBoard({
     mutationFn: ({ id, status }: { id: string; status: WorkItemRecord['status'] }) =>
       craftApi.updateWorkItemStatus(id, status),
     onSuccess: (_data, vars) => {
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
       onNotify(`Moved work item to ${vars.status.replace('_', ' ')}`);
     },
     onError: (err: Error) => onNotify(`Stage update failed: ${err.message}`),
@@ -73,8 +73,8 @@ export function WorldKanbanBoard({
       }),
     onSuccess: (res) => {
       setNewTitle('');
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] });
-      void queryClient.invalidateQueries({ queryKey: ['meta'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.meta() });
       onNotify(`Added "${res.item.title}" to ${world.name} board`);
     },
     onError: (err: Error) => onNotify(`Could not create item: ${err.message}`),
@@ -89,9 +89,9 @@ export function WorldKanbanBoard({
         note: `Dispatched from ${world.name} Kanban board`,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] });
-      void queryClient.invalidateQueries({ queryKey: ['nexus-events'] });
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.nexus.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.notifications.all });
       onNotify(`Handed off item → ${neighborMeta?.name ?? primaryNeighbor}`);
     },
     onError: (err: Error) => onNotify(`Handoff failed: ${err.message}`),

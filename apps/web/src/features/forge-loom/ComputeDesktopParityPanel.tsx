@@ -2,23 +2,21 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Cpu, Play, RefreshCw } from 'lucide-react';
 import { CraftButton, DataTable, SectionHeader, StatusIndicator } from '@craft/ui';
-import {
-  craftApi,
+import { craftQueryKeys, craftApi,
   type ComputeKernelBenchmarkDto,
   type ComputeParityBenchmarkDto,
-  type DesktopHarnessSurfaceDto,
-} from '@craft/sdk';
+  type DesktopHarnessSurfaceDto, } from '@craft/sdk';
 
 export function ComputeDesktopParityPanel({ onNotify }: { onNotify: (msg: string) => void }) {
   const [benchmark, setBenchmark] = useState<ComputeParityBenchmarkDto | null>(null);
 
   const harnessQuery = useQuery({
-    queryKey: ['control-plane', 'desktop-harness'],
+    queryKey: craftQueryKeys.compute.desktopHarness(),
     queryFn: () => craftApi.getDesktopHarness(),
   });
 
   const computeQuery = useQuery({
-    queryKey: ['control-plane', 'compute-status'],
+    queryKey: craftQueryKeys.compute.status(),
     queryFn: () => craftApi.getComputeStatus(),
   });
 

@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { CraftButton, DestinationVignette, WorldKpiStrip } from '@craft/ui';
 import { useSfx } from '@craft/sfx';
+import { useQuery } from '@tanstack/react-query';
+import { craftQueryKeys, useCraftSdk } from '@craft/sdk';
 import {
   computeContinentCoverage,
   CONTINENTS,
@@ -83,8 +85,17 @@ export function OverviewDashboardBlock({
   onOpenQuickCreate,
 }: OverviewDashboardBlockProps) {
   const sfx = useSfx();
+  const sdk = useCraftSdk();
   const openTasks = workItems.filter((i) => i.status !== 'done').length;
   const coverage = computeContinentCoverage(enabledWorlds, workItems);
+
+  // The number of models is the number the registry really holds. It used
+  // to be written down, and it was wrong.
+  const modelsQuery = useQuery({
+    queryKey: craftQueryKeys.orm.models(),
+    queryFn: () => sdk.orm.listModels(),
+  });
+  const modelCount = modelsQuery.data?.models.length ?? 0;
 
   return (
     <main className="min-h-[100dvh] bg-[var(--craft-canvas)] text-[var(--craft-text)]">
@@ -164,7 +175,7 @@ export function OverviewDashboardBlock({
           },
           {
             label: 'Auto-Synced Models',
-            value: 54,
+            value: modelCount,
             detail: 'Zero-migration ORM registry',
           },
         ]}

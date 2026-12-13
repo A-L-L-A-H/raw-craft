@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTheme } from '@craft/theme';
-import { craftApi } from '@craft/sdk';
+import { craftQueryKeys, craftApi } from '@craft/sdk';
 import { AccessibleSvgNode } from '@craft/ui';
 import {
   buildEcosystemGraph,
@@ -71,7 +71,7 @@ export function EcosystemGraphScene({
   const graph = useMemo(() => buildEcosystemGraph(), []);
 
   const bellumOverviewQuery = useQuery({
-    queryKey: ['bellum-overview', workspaceId],
+    queryKey: craftQueryKeys.bellum.overview(workspaceId),
     queryFn: () => craftApi.getBellumOverview(workspaceId),
     staleTime: 15_000,
   });

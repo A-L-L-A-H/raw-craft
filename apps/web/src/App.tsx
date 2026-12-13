@@ -33,13 +33,11 @@ import {
   getExpansionWorldBySlug,
   getParentPrimaryWorld,
 } from '@craft/kernel';
-import {
-  CraftSdkProvider,
+import { craftQueryKeys, CraftSdkProvider,
   craftApi,
   getAuthToken,
   setAuthToken,
-  type IdentityStatusDto,
-} from '@craft/sdk';
+  type IdentityStatusDto, } from '@craft/sdk';
 import { ShellContext, useShell } from './app/shell/ShellContext';
 import { useShellShortcuts } from './app/shell/useShellShortcuts';
 import { UniverseScene } from './app/world/scenes/UniverseScene';
@@ -169,7 +167,7 @@ function CraftShellLayout() {
 
   // Unified single-roundtrip bootstrap payload (replaces 8 initial waterfall queries)
   const bootstrapQuery = useQuery({
-    queryKey: ['craft', 'bootstrap', activeWorkspaceId],
+    queryKey: craftQueryKeys.bootstrap(activeWorkspaceId),
     queryFn: () => craftApi.getBootstrap(activeWorkspaceId),
     staleTime: 15_000,
   });
@@ -180,10 +178,10 @@ function CraftShellLayout() {
 
   const refreshBootstrap = useCallback(async () => {
     await Promise.all([
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] }),
-      qc.invalidateQueries({ queryKey: ['craft', 'marketplace', 'catalog'] }),
-      qc.invalidateQueries({ queryKey: ['addons', activeWorkspaceId] }),
-      qc.invalidateQueries({ queryKey: ['orm-models'] }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.marketplace.catalog() }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(activeWorkspaceId) }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.orm.models() }),
     ]);
   }, [activeWorkspaceId, qc]);
 
@@ -226,23 +224,23 @@ function CraftShellLayout() {
       locale?: CraftLocale;
     }) => craftApi.updateWorkspaceSettings(activeWorkspaceId, payload),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
-      qc.invalidateQueries({ queryKey: ['addons', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(activeWorkspaceId) });
     },
   });
 
   const toggleAddonMutation = useMutation({
     mutationFn: (slug: WorldSlug) => craftApi.toggleAddon(slug, activeWorkspaceId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
-      qc.invalidateQueries({ queryKey: ['addons', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(activeWorkspaceId) });
     },
   });
 
   const recordNexusMutation = useMutation({
     mutationFn: craftApi.recordNexusEvent,
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
       sfx.play('pulse');
       showToast(`Nexus pulse emitted: ${res.event.summary}`);
     },
@@ -271,9 +269,9 @@ function CraftShellLayout() {
       return { ...res, queuedOffline: false };
     },
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap'] });
-      qc.invalidateQueries({ queryKey: ['work-items'] });
-      qc.invalidateQueries({ queryKey: ['orm', 'craft.work_item'] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap() });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.orm.model('craft.work_item') });
       sfx.play('confirm');
       showToast(
         res.queuedOffline
@@ -286,14 +284,14 @@ function CraftShellLayout() {
   const markReadMutation = useMutation({
     mutationFn: craftApi.markNotificationRead,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
     },
   });
 
   const markAllReadMutation = useMutation({
     mutationFn: () => craftApi.markAllNotificationsRead(activeWorkspaceId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['craft', 'bootstrap', activeWorkspaceId] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
       showToast('All workspace notifications marked read.');
     },
   });
@@ -392,7 +390,7 @@ function CraftShellLayout() {
     }) => {
       const res = await craftApi.updateAuthProfile(patch);
       setCurrentUser(res.user);
-      qc.invalidateQueries({ queryKey: ['auth-demo-users'] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.auth.demoUsers() });
       showToast('Operator profile saved to SQLite.');
     },
     [qc, showToast]
@@ -870,8 +868,8 @@ function SettingsPage() {
     navigateWorld,
   } = useShell();
 
-  const healthQuery = useQuery({ queryKey: ['craft-health'], queryFn: craftApi.getHealth });
-  const metaQuery = useQuery({ queryKey: ['meta'], queryFn: craftApi.getMeta });
+  const healthQuery = useQuery({ queryKey: craftQueryKeys.health(), queryFn: craftApi.getHealth });
+  const metaQuery = useQuery({ queryKey: craftQueryKeys.meta(), queryFn: craftApi.getMeta });
 
   return (
     <EnterpriseSettingsBlock
@@ -1053,12 +1051,12 @@ function DestinationPage() {
   }, [slug, firstWingId]);
 
   const healthQuery = useQuery({
-    queryKey: ['craft-health'],
+    queryKey: craftQueryKeys.health(),
     queryFn: craftApi.getHealth,
     enabled: slug === 'portal-gate',
   });
   const metaQuery = useQuery({
-    queryKey: ['meta'],
+    queryKey: craftQueryKeys.meta(),
     queryFn: craftApi.getMeta,
     enabled: slug === 'portal-gate',
   });

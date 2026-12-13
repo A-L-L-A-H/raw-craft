@@ -30,7 +30,7 @@ import {
   getSubWorldsForParent,
   type BellumExpansionWorldMeta,
 } from '@craft/kernel';
-import { craftApi } from '@craft/sdk';
+import { craftQueryKeys, craftApi } from '@craft/sdk';
 import { useModelRecords } from '@craft/blocks';
 import { craftKernel } from '@craft/addons';
 import {
@@ -224,8 +224,8 @@ export function ExpansionWorldWorkspace({
       }),
     onSuccess: (res) => {
       setNewTaskTitle('');
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] });
-      void queryClient.invalidateQueries({ queryKey: ['meta'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.meta() });
       onNotify(`Queued "${res.item.title}" inside ${subWorld.number} ${subWorld.name}.`);
     },
     onError: (err: Error) => onNotify(`Could not create item: ${err.message}`),
@@ -235,7 +235,7 @@ export function ExpansionWorldWorkspace({
     mutationFn: ({ id, status }: { id: string; status: WorkItemRecord['status'] }) =>
       craftApi.updateWorkItemStatus(id, status),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
     },
   });
 
@@ -248,9 +248,9 @@ export function ExpansionWorldWorkspace({
         note: `Escalated from ${subWorld.number} ${subWorld.name}`,
       }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] });
-      void queryClient.invalidateQueries({ queryKey: ['nexus-events'] });
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.nexus.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.notifications.all });
       onNotify(`Handed off "${res.item.title}" → ${res.item.destinationSlug}`);
     },
     onError: (err: Error) => onNotify(`Handoff failed: ${err.message}`),

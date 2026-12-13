@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { CraftButton, DataTable, SectionHeader, StatusIndicator } from '@craft/ui';
-import { craftApi, type CraftDoctorCheckDto } from '@craft/sdk';
+import { craftQueryKeys, craftApi, type CraftDoctorCheckDto } from '@craft/sdk';
 
 export function MonorepoDoctorPanel({ onNotify }: { onNotify: (msg: string) => void }) {
   const doctorQuery = useQuery({
-    queryKey: ['control-plane', 'monorepo-doctor'],
+    queryKey: craftQueryKeys.controlPlane.doctor(),
     queryFn: () => craftApi.runMonorepoDoctor(),
   });
 

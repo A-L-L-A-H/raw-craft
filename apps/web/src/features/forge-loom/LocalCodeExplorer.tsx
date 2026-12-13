@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileCode2, Folder, GitPullRequest, Pin, Search } from 'lucide-react';
-import { craftApi } from '@craft/sdk';
+import { craftQueryKeys, craftApi } from '@craft/sdk';
 import {
   CraftButton,
   CraftTextarea,
@@ -31,18 +31,18 @@ export function LocalCodeExplorer({
   const [rationale, setRationale] = useState('Surgical update staged from Code Explorer');
 
   const treeQuery = useQuery({
-    queryKey: ['forge', 'explorer', 'tree', currentDir],
+    queryKey: craftQueryKeys.forgeLoom.explorerTree(currentDir),
     queryFn: () => craftApi.explorerTree(currentDir),
   });
 
   const fileQuery = useQuery({
-    queryKey: ['forge', 'explorer', 'file', selectedFile],
+    queryKey: craftQueryKeys.forgeLoom.explorerFile(selectedFile),
     queryFn: () => craftApi.explorerReadFile(selectedFile, 1, 220),
     enabled: Boolean(selectedFile),
   });
 
   const grepQueryRes = useQuery({
-    queryKey: ['forge', 'explorer', 'grep', activeGrep],
+    queryKey: craftQueryKeys.forgeLoom.explorerGrep(activeGrep),
     queryFn: () => craftApi.explorerGrep(activeGrep, '.'),
     enabled: Boolean(activeGrep),
   });
@@ -56,7 +56,7 @@ export function LocalCodeExplorer({
         rationale,
       }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: ['control-plane'] });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
       setShowStageForm(false);
       setOldSnippet('');
       setNewSnippet('');

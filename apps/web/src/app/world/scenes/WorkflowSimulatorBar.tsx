@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Pause, Play, RotateCcw, SkipForward, Zap, X } from 'lucide-react';
 import { getWorkflowByCode, getWorldBySlug, type WorldSlug } from '@craft/kernel';
-import { craftApi, type WorkflowRunDto } from '@craft/sdk';
+import { craftQueryKeys, craftApi, type WorkflowRunDto } from '@craft/sdk';
 
 interface WorkflowSimulatorBarProps {
   workflowCode: string;
@@ -73,9 +73,9 @@ export function WorkflowSimulatorBar({
       }
 
       if (mode === 'live') {
-        void queryClient.invalidateQueries({ queryKey: ['nexus-events'] });
-        void queryClient.invalidateQueries({ queryKey: ['work-items'] });
-        void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        void queryClient.invalidateQueries({ queryKey: craftQueryKeys.nexus.all });
+        void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
+        void queryClient.invalidateQueries({ queryKey: craftQueryKeys.notifications.all });
       }
 
       if (stepped.run.status === 'completed') {

@@ -9,7 +9,7 @@ import {
   Send,
 } from 'lucide-react';
 import { useTranslation } from '@craft/ts-addon-i18n';
-import { useCraftSdk } from '@craft/sdk';
+import { craftQueryKeys, useCraftSdk } from '@craft/sdk';
 import { AccessibleSvgNode, CraftPagination } from '@craft/ui';
 import {
   browserTelemetryCollector,
@@ -162,7 +162,7 @@ export function ObservatoryTelemetryView({
   const [planeFilter, setPlaneFilter] = useState<string>('all');
 
   const graphQuery = useQuery<KnowledgeGraphSnapshot>({
-    queryKey: ['craft', 'observatory', 'graph'],
+    queryKey: craftQueryKeys.observatory.graph(),
     queryFn: async () => {
       // The server indexes the monorepo itself, so the graph shows the
       // workspaces, packages, routes and worlds that really exist rather
@@ -173,7 +173,7 @@ export function ObservatoryTelemetryView({
   });
 
   const tracesQuery = useQuery<ObservabilityTracesResponse>({
-    queryKey: ['craft', 'observatory', 'traces', planeFilter],
+    queryKey: craftQueryKeys.observatory.traces(planeFilter),
     queryFn: async () => {
       // The server records a span for every request it handles, so the panel
       // shows the traffic that really happened rather than a description of a
@@ -218,7 +218,7 @@ export function ObservatoryTelemetryView({
       return { accepted: res.accepted };
     },
     onSuccess: (res: { accepted: number }) => {
-      qc.invalidateQueries({ queryKey: ['craft', 'observatory', 'traces'] });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.observatory.traces() });
       onNotify(`Flushed ${res.accepted} browser OpenTelemetry spans to SQLite collector.`);
     },
     onError: (err) => onNotify(err instanceof Error ? err.message : 'Telemetry flush failed'),

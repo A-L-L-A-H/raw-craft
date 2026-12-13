@@ -8,7 +8,7 @@ export function useModelRecords(
 ) {
   const sdk = useCraftSdk();
   return useQuery({
-    queryKey: ['orm', model, workspaceId, opts?.search ?? '', opts?.filters ?? {}],
+    queryKey: craftQueryKeys.orm.search(model!, workspaceId, opts?.search),
     queryFn: () =>
       sdk.orm.search(model!, {
         workspaceId,
@@ -20,12 +20,10 @@ export function useModelRecords(
 }
 
 function invalidateOrmRelated(qc: ReturnType<typeof useQueryClient>, model: string) {
-  qc.invalidateQueries({ queryKey: ['orm', model] });
-  qc.invalidateQueries({ queryKey: ['work-items'] });
+  qc.invalidateQueries({ queryKey: craftQueryKeys.orm.model(model) });
   qc.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
-  qc.invalidateQueries({ queryKey: ['nexus-events'] });
-  qc.invalidateQueries({ queryKey: ['notifications'] });
-  qc.invalidateQueries({ queryKey: ['meta'] });
+  qc.invalidateQueries({ queryKey: craftQueryKeys.nexus.all });
+  qc.invalidateQueries({ queryKey: craftQueryKeys.notifications.all });
   qc.invalidateQueries({ queryKey: craftQueryKeys.meta() });
 }
 
