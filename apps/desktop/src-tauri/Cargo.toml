@@ -2,6 +2,9 @@
 name = "craft-desktop-tauri"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
 description = "CRAFT 99 Bellum Local-First Desktop & Mobile Core (Tauri v2 + SQLite + HLC Sync)"
 
 [lib]
