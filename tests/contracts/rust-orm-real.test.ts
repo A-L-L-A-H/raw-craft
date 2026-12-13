@@ -82,6 +82,30 @@ test('The Rust server reads its models from the contract', () => {
   );
 });
 
+test('The Rust server carries out the actions a model declares', () => {
+  const actions = fs.readFileSync(path.join(SERVER_DB, 'actions.rs'), 'utf8');
+
+  // The actions the workspace declares.
+  for (const action of ['advance_stage', 'mark_resolved', 'toggle_flag', 'bump_metric']) {
+    assert.ok(actions.includes(action), `the action '${action}' is carried out`);
+  }
+
+  // The stage of a record is the field that carries the life of the record,
+  // looked at by name the way the data plane looks at it.
+  assert.ok(
+    actions.includes('["stage", "status", "phase", "pipeline"]'),
+    'the stage of a record is the field the data plane picks'
+  );
+
+  const asyncTests = (actions.match(/#\[tokio::test\]/g) ?? []).length;
+  const plainTests = (actions.match(/\n    #\[test\]/g) ?? []).length;
+  const testCount = asyncTests + plainTests;
+  assert.ok(
+    testCount >= 3,
+    `the actions hold at least three tests of their own, found ${testCount}`
+  );
+});
+
 test('The Rust server holds tests of its own for the engine', () => {
   const orm = fs.readFileSync(path.join(SERVER_DB, 'orm.rs'), 'utf8');
   const testCount = (orm.match(/#\[tokio::test\]/g) ?? []).length;

@@ -29,6 +29,21 @@ struct ActionContext {
 /// The stage of a record is the first selection field of the model that holds
 /// more than one value, which is the stage the model declares.
 fn stage_field(model: &craft_contracts::ModelContract) -> Option<String> {
+    // The stage of a record is the field that carries the life of the
+    // record. The names are looked at first, because a model may declare
+    // more than one selection and only one of them is the stage.
+    const STAGE_NAMES: [&str; 4] = ["stage", "status", "phase", "pipeline"];
+
+    for name in STAGE_NAMES {
+        if let Some(def) = model.fields.get(name) {
+            if def.field_type == "selection" && def.options.len() > 1 {
+                return Some((*name).to_string());
+            }
+        }
+    }
+
+    // A model that names its stage in another way still has one: the first
+    // selection that holds more than one value.
     model
         .fields
         .iter()
@@ -307,4 +322,131 @@ async fn bump_metric(
         })?;
 
     Ok(answer(model_name, id, "bump_metric", &updated))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use crate::db::schema_sync::sync_declarative_models;
+    use craft_contracts::load_models_contract;
+    use sea_orm::Database;
+
+    /// The actions of a model are carried out on the record they name.
+    #[tokio::test]
+    async fn advances_a_record_to_the_stage_that_follows() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let created = engine
+            .create(
+                "craft.work_item",
+                &json!({
+                    "title": "A task",
+                    "destination_slug": "mission-yard",
+                    "kind": "task",
+                    "status": "open",
+                    "priority": "normal",
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+        let id = created
+            .get("id")
+            .and_then(Value::as_str)
+            .expect("the record has an identifier")
+            .to_string();
+
+        let before = created
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+
+        let answer = run_declarative_action(
+            &engine,
+            "craft.work_item",
+            &id,
+            "advance_stage",
+            &json!({}),
+            Some("ws-studio-zero"),
+        )
+        .await
+        .expect("the action is carried out");
+
+        let after = answer
+            .get("record")
+            .and_then(|r| r.get("status"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        assert_ne!(after, before, "the record moved to another stage");
+        assert_ne!(after, "", "the record landed on a stage that is named");
+    }
+
+    /// An action that the model does not declare is refused.
+    #[tokio::test]
+    async fn refuses_an_action_the_model_does_not_declare() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let created = engine
+            .create(
+                "craft.work_item",
+                &json!({
+                    "title": "A task",
+                    "destination_slug": "mission-yard",
+                    "kind": "task",
+                    "status": "open",
+                    "priority": "normal",
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+        let id = created
+            .get("id")
+            .and_then(Value::as_str)
+            .expect("the record has an identifier")
+            .to_string();
+
+        let result = run_declarative_action(
+            &engine,
+            "craft.work_item",
+            &id,
+            "self_destruct",
+            &json!({}),
+            Some("ws-studio-zero"),
+        )
+        .await;
+        assert!(
+            result.is_err(),
+            "an action that was never declared is refused"
+        );
+    }
+
+    /// The stage of a model is the selection field it declares.
+    #[test]
+    fn the_stage_of_a_model_is_its_selection_field() {
+        let contract = load_models_contract().expect("the contract is readable");
+        let model = craft_contracts::find_model_contract(&contract, "craft.work_item")
+            .expect("the work item model is in the contract");
+
+        let field = stage_field(model).expect("the model declares a stage");
+        assert_eq!(field, "status");
+        let options = stage_options(model, &field);
+        assert!(options.len() > 1, "the stage holds more than one value");
+    }
 }
