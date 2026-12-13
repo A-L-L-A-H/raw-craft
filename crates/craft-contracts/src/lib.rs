@@ -20,6 +20,11 @@ pub const DESIGN_TOKENS_RAW: &str = include_str!("../../../contracts/design-toke
 /// TypeScript data plane reads, so the two cannot disagree about what a table
 /// holds.
 pub const MODELS_RAW: &str = include_str!("../../../contracts/models.json");
+/// The add-ons of the workspace, and the worlds they belong to.
+///
+/// The server reads which worlds exist and which add-ons they come from
+/// from here, so it does not have to keep a list of its own.
+pub const ADDONS_RAW: &str = include_str!("../../../contracts/addons.json");
 /// Golden vectors shared by the TypeScript engines and the Rust crates, so both
 /// sides are checked against the same expected decisions.
 pub const ENGINE_PARITY_VECTORS_RAW: &str =
@@ -206,6 +211,42 @@ pub struct ModelsContract {
     pub version: String,
     pub description: String,
     pub models: Vec<ModelContract>,
+}
+
+/// One add-on of the workspace.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddonContract {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    #[serde(default)]
+    pub world_slug: Option<String>,
+    #[serde(default)]
+    pub continent: Option<String>,
+    #[serde(default)]
+    pub depends: Vec<String>,
+    pub layout_preset: String,
+    #[serde(default)]
+    pub show_world_queue: bool,
+    #[serde(default)]
+    pub model_count: usize,
+    #[serde(default)]
+    pub view_count: usize,
+}
+
+/// The whole add-on registry.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddonsContract {
+    pub version: String,
+    pub description: String,
+    pub addons: Vec<AddonContract>,
+}
+
+/// Reads the add-on registry.
+pub fn load_addons_contract() -> Result<AddonsContract, ContractError> {
+    Ok(serde_json::from_str(ADDONS_RAW)?)
 }
 
 /// Reads the model registry.

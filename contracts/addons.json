@@ -1,0 +1,1431 @@
+{
+  "version": "4.2.0",
+  "description": "The add-ons of the workspace, and the worlds they belong to. Their models live in the contract of the models, so the two together describe what the workspace keeps.",
+  "addons": [
+    {
+      "id": "craft.base",
+      "name": "CRAFT Nexus Foundation",
+      "version": "2.5.0",
+      "depends": [],
+      "layoutPreset": "main-rail",
+      "modelCount": 4,
+      "viewCount": 0
+    },
+    {
+      "id": "craft.addon_i18n",
+      "name": "Multi-Language Add-On (EN / ID)",
+      "version": "1.0.0",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "modelCount": 1,
+      "viewCount": 0
+    },
+    {
+      "id": "addon.headquarters",
+      "name": "Headquarters Governance",
+      "version": "2.5.0",
+      "worldSlug": "headquarters",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 3,
+      "viewCount": 4
+    },
+    {
+      "id": "addon.mission_yard",
+      "name": "Mission Yard Execution",
+      "version": "2.5.0",
+      "worldSlug": "mission-yard",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "full-ledger",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 1
+    },
+    {
+      "id": "addon.garage",
+      "name": "Garage Engineering",
+      "version": "2.5.0",
+      "worldSlug": "garage",
+      "continent": "the-core",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.crew_district",
+      "name": "Crew District Agents",
+      "version": "2.5.0",
+      "worldSlug": "crew-district",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.workshop",
+      "name": "Workshop Creative Studio",
+      "version": "2.5.0",
+      "worldSlug": "workshop",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.circuit_lab",
+      "name": "Circuit Lab Automation",
+      "version": "2.5.0",
+      "worldSlug": "circuit-lab",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.signal_tower",
+      "name": "Signal Tower AI Routing",
+      "version": "2.5.0",
+      "worldSlug": "signal-tower",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.archive",
+      "name": "The Archive Knowledge Base",
+      "version": "2.5.0",
+      "worldSlug": "archive",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.portal_gate",
+      "name": "Portal Gate Integrations",
+      "version": "2.5.0",
+      "worldSlug": "portal-gate",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.exchange",
+      "name": "The Exchange CRM & Pipeline",
+      "version": "2.5.0",
+      "worldSlug": "exchange",
+      "continent": "the-business",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.treasury",
+      "name": "The Treasury Ledger & Billing",
+      "version": "2.5.0",
+      "worldSlug": "treasury",
+      "continent": "the-business",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.people_commons",
+      "name": "People Commons HR & Talent",
+      "version": "2.5.0",
+      "worldSlug": "people-commons",
+      "continent": "the-business",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.market_square",
+      "name": "Market Square Growth & Campaigns",
+      "version": "2.5.0",
+      "worldSlug": "market-square",
+      "continent": "the-business",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.commerce_harbor",
+      "name": "Commerce Harbor Operations",
+      "version": "2.5.0",
+      "worldSlug": "commerce-harbor",
+      "continent": "the-business",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.service_quarter",
+      "name": "Service Quarter Support Desk",
+      "version": "2.5.0",
+      "worldSlug": "service-quarter",
+      "continent": "the-business",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.supply_yard",
+      "name": "Supply Yard Logistics & Warehousing",
+      "version": "2.5.0",
+      "worldSlug": "supply-yard",
+      "continent": "the-business",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.product_foundry",
+      "name": "Product Foundry Roadmap & Specs",
+      "version": "2.5.0",
+      "worldSlug": "product-foundry",
+      "continent": "the-business",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.town_square",
+      "name": "Town Square Comms & Broadcasts",
+      "version": "2.5.0",
+      "worldSlug": "town-square",
+      "continent": "the-business",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.observatory",
+      "name": "The Observatory Analytics & BI",
+      "version": "2.5.0",
+      "worldSlug": "observatory",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.guardian_citadel",
+      "name": "Guardian Citadel Security & Compliance",
+      "version": "2.5.0",
+      "worldSlug": "guardian-citadel",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.cloudworks",
+      "name": "Cloudworks Infrastructure & Fleet",
+      "version": "2.5.0",
+      "worldSlug": "cloudworks",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.operations_plant",
+      "name": "Operations Plant Production & IoT",
+      "version": "2.5.0",
+      "worldSlug": "operations-plant",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.legal_hall",
+      "name": "Legal Hall Contracts & IP",
+      "version": "2.5.0",
+      "worldSlug": "legal-hall",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bazaar",
+      "name": "The Bazaar Add-On Marketplace",
+      "version": "2.5.0",
+      "worldSlug": "bazaar",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.academy",
+      "name": "The Academy Training & Certification",
+      "version": "2.5.0",
+      "worldSlug": "academy",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.research_lab",
+      "name": "Research Lab R&D & Prototypes",
+      "version": "2.5.0",
+      "worldSlug": "research-lab",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.network",
+      "name": "The Network Partner Ecosystem",
+      "version": "2.5.0",
+      "worldSlug": "network",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base",
+        "addon.mission_yard"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 2,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.strategy_hall",
+      "name": "28 The Strategy Hall",
+      "version": "3.5.0",
+      "worldSlug": "strategy-hall",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.boardroom",
+      "name": "29 The Boardroom",
+      "version": "3.5.0",
+      "worldSlug": "boardroom",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.capital_desk",
+      "name": "30 The Capital Desk",
+      "version": "3.5.0",
+      "worldSlug": "capital-desk",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.sprint_yard",
+      "name": "31 The Sprint Yard",
+      "version": "3.5.0",
+      "worldSlug": "sprint-yard",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.portfolio_bridge",
+      "name": "32 The Portfolio Bridge",
+      "version": "3.5.0",
+      "worldSlug": "portfolio-bridge",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.capacity_dock",
+      "name": "33 The Capacity Dock",
+      "version": "3.5.0",
+      "worldSlug": "capacity-dock",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.repo_vault",
+      "name": "34 The Repo Vault",
+      "version": "3.5.0",
+      "worldSlug": "repo-vault",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.test_bench",
+      "name": "35 The Test Bench",
+      "version": "3.5.0",
+      "worldSlug": "test-bench",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.release_dock",
+      "name": "36 The Release Dock",
+      "version": "3.5.0",
+      "worldSlug": "release-dock",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.agent_foundry",
+      "name": "37 The Agent Foundry",
+      "version": "3.5.0",
+      "worldSlug": "agent-foundry",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.orchestration_bay",
+      "name": "38 The Orchestration Bay",
+      "version": "3.5.0",
+      "worldSlug": "orchestration-bay",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.eval_arena",
+      "name": "39 The Eval Arena",
+      "version": "3.5.0",
+      "worldSlug": "eval-arena",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.guardrail_gate",
+      "name": "40 The Guardrail Gate",
+      "version": "3.5.0",
+      "worldSlug": "guardrail-gate",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.sandbox_loft",
+      "name": "41 The Sandbox Loft",
+      "version": "3.5.0",
+      "worldSlug": "sandbox-loft",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.component_mill",
+      "name": "42 The Component Mill",
+      "version": "3.5.0",
+      "worldSlug": "component-mill",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.trigger_relay",
+      "name": "43 The Trigger Relay",
+      "version": "3.5.0",
+      "worldSlug": "trigger-relay",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 4
+    },
+    {
+      "id": "addon.bellum.process_weaver",
+      "name": "44 The Process Weaver",
+      "version": "3.5.0",
+      "worldSlug": "process-weaver",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 4
+    },
+    {
+      "id": "addon.bellum.rpa_forge",
+      "name": "45 The RPA Forge",
+      "version": "3.5.0",
+      "worldSlug": "rpa-forge",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.model_registry",
+      "name": "46 The Model Registry",
+      "version": "3.5.0",
+      "worldSlug": "model-registry",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.inference_meter",
+      "name": "47 The Inference Meter",
+      "version": "3.5.0",
+      "worldSlug": "inference-meter",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.spec_library",
+      "name": "48 The Spec Library",
+      "version": "3.5.0",
+      "worldSlug": "spec-library",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 4
+    },
+    {
+      "id": "addon.bellum.wiki_commons",
+      "name": "49 The Wiki Commons",
+      "version": "3.5.0",
+      "worldSlug": "wiki-commons",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.api_gateway",
+      "name": "50 The API Gateway",
+      "version": "3.5.0",
+      "worldSlug": "api-gateway",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.sync_conduit",
+      "name": "51 The Sync Conduit",
+      "version": "3.5.0",
+      "worldSlug": "sync-conduit",
+      "continent": "the-core",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 4
+    },
+    {
+      "id": "addon.bellum.lead_foundry",
+      "name": "52 The Lead Foundry",
+      "version": "3.5.0",
+      "worldSlug": "lead-foundry",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.deal_desk",
+      "name": "53 The Deal Desk",
+      "version": "3.5.0",
+      "worldSlug": "deal-desk",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.revenue_ledger",
+      "name": "54 The Revenue Ledger",
+      "version": "3.5.0",
+      "worldSlug": "revenue-ledger",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.general_ledger",
+      "name": "55 The General Ledger",
+      "version": "3.5.0",
+      "worldSlug": "general-ledger",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.billing_mint",
+      "name": "56 The Billing Mint",
+      "version": "3.5.0",
+      "worldSlug": "billing-mint",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.fpa_vault",
+      "name": "57 The FP&A Vault",
+      "version": "3.5.0",
+      "worldSlug": "fpa-vault",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.tax_bureau",
+      "name": "58 The Tax Bureau",
+      "version": "3.5.0",
+      "worldSlug": "tax-bureau",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 4
+    },
+    {
+      "id": "addon.bellum.talent_harbor",
+      "name": "59 The Talent Harbor",
+      "version": "3.5.0",
+      "worldSlug": "talent-harbor",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.onboarding_hall",
+      "name": "60 The Onboarding Hall",
+      "version": "3.5.0",
+      "worldSlug": "onboarding-hall",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.payroll_mint",
+      "name": "61 The Payroll Mint",
+      "version": "3.5.0",
+      "worldSlug": "payroll-mint",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.growth_commons",
+      "name": "62 The Growth Commons",
+      "version": "3.5.0",
+      "worldSlug": "growth-commons",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.campaign_stage",
+      "name": "63 The Campaign Stage",
+      "version": "3.5.0",
+      "worldSlug": "campaign-stage",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.brand_studio",
+      "name": "64 The Brand Studio",
+      "version": "3.5.0",
+      "worldSlug": "brand-studio",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.attribution_yard",
+      "name": "65 The Attribution Yard",
+      "version": "3.5.0",
+      "worldSlug": "attribution-yard",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.storefront_pier",
+      "name": "66 The Storefront Pier",
+      "version": "3.5.0",
+      "worldSlug": "storefront-pier",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.order_wharf",
+      "name": "67 The Order Wharf",
+      "version": "3.5.0",
+      "worldSlug": "order-wharf",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 4
+    },
+    {
+      "id": "addon.bellum.point_of_sale",
+      "name": "68 The Point of Sale",
+      "version": "3.5.0",
+      "worldSlug": "point-of-sale",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.ticket_desk",
+      "name": "69 The Ticket Desk",
+      "version": "3.5.0",
+      "worldSlug": "ticket-desk",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.field_dispatch",
+      "name": "70 The Field Dispatch",
+      "version": "3.5.0",
+      "worldSlug": "field-dispatch",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.success_lounge",
+      "name": "71 The Success Lounge",
+      "version": "3.5.0",
+      "worldSlug": "success-lounge",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.procurement_quay",
+      "name": "72 The Procurement Quay",
+      "version": "3.5.0",
+      "worldSlug": "procurement-quay",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.warehouse_grid",
+      "name": "73 The Warehouse Grid",
+      "version": "3.5.0",
+      "worldSlug": "warehouse-grid",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.freight_yard",
+      "name": "74 The Freight Yard",
+      "version": "3.5.0",
+      "worldSlug": "freight-yard",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.roadmap_loft",
+      "name": "75 The Roadmap Loft",
+      "version": "3.5.0",
+      "worldSlug": "roadmap-loft",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.plm_forge",
+      "name": "76 The PLM Forge",
+      "version": "3.5.0",
+      "worldSlug": "plm-forge",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.broadcast_hall",
+      "name": "77 The Broadcast Hall",
+      "version": "3.5.0",
+      "worldSlug": "broadcast-hall",
+      "continent": "the-business",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.data_lakehouse",
+      "name": "78 The Data Lakehouse",
+      "version": "3.5.0",
+      "worldSlug": "data-lakehouse",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.metric_atlas",
+      "name": "79 The Metric Atlas",
+      "version": "3.5.0",
+      "worldSlug": "metric-atlas",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.forecast_dome",
+      "name": "80 The Forecast Dome",
+      "version": "3.5.0",
+      "worldSlug": "forecast-dome",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 4
+    },
+    {
+      "id": "addon.bellum.lineage_lens",
+      "name": "81 The Lineage Lens",
+      "version": "3.5.0",
+      "worldSlug": "lineage-lens",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.identity_keep",
+      "name": "82 The Identity Keep",
+      "version": "3.5.0",
+      "worldSlug": "identity-keep",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.risk_bastion",
+      "name": "83 The Risk Bastion",
+      "version": "3.5.0",
+      "worldSlug": "risk-bastion",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.secops_watch",
+      "name": "84 The SecOps Watch",
+      "version": "3.5.0",
+      "worldSlug": "secops-watch",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 4
+    },
+    {
+      "id": "addon.bellum.compute_grid",
+      "name": "85 The Compute Grid",
+      "version": "3.5.0",
+      "worldSlug": "compute-grid",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.storage_vault",
+      "name": "86 The Storage Vault",
+      "version": "3.5.0",
+      "worldSlug": "storage-vault",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.mesh_exchange",
+      "name": "87 The Mesh Exchange",
+      "version": "3.5.0",
+      "worldSlug": "mesh-exchange",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.aiops_deck",
+      "name": "88 The AIOps Deck",
+      "version": "3.5.0",
+      "worldSlug": "aiops-deck",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.production_floor",
+      "name": "89 The Production Floor",
+      "version": "3.5.0",
+      "worldSlug": "production-floor",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.maintenance_bay",
+      "name": "90 The Maintenance Bay",
+      "version": "3.5.0",
+      "worldSlug": "maintenance-bay",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.quality_foundry",
+      "name": "91 The Quality Foundry",
+      "version": "3.5.0",
+      "worldSlug": "quality-foundry",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.contract_chambers",
+      "name": "92 The Contract Chambers",
+      "version": "3.5.0",
+      "worldSlug": "contract-chambers",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 4
+    },
+    {
+      "id": "addon.bellum.privacy_court",
+      "name": "93 The Privacy Court",
+      "version": "3.5.0",
+      "worldSlug": "privacy-court",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.extension_exchange",
+      "name": "94 The Extension Exchange",
+      "version": "3.5.0",
+      "worldSlug": "extension-exchange",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.template_market",
+      "name": "95 The Template Market",
+      "version": "3.5.0",
+      "worldSlug": "template-market",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.certification_hall",
+      "name": "96 The Certification Hall",
+      "version": "3.5.0",
+      "worldSlug": "certification-hall",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.experiment_chamber",
+      "name": "97 The Experiment Chamber",
+      "version": "3.5.0",
+      "worldSlug": "experiment-chamber",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 2
+    },
+    {
+      "id": "addon.bellum.patent_forge",
+      "name": "98 The Patent Forge",
+      "version": "3.5.0",
+      "worldSlug": "patent-forge",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 3
+    },
+    {
+      "id": "addon.bellum.partner_portal",
+      "name": "99 The Partner Portal",
+      "version": "3.5.0",
+      "worldSlug": "partner-portal",
+      "continent": "the-frontier",
+      "depends": [
+        "craft.base"
+      ],
+      "layoutPreset": "main-rail",
+      "showWorldQueue": true,
+      "modelCount": 1,
+      "viewCount": 4
+    }
+  ]
+}

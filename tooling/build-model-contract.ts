@@ -110,6 +110,62 @@ export function buildModelsContract(): ModelsContractDocument {
 }
 
 /**
+ * The add-ons of the workspace, as a contract.
+ *
+ * The add-ons carry the worlds they belong to and the add-ons they depend
+ * on. Their models live in the contract of the models, so the two together
+ * describe the workspace the way a server that reads neither would not.
+ */
+export interface AddonContractEntry {
+  id: string;
+  name: string;
+  version: string;
+  worldSlug?: string;
+  continent?: string;
+  depends: string[];
+  layoutPreset: string;
+  showWorldQueue?: boolean;
+  modelCount: number;
+  viewCount: number;
+}
+
+export interface AddonsContractDocument {
+  version: string;
+  description: string;
+  addons: AddonContractEntry[];
+}
+
+/**
+ * Builds the contract of the add-ons from the live registry.
+ */
+export function buildAddonsContract(): AddonsContractDocument {
+  const kernel = createCraftKernel();
+  const addons: AddonContractEntry[] = [];
+
+  for (const addon of kernel.listAddons()) {
+    addons.push({
+      id: addon.id,
+      name: addon.name,
+      version: addon.version,
+      ...(addon.worldSlug ? { worldSlug: addon.worldSlug } : {}),
+      ...(addon.continent ? { continent: addon.continent } : {}),
+      depends: [...addon.depends],
+      layoutPreset: addon.layoutPreset,
+      ...(addon.showWorldQueue !== undefined ? { showWorldQueue: addon.showWorldQueue } : {}),
+      modelCount: addon.models?.length ?? 0,
+      viewCount: addon.views?.length ?? 0,
+    });
+  }
+
+  return {
+    version: '4.2.0',
+    description:
+      'The add-ons of the workspace, and the worlds they belong to. Their models live in the contract of the models, so the two together describe what the workspace keeps.',
+    addons,
+  };
+}
+
+/**
  * Writes the contract of the models.
  *
  * The file is written in a fixed order, so regenerating it changes nothing
@@ -124,6 +180,17 @@ export function writeModelsContract(): number {
 }
 
 /**
+ * Writes the contract of the add-ons.
+ */
+export function writeAddonsContract(): number {
+  fs.mkdirSync(CONTRACTS_DIR, { recursive: true });
+  const document = buildAddonsContract();
+  const filePath = path.join(CONTRACTS_DIR, 'addons.json');
+  fs.writeFileSync(filePath, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
+  return document.addons.length;
+}
+
+/**
  * The model of a name, as the contract records it.
  *
  * The tests read the contract rather than the registry, so a change in the
@@ -135,6 +202,9 @@ export function readModelContract(): ModelsContractDocument {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const count = writeModelsContract();
-  console.log(`[craft:contracts] Wrote ${count} models to contracts/models.json.`);
+  const models = writeModelsContract();
+  const addons = writeAddonsContract();
+  console.log(
+    `[craft:contracts] Wrote ${models} models and ${addons} add-ons to the contracts.`
+  );
 }

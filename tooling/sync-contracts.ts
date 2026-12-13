@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildModelsContract } from './build-model-contract.ts';
+import { buildAddonsContract, buildModelsContract } from './build-model-contract.ts';
 import {
   BELLUM_EXPANSION_WORLDS,
   CONTINENTS,
@@ -114,6 +114,11 @@ export function syncContracts(): {
       CONTRACTS_DIR,
       'models.json',
       buildModelsContract()
+    ),
+    'addons.json': writeCanonicalJson(
+      CONTRACTS_DIR,
+      'addons.json',
+      buildAddonsContract()
     ),
   };
 
