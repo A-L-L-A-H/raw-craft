@@ -8,21 +8,42 @@
     "maxDriftMs": 60000
   },
   "recordMetadataFields": [
-    { "name": "_hlc", "sqlType": "TEXT NOT NULL DEFAULT ''", "purpose": "Monotonic Hybrid Logical Clock for causal ordering" },
-    { "name": "_rev", "sqlType": "INTEGER NOT NULL DEFAULT 1", "purpose": "Optimistic concurrency revision counter" },
-    { "name": "_deleted_at", "sqlType": "TEXT", "purpose": "Tombstone timestamp for offline soft-delete propagation" },
-    { "name": "_device_id", "sqlType": "TEXT NOT NULL DEFAULT 'server'", "purpose": "Originating desktop/mobile/web/agent node" }
+    {
+      "name": "sync_hlc",
+      "sqlType": "TEXT NOT NULL DEFAULT ''",
+      "purpose": "Monotonic Hybrid Logical Clock for causal ordering"
+    },
+    {
+      "name": "sync_rev",
+      "sqlType": "INTEGER NOT NULL DEFAULT 1",
+      "purpose": "Optimistic concurrency revision counter"
+    },
+    {
+      "name": "sync_deleted_at",
+      "sqlType": "TEXT",
+      "purpose": "Tombstone timestamp for offline soft-delete propagation"
+    },
+    {
+      "name": "sync_device_id",
+      "sqlType": "TEXT NOT NULL DEFAULT 'server'",
+      "purpose": "Originating desktop/mobile/web/agent node"
+    }
   ],
   "conflictPolicies": {
     "collaborative_lww": {
       "strategy": "last-write-wins-by-hlc",
       "tieBreaker": "lexicographical-device-id",
-      "appliesToSensitivity": ["standard"]
+      "appliesToSensitivity": [
+        "standard"
+      ]
     },
     "financial_authoritative": {
       "strategy": "server-authoritative-rust-reconcile",
       "emitAuditEvent": true,
-      "appliesToSensitivity": ["restricted", "privileged"],
+      "appliesToSensitivity": [
+        "restricted",
+        "privileged"
+      ],
       "protectedWorldSlugs": [
         "treasury",
         "general-ledger",
@@ -36,8 +57,24 @@
     }
   },
   "endpoints": {
-    "push": { "method": "POST", "path": "/api/sync/push", "idempotencyKeyHeader": "X-Craft-Sync-Batch-Id" },
-    "pull": { "method": "GET", "path": "/api/sync/pull", "queryParams": ["workspaceId", "sinceHlc", "limit"] },
-    "stream": { "method": "GET", "path": "/api/sync/stream", "transport": "text/event-stream" }
+    "push": {
+      "method": "POST",
+      "path": "/api/sync/push",
+      "idempotencyKeyHeader": "X-Craft-Sync-Batch-Id"
+    },
+    "pull": {
+      "method": "GET",
+      "path": "/api/sync/pull",
+      "queryParams": [
+        "workspaceId",
+        "sinceHlc",
+        "limit"
+      ]
+    },
+    "stream": {
+      "method": "GET",
+      "path": "/api/sync/stream",
+      "transport": "text/event-stream"
+    }
   }
 }

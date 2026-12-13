@@ -176,6 +176,22 @@
       "required": false,
       "default": "0",
       "description": "Set to 1 to enforce bidirectional Zod response contract verification in production."
+    },
+    {
+      "key": "CRAFT_CARTRIDGE_SEAL_KEY",
+      "sensitivity": "secret",
+      "inEnvExample": true,
+      "required": false,
+      "default": "",
+      "description": "Key used to seal exported cartridge packs with HMAC-SHA256. Without it a pack is integrity-checked but not authenticated."
+    },
+    {
+      "key": "CRAFT_CONTRACT_DRIFT_MODE",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "report",
+      "description": "How a response contract drift is handled: 'off' disables the check, 'report' logs it, 'enforce' fails the response."
     }
   ]
 }

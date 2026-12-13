@@ -43,6 +43,18 @@ export interface ProviderStatusInfo {
 
 export const GEMINI_CODING_MODEL = 'gemini-4-hydrogen';
 
+/**
+ * How long the OpenAI-compatible upstream is given to answer, and how often
+ * it is asked again.
+ *
+ * The request used to have no deadline at all, so an upstream that accepted
+ * the connection and never answered held the whole session open, one turn
+ * after another.
+ */
+const OPENAI_COMPATIBLE_TIMEOUT_MS = 120_000;
+const OPENAI_COMPATIBLE_MAX_ATTEMPTS = 3;
+const OPENAI_COMPATIBLE_RETRY_DELAY_MS = 1_500;
+
 function getOpenAiBaseUrl(): string {
   return (process.env.CRAFT_OPENAI_BASE_URL ?? '').trim().replace(/\/+$/, '');
 }
@@ -248,16 +260,42 @@ export async function executeDualProviderTurn(input: {
     headers.Authorization = `Bearer ${apiKey}`;
   }
 
-  const res = await fetch(parsedUrl.toString(), {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      model: getOpenAiModel(),
-      messages: openAiMessages,
-      tools: toOpenAiTools(input.tools),
-      tool_choice: 'auto',
-    }),
+  const body = JSON.stringify({
+    model: getOpenAiModel(),
+    messages: openAiMessages,
+    tools: toOpenAiTools(input.tools),
+    tool_choice: 'auto',
   });
+
+  // The upstream is given a deadline and a few attempts, so a server that
+  // accepts the connection but never answers cannot hang the whole session.
+  const attempts = OPENAI_COMPATIBLE_MAX_ATTEMPTS;
+  let res: Response | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      res = await fetch(parsedUrl.toString(), {
+        method: 'POST',
+        headers,
+        body,
+        signal: AbortSignal.timeout(OPENAI_COMPATIBLE_TIMEOUT_MS),
+      });
+      break;
+    } catch (err) {
+      lastError = err;
+      if (attempt === attempts) break;
+      // A short pause before the next attempt, so a struggling upstream is not
+      // hammered.
+      await new Promise((resolve) => setTimeout(resolve, OPENAI_COMPATIBLE_RETRY_DELAY_MS));
+    }
+  }
+
+  if (!res) {
+    const detail = lastError instanceof Error ? lastError.message : String(lastError);
+    throw new Error(
+      `OpenAI-Compatible upstream did not answer after ${attempts} attempts: ${detail.slice(0, 260)}`
+    );
+  }
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
@@ -280,8 +318,17 @@ export async function executeDualProviderTurn(input: {
   };
 
   const choiceMsg = data.choices?.[0]?.message;
-  const toolCalls: NormalizedToolCall[] = (choiceMsg?.tool_calls ?? []).map((tc, idx) => {
-    let parsedArgs: Record<string, unknown> = {};
+  const hasContent = typeof choiceMsg?.content === 'string' && choiceMsg.content.trim().length > 0;
+  const hasToolCalls = (choiceMsg?.tool_calls ?? []).length > 0;
+  if (!hasContent && !hasToolCalls) {
+    // A successful response that carries neither text nor a tool call is not
+    // an answer, so it must not be recorded as a completed turn.
+    throw new Error(
+      'OpenAI-Compatible upstream returned no content and no tool call.'
+    );
+  }
+
+  const toolCalls: NormalizedToolCall[] = (choiceMsg?.tool_calls ?? []).map((tc, idx) => {    let parsedArgs: Record<string, unknown> = {};
     try {
       parsedArgs = tc.function?.arguments ? (JSON.parse(tc.function.arguments) as Record<string, unknown>) : {};
     } catch {

@@ -1,5 +1,7 @@
 //! Local-First Hybrid Logical Clock (HLC) & Conflict Resolution shared by Desktop, Mobile, and Server.
 
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
+
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 
@@ -22,10 +24,34 @@ pub struct Hlc {
 }
 
 impl Hlc {
+    /// Parses an HLC using the same strict format as the TypeScript engine:
+    /// exactly thirteen digits of milliseconds, a four digit counter and a
+    /// device id of one to thirty-two word characters.
+    ///
+    /// The previous parser accepted anything that looked like a number, so a
+    /// malformed value parsed here and was rejected there, and the two engines
+    /// then disagreed about whether the mutation should be applied.
     #[must_use]
     pub fn parse(raw: &str) -> Option<Self> {
-        let (left, device) = raw.trim().split_once('@')?;
+        let raw = raw.trim();
+        let (left, device) = raw.split_once('@')?;
         let (ms_str, cnt_str) = left.split_once('#')?;
+
+        if ms_str.len() != 13 || !ms_str.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        if cnt_str.len() != 4 || !cnt_str.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        if device.is_empty()
+            || device.len() > 32
+            || !device
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+        {
+            return None;
+        }
+
         Some(Self {
             physical_ms: ms_str.parse().ok()?,
             counter: cnt_str.parse().ok()?,
@@ -97,24 +123,81 @@ pub fn resolve_sync_conflict(input: &SyncMergeInput) -> SyncMergeDecision {
         }
     }
 
-    match (
-        Hlc::parse(&input.incoming_hlc),
-        Hlc::parse(&input.current_hlc),
-    ) {
-        (Some(inc), Some(cur)) if inc >= cur => SyncMergeDecision {
+    // The decision table is the same as the TypeScript engine:
+    //   - no current value, or the incoming value is newer or equal -> applied
+    //   - anything else -> the current value is kept
+    // The comparison falls back to a lexicographic comparison when either
+    // value is malformed, so a malformed pair can never flip the decision
+    // between the two engines.
+    let incoming = Hlc::parse(&input.incoming_hlc);
+    let current = Hlc::parse(&input.current_hlc);
+
+    let incoming_is_newer = match (&incoming, &current) {
+        (Some(inc), Some(cur)) => inc >= cur,
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        (None, None) => input.incoming_hlc >= input.current_hlc,
+    };
+
+    if input.current_hlc.trim().is_empty() || incoming_is_newer {
+        return SyncMergeDecision {
             outcome: "applied".to_string(),
             winning_hlc: input.incoming_hlc.clone(),
             reason: "Incoming HLC is newer or equal (LWW applied).".to_string(),
-        },
-        (Some(_), None) => SyncMergeDecision {
-            outcome: "applied".to_string(),
-            winning_hlc: input.incoming_hlc.clone(),
-            reason: "Initial record creation accepted.".to_string(),
-        },
-        _ => SyncMergeDecision {
-            outcome: "ignored_stale".to_string(),
-            winning_hlc: input.current_hlc.clone(),
-            reason: "Server HLC is newer than offline delta.".to_string(),
-        },
+        };
+    }
+
+    SyncMergeDecision {
+        outcome: "ignored_stale".to_string(),
+        winning_hlc: input.current_hlc.clone(),
+        reason: "Local/server HLC is newer than incoming offline mutation.".to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use craft_contracts::load_engine_parity_vectors;
+
+    /// The Rust engine and the TypeScript engine must reach the same merge
+    /// decision for the same input. The vectors in
+    /// contracts/engine-parity-vectors.json are shared by both sides.
+    #[test]
+    fn matches_the_shared_parity_vectors() {
+        let vectors = load_engine_parity_vectors().expect("parity vectors must parse");
+        assert!(
+            !vectors.hlc_merge.cases.is_empty(),
+            "the parity vectors must not be empty"
+        );
+
+        for vector in &vectors.hlc_merge.cases {
+            let decision = resolve_sync_conflict(&SyncMergeInput {
+                world_slug: None,
+                current_hlc: vector.current_hlc.clone(),
+                current_rev: 1,
+                incoming_hlc: vector.incoming_hlc.clone(),
+                incoming_base_rev: None,
+            });
+            assert_eq!(
+                decision.outcome, vector.outcome,
+                "hlc vector '{}' disagreed on the outcome",
+                vector.name
+            );
+            assert_eq!(
+                decision.winning_hlc, vector.winning_hlc,
+                "hlc vector '{}' disagreed on the winning value",
+                vector.name
+            );
+        }
+    }
+
+    #[test]
+    fn a_malformed_hlc_does_not_parse() {
+        assert!(Hlc::parse("not-an-hlc").is_none());
+        assert!(Hlc::parse("1740000000000#1@web").is_none());
+        assert!(Hlc::parse("174000000000#0001@web").is_none());
+        assert!(Hlc::parse("1740000000000#0001@").is_none());
+        assert!(Hlc::parse("1740000000000#0001@web space").is_none());
+        assert!(Hlc::parse("1740000000000#0001@web").is_some());
     }
 }

@@ -7,12 +7,33 @@ interface ZodValidationIssue {
   message: string;
 }
 
+/** How a detected response drift is reported. */
+export type ContractDriftMode = 'off' | 'report' | 'enforce';
+
+/**
+ * Resolves how strictly the response contract is enforced.
+ *
+ * The check used to be off in production and, when it was on, it only stamped
+ * a header that nothing read. A drift therefore never surfaced. The default
+ * reports the drift through the server log, and `enforce` turns it into a
+ * failed response.
+ */
+export function resolveContractDriftMode(): ContractDriftMode {
+  const raw = process.env.CRAFT_CONTRACT_DRIFT_MODE?.trim().toLowerCase();
+  if (raw === 'enforce') return 'enforce';
+  if (raw === 'off') return 'off';
+  if (raw === 'report') return 'report';
+  // In production the check runs and reports; the test and development
+  // environments report as well so a drift is visible while it is introduced.
+  return 'report';
+}
+
 /**
  * Registers native Fastify 5 contract validation hooks:
  * 1. `preValidation`: strictly validates every contracted route's params, query, and body
  *    against the SSOT TypeScript Zod schemas in @craft/contracts.
- * 2. `onSend`: verifies JSON 2xx responses against contract.response schemas in dev/test
- *    and stamps `X-Craft-Contract-Checked` for runtime zero-drift telemetry.
+ * 2. `onSend`: verifies JSON 2xx responses against contract.response schemas and
+ *    reports or enforces a drift.
  */
 export function registerZodContractValidation(fastify: FastifyInstance): void {
   fastify.addHook('preValidation', async (request, reply) => {
@@ -89,11 +110,12 @@ export function registerZodContractValidation(fastify: FastifyInstance): void {
     }
   });
 
-  // Bidirectional response contract verification in non-production or when CRAFT_STRICT_RESPONSE_CHECK=1
-  const verifyResponses =
-    process.env.NODE_ENV !== 'production' || process.env.CRAFT_STRICT_RESPONSE_CHECK === '1';
+  // Bidirectional response contract verification. The check runs in every
+  // environment; a drift is reported, and can be turned into a failed
+  // response with CRAFT_CONTRACT_DRIFT_MODE=enforce.
+  const driftMode = resolveContractDriftMode();
 
-  if (verifyResponses) {
+  if (driftMode !== 'off') {
     fastify.addHook('onSend', async (request, reply, payload) => {
       const routePattern = request.routeOptions?.url;
       if (!routePattern || !routePattern.startsWith('/api/')) {
@@ -112,7 +134,31 @@ export function registerZodContractValidation(fastify: FastifyInstance): void {
       try {
         const parsedJson = JSON.parse(payload);
         const check = contract.response.safeParse(parsedJson);
-        reply.header('X-Craft-Contract-Checked', check.success ? 'pass' : 'drift');
+        if (check.success) {
+          reply.header('X-Craft-Contract-Checked', 'pass');
+          return payload;
+        }
+
+        const issues = check.error.issues
+          .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
+          .join('; ');
+        const summary = `Response contract drift on ${request.method.toUpperCase()} ${routePattern}: ${issues}`;
+
+        reply.header('X-Craft-Contract-Checked', 'drift');
+        fastify.log.error({ err: new Error(summary), route: routePattern }, summary);
+
+        if (driftMode === 'enforce') {
+          reply.code(500);
+          return JSON.stringify({
+            error: 'Response contract drift',
+            code: 'ZOD_CONTRACT_RESPONSE_DRIFT',
+            route: `${request.method.toUpperCase()} ${routePattern}`,
+            issues: check.error.issues.map((issue) => ({
+              path: issue.path.join('.'),
+              message: issue.message,
+            })),
+          });
+        }
       } catch {
         // Non-JSON payload (e.g., HTML docs) — skip response check
       }

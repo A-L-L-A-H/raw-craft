@@ -32,6 +32,11 @@ export class CraftOrmEngine {
     return model;
   }
 
+  /** Whether the workspace exposes the given model. */
+  public hasModel(modelName: string): boolean {
+    return this.kernel.getModel(modelName) !== undefined;
+  }
+
   private deserializeRow(model: ModelDefinition, row: Record<string, unknown>): OrmRecord {
     const out: OrmRecord = {
       id: String(row.id),

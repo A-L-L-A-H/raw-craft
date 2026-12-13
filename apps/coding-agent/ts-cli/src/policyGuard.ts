@@ -18,7 +18,7 @@ export interface PolicyEvaluationResult {
   diffLineCount: number;
   violations: string[];
   warnings: string[];
-  sealHash: string;
+  evaluationHash: string;
   evaluatedAt: string;
 }
 
@@ -120,7 +120,7 @@ export function evaluatePatchPolicy(
   }
 
   const evaluatedAt = new Date().toISOString();
-  const sealHash = crypto
+  const evaluationHash = crypto
     .createHash('sha256')
     .update(JSON.stringify({ filePath, diffLineCount, violations, requiresAdmin, max: config.maxDiffLinesPerPatch }))
     .digest('hex')
@@ -132,7 +132,7 @@ export function evaluatePatchPolicy(
     diffLineCount,
     violations,
     warnings,
-    sealHash,
+    evaluationHash,
     evaluatedAt,
   };
 }

@@ -14,6 +14,10 @@ pub const FORGE_LOOM_SCHEMA_RAW: &str = include_str!("../../../contracts/forge-l
 pub const WORKSPACE_REGISTRY_RAW: &str = include_str!("../../../contracts/workspace-registry.json");
 pub const ENV_SCHEMA_RAW: &str = include_str!("../../../contracts/env-schema.json");
 pub const DESIGN_TOKENS_RAW: &str = include_str!("../../../contracts/design-tokens.json");
+/// Golden vectors shared by the TypeScript engines and the Rust crates, so both
+/// sides are checked against the same expected decisions.
+pub const ENGINE_PARITY_VECTORS_RAW: &str =
+    include_str!("../../../contracts/engine-parity-vectors.json");
 
 #[derive(Debug, Error)]
 pub enum ContractError {
@@ -122,6 +126,89 @@ pub fn load_workflows_contract() -> Result<WorkflowsContract, ContractError> {
 
 pub fn load_forge_loom_contract() -> Result<ForgeLoomContract, ContractError> {
     Ok(serde_json::from_str(FORGE_LOOM_SCHEMA_RAW)?)
+}
+
+// ---------------------------------------------------------------------------
+// Shared engine parity vectors
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RbacParityVector {
+    pub name: String,
+    pub role: String,
+    pub world_slug: String,
+    pub mode: String,
+    pub allowed: bool,
+    pub sensitivity: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LedgerEntryVector {
+    pub ref_code: String,
+    /// Amounts are strings so a total beyond the safe integer range of a
+    /// JSON number survives the round trip.
+    pub debit_cents: String,
+    pub credit_cents: String,
+    pub currency: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LedgerParityVector {
+    pub name: String,
+    pub entries: Vec<LedgerEntryVector>,
+    pub balanced: bool,
+    pub total_debit_cents: String,
+    pub total_credit_cents: String,
+    pub variance_cents: String,
+    pub entry_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HlcMergeParityVector {
+    pub name: String,
+    pub current_hlc: String,
+    pub incoming_hlc: String,
+    pub outcome: String,
+    pub winning_hlc: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineParityVectors {
+    pub version: String,
+    pub rbac: RbacVectorSection,
+    pub ledger: LedgerVectorSection,
+    pub hlc_merge: HlcMergeVectorSection,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RbacVectorSection {
+    pub note: String,
+    pub cases: Vec<RbacParityVector>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LedgerVectorSection {
+    pub note: String,
+    pub cases: Vec<LedgerParityVector>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HlcMergeVectorSection {
+    pub note: String,
+    pub cases: Vec<HlcMergeParityVector>,
+}
+
+/// The golden vectors both engines are checked against.
+pub fn load_engine_parity_vectors() -> Result<EngineParityVectors, ContractError> {
+    Ok(serde_json::from_str(ENGINE_PARITY_VECTORS_RAW)?)
 }
 
 pub fn load_workspace_registry() -> Result<WorkspaceRegistryContract, ContractError> {

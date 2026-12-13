@@ -487,6 +487,7 @@ export class CraftDatabase {
       enabledSubWorlds?: string[];
       progressiveMode?: 'focused' | 'full-99';
       focusMode?: boolean;
+      locale?: 'en' | 'id';
     }
   ): WorkspaceSettingsRecord {
     const current = this.getWorkspaceSettings(workspaceId);
@@ -535,6 +536,7 @@ export class CraftDatabase {
         enabled_sub_worlds_json: JSON.stringify(nextSubWorlds),
         progressive_mode: nextMode,
         focus_mode: input.focusMode !== undefined ? input.focusMode : current.focusMode,
+        locale: input.locale !== undefined ? input.locale : (current.locale ?? 'en'),
       },
       workspaceId
     )!;
@@ -728,6 +730,7 @@ function toSettings(r: OrmRecord): WorkspaceSettingsRecord {
     enabledSubWorlds: parsedSubs,
     progressiveMode: modeRaw === 'full-99' ? 'full-99' : 'focused',
     focusMode: Boolean(r.focus_mode),
+    locale: String(r.locale ?? 'en') === 'id' ? 'id' : 'en',
     updatedAt: r.updated_at,
   };
 }

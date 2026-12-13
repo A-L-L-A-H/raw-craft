@@ -238,7 +238,7 @@ export function PolicyGuardSnapshotPanel({
                     : 'border-[var(--craft-status-fail)]/40 bg-[var(--craft-status-fail-bg)] text-[var(--craft-status-fail)]'
                 }`}
               >
-                <strong>{evalResult.allowed ? 'ALLOWED' : 'BLOCKED'}</strong> (seal {evalResult.sealHash})
+                <strong>{evalResult.allowed ? 'ALLOWED' : 'BLOCKED'}</strong> (evaluation {evalResult.evaluationHash})
                 {evalResult.violations.length > 0 && ` — ${evalResult.violations.join(' | ')}`}
                 {evalResult.warnings.length > 0 && evalResult.violations.length === 0 && ` — ${evalResult.warnings.join(' | ')}`}
               </div>

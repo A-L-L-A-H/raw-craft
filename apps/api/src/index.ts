@@ -10,6 +10,8 @@ import { registerDataPlaneRoutes } from './routes/dataPlane.ts';
 import { registerGoControlPlaneProxy } from './routes/controlPlaneProxy.ts';
 import { registerZodContractValidation } from './routes/zodValidationHook.ts';
 import { registerHttpHardening } from './plugins/httpHardening.ts';
+import { registerObservabilityRoutes } from './observability/observabilityRoutes.ts';
+import { registerFastifyTelemetryHooks } from './observability/telemetry.ts';
 import { CraftServerPluginHost } from './plugins/pluginHost.ts';
 import { CraftWasmBackendHost } from './plugins/wasmRuntimeHost.ts';
 import {
@@ -74,6 +76,10 @@ export async function createCraftFastifyApp(
 
   // 0. Production HTTP perimeter hardening (Helmet, CORS, Compression, Rate Limit, Correlation Request-ID)
   await registerHttpHardening(app, { isProduction });
+
+  // 0b. Request tracing and the observability surface
+  registerFastifyTelemetryHooks(app);
+  registerObservabilityRoutes(app);
 
   // Gracefully accept empty JSON payloads while still strictly rejecting malformed JSON
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {

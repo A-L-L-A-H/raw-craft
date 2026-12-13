@@ -1,9 +1,16 @@
 # CRAFT Enterprise Polyglot Ownership
-/contracts/               @craft-architecture
-/Cargo.toml               @craft-rust-core
-/crates/                  @craft-rust-core
-/apps/edge-cloudflare/    @craft-security @craft-platform
-/apps/server/             @craft-platform
-/apps/coding-agent/       @craft-dx
-/brain/                   @craft-dx
-/.github/                 @craft-platform
+#
+# The owners are the handles recorded in contracts/workspace-registry.json. A
+# handle that does not resolve to a team or a member is ignored by GitHub, so
+# the people who can actually review are named directly until the teams exist.
+
+/contracts/               @bjo163 @A-L-L-A-H/team-forge-loom
+/Cargo.toml               @bjo163 @A-L-L-A-H/team-rust-core
+/crates/                  @bjo163 @A-L-L-A-H/team-rust-core
+/apps/edge-cloudflare/    @bjo163 @A-L-L-A-H/team-edge-platform @A-L-L-A-H/team-security
+/apps/server/             @bjo163 @A-L-L-A-H/team-rust-core
+/apps/coding-agent/       @bjo163 @A-L-L-A-H/team-forge-loom
+/brain/                   @bjo163 @A-L-L-A-H/team-forge-loom
+/.github/                 @bjo163 @A-L-L-A-H/team-platform
+/apps/web/                @bjo163 @A-L-L-A-H/team-world-ui
+/packages/                @bjo163 @A-L-L-A-H/platform-architecture

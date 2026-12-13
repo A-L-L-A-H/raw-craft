@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { AgentSkillRecord, McpServerRecord } from './forgeStore.ts';
 
 export interface PortableCartridgePack {
-  formatVersion: 'craft-cartridge-pack-v1';
+  formatVersion: 'craft-cartridge-pack-v1' | 'craft-cartridge-pack-v2';
   packId: string;
   name: string;
   version: string;
@@ -10,6 +10,12 @@ export interface PortableCartridgePack {
   author: string;
   exportedAt: string;
   checksumSha256: string;
+  /**
+   * Keyed seal over the payload. Present on v2 packs, where it proves the
+   * pack was produced by a holder of the sealing key. A plain digest cannot:
+   * anyone can recompute a digest over their own payload.
+   */
+  sealHmacSha256?: string;
   payload: {
     skills: Array<Omit<AgentSkillRecord, 'updatedAt' | 'builtIn'>>;
     mcpBindings: Array<{
@@ -28,33 +34,84 @@ export interface StarterCartridgeCatalogEntry {
   description: string;
   skillsCount: number;
   recommendedSubAgents: string[];
-  pack: Omit<PortableCartridgePack, 'exportedAt' | 'checksumSha256'>;
+  pack: Omit<PortableCartridgePack, 'exportedAt' | 'checksumSha256' | 'sealHmacSha256'>;
+}
+
+/**
+ * The key used to seal cartridge packs.
+ *
+ * A keyed seal is what makes a pack verifiable: a plain SHA-256 over a
+ * client-supplied payload proves nothing, because the client can recompute it.
+ * The key is read from the environment so it never lives in the repository.
+ */
+export function resolveCartridgeSealKey(): string | null {
+  const key = process.env.CRAFT_CARTRIDGE_SEAL_KEY?.trim();
+  return key && key.length >= 16 ? key : null;
 }
 
 export function computeCartridgeChecksum(payload: PortableCartridgePack['payload']): string {
   return crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
 
+/**
+ * The keyed seal over a payload.
+ *
+ * Returns null when no sealing key is configured, in which case a pack can
+ * only carry the plain digest.
+ */
+export function computeCartridgeSeal(payload: PortableCartridgePack['payload']): string | null {
+  const key = resolveCartridgeSealKey();
+  if (!key) return null;
+  return crypto
+    .createHmac('sha256', key)
+    .update(JSON.stringify(payload))
+    .digest('hex');
+}
+
 export function sealCartridgePack(
-  input: Omit<PortableCartridgePack, 'exportedAt' | 'checksumSha256'>
+  input: Omit<PortableCartridgePack, 'formatVersion' | 'exportedAt' | 'checksumSha256' | 'sealHmacSha256'> & {
+    formatVersion?: PortableCartridgePack['formatVersion'];
+  }
 ): PortableCartridgePack {
+  const seal = computeCartridgeSeal(input.payload);
+  if (!seal) {
+    // Without a sealing key a pack can only be integrity-checked, not
+    // authenticated. It is still exported, but flagged as unverified.
+    return {
+      ...input,
+      formatVersion: 'craft-cartridge-pack-v1',
+      exportedAt: new Date().toISOString(),
+      checksumSha256: computeCartridgeChecksum(input.payload),
+    };
+  }
   return {
     ...input,
+    formatVersion: 'craft-cartridge-pack-v2',
     exportedAt: new Date().toISOString(),
     checksumSha256: computeCartridgeChecksum(input.payload),
+    sealHmacSha256: seal,
   };
 }
 
 export function verifyCartridgePack(pack: PortableCartridgePack): {
   valid: boolean;
   reason?: string;
+  /** True when the pack carries a keyed seal that verified successfully. */
+  sealed?: boolean;
 } {
-  if (!pack || pack.formatVersion !== 'craft-cartridge-pack-v1' || !pack.payload) {
-    return { valid: false, reason: 'Invalid cartridge format. Expected craft-cartridge-pack-v1.' };
+  if (!pack || !pack.payload) {
+    return { valid: false, reason: 'Invalid cartridge format.' };
+  }
+  if (
+    pack.formatVersion !== 'craft-cartridge-pack-v1' &&
+    pack.formatVersion !== 'craft-cartridge-pack-v2'
+  ) {
+    return { valid: false, reason: 'Invalid cartridge format.' };
   }
   if (!Array.isArray(pack.payload.skills)) {
     return { valid: false, reason: 'Cartridge payload missing skills array.' };
   }
+
   const actual = computeCartridgeChecksum(pack.payload);
   if (actual !== pack.checksumSha256) {
     return {
@@ -62,7 +119,29 @@ export function verifyCartridgePack(pack: PortableCartridgePack): {
       reason: `Cartridge SHA-256 mismatch (expected ${String(pack.checksumSha256).slice(0, 12)}, got ${actual.slice(0, 12)}).`,
     };
   }
-  return { valid: true };
+
+  if (pack.formatVersion === 'craft-cartridge-pack-v2') {
+    const expectedSeal = computeCartridgeSeal(pack.payload);
+    if (!expectedSeal) {
+      return {
+        valid: false,
+        reason:
+          'Cartridge carries a keyed seal but no sealing key is configured (CRAFT_CARTRIDGE_SEAL_KEY).',
+      };
+    }
+    if (expectedSeal !== pack.sealHmacSha256) {
+      return {
+        valid: false,
+        reason: 'Cartridge seal mismatch: the pack was not produced by a sealing key holder.',
+      };
+    }
+    return { valid: true, sealed: true };
+  }
+
+  // A v1 pack only carries a plain digest, so it is integrity-checked but not
+  // authenticated. It stays importable for compatibility, and the caller is
+  // told the difference.
+  return { valid: true, sealed: false };
 }
 
 export function buildPortableCartridgeFromStore(params: {
@@ -75,7 +154,7 @@ export function buildPortableCartridgeFromStore(params: {
     packId: `pack-local-${crypto.randomBytes(4).toString('hex')}`,
     name: params.name?.trim() || 'CRAFT Local Workspace Cartridge Bundle',
     version: '1.0.0',
-    description: 'SHA-256 sealed Skill & MCP binding cartridge exported from local CRAFT Forge Loom.',
+    description: 'Skill & MCP binding cartridge exported from local CRAFT Forge Loom, sealed with HMAC-SHA256 when a sealing key is configured.',
     author: 'local-operator',
     payload: {
       skills: params.skills.map(({ updatedAt: _u, builtIn: _b, ...rest }) => rest),

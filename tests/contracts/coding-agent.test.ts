@@ -39,6 +39,55 @@ test('CodingToolSandbox enforces workspace path confinement and blocks secret fi
   }
 });
 
+test('CodingToolSandbox confines symlinks that point outside the workspace', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'craft-symlink-'));
+  const workspace = path.join(root, 'ws');
+  const outside = path.join(root, 'outside');
+  fs.mkdirSync(workspace, { recursive: true });
+  fs.mkdirSync(outside, { recursive: true });
+  try {
+    fs.writeFileSync(path.join(outside, 'secret.env'), 'SECRET_TOKEN=xyz\n', 'utf8');
+    fs.writeFileSync(path.join(outside, 'plain.txt'), 'outside content\n', 'utf8');
+    fs.mkdirSync(path.join(outside, 'dir'), { recursive: true });
+    fs.writeFileSync(path.join(outside, 'dir', 'inner.txt'), 'inner\n', 'utf8');
+
+    // A symlink with an innocuous name pointing at a secret file outside.
+    fs.symlinkSync(path.join(outside, 'secret.env'), path.join(workspace, 'notes.ts'));
+    // A symlink pointing at a whole directory outside.
+    fs.symlinkSync(outside, path.join(workspace, 'outdir'));
+    // A symlink pointing at a directory named like a protected one.
+    fs.mkdirSync(path.join(outside, '.git'), { recursive: true });
+    fs.symlinkSync(path.join(outside, '.git'), path.join(workspace, 'innocent'));
+
+    const sandbox = new CodingToolSandbox(workspace);
+
+    // The symlink target is outside the workspace: reading it must be refused.
+    assert.throws(
+      () => sandbox.resolveSafePath('notes.ts'),
+      /resolves outside the workspace root|secret file|protected/i
+    );
+    assert.throws(() => sandbox.readFile('notes.ts'), /resolves outside the workspace root|secret file|protected/i);
+
+    // The same for a symlinked directory.
+    assert.throws(
+      () => sandbox.resolveSafePath('outdir/plain.txt'),
+      /resolves outside the workspace root|secret file|protected/i
+    );
+
+    // A symlinked directory that hides a protected name is still refused.
+    assert.throws(
+      () => sandbox.resolveSafePath('innocent/config'),
+      /resolves outside the workspace root|protected/i
+    );
+
+    // An ordinary file inside the workspace still works.
+    fs.writeFileSync(path.join(workspace, 'ok.ts'), 'export const ok = true;\n', 'utf8');
+    assert.match(sandbox.readFile('ok.ts').content, /ok = true/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('CodingToolSandbox Human-in-the-Loop patch staging requires explicit approval before disk write', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'craft-hitl-'));
   try {
@@ -80,6 +129,69 @@ test('CodingToolSandbox Human-in-the-Loop patch staging requires explicit approv
     const rejected = sandbox.rejectStagedPatch(staged2.id, 'usr-mina');
     assert.equal(rejected.status, 'rejected');
     assert.equal(fs.readFileSync(file, 'utf8'), 'export const count = 2;\n');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Patch approval cannot bypass the Policy Guard or re-apply a rejected patch', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'craft-policy-'));
+  try {
+    const protectedFile = path.join(tmpDir, 'contracts', 'schema-version.json');
+    fs.mkdirSync(path.dirname(protectedFile), { recursive: true });
+    fs.writeFileSync(protectedFile, '{"v":1}\n', 'utf8');
+
+    const orchestrator = new CodingAgentOrchestrator({ workspaceRoot: tmpDir });
+
+    const staged = orchestrator.stageDurablePatch({
+      sessionId: 'sess-policy',
+      subAgent: 'coder',
+      filePath: 'contracts/schema-version.json',
+      oldSnippet: '{"v":1}',
+      newSnippet: '{"v":999}',
+      rationale: 'Protected path mutation',
+    });
+
+    // The guard rejects it at approval time.
+    await assert.rejects(
+      () =>
+        orchestrator.approveAndVerifyPatch(staged.id, { id: 'usr-min', role: 'Engineer' }),
+      /Policy Guard blocked approval/i
+    );
+
+    // The protected file is untouched.
+    assert.equal(fs.readFileSync(protectedFile, 'utf8'), '{"v":1}\n');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('A rejected patch can never be applied afterwards', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'craft-reject-'));
+  try {
+    const file = path.join(tmpDir, 'value.ts');
+    fs.writeFileSync(file, 'export const value = 1;\n', 'utf8');
+
+    const orchestrator = new CodingAgentOrchestrator({ workspaceRoot: tmpDir });
+
+    const staged = orchestrator.stageDurablePatch({
+      sessionId: 'sess-reject',
+      subAgent: 'coder',
+      filePath: 'value.ts',
+      oldSnippet: 'export const value = 1;',
+      newSnippet: 'export const value = 2;',
+      rationale: 'Rejected mutation',
+    });
+
+    orchestrator.rejectPatch(staged.id, 'usr-min');
+    assert.equal(fs.readFileSync(file, 'utf8'), 'export const value = 1;\n');
+
+    // Approving a rejected patch must fail rather than apply it.
+    await assert.rejects(
+      () => orchestrator.approveAndVerifyPatch(staged.id, { id: 'usr-min', role: 'Admin' }),
+      /already 'rejected'/i
+    );
+    assert.equal(fs.readFileSync(file, 'utf8'), 'export const value = 1;\n');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

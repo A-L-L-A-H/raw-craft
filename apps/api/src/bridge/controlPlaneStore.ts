@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import type { CraftOrmEngine } from '../orm/ormEngine.ts';
 import {
   CraftControlPlaneEngine,
   type ControlPlaneStore,
@@ -21,10 +22,12 @@ import { defaultComputeBridge } from '@craft/compute-bridge';
  */
 export class SqliteControlPlaneStore implements ControlPlaneStore {
   private readonly db: DatabaseSync;
+  private readonly orm: CraftOrmEngine | null;
   private readonly hlc = new HybridLogicalClock('gateway-ts');
 
-  constructor(db: DatabaseSync) {
+  constructor(db: DatabaseSync, orm?: CraftOrmEngine) {
     this.db = db;
+    this.orm = orm ?? null;
     this.ensureSchema();
   }
 
@@ -421,6 +424,10 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         ? mut.model.slice('bellum.'.length).replace(/_/g, '-')
         : undefined;
 
+      // The merge compares the incoming client clock with the client clock
+      // that was recorded last. Comparing against the server clock would make
+      // every later client update look stale, because the server clock is
+      // always ahead of a client that was offline for a while.
       const decision = await defaultComputeBridge.mergeSyncDelta({
         worldSlug,
         currentHlc: existing?.hlc ?? '',
@@ -431,6 +438,13 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
 
       const serverHlc = this.hlc.receive(mut.hlc);
       const nextRev = (existing?.rev ?? 0) + (decision.outcome === 'applied' ? 1 : 0);
+
+      // The merge decision decides whether the mutation reaches the records
+      // themselves, not only the sync log. Without this the outbox would
+      // drain without the data ever converging.
+      if (decision.outcome === 'applied') {
+        this.applyMutationToRecords(mut, serverHlc);
+      }
 
       this.db
         .prepare(
@@ -445,7 +459,10 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
           mut.recordId,
           mut.op,
           JSON.stringify(mut.values ?? {}),
-          decision.outcome === 'applied' ? serverHlc : existing?.hlc ?? serverHlc,
+          // The log keeps the client clock, because that is the value the
+          // next mutation is compared against. The server clock is recorded
+          // on the record itself.
+          decision.outcome === 'applied' ? mut.hlc : existing?.hlc ?? mut.hlc,
           nextRev,
           mut.deviceId,
           decision.outcome,
@@ -461,6 +478,74 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     }
 
     return { results, cursorHlc: this.hlc.tick() };
+  }
+
+  /**
+   * Writes an accepted mutation to the record it targets.
+   *
+   * The record metadata the sync protocol declares (`_hlc`, `_rev`,
+   * `_device_id`, `_deleted_at`) is stored alongside the record so a later
+   * pull can tell which mutation last touched it.
+   */
+  private applyMutationToRecords(mut: SyncMutation, serverHlc: string): void {
+    const model = mut.model;
+    if (!this.orm || !this.orm.hasModel(model)) return;
+
+    // The sync metadata columns live beside the record, not inside the model
+    // payload, so they are written through the raw table rather than the
+    // validated model write.
+    const values = { ...(mut.values ?? {}) } as Record<string, unknown>;
+    const recordPayload: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(values)) {
+      if (key.startsWith('_')) continue;
+      recordPayload[key] = value;
+    }
+
+    const op = mut.op === 'delete' ? 'delete' : 'upsert';
+
+    try {
+      const exists = this.orm?.read(model, mut.recordId, mut.workspaceId) ?? null;
+      if (op === 'delete') {
+        this.orm?.unlink(model, mut.recordId, mut.workspaceId);
+      } else if (exists) {
+        this.orm?.write(model, mut.recordId, recordPayload, mut.workspaceId);
+      } else {
+        this.orm?.create(
+          model,
+          { ...recordPayload, id: mut.recordId },
+          { workspaceId: mut.workspaceId }
+        );
+      }
+      this.writeSyncMetadata(model, mut.recordId, mut, serverHlc);
+    } catch {
+      // A mutation that targets a model this workspace does not expose, or
+      // that fails validation, is recorded in the sync log but not written;
+      // the log remains the audit trail for it.
+    }
+  }
+
+  /**
+   * Records which mutation last touched a record, so a later pull can order
+   * the changes and propagate a soft delete.
+   */
+  private writeSyncMetadata(
+    model: string,
+    recordId: string,
+    mut: SyncMutation,
+    serverHlc: string
+  ): void {
+    const definition = this.orm?.getModelOrThrow(model);
+    if (!definition) return;
+    const table = definition.tableName;
+    const deletedAt = mut.op === 'delete' ? new Date().toISOString() : null;
+    this.db
+      .prepare(
+        `UPDATE "${table}"
+         SET "sync_hlc" = ?, "sync_rev" = ?, "sync_device_id" = ?,
+             "sync_deleted_at" = COALESCE(?, "sync_deleted_at")
+         WHERE "id" = ?`
+      )
+      .run(serverHlc, mut.baseRev ?? 0, mut.deviceId, deletedAt, recordId);
   }
 
   pullLocalFirstDeltas(workspaceId: string, sinceHlc?: string, limit = 100) {
@@ -555,8 +640,8 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
   }
 }
 
-export function createSqliteControlPlaneEngine(db: DatabaseSync) {
-  const store = new SqliteControlPlaneStore(db);
+export function createSqliteControlPlaneEngine(db: DatabaseSync, orm?: CraftOrmEngine) {
+  const store = new SqliteControlPlaneStore(db, orm);
   const engine = new CraftControlPlaneEngine({ store });
   return { store, engine };
 }

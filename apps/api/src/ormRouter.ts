@@ -423,9 +423,10 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     if (!enforceMutationAuth(request, reply)) return;
     try {
       const params = asParams(request);
-      const { industryPackSlug, enabledWorlds, enabledSubWorlds, focusMode, progressiveMode } =
+      const { industryPackSlug, enabledWorlds, enabledSubWorlds, focusMode, progressiveMode, locale } =
         asBody(request);
       const settings = db.updateWorkspaceSettings(params.id, {
+        locale: locale === 'id' ? 'id' : locale === 'en' ? 'en' : undefined,
         industryPackSlug: typeof industryPackSlug === 'string' ? industryPackSlug : undefined,
         enabledWorlds: Array.isArray(enabledWorlds) ? enabledWorlds : undefined,
         enabledSubWorlds: Array.isArray(enabledSubWorlds) ? enabledSubWorlds : undefined,

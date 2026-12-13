@@ -264,6 +264,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         enabledSubWorlds?: string[];
         focusMode?: boolean;
         progressiveMode?: 'focused' | 'full-99';
+        locale?: 'en' | 'id';
       }
     ) =>
       transport.requestJson<{ settings: WorkspaceSettingsRecord }>(

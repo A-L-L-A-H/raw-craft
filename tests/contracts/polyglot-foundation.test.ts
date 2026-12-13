@@ -256,9 +256,9 @@ test('Polyglot Gate E: Live HTTP Control Plane (OIDC PKCE, Webhooks HMAC, OTel D
       }),
     });
     assert.equal(reconcileRes.status, 200);
-    const rec = (await reconcileRes.json()) as { balanced: boolean; varianceCents: number };
+    const rec = (await reconcileRes.json()) as { balanced: boolean; varianceCents: string };
     assert.equal(rec.balanced, true);
-    assert.equal(rec.varianceCents, 0);
+    assert.equal(rec.varianceCents, '0');
 
     const auditRes = await fetch(`${base}/api/audit/chain`, {
       headers: { Authorization: `Bearer ${adminLogin.token}` },

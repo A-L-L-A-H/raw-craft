@@ -31,6 +31,23 @@ function sqlDefaultLiteral(def: FieldDefinition): string {
 }
 
 /**
+ * The record metadata columns the local-first sync protocol declares.
+ *
+ * Every record carries them so a later pull can tell which mutation last
+ * touched it and which node produced it. They are added to every synced table
+ * automatically, so a model does not have to declare them by hand.
+ *
+ * The names avoid a leading underscore because the identifier guard used for
+ * every table and column name rejects one.
+ */
+const SYNC_METADATA_COLUMNS: ReadonlyArray<{ name: string; sqlType: string }> = [
+  { name: 'sync_hlc', sqlType: "TEXT NOT NULL DEFAULT ''" },
+  { name: 'sync_rev', sqlType: 'INTEGER NOT NULL DEFAULT 1' },
+  { name: 'sync_deleted_at', sqlType: 'TEXT' },
+  { name: 'sync_device_id', sqlType: "TEXT NOT NULL DEFAULT 'server'" },
+];
+
+/**
  * Odoo-style Declarative Auto-Sync Engine (ZERO manual .sql migrations).
  * Bootstraps tables and safely adds newly declared or `_inherit`-extended columns
  * via PRAGMA table_info + ALTER TABLE ... ADD COLUMN.
@@ -91,6 +108,9 @@ function syncSingleModel(
     }
     colDefs.push('"created_at" TEXT NOT NULL');
     colDefs.push('"updated_at" TEXT NOT NULL');
+    for (const meta of SYNC_METADATA_COLUMNS) {
+      colDefs.push(`"${assertSafeIdentifier(meta.name, 'column')}" ${meta.sqlType}`);
+    }
 
     db.exec(`CREATE TABLE IF NOT EXISTS "${table}" (${colDefs.join(', ')});`);
     if (model.workspaceScoped) {
@@ -107,6 +127,13 @@ function syncSingleModel(
         db.exec(
           `ALTER TABLE "${table}" ADD COLUMN "${safeCol}" ${sqlTypeForField(def)} NOT NULL ${sqlDefaultLiteral(def)};`
         );
+        addedColumns += 1;
+      }
+    }
+    for (const meta of SYNC_METADATA_COLUMNS) {
+      const safeCol = assertSafeIdentifier(meta.name, 'column');
+      if (!existingSet.has(safeCol)) {
+        db.exec(`ALTER TABLE "${table}" ADD COLUMN "${safeCol}" ${meta.sqlType};`);
         addedColumns += 1;
       }
     }
