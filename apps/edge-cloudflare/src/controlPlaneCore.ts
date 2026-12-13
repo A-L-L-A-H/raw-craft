@@ -77,6 +77,22 @@ export interface OtelMetricRecord {
   recordedAt: string;
 }
 
+/**
+ * A log record.
+ *
+ * The contract declares the endpoint of the logs, and it was never
+ * implemented, so the signal was dropped wherever it came from.
+ */
+export interface OtelLogRecord {
+  id: string;
+  serviceName: string;
+  severity: string;
+  body: string;
+  traceId: string;
+  attributes: Record<string, unknown>;
+  recordedAt: string;
+}
+
 export interface SyncedBrainTask {
   taskId: string;
   title: string;
@@ -105,6 +121,8 @@ export interface ControlPlaneStore {
   listWebhookDeliveries(limit?: number): WebhookDeliveryRecord[];
   saveOtelSpans(spans: OtelSpanRecord[]): void;
   saveOtelMetrics(metrics: OtelMetricRecord[]): void;
+  saveOtelLogs(logs: OtelLogRecord[]): void;
+  listOtelLogs(limit?: number): OtelLogRecord[];
   getDxSummary(): {
     totalSpans: number;
     errorSpans: number;
@@ -190,6 +208,49 @@ export function validateRedirectUri(rawUri: string): boolean {
 
 export function computePkceS256(codeVerifier: string): string {
   return base64UrlEncode(crypto.createHash('sha256').update(codeVerifier, 'utf8').digest());
+}
+
+/**
+ * The name of a severity, from the number the standard carries.
+ *
+ * The numbers are the ones the standard of the severity defines, from
+ * TRACE at 1 to FATAL at 24.
+ */
+export function severityName(severityNumber?: number): string {
+  switch (severityNumber) {
+    case 1:
+    case 2:
+      return 'TRACE';
+    case 3:
+    case 4:
+      return 'DEBUG';
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+      return 'INFO';
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+      return 'WARN';
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+      return 'ERROR';
+    case 18:
+    case 19:
+    case 20:
+    case 21:
+    case 22:
+    case 23:
+    case 24:
+      return 'FATAL';
+    default:
+      return 'INFO';
+  }
 }
 
 export function computeWebhookSignature(secret: string, timestamp: string, rawBody: string): string {
@@ -718,6 +779,64 @@ export class CraftControlPlaneEngine {
     return { acceptedMetrics: list.length };
   }
 
+  /**
+   * Reads the logs of OTLP/JSON.
+   *
+   * The contract declares the endpoint of the logs, and it was never
+   * implemented, so the signal was dropped wherever it came from.
+   */
+  ingestOtlpLogs(body: {
+    resourceLogs?: Array<{
+      resource?: { attributes?: Array<{ key: string; value?: { stringValue?: string } }> };
+      scopeLogs?: Array<{
+        logRecords?: Array<{
+          timeUnixNano?: string | number;
+          severityNumber?: number;
+          severityText?: string;
+          body?: { stringValue?: string };
+          traceId?: string;
+          spanId?: string;
+          attributes?: Array<{
+            key: string;
+            value?: { stringValue?: string; intValue?: number; doubleValue?: number };
+          }>;
+        }>;
+      }>;
+    }>;
+  }): { acceptedLogs: number } {
+    const records: OtelLogRecord[] = [];
+    const nowIso = new Date().toISOString();
+
+    for (const rl of body.resourceLogs ?? []) {
+      const svcAttr = rl.resource?.attributes?.find((a) => a.key === 'service.name');
+      const serviceName = svcAttr?.value?.stringValue ?? 'craft-coding-agent';
+
+      for (const sl of rl.scopeLogs ?? []) {
+        for (const lr of sl.logRecords ?? []) {
+          const attrs: Record<string, unknown> = {};
+          for (const a of lr.attributes ?? []) {
+            attrs[a.key] =
+              a.value?.stringValue ?? a.value?.intValue ?? a.value?.doubleValue ?? '';
+          }
+          records.push({
+            id: `lg_${crypto.randomUUID().slice(0, 12)}`,
+            serviceName,
+            severity: lr.severityText ?? severityName(lr.severityNumber),
+            body: lr.body?.stringValue ?? '',
+            traceId: lr.traceId ?? '',
+            attributes: attrs,
+            recordedAt: nowIso,
+          });
+        }
+      }
+    }
+
+    if (records.length > 0) {
+      this.store.saveOtelLogs(records);
+    }
+    return { acceptedLogs: records.length };
+  }
+
   syncBrainTasksPush(tasks: SyncedBrainTask[]) {
     return this.store.upsertBrainTasks(tasks);
   }
@@ -738,6 +857,7 @@ export class InMemoryControlPlaneStore implements ControlPlaneStore {
   private deliveries: WebhookDeliveryRecord[] = [];
   private spans: OtelSpanRecord[] = [];
   private metrics: OtelMetricRecord[] = [];
+  private logs: OtelLogRecord[] = [];
   private brainTasks = new Map<string, SyncedBrainTask>();
 
   saveAuthCode(rec: OidcAuthCodeRecord): void {
@@ -787,6 +907,15 @@ export class InMemoryControlPlaneStore implements ControlPlaneStore {
   saveOtelMetrics(metrics: OtelMetricRecord[]): void {
     this.metrics.unshift(...metrics);
     if (this.metrics.length > 500) this.metrics.length = 500;
+  }
+
+  saveOtelLogs(logs: OtelLogRecord[]): void {
+    this.logs.unshift(...logs);
+    if (this.logs.length > 500) this.logs.length = 500;
+  }
+
+  listOtelLogs(limit = 50): OtelLogRecord[] {
+    return this.logs.slice(0, limit);
   }
 
   getDxSummary() {

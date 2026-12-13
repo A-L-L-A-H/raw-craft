@@ -671,6 +671,28 @@ export function createCraftSdk(config?: CraftSdkConfig) {
           bearerToken: accessToken,
         }
       ),
+    /**
+     * Asks whether a token is still good, and what it carries.
+     *
+     * The document of the discovery named the endpoint, and it was never
+     * implemented, so a resource server had no way of asking.
+     */
+    oidcIntrospectToken: (token: string) =>
+      transport.requestControlPlaneJson<{
+        active: boolean;
+        sub?: string;
+        email?: string;
+        name?: string;
+        role?: string;
+        scope?: string;
+        aud?: string;
+        iss?: string;
+        jti?: string;
+        exp?: number;
+      }>('/oauth/introspect', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      }),
     listWebhookEndpoints: (workspaceId?: string) =>
       transport.requestControlPlaneJson<{ endpoints: WebhookEndpointDto[] }>(
         `/webhooks/endpoints${workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ''}`
@@ -738,6 +760,22 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       transport.requestControlPlaneJson<{ acceptedMetrics: number }>('/v1/metrics', {
         method: 'POST',
         body: JSON.stringify(payload),
+        bearerToken,
+      }),
+    /**
+     * Sends the logs of OTLP/JSON.
+     *
+     * The contract declared the endpoint of the logs, and it was never
+     * implemented, so the signal was dropped wherever it came from.
+     */
+    ingestLogs: (payload: Record<string, unknown>, bearerToken?: string) =>
+      transport.requestControlPlaneJson<{ acceptedLogs: number }>('/v1/logs', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        bearerToken,
+      }),
+    listLogs: (bearerToken?: string) =>
+      transport.requestControlPlaneJson<{ logs: Array<Record<string, unknown>> }>('/v1/logs', {
         bearerToken,
       }),
     pushBrainTasks: (payload: { tasks: SyncedBrainTaskDto[] }, bearerToken?: string) =>
@@ -1194,11 +1232,14 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     oidcExchangeToken: controlPlane.oidcExchangeToken,
     oidcUserinfo: controlPlane.oidcUserinfo,
     oidcRevokeToken: controlPlane.oidcRevokeToken,
+    oidcIntrospectToken: controlPlane.oidcIntrospectToken,
     listWebhookEndpoints: controlPlane.listWebhookEndpoints,
     registerWebhookEndpoint: controlPlane.registerWebhookEndpoint,
     dispatchWebhookEvent: controlPlane.dispatchWebhookEvent,
     listWebhookDeliveries: controlPlane.listWebhookDeliveries,
     getDxSummary: controlPlane.getDxSummary,
+    ingestLogs: controlPlane.ingestLogs,
+    listLogs: controlPlane.listLogs,
     getBrainSyncPull: controlPlane.pullBrainTasks,
     getBrainControlPlaneStatus: controlPlane.getBrainStatus,
     syncLocalBrainToControlPlane: controlPlane.syncLocalBrain,

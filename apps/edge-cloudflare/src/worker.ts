@@ -308,6 +308,39 @@ export default {
         return json({ revoked: true, jti: claims.jti });
       }
 
+      // The introspection of a token.
+      //
+      // The document of the discovery names the endpoint, and it was never
+      // implemented, so a resource server had no way of asking whether a
+      // token is still good.
+      if (request.method === 'POST' && url.pathname === '/oauth/introspect') {
+        const body = (await request.json().catch(() => ({}))) as { token?: string };
+        const token = String(body.token ?? '').trim();
+        if (!token) {
+          return json({ error: 'invalid_request', error_description: 'A token is required.' }, 400);
+        }
+        const claims = await verifyTokenWithRevocation(token);
+        if (!claims) {
+          // The standard says a token that is not good is not an error, it
+          // is an answer that says the token is not active.
+          return json({ active: false });
+        }
+        return json({
+          active: true,
+          sub: claims.sub,
+          email: claims.email,
+          name: claims.name,
+          role: claims.role,
+          scope: claims.scope,
+          aud: claims.aud,
+          iss: claims.iss,
+          jti: claims.jti,
+          iat: claims.iat,
+          exp: claims.exp,
+          token_type: 'Bearer',
+        });
+      }
+
       // 3. Inbound Webhooks (authenticated via HMAC-SHA256 signature)
       if (request.method === 'POST' && url.pathname.startsWith('/webhooks/inbound/')) {
         const source = url.pathname.slice('/webhooks/inbound/'.length) || 'external';
@@ -558,6 +591,30 @@ export default {
       if (request.method === 'GET' && url.pathname === '/v1/dx/summary') {
         const summary = d1Store ? await d1Store.getDxSummary() : engine.store.getDxSummary();
         return json(summary);
+      }
+
+      // The logs of OTLP/JSON. The contract declares the endpoint, and it
+      // was never implemented, so the signal was dropped.
+      if (request.method === 'POST' && url.pathname === '/v1/logs') {
+        const body = (await request.json()) as Parameters<typeof engine.ingestOtlpLogs>[0];
+        if (!d1Store) {
+          return json(engine.ingestOtlpLogs(body), 202);
+        }
+        // The records are read by the engine and then written to the
+        // database, so both stores read a log the same way.
+        const tempMem = new InMemoryControlPlaneStore();
+        const parserEngine = new CraftControlPlaneEngine({ store: tempMem });
+        parserEngine.ingestOtlpLogs(body);
+        const logs = tempMem.listOtelLogs(500);
+        if (logs.length > 0) await d1Store.saveOtelLogs(logs);
+        return json({ acceptedLogs: logs.length }, 202);
+      }
+
+      if (request.method === 'GET' && url.pathname === '/v1/logs') {
+        const logs = d1Store
+          ? await d1Store.listOtelLogs(50)
+          : engine.store.listOtelLogs(50);
+        return json({ logs });
       }
 
       // 6. Coding Agent Brain Task Sync (HLC)

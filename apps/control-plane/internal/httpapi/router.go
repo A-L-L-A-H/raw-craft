@@ -204,6 +204,38 @@ func (s *Server) registerRoutes() {
 		s.oidc.Revoke(claims.Jti)
 		writeJSON(w, http.StatusOK, map[string]any{"revoked": true, "jti": claims.Jti})
 	})
+	// The introspection of a token.
+	//
+	// The document of the discovery names the endpoint, and it was never
+	// implemented, so a resource server had no way of asking whether a
+	// token is still good.
+	s.mux.HandleFunc("POST /api/control-plane/oauth/introspect", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Token string `json:"token"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+			return
+		}
+		if strings.TrimSpace(req.Token) == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "a token is required"})
+			return
+		}
+		claims, err := s.oidc.VerifyJWT(req.Token)
+		if err != nil || claims == nil {
+			// The standard says a token that is not good is not an error, it
+			// is an answer that says the token is not active.
+			writeJSON(w, http.StatusOK, map[string]any{"active": false})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"active": true,
+			"sub":    claims.Sub, "email": claims.Email, "name": claims.Name,
+			"role": claims.Role, "scope": claims.Scope, "aud": claims.Aud,
+			"iss": claims.Iss, "jti": claims.Jti, "iat": claims.Iat, "exp": claims.Exp,
+			"token_type": "Bearer",
+		})
+	})
 
 	// 2. SSRF-Guarded HMAC-SHA256 Webhook Hub
 	s.mux.HandleFunc("POST /api/control-plane/webhooks/endpoints", func(w http.ResponseWriter, r *http.Request) {
@@ -313,6 +345,28 @@ func (s *Server) registerRoutes() {
 		}
 		accepted := s.otel.IngestMetrics(req.Metrics)
 		writeJSON(w, http.StatusAccepted, map[string]any{"acceptedMetrics": accepted})
+	})
+	// The logs of OTLP/JSON. The contract declares the endpoint, and it
+	// was never implemented, so the signal was dropped.
+	s.mux.HandleFunc("POST /api/control-plane/v1/logs", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
+		var payload map[string]any
+		if err := json.NewDecoder(io.LimitReader(r.Body, 4<<20)).Decode(&payload); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid logs JSON"})
+			return
+		}
+		accepted := s.otel.IngestLogs(payload)
+		writeJSON(w, http.StatusAccepted, map[string]any{"acceptedLogs": accepted})
+	})
+	s.mux.HandleFunc("GET /api/control-plane/v1/logs", func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := s.authenticate(r); !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"logs": s.otel.ListLogs(50)})
 	})
 	s.mux.HandleFunc("GET /api/control-plane/v1/dx/summary", func(w http.ResponseWriter, r *http.Request) {
 		// The spans of the workspace are its own business, so a caller has

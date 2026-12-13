@@ -1144,6 +1144,14 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       jti: z.string(),
     }),
   },
+  'POST /api/control-plane/oauth/introspect': {
+    method: 'POST',
+    path: '/api/control-plane/oauth/introspect',
+    body: z.object({ token: z.string().min(1) }),
+    response: z.looseObject({
+      active: z.boolean(),
+    }),
+  },
   'POST /api/control-plane/webhooks/endpoints': {
     method: 'POST',
     path: '/api/control-plane/webhooks/endpoints',
@@ -1209,6 +1217,23 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     path: '/api/control-plane/v1/dx/summary',
     response: z.looseObject({
       edgeUpstreamConfigured: z.boolean(),
+    }),
+  },
+  'POST /api/control-plane/v1/logs': {
+    method: 'POST',
+    path: '/api/control-plane/v1/logs',
+    body: z.looseObject({
+      resourceLogs: z.array(AnyRecord).optional(),
+    }),
+    response: z.looseObject({
+      acceptedLogs: z.number().int().nonnegative(),
+    }),
+  },
+  'GET /api/control-plane/v1/logs': {
+    method: 'GET',
+    path: '/api/control-plane/v1/logs',
+    response: z.looseObject({
+      logs: z.array(AnyRecord),
     }),
   },
   'POST /api/control-plane/v1/brain/sync/push': {

@@ -73,6 +73,16 @@ CREATE TABLE IF NOT EXISTS otel_metrics (
   recorded_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS otel_logs (
+  id TEXT PRIMARY KEY,
+  service_name TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'INFO',
+  body TEXT NOT NULL DEFAULT '',
+  trace_id TEXT NOT NULL DEFAULT '',
+  attributes_json TEXT NOT NULL DEFAULT '{}',
+  recorded_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS brain_synced_tasks (
   task_id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
