@@ -149,6 +149,7 @@ func (h *Hub) ListEndpoints(workspaceID string) []Endpoint {
 
 // dispatchTimeout bounds one attempt to deliver a webhook.
 const dispatchTimeout = 10 * time.Second
+
 // dispatchClient is the client the deliveries are made with.
 //
 // It is a variable so a test may trust the certificate of a server of its
