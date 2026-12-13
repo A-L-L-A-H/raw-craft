@@ -48,7 +48,10 @@ pub async fn work_items_patch(
     format::json(json!({ "id": id, "item": body }))
 }
 
-pub async fn work_items_delete(Path(id): Path<String>, _ctx: State<AppContext>) -> Result<Response> {
+pub async fn work_items_delete(
+    Path(id): Path<String>,
+    _ctx: State<AppContext>,
+) -> Result<Response> {
     format::json(json!({ "id": id, "ok": true }))
 }
 
@@ -78,10 +81,16 @@ pub async fn notifications_read_all(_ctx: State<AppContext>) -> Result<Response>
 pub fn routes() -> Routes {
     Routes::new()
         .add("/workspaces", get(workspaces_list))
-        .add("/workspaces/:id/settings", get(settings_get).patch(settings_patch))
+        .add(
+            "/workspaces/:id/settings",
+            get(settings_get).patch(settings_patch),
+        )
         .add("/nexus/events", get(nexus_list).post(nexus_emit))
         .add("/work-items", get(work_items_list).post(work_items_create))
-        .add("/work-items/:id", patch(work_items_patch).delete(work_items_delete))
+        .add(
+            "/work-items/:id",
+            patch(work_items_patch).delete(work_items_delete),
+        )
         .add("/work-items/:id/handoff", post(work_items_handoff))
         .add("/notifications", get(notifications_list))
         .add("/notifications/:id/read", patch(notifications_read))

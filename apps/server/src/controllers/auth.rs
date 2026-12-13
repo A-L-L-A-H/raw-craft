@@ -1,44 +1,321 @@
+use crate::db::auth::{self, AuthError};
+use crate::db::entities::craft_users::Entity as CraftUsers;
+use axum::http::HeaderMap;
 use loco_rs::prelude::*;
+use sea_orm::entity::prelude::{ColumnTrait, EntityTrait, QueryFilter};
 use serde_json::{json, Value};
 
-pub async fn demo_users(State(_ctx): State<AppContext>) -> Result<Response> {
-    format::json(json!({ "users": [] }))
+fn auth_error_message(error: &AuthError) -> &'static str {
+    match error {
+        AuthError::InvalidCredentials => "Invalid email or password.",
+        AuthError::UnknownUser => "That operator account was not found.",
+        AuthError::InvalidSession => "The session is expired or revoked.",
+        AuthError::AlreadyClaimed => "Workspace Admin has already been claimed.",
+    }
 }
 
+/// The demo operators the workspace offers for a quick sign-in.
+pub async fn demo_users(State(ctx): State<AppContext>) -> Result<Response> {
+    let users = CraftUsers::find()
+        .filter(<CraftUsers as EntityTrait>::Column::IsDemo.eq(1))
+        .all(&ctx.db)
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?;
+
+    let listed: Vec<Value> = users
+        .into_iter()
+        .map(|user| {
+            json!({
+                "id": user.id,
+                "email": user.email,
+                "name": user.name,
+                "title": user.title,
+                "avatarUrl": user.avatar_url,
+                "bio": user.bio,
+            })
+        })
+        .collect();
+
+    format::json(json!({ "users": listed }))
+}
+
+/// Signs a demo operator in and issues a session.
 pub async fn demo_login(
-    State(_ctx): State<AppContext>,
+    State(ctx): State<AppContext>,
     Json(body): Json<Value>,
 ) -> Result<Response> {
-    format::json(json!({ "token": "loco-demo-token", "userId": body.get("userId") }))
+    let user_id = body
+        .get("userId")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if user_id.is_empty() {
+        return format::json(json!({
+            "error": "A demo operator id is required.",
+            "code": "AUTH_DEMO_OPERATOR_REQUIRED",
+        }));
+    }
+
+    let user = CraftUsers::find_by_id(user_id.to_string())
+        .filter(<CraftUsers as EntityTrait>::Column::IsDemo.eq(1))
+        .one(&ctx.db)
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?;
+
+    let Some(user) = user else {
+        return format::json(json!({
+            "error": "Selected demo operator was not found.",
+            "code": "AUTH_DEMO_OPERATOR_NOT_FOUND",
+        }));
+    };
+
+    let token = auth::issue_session(&ctx.db, &user.id, "Demo Sign-In")
+        .await
+        .map_err(|err| Error::Message(auth_error_message(&err).to_string()))?;
+
+    format::json(json!({
+        "token": token,
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "name": user.name,
+            "title": user.title,
+            "avatarUrl": user.avatar_url,
+            "bio": user.bio,
+        },
+    }))
 }
 
-pub async fn register(
-    State(_ctx): State<AppContext>,
-    Json(body): Json<Value>,
-) -> Result<Response> {
-    format::json(json!({ "registered": true, "email": body.get("email") }))
+/// Registers a workspace operator.
+pub async fn register(State(ctx): State<AppContext>, Json(body): Json<Value>) -> Result<Response> {
+    let email = body
+        .get("email")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let name = body.get("name").and_then(Value::as_str).unwrap_or_default();
+    let password = body
+        .get("password")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+
+    if email.is_empty() || name.is_empty() || password.is_empty() {
+        return format::json(json!({
+            "error": "An email, a name and a password are required.",
+            "code": "AUTH_INVALID_REGISTRATION",
+        }));
+    }
+
+    let existing = CraftUsers::find()
+        .filter(<CraftUsers as EntityTrait>::Column::Email.eq(email))
+        .one(&ctx.db)
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?;
+    if existing.is_some() {
+        return format::json(json!({
+            "error": "An operator with that email already exists.",
+            "code": "AUTH_EMAIL_TAKEN",
+        }));
+    }
+
+    let id = format!("usr-{}", auth::random_token(6));
+    let hash = auth::hash_password(password);
+    let now = auth::now_iso();
+
+    let record = crate::db::entities::craft_users::ActiveModel {
+        id: sea_orm::ActiveValue::Set(id.clone()),
+        email: sea_orm::ActiveValue::Set(email.to_string()),
+        name: sea_orm::ActiveValue::Set(name.to_string()),
+        title: sea_orm::ActiveValue::Set(
+            body.get("title")
+                .and_then(Value::as_str)
+                .unwrap_or("Workspace Operator")
+                .to_string(),
+        ),
+        avatar_url: sea_orm::ActiveValue::Set(String::new()),
+        bio: sea_orm::ActiveValue::Set(String::new()),
+        password_hash: sea_orm::ActiveValue::Set(hash),
+        is_demo: sea_orm::ActiveValue::Set(0),
+        created_at: sea_orm::ActiveValue::Set(now),
+    };
+    record
+        .insert(&ctx.db)
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?;
+
+    format::json(json!({ "registered": true, "id": id, "email": email }))
 }
 
-pub async fn login(
-    State(_ctx): State<AppContext>,
-    Json(body): Json<Value>,
-) -> Result<Response> {
-    format::json(json!({ "authenticated": true, "email": body.get("email") }))
+/// Signs an operator in with a password.
+pub async fn login(State(ctx): State<AppContext>, Json(body): Json<Value>) -> Result<Response> {
+    let email = body
+        .get("email")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let password = body
+        .get("password")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+
+    let user = CraftUsers::find()
+        .filter(<CraftUsers as EntityTrait>::Column::Email.eq(email))
+        .one(&ctx.db)
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?;
+
+    let Some(user) = user else {
+        // The same answer for an unknown account and a wrong password, so the
+        // response does not reveal which accounts exist.
+        return format::json(json!({
+            "error": "Invalid email or password.",
+            "code": "AUTH_INVALID_CREDENTIALS",
+        }));
+    };
+
+    if !auth::verify_password(password, &user.password_hash) {
+        return format::json(json!({
+            "error": "Invalid email or password.",
+            "code": "AUTH_INVALID_CREDENTIALS",
+        }));
+    }
+
+    let token = auth::issue_session(&ctx.db, &user.id, "Password Verified Session")
+        .await
+        .map_err(|err| Error::Message(auth_error_message(&err).to_string()))?;
+
+    format::json(json!({
+        "token": token,
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "name": user.name,
+            "title": user.title,
+            "avatarUrl": user.avatar_url,
+            "bio": user.bio,
+        },
+    }))
 }
 
-pub async fn logout(State(_ctx): State<AppContext>) -> Result<Response> {
+/// Revokes the session the caller presents.
+pub async fn logout(State(ctx): State<AppContext>, headers: HeaderMap) -> Result<Response> {
+    if let Some(token) = bearer_token(&headers) {
+        auth::revoke_session(&ctx.db, &token)
+            .await
+            .map_err(|err| Error::Message(auth_error_message(&err).to_string()))?;
+    }
     format::json(json!({ "ok": true }))
 }
 
-pub async fn me(State(_ctx): State<AppContext>) -> Result<Response> {
-    format::json(json!({ "user": null, "sessions": [] }))
+/// Reads the session the caller presents.
+pub async fn me(State(ctx): State<AppContext>, headers: HeaderMap) -> Result<Response> {
+    let Some(token) = bearer_token(&headers) else {
+        return format::json(json!({
+            "error": "Authentication required.",
+            "code": "AUTH_SESSION_REQUIRED",
+        }));
+    };
+
+    let Some((user_id, _)) = auth::read_session(&ctx.db, &token)
+        .await
+        .map_err(|err| Error::Message(auth_error_message(&err).to_string()))?
+    else {
+        return format::json(json!({
+            "error": "The session is expired or revoked.",
+            "code": "AUTH_SESSION_INVALID",
+        }));
+    };
+
+    let Some(user) = CraftUsers::find_by_id(user_id)
+        .one(&ctx.db)
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?
+    else {
+        return format::json(json!({
+            "error": "The session is expired or revoked.",
+            "code": "AUTH_SESSION_INVALID",
+        }));
+    };
+
+    let sessions = auth::list_sessions(&ctx.db, &user.id, &token)
+        .await
+        .map_err(|err| Error::Message(auth_error_message(&err).to_string()))?;
+
+    format::json(json!({
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "name": user.name,
+            "title": user.title,
+            "avatarUrl": user.avatar_url,
+            "bio": user.bio,
+        },
+        "sessions": sessions,
+    }))
 }
 
+/// Updates the profile of the signed-in operator.
 pub async fn update_profile(
-    State(_ctx): State<AppContext>,
+    State(ctx): State<AppContext>,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Response> {
+    let Some(token) = bearer_token(&headers) else {
+        return format::json(json!({
+            "error": "Authentication required.",
+            "code": "AUTH_SESSION_REQUIRED",
+        }));
+    };
+
+    let Some((user_id, _)) = auth::read_session(&ctx.db, &token)
+        .await
+        .map_err(|err| Error::Message(auth_error_message(&err).to_string()))?
+    else {
+        return format::json(json!({
+            "error": "The session is expired or revoked.",
+            "code": "AUTH_SESSION_INVALID",
+        }));
+    };
+
+    let Some(user) = CraftUsers::find_by_id(user_id)
+        .one(&ctx.db)
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?
+    else {
+        return format::json(json!({
+            "error": "The session is expired or revoked.",
+            "code": "AUTH_SESSION_INVALID",
+        }));
+    };
+
+    let mut record = sea_orm::IntoActiveModel::into_active_model(user);
+    if let Some(name) = body.get("name").and_then(Value::as_str) {
+        record.name = sea_orm::ActiveValue::Set(name.to_string());
+    }
+    if let Some(title) = body.get("title").and_then(Value::as_str) {
+        record.title = sea_orm::ActiveValue::Set(title.to_string());
+    }
+    if let Some(bio) = body.get("bio").and_then(Value::as_str) {
+        record.bio = sea_orm::ActiveValue::Set(bio.to_string());
+    }
+    if let Some(avatar) = body.get("avatarUrl").and_then(Value::as_str) {
+        record.avatar_url = sea_orm::ActiveValue::Set(avatar.to_string());
+    }
+
+    record
+        .update(&ctx.db)
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?;
+
     format::json(json!({ "updated": true, "profile": body }))
+}
+
+/// Reads the bearer token of the request headers.
+fn bearer_token(headers: &HeaderMap) -> Option<String> {
+    let header = headers.get("authorization")?.to_str().ok()?;
+    let token = header.strip_prefix("Bearer ")?.trim();
+    if token.is_empty() {
+        None
+    } else {
+        Some(token.to_string())
+    }
 }
 
 pub fn routes() -> Routes {

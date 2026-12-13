@@ -3,6 +3,7 @@ use loco_rs::{
     app::{AppContext, Hooks, Initializer},
     bgworker::Queue,
     boot::{create_app, BootResult, StartMode},
+    config::Config,
     controller::AppRoutes,
     environment::Environment,
     task::Tasks,
@@ -10,9 +11,9 @@ use loco_rs::{
 };
 use std::path::Path;
 
-pub mod controllers;
-pub mod domain;
+use crate::db::migrator::Migrator;
 
+#[derive(Debug)]
 pub struct App;
 
 #[async_trait]
@@ -25,19 +26,23 @@ impl Hooks for App {
         env!("CARGO_PKG_VERSION").to_string()
     }
 
-    async fn boot(mode: StartMode, environment: &Environment) -> Result<BootResult> {
-        create_app::<Self>(mode, environment).await
+    async fn boot(
+        mode: StartMode,
+        environment: &Environment,
+        config: Config,
+    ) -> Result<BootResult> {
+        create_app::<Self, Migrator>(mode, environment, config).await
     }
 
     fn routes(_ctx: &AppContext) -> AppRoutes {
         AppRoutes::with_default_routes()
             .prefix("/api")
-            .add_route(controllers::health::routes())
-            .add_route(controllers::meta::routes())
-            .add_route(controllers::auth::routes())
-            .add_route(controllers::addons::routes())
-            .add_route(controllers::orm::routes())
-            .add_route(controllers::workspaces::routes())
+            .add_route(crate::controllers::health::routes())
+            .add_route(crate::controllers::meta::routes())
+            .add_route(crate::controllers::auth::routes())
+            .add_route(crate::controllers::addons::routes())
+            .add_route(crate::controllers::orm::routes())
+            .add_route(crate::controllers::workspaces::routes())
     }
 
     async fn initializers(_ctx: &AppContext) -> Result<Vec<Box<dyn Initializer>>> {

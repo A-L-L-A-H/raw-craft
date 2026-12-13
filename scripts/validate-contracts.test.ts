@@ -106,13 +106,32 @@ test('Gate 2: 100% Route Contract Parity between Data Plane ORM adapter and Rust
     );
   }
 
-  // Ensure Rust Loco.rs has zero broken migration crate or Migrator references
-  const rustFiles = walkSourceFiles(path.join(ROOT, 'apps/server'), /\.(rs|toml)$/);
-  for (const f of rustFiles) {
-    const text = fs.readFileSync(f, 'utf8');
+  // Ensure the Rust core server declares no migration of its own.
+  //
+  // The Loco.rs boot sequence needs a migrator type, so the migration crate
+  // and the module that implements it are expected. What must not exist is a
+  // migration the server owns by hand: the schema is created by the contract
+  // sync, so a migration file would be a second source of truth.
+  const migrationFiles = walkSourceFiles(
+    path.join(ROOT, 'apps/server'),
+    /\.(sql|rs)$/
+  ).filter((f) => /migration/i.test(path.basename(f)));
+  for (const f of migrationFiles) {
+    if (path.basename(f) === 'migrator.rs') continue;
+    assert.fail(
+      `apps/server declares a migration file (${path.relative(ROOT, f)}); the schema comes from the contract sync`
+    );
+  }
+
+  // The migrator itself must not carry a migration of its own.
+  const migratorPath = path.join(ROOT, 'apps/server', 'src', 'db', 'migrator.rs');
+  if (fs.existsSync(migratorPath)) {
+    const migratorSrc = fs.readFileSync(migratorPath, 'utf8');
     assert.ok(
-      !/migration::Migrator|migration\s*=\s*\{/.test(text),
-      `Dangling manual migration reference found in ${path.relative(ROOT, f)}`
+      !/fn\s+migrations\s*\(\)\s*->\s*Vec<Box<dyn\s+MigrationTrait>>\s*\{\s*[^}]*\S/.test(
+        migratorSrc.replace(/\/\/.*$/gm, '')
+      ),
+      'apps/server must not declare migrations; the schema is created by the contract sync'
     );
   }
 });

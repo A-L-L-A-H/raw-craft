@@ -9,6 +9,7 @@ members = [
     "crates/craft-graph",
     "crates/craft-audit",
     "crates/craft-brain-core",
+    "apps/server",
     "apps/server/compute-rust",
     "apps/coding-agent/rust-tui",
     "apps/desktop/src-tauri",
