@@ -1,16 +1,20 @@
 # CRAFT Enterprise Polyglot Ownership
 #
-# The owners are the handles recorded in contracts/workspace-registry.json. A
-# handle that does not resolve to a team or a member is ignored by GitHub, so
-# the people who can actually review are named directly until the teams exist.
+# The owners are the handles recorded in contracts/workspace-registry.json. The
+# organisation has no teams yet, so the people who can actually review are
+# named directly. A handle that does not resolve is ignored by GitHub, so the
+# teams are listed as they are created, without breaking the rule meanwhile.
+#
+# When a team exists under the matching name, replace the member handle with
+# the team handle.
 
-/contracts/               @bjo163 @A-L-L-A-H/team-forge-loom
-/Cargo.toml               @bjo163 @A-L-L-A-H/team-rust-core
-/crates/                  @bjo163 @A-L-L-A-H/team-rust-core
-/apps/edge-cloudflare/    @bjo163 @A-L-L-A-H/team-edge-platform @A-L-L-A-H/team-security
-/apps/server/             @bjo163 @A-L-L-A-H/team-rust-core
-/apps/coding-agent/       @bjo163 @A-L-L-A-H/team-forge-loom
-/brain/                   @bjo163 @A-L-L-A-H/team-forge-loom
-/.github/                 @bjo163 @A-L-L-A-H/team-platform
-/apps/web/                @bjo163 @A-L-L-A-H/team-world-ui
-/packages/                @bjo163 @A-L-L-A-H/platform-architecture
+/contracts/               @bjo163 @The-Batteries
+/Cargo.toml               @bjo163 @The-Batteries
+/crates/                  @bjo163 @The-Batteries
+/apps/edge-cloudflare/    @bjo163 @The-Batteries
+/apps/server/             @bjo163 @The-Batteries
+/apps/coding-agent/       @bjo163 @The-Batteries
+/brain/                   @bjo163 @The-Batteries
+/.github/                 @bjo163 @The-Batteries
+/apps/web/                @bjo163 @The-Batteries
+/packages/                @bjo163 @The-Batteries
