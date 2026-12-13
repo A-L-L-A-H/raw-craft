@@ -5,6 +5,7 @@ edition = "2021"
 description = "CRAFT Modular Monolith API (Loco.rs + Odoo-Style Declarative Auto-Sync ORM)"
 
 [dependencies]
+craft-contracts.workspace = true
 loco-rs = { version = "0.14", default-features = false, features = ["bg_sqlt", "with-db", "cli"] }
 sea-orm = { version = "1.1", features = ["sqlx-sqlite", "sqlx-postgres", "runtime-tokio-rustls", "macros"] }
 sea-orm-migration = { version = "1.1", features = ["sqlx-sqlite", "runtime-tokio-rustls"] }
@@ -12,8 +13,10 @@ axum = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+thiserror = "2"
 tokio = { version = "1", features = ["full"] }
 chrono = { version = "0.4", features = ["serde"] }
+scrypt.workspace = true
 tracing = "0.1"
 async-trait = "0.1"
 

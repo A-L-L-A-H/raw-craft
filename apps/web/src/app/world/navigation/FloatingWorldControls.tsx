@@ -30,7 +30,7 @@ import { useTranslation } from '@craft/ts-addon-i18n';
 import type { AuthUserRecord, ContinentId, WorkspaceRecord } from '@craft/kernel';
 import type { IdentityStatusDto } from '@craft/sdk';
 import { resolveSpineSection } from '@craft/kernel';
-import { CraftCrownMark } from '@craft/ui';
+import { CraftCrownMark, CraftIconButton } from '@craft/ui';
 
 interface FloatingWorldControlsProps {
   pathname: string;
@@ -632,6 +632,12 @@ export function FloatingWorldControls({
   );
 }
 
+/**
+ * The icon button of the heads-up display.
+ *
+ * It is the shared one, so the control looks the same everywhere it
+ * appears and the badge and the active state behave the same way.
+ */
 function HudIconButton({
   label,
   active,
@@ -646,25 +652,20 @@ function HudIconButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
+    <CraftIconButton
+      label={label}
+      active={active}
+      badge={badge}
+      size="compact"
       onClick={onClick}
-      aria-label={label}
-      aria-pressed={active}
-      title={label}
-      className={`relative w-8 h-8 border flex items-center justify-center transition-colors cursor-pointer ${
+      className={
         active
           ? 'bg-slate-ink text-acid border-acid'
           : 'bg-charcoal hover:bg-slate-ink text-warm border-slate-line hover:border-signal'
-      }`}
+      }
     >
       {children}
-      {badge !== undefined ? (
-        <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 bg-signal text-ink font-mono text-[9.5px] font-extrabold flex items-center justify-center border border-ink tabular-nums">
-          {badge}
-        </span>
-      ) : null}
-    </button>
+    </CraftIconButton>
   );
 }
 

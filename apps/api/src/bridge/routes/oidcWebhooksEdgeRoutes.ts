@@ -98,6 +98,20 @@ export function registerOidcWebhooksEdgeRoutes(
     });
   });
 
+  // The revocation of an access token.
+  //
+  // The control plane had this route and the data plane did not, so a
+  // caller that wanted to end a session had no way to ask for it.
+  fastify.post('/api/control-plane/oauth/revoke', (req, reply) => {
+    const token = getBearer(req);
+    const claims = token ? engine.verifyJwt(token) : null;
+    if (!claims) {
+      return reply.code(401).send({ error: 'Invalid or expired OIDC access token.' });
+    }
+    store.revokeToken(claims.jti);
+    return reply.send({ revoked: true, jti: claims.jti });
+  });
+
   // 2. CENTRALIZED HMAC-SHA256 WEBHOOK HUB (SSRF-Guarded)
   fastify.post('/api/control-plane/webhooks/endpoints', async (req, reply) => {
     const caller = resolveCaller(req);

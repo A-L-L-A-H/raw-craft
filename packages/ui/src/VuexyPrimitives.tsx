@@ -192,34 +192,6 @@ export function CraftDropdownMenu({
   );
 }
 
-export function CraftTooltip({
-  content,
-  children,
-}: {
-  content: string;
-  children: React.ReactNode;
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <span
-      className="relative inline-flex items-center"
-      onMouseEnter={() => setVisible(true)}
-      onMouseLeave={() => setVisible(false)}
-      onFocus={() => setVisible(true)}
-      onBlur={() => setVisible(false)}
-    >
-      {children}
-      {visible && content ? (
-        <span
-          role="tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-40 px-2.5 py-1 bg-ink text-warm border border-ink font-mono text-[11px] whitespace-nowrap craft-ink-shadow-sm"
-        >
-          {content}
-        </span>
-      ) : null}
-    </span>
-  );
-}
 
 export interface StepperStep {
   id: string;

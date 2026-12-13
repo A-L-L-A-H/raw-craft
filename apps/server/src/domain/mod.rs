@@ -54,9 +54,7 @@ pub struct NexusEventPayload {
     pub summary: String,
 }
 
-/// Declarative Odoo-style model auto-sync descriptor (zero manual SQL migration files).
+/// The mode the kernel runs in.
 pub mod orm_sync {
     pub const KERNEL_MODE: &str = "odoo-style-orm-auto-sync";
-    pub const DEFAULT_MODELS_COUNT: usize = 127;
-    pub const DEFAULT_ADDONS_COUNT: usize = 101;
 }

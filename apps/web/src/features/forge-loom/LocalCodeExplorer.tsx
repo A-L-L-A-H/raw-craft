@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileCode2, Folder, GitPullRequest, Pin, Search } from 'lucide-react';
 import { craftApi } from '@craft/sdk';
-import { CraftButton } from '@craft/ui';
+import {
+  CraftButton,
+  CraftTextarea,
+} from '@craft/ui';
 
 interface LocalCodeExplorerProps {
   pinnedFiles: string[];
@@ -260,7 +263,7 @@ export function LocalCodeExplorer({
                   <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
                     Exact Existing Snippet
                   </span>
-                  <textarea
+                  <CraftTextarea
                     rows={3}
                     required
                     value={oldSnippet}
@@ -273,7 +276,7 @@ export function LocalCodeExplorer({
                   <span className="font-mono text-[10px] uppercase text-[var(--craft-muted)]">
                     Replacement Snippet
                   </span>
-                  <textarea
+                  <CraftTextarea
                     rows={3}
                     required
                     value={newSnippet}

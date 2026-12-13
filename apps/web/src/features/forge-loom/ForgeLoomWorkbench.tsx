@@ -125,6 +125,9 @@ export function ForgeLoomWorkbench({ onNotify }: { onNotify: (msg: string) => vo
         setLiveEvents((prev) => [normalized, ...prev].slice(0, 20));
         if (
           parsed.type === 'session.completed' ||
+          // A session frame names the status of the session it started or
+          // finished, and the panels read that status from the server.
+          parsed.type === 'session.status' ||
           parsed.type === 'patch.staged' ||
           parsed.type === 'patch.approved' ||
           parsed.type === 'patch.rolled_back' ||

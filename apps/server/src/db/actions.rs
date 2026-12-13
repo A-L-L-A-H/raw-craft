@@ -1,0 +1,452 @@
+//! The declarative actions of the workspace.
+//!
+//! A model declares the actions it offers, and the engine carries them out:
+//! advancing a record to its next stage, resolving it, flipping a flag or
+//! raising a measure. The actions a world declares are the actions its
+//! records carry, so the server answers with the same effect the data plane
+//! produces.
+
+use crate::db::orm::{OrmEngine, OrmError};
+use serde_json::{json, Value};
+use thiserror::Error;
+
+/// The error an action can fail with.
+#[derive(Debug, Error)]
+pub enum ActionError {
+    #[error("the action could not be carried out: {0}")]
+    Orm(#[from] OrmError),
+    #[error("action \"{0}\" is not supported on model \"{1}\".")]
+    Unsupported(String, String),
+}
+
+/// The record an action works on.
+struct ActionContext {
+    record: serde_json::Map<String, Value>,
+}
+
+/// The stage of a model.
+///
+/// The stage of a record is the first selection field of the model that holds
+/// more than one value, which is the stage the model declares.
+fn stage_field(model: &craft_contracts::ModelContract) -> Option<String> {
+    // The stage of a record is the field that carries the life of the
+    // record. The names are looked at first, because a model may declare
+    // more than one selection and only one of them is the stage.
+    const STAGE_NAMES: [&str; 4] = ["stage", "status", "phase", "pipeline"];
+
+    for name in STAGE_NAMES {
+        if let Some(def) = model.fields.get(name) {
+            if def.field_type == "selection" && def.options.len() > 1 {
+                return Some((*name).to_string());
+            }
+        }
+    }
+
+    // A model that names its stage in another way still has one: the first
+    // selection that holds more than one value.
+    model
+        .fields
+        .iter()
+        .find(|(_, def)| def.field_type == "selection" && def.options.len() > 1)
+        .or_else(|| {
+            model
+                .fields
+                .iter()
+                .find(|(_, def)| def.field_type == "selection" && !def.options.is_empty())
+        })
+        .map(|(name, _)| name.clone())
+}
+
+/// The values the stage of a model can hold.
+fn stage_options(model: &craft_contracts::ModelContract, field: &str) -> Vec<String> {
+    match model.fields.get(field) {
+        Some(def) => def.options.iter().map(|o| o.value.clone()).collect(),
+        None => Vec::new(),
+    }
+}
+
+/// The answer of an action that changed a record.
+fn answer(
+    model_name: &str,
+    id: &str,
+    action: &str,
+    record: &serde_json::Map<String, Value>,
+) -> Value {
+    json!({
+        "model": model_name,
+        "id": id,
+        "action": action,
+        "record": record,
+    })
+}
+
+/// Runs a declarative action on a record.
+///
+/// The action is looked up in the model the contract records, so an action
+/// that was never declared is refused rather than carried out.
+pub async fn run_declarative_action(
+    engine: &OrmEngine,
+    model_name: &str,
+    id: &str,
+    action: &str,
+    params: &Value,
+    workspace_id: Option<&str>,
+) -> Result<Value, ActionError> {
+    let model = OrmEngine::model(model_name)?;
+    let record = engine
+        .read(model_name, id, workspace_id)
+        .await?
+        .ok_or_else(|| ActionError::Unsupported(action.to_string(), model_name.to_string()))?;
+
+    let context = ActionContext {
+        record: record.clone(),
+    };
+
+    match action {
+        "advance_stage" => advance_stage(engine, &model, id, &context, workspace_id).await,
+        "mark_resolved" => mark_resolved(engine, &model, id, &context, workspace_id).await,
+        "toggle_flag" => toggle_flag(engine, &model, id, &context, workspace_id).await,
+        "bump_metric" => bump_metric(engine, &model, id, &context, workspace_id, params).await,
+        _ => Err(ActionError::Unsupported(
+            action.to_string(),
+            model_name.to_string(),
+        )),
+    }
+}
+
+/// Moves a record to the stage that follows the one it is in.
+async fn advance_stage(
+    engine: &OrmEngine,
+    model: &craft_contracts::ModelContract,
+    id: &str,
+    context: &ActionContext,
+    workspace_id: Option<&str>,
+) -> Result<Value, ActionError> {
+    let model_name = model.name.as_str();
+    let Some(field) = stage_field(model) else {
+        return Err(ActionError::Unsupported(
+            "advance_stage".to_string(),
+            model_name.to_string(),
+        ));
+    };
+    let options = stage_options(model, &field);
+    if options.is_empty() {
+        return Err(ActionError::Unsupported(
+            "advance_stage".to_string(),
+            model_name.to_string(),
+        ));
+    }
+
+    let current = context
+        .record
+        .get(&field)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let index = options.iter().position(|o| o == &current).unwrap_or(0);
+    let next = options[(index + 1) % options.len()].clone();
+
+    let updated = engine
+        .write(
+            model_name,
+            id,
+            &json!({ field.clone(): next.clone() }),
+            workspace_id,
+        )
+        .await?
+        .ok_or_else(|| {
+            ActionError::Unsupported("advance_stage".to_string(), model_name.to_string())
+        })?;
+
+    // The move is recorded as an event on the Nexus, so the other worlds can
+    // see that it happened.
+    record_nexus_move(engine, context, model_name, &next, workspace_id).await;
+
+    Ok(answer(model_name, id, "advance_stage", &updated))
+}
+
+/// Records the move of a record as an event on the Nexus.
+async fn record_nexus_move(
+    engine: &OrmEngine,
+    context: &ActionContext,
+    model_name: &str,
+    stage: &str,
+    workspace_id: Option<&str>,
+) {
+    let from = context
+        .record
+        .get("from_world_slug")
+        .and_then(Value::as_str)
+        .unwrap_or("headquarters")
+        .to_string();
+    let to = context
+        .record
+        .get("to_world_slug")
+        .and_then(Value::as_str)
+        .unwrap_or("headquarters")
+        .to_string();
+
+    let _ = engine
+        .create(
+            "craft.nexus_event",
+            &json!({
+                "workspace_id": workspace_id.unwrap_or("ws-studio-zero"),
+                "from_world_slug": from,
+                "to_world_slug": to,
+                "workflow_code": "A",
+                "event_type": format!("{model_name}.stage_advanced"),
+                "summary": format!("A record moved to {stage}"),
+            }),
+            workspace_id,
+        )
+        .await;
+}
+
+/// Closes a record by moving it to the last stage it can hold.
+async fn mark_resolved(
+    engine: &OrmEngine,
+    model: &craft_contracts::ModelContract,
+    id: &str,
+    _context: &ActionContext,
+    workspace_id: Option<&str>,
+) -> Result<Value, ActionError> {
+    let model_name = model.name.as_str();
+    let Some(field) = stage_field(model) else {
+        return Err(ActionError::Unsupported(
+            "mark_resolved".to_string(),
+            model_name.to_string(),
+        ));
+    };
+    let options = stage_options(model, &field);
+    let Some(last) = options.last().cloned() else {
+        return Err(ActionError::Unsupported(
+            "mark_resolved".to_string(),
+            model_name.to_string(),
+        ));
+    };
+
+    let updated = engine
+        .write(
+            model_name,
+            id,
+            &json!({ field.clone(): last }),
+            workspace_id,
+        )
+        .await?
+        .ok_or_else(|| {
+            ActionError::Unsupported("mark_resolved".to_string(), model_name.to_string())
+        })?;
+
+    Ok(answer(model_name, id, "mark_resolved", &updated))
+}
+
+/// Flips a flag of a record.
+async fn toggle_flag(
+    engine: &OrmEngine,
+    model: &craft_contracts::ModelContract,
+    id: &str,
+    context: &ActionContext,
+    workspace_id: Option<&str>,
+) -> Result<Value, ActionError> {
+    let model_name = model.name.as_str();
+    let Some(field) = model
+        .fields
+        .iter()
+        .find(|(_, def)| def.field_type == "boolean")
+        .map(|(name, _)| name.clone())
+    else {
+        return Err(ActionError::Unsupported(
+            "toggle_flag".to_string(),
+            model_name.to_string(),
+        ));
+    };
+
+    let current = context
+        .record
+        .get(&field)
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let updated = engine
+        .write(
+            model_name,
+            id,
+            &json!({ field.clone(): !current }),
+            workspace_id,
+        )
+        .await?
+        .ok_or_else(|| {
+            ActionError::Unsupported("toggle_flag".to_string(), model_name.to_string())
+        })?;
+
+    Ok(answer(model_name, id, "toggle_flag", &updated))
+}
+
+/// Raises a measure of a record.
+async fn bump_metric(
+    engine: &OrmEngine,
+    model: &craft_contracts::ModelContract,
+    id: &str,
+    context: &ActionContext,
+    workspace_id: Option<&str>,
+    params: &Value,
+) -> Result<Value, ActionError> {
+    let model_name = model.name.as_str();
+    let Some((field, _)) = model
+        .fields
+        .iter()
+        .find(|(_, def)| def.field_type == "integer")
+    else {
+        return Err(ActionError::Unsupported(
+            "bump_metric".to_string(),
+            model_name.to_string(),
+        ));
+    };
+    let field = field.clone();
+    let by = params.get("by").and_then(Value::as_i64).unwrap_or(1);
+    let current = context
+        .record
+        .get(&field)
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+
+    let updated = engine
+        .write(
+            model_name,
+            id,
+            &json!({ field.clone(): current + by }),
+            workspace_id,
+        )
+        .await?
+        .ok_or_else(|| {
+            ActionError::Unsupported("bump_metric".to_string(), model_name.to_string())
+        })?;
+
+    Ok(answer(model_name, id, "bump_metric", &updated))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use crate::db::schema_sync::sync_declarative_models;
+    use craft_contracts::load_models_contract;
+    use sea_orm::Database;
+
+    /// The actions of a model are carried out on the record they name.
+    #[tokio::test]
+    async fn advances_a_record_to_the_stage_that_follows() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let created = engine
+            .create(
+                "craft.work_item",
+                &json!({
+                    "title": "A task",
+                    "destination_slug": "mission-yard",
+                    "kind": "task",
+                    "status": "open",
+                    "priority": "normal",
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+        let id = created
+            .get("id")
+            .and_then(Value::as_str)
+            .expect("the record has an identifier")
+            .to_string();
+
+        let before = created
+            .get("status")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+
+        let answer = run_declarative_action(
+            &engine,
+            "craft.work_item",
+            &id,
+            "advance_stage",
+            &json!({}),
+            Some("ws-studio-zero"),
+        )
+        .await
+        .expect("the action is carried out");
+
+        let after = answer
+            .get("record")
+            .and_then(|r| r.get("status"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        assert_ne!(after, before, "the record moved to another stage");
+        assert_ne!(after, "", "the record landed on a stage that is named");
+    }
+
+    /// An action that the model does not declare is refused.
+    #[tokio::test]
+    async fn refuses_an_action_the_model_does_not_declare() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let created = engine
+            .create(
+                "craft.work_item",
+                &json!({
+                    "title": "A task",
+                    "destination_slug": "mission-yard",
+                    "kind": "task",
+                    "status": "open",
+                    "priority": "normal",
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+        let id = created
+            .get("id")
+            .and_then(Value::as_str)
+            .expect("the record has an identifier")
+            .to_string();
+
+        let result = run_declarative_action(
+            &engine,
+            "craft.work_item",
+            &id,
+            "self_destruct",
+            &json!({}),
+            Some("ws-studio-zero"),
+        )
+        .await;
+        assert!(
+            result.is_err(),
+            "an action that was never declared is refused"
+        );
+    }
+
+    /// The stage of a model is the selection field it declares.
+    #[test]
+    fn the_stage_of_a_model_is_its_selection_field() {
+        let contract = load_models_contract().expect("the contract is readable");
+        let model = craft_contracts::find_model_contract(&contract, "craft.work_item")
+            .expect("the work item model is in the contract");
+
+        let field = stage_field(model).expect("the model declares a stage");
+        assert_eq!(field, "status");
+        let options = stage_options(model, &field);
+        assert!(options.len() > 1, "the stage holds more than one value");
+    }
+}

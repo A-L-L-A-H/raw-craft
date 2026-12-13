@@ -36,7 +36,10 @@ impl Hooks for App {
 
     fn routes(_ctx: &AppContext) -> AppRoutes {
         AppRoutes::with_default_routes()
-            .prefix("/api")
+            // The routes of the core server live under a prefix of their
+            // own, so the data plane can tell them from its own and route
+            // them to the right server.
+            .prefix("/api/core")
             .add_route(crate::controllers::health::routes())
             .add_route(crate::controllers::meta::routes())
             .add_route(crate::controllers::auth::routes())
@@ -59,7 +62,15 @@ impl Hooks for App {
         Ok(())
     }
 
-    async fn seed(_ctx: &AppContext, _base: &Path) -> Result<()> {
+    /// Writes the data the server starts with.
+    ///
+    /// The routes that read the demo operators found nothing, because
+    /// nothing ever wrote them. They are written now, so a server that runs
+    /// on its own has the data its routes read.
+    async fn seed(ctx: &AppContext, _base: &Path) -> Result<()> {
+        crate::db::seed::seed_demo_operators(&ctx.db)
+            .await
+            .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
         Ok(())
     }
 }

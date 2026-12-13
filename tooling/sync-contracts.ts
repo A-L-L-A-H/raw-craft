@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { buildAddonsContract, buildModelsContract } from './build-model-contract.ts';
 import {
   BELLUM_EXPANSION_WORLDS,
   CONTINENTS,
@@ -106,6 +107,19 @@ export function syncContracts(): {
     'universe-99.json': writeCanonicalJson(CONTRACTS_DIR, 'universe-99.json', universePayload),
     'rbac-policies.json': writeCanonicalJson(CONTRACTS_DIR, 'rbac-policies.json', rbacPayload),
     'workflows-a-j.json': writeCanonicalJson(CONTRACTS_DIR, 'workflows-a-j.json', workflowsPayload),
+    // The models are read from the registry, so the contract cannot drift from
+    // what the workspace actually keeps. A server written in another language
+    // reads its schema from here.
+    'models.json': writeCanonicalJson(
+      CONTRACTS_DIR,
+      'models.json',
+      buildModelsContract()
+    ),
+    'addons.json': writeCanonicalJson(
+      CONTRACTS_DIR,
+      'addons.json',
+      buildAddonsContract()
+    ),
   };
 
   for (const staticFile of STATIC_CONTRACTS) {

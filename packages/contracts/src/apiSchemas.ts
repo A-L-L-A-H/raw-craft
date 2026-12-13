@@ -1135,6 +1135,15 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       role: z.string(),
     }),
   },
+  'POST /api/control-plane/oauth/revoke': {
+    method: 'POST',
+    path: '/api/control-plane/oauth/revoke',
+    body: z.object({}).optional(),
+    response: z.looseObject({
+      revoked: z.boolean(),
+      jti: z.string(),
+    }),
+  },
   'POST /api/control-plane/webhooks/endpoints': {
     method: 'POST',
     path: '/api/control-plane/webhooks/endpoints',

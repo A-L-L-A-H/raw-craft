@@ -31,6 +31,7 @@ import {
   type BellumExpansionWorldMeta,
 } from '@craft/kernel';
 import { craftApi } from '@craft/sdk';
+import { useModelRecords } from '@craft/blocks';
 import { craftKernel } from '@craft/addons';
 import {
   canRoleAccessWorld,
@@ -166,11 +167,12 @@ export function ExpansionWorldWorkspace({
   const [newTaskPriority, setNewTaskPriority] = useState<WorkItemRecord['priority']>('high');
   const [emittingPulse, setEmittingPulse] = useState(false);
 
-  const ledgerQuery = useQuery({
-    queryKey: ['orm', modelName, workspaceId],
-    queryFn: () => craftApi.ormSearch(modelName, { workspaceId }),
-    enabled: canRead && Boolean(modelDef),
-  });
+  // The records are read through the shared hook, so the export of this
+  // workspace and the model views of the package see the same records.
+  const ledgerQuery = useModelRecords(
+    canRead && modelDef ? modelName : undefined,
+    workspaceId
+  );
 
   const ledgerRecords = ledgerQuery.data?.records ?? [];
 

@@ -1,7 +1,9 @@
 package httpapi
 
 import (
+	"crypto/rand"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -14,6 +16,31 @@ import (
 	"github.com/craft-universe/craft-control-plane/internal/telemetry"
 	"github.com/craft-universe/craft-control-plane/internal/webhook"
 )
+
+// randomHex returns n random bytes as a hexadecimal string.
+//
+// The pattern is the one the other packages of this control plane use for
+// their identifiers.
+func randomHex(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// requestID returns the identifier of a request.
+//
+// A request that arrives without one is given an identifier of its own, so
+// two requests that happen at the same time can be told apart in the logs
+// and in the traces. The format is the one the Fastify data plane uses, so a
+// request that crosses the two planes carries the same identifier on both
+// sides of the crossing.
+func requestID(incoming string) string {
+	trimmed := strings.TrimSpace(incoming)
+	if trimmed != "" && len(trimmed) <= 64 {
+		return trimmed
+	}
+	return "req_" + randomHex(6)
+}
 
 type Server struct {
 	cfg      config.Config
@@ -39,10 +66,7 @@ func NewServer(cfg config.Config) *Server {
 
 func (s *Server) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		reqID := strings.TrimSpace(r.Header.Get("X-Request-Id"))
-		if reqID == "" {
-			reqID = "cp-go-req"
-		}
+		reqID := requestID(r.Header.Get("X-Request-Id"))
 		w.Header().Set("X-Request-Id", reqID)
 		s.mux.ServeHTTP(w, r)
 	})

@@ -1,15 +1,21 @@
 import type React from 'react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import {
   getWorkflowsForWorld,
+  getWorldAccessPolicy,
   getWorldBySlug,
+  UNIVERSE_WORLDS,
   type UniverseWorldMeta,
   type WorldSlug,
 } from '@craft/kernel';
 import { craftKernel } from '@craft/addons';
-import type { HealthStatus, MetaInfo, ViewSpec } from '@craft/kernel';
-import { CRAFT_COLORS } from '@craft/theme';
+import type { HealthStatus, MetaInfo, NexusEventRecord, ViewSpec } from '@craft/kernel';
+import {
+  CRAFT_COLORS,
+  CRAFT_TOKEN_DESCRIPTIONS,
+  CRAFT_TOKEN_LABELS,
+} from '@craft/theme';
 import { CraftButton, SectionHeader, SegmentedTabs, StatusIndicator } from '@craft/ui';
 import { AddonRegistryManager } from './AddonRegistryManager';
 
@@ -17,6 +23,8 @@ export interface WorldWidgetProps {
   widgetKey: NonNullable<ViewSpec['widgetKey']>;
   world: UniverseWorldMeta;
   workspaceId: string;
+  /** The cross-world events the Nexus recorded, for the widgets that show them. */
+  nexusEvents?: readonly NexusEventRecord[];
   health?: HealthStatus;
   meta?: MetaInfo;
   isHealthError?: boolean;
@@ -73,7 +81,12 @@ export function WorldWidgetRenderer(props: WorldWidgetProps) {
     case 'workshop-studio':
       return <WorkshopStudioWidget />;
     case 'circuit-schematic':
-      return <CircuitSchematicWidget onNavigateWorld={props.onNavigateWorld} />;
+      return (
+        <CircuitSchematicWidget
+          nexusEvents={props.nexusEvents ?? []}
+          onNavigateWorld={props.onNavigateWorld}
+        />
+      );
     case 'portal-diagnostics':
       return (
         <PortalDiagnosticsWidget
@@ -150,29 +163,59 @@ function ArchivePlatesWidget() {
 }
 
 function HqPoliciesWidget() {
-  const policies = [
-    { code: 'POL-01', title: 'Single-Owner World Boundary Charter', owner: 'Headquarters', state: 'Enforced' },
-    { code: 'POL-02', title: 'Human-in-the-Loop Crew Approval Gate', owner: 'Crew District', state: 'Enforced' },
-    { code: 'POL-03', title: 'Zero-Migration Declarative ORM Schema Discipline', owner: 'Garage', state: 'Active' },
-    { code: 'POL-04', title: 'Cross-Continent Freight & Telemetry Audit Trail', owner: 'Guardian Citadel', state: 'Enforced' },
-  ];
+  /**
+   * The governance of the worlds, as the workspace records it.
+   *
+   * The widget used to show four written-down charters with numbers that
+   * named nothing and owners that were not owners of anything. The access
+   * policy of every world is the governance the workspace really enforces, so
+   * that is what is shown.
+   */
+  const policies = useMemo(
+    () =>
+      UNIVERSE_WORLDS.map((world) => {
+        const policy = getWorldAccessPolicy(world.slug);
+        return {
+          code: world.number,
+          title: world.name,
+          owner: policy.authorityOwner,
+          state: policy.sensitivity,
+          rationale: policy.rationale,
+          readRoles: policy.allowedReadRoles,
+          writeRoles: policy.allowedWriteRoles,
+        };
+      }),
+    []
+  );
+
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? policies : policies.slice(0, 8);
 
   return (
     <section className="space-y-4">
       <SectionHeader
         title="Governance Charters & Policies"
-        subtitle="Workspace-wide operating guardrails enforced across all 27 Worlds"
+        subtitle={`Access policy of every World, as the workspace enforces it · ${policies.length} worlds`}
+        actions={
+          <CraftButton variant="paper" size="sm" onClick={() => setShowAll((v) => !v)}>
+            {showAll ? 'Show fewer' : `Show all ${policies.length}`}
+          </CraftButton>
+        }
       />
       <div className="divide-y divide-[var(--craft-border)]/20 border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)]">
-        {policies.map((p) => (
-          <div key={p.code} className="p-3.5 flex items-center justify-between gap-4">
+        {shown.map((p) => (
+          <div key={p.code} className="p-3.5 flex items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="font-display font-bold text-sm text-[var(--craft-text)]">{p.title}</div>
               <div className="font-mono text-xs text-[var(--craft-muted)]">
                 {p.code} · Steward: {p.owner}
               </div>
+              <p className="text-xs text-[var(--craft-muted)] mt-1">{p.rationale}</p>
+              <div className="font-mono text-[10.5px] text-[var(--craft-muted)] mt-1">
+                Read: {p.readRoles.join(', ')} · Write: {p.writeRoles.join(', ')}
+              </div>
             </div>
-            <span className="font-mono text-xs font-bold text-signal dark:text-acid shrink-0">
+            <span className="font-mono text-xs font-bold text-signal dark:text-acid shrink-0 uppercase">
               {p.state}
             </span>
           </div>
@@ -183,23 +226,35 @@ function HqPoliciesWidget() {
 }
 
 function WorkshopStudioWidget() {
-  const tokens = [
-    { name: 'Void Ink', hex: CRAFT_COLORS.graphiteInk, usage: 'Primary structural outlines & dark canvas' },
-    { name: 'Newsprint Paper', hex: CRAFT_COLORS.bonePaper, usage: 'Editorial workspace ground' },
-    { name: 'Signal Orange', hex: CRAFT_COLORS.signalOrange, usage: 'Primary action & active beacons' },
-    { name: 'Acid Lime', hex: CRAFT_COLORS.acidYellow, usage: 'Healthy state & completion stamps' },
-  ];
+  /**
+   * The palette of the workspace.
+   *
+   * The widget used to name four colours and describe what each was for,
+   * and both were written down beside the palette rather than being part of
+   * it. The palette is the contract, so its names and its purposes are read
+   * from the contract now.
+   */
+  const tokens = useMemo(
+    () =>
+      Object.entries(CRAFT_COLORS).map(([key, hex]) => ({
+        key,
+        name: CRAFT_TOKEN_LABELS[key] ?? key,
+        hex,
+        usage: CRAFT_TOKEN_DESCRIPTIONS[key] ?? '',
+      })),
+    []
+  );
 
   return (
     <section className="space-y-4">
       <SectionHeader
         title="Punk-Zine Design Tokens & Asset Foundry"
-        subtitle="Canonical palette and modular surface rules shared across every Add-On"
+        subtitle={`Canonical palette and modular surface rules shared across every Add-On · ${tokens.length} tokens`}
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {tokens.map((t) => (
           <div
-            key={t.name}
+            key={t.key}
             className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-3.5 flex items-center gap-3.5"
           >
             <div
@@ -210,7 +265,9 @@ function WorkshopStudioWidget() {
               <div className="font-display font-bold text-sm text-[var(--craft-text)]">
                 {t.name} <span className="font-mono text-xs text-[var(--craft-muted)]">{t.hex}</span>
               </div>
-              <p className="text-xs text-[var(--craft-muted)] mt-0.5">{t.usage}</p>
+              {t.usage ? (
+                <p className="text-xs text-[var(--craft-muted)] mt-0.5">{t.usage}</p>
+              ) : null}
             </div>
           </div>
         ))}
@@ -220,54 +277,80 @@ function WorkshopStudioWidget() {
 }
 
 function CircuitSchematicWidget({
+  nexusEvents,
   onNavigateWorld,
 }: {
+  nexusEvents: readonly NexusEventRecord[];
   onNavigateWorld: (slug: WorldSlug) => void;
 }) {
-  const relays: Array<{ from: WorldSlug; to: WorldSlug; event: string; workflow: string }> = [
-    { from: 'commerce-harbor', to: 'supply-yard', event: 'order.fulfill', workflow: 'WF-B' },
-    { from: 'garage', to: 'cloudworks', event: 'release.published', workflow: 'WF-G' },
-    { from: 'crew-district', to: 'guardian-citadel', event: 'approval.granted', workflow: 'WF-F' },
-  ];
+  /**
+   * The relays the workspace actually carried out.
+   *
+   * The widget used to name three bridges that were written down by hand,
+   * with the event and the workflow of each one made up. The Nexus records
+   * every cross-world event it carries, so the relays are the ones that
+   * happened.
+   */
+  const relays = useMemo(
+    () =>
+      nexusEvents
+        .filter((event) => event.fromWorldSlug !== event.toWorldSlug)
+        .map((event) => ({
+          id: event.id,
+          from: event.fromWorldSlug as WorldSlug,
+          to: event.toWorldSlug as WorldSlug,
+          event: event.eventType,
+          workflow: event.workflowCode ? `WF-${event.workflowCode}` : 'WF-—',
+          summary: event.summary,
+          createdAt: event.createdAt,
+        })),
+    [nexusEvents]
+  );
 
   return (
     <section className="space-y-4">
       <SectionHeader
         title="Active Nexus Event Relays"
-        subtitle="Automated bridges wired between Add-On models via CraftOrmEngine"
+        subtitle="Bridges the workspace carried between Worlds, as the Nexus recorded them"
       />
-      <div className="space-y-2.5">
-        {relays.map((r) => {
-          const from = getWorldBySlug(r.from);
-          const to = getWorldBySlug(r.to);
-          return (
-            <div
-              key={r.event}
-              className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-3.5 flex items-center justify-between gap-3 flex-wrap"
-            >
-              <div className="font-mono text-xs flex items-center gap-2 flex-wrap text-[var(--craft-text)]">
-                <span className="font-bold text-signal">{r.workflow}</span>
-                <button
-                  type="button"
-                  onClick={() => onNavigateWorld(r.from)}
-                  className="underline decoration-signal font-semibold cursor-pointer"
-                >
-                  {from?.name}
-                </button>
-                <ArrowRight className="w-3.5 h-3.5" />
-                <button
-                  type="button"
-                  onClick={() => onNavigateWorld(r.to)}
-                  className="underline decoration-signal font-semibold cursor-pointer"
-                >
-                  {to?.name}
-                </button>
+      {relays.length === 0 ? (
+        <p className="text-sm text-[var(--craft-muted)]">
+          No cross-world event has been carried yet. A handoff or a dispatch records one.
+        </p>
+      ) : (
+        <div className="space-y-2.5">
+          {relays.map((r) => {
+            const from = getWorldBySlug(r.from);
+            const to = getWorldBySlug(r.to);
+            return (
+              <div
+                key={r.id}
+                className="border-[1.5px] border-[var(--craft-border)] bg-[var(--craft-surface)] p-3.5 flex items-center justify-between gap-3 flex-wrap"
+              >
+                <div className="font-mono text-xs flex items-center gap-2 flex-wrap text-[var(--craft-text)]">
+                  <span className="font-bold text-signal">{r.workflow}</span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateWorld(r.from)}
+                    className="underline decoration-signal font-semibold cursor-pointer"
+                  >
+                    {from?.name ?? r.from}
+                  </button>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  <button
+                    type="button"
+                    onClick={() => onNavigateWorld(r.to)}
+                    className="underline decoration-signal font-semibold cursor-pointer"
+                  >
+                    {to?.name ?? r.to}
+                  </button>
+                </div>
+                <span className="font-mono text-xs text-[var(--craft-muted)]">{r.event}</span>
               </div>
-              <span className="font-mono text-xs text-[var(--craft-muted)]">{r.event}</span>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

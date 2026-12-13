@@ -149,38 +149,6 @@ export interface CraftCheckboxProps
   description?: string;
 }
 
-export function CraftCheckbox({
-  label,
-  description,
-  className = '',
-  id,
-  ...props
-}: CraftCheckboxProps) {
-  return (
-    <label
-      htmlFor={id}
-      className={`inline-flex items-start gap-2.5 cursor-pointer select-none ${
-        props.disabled ? 'opacity-55 cursor-not-allowed' : ''
-      } ${className}`}
-    >
-      <input
-        id={id}
-        type="checkbox"
-        className="mt-0.5 w-4 h-4 accent-signal border-[1.5px] border-[var(--craft-border)] rounded-[2px] cursor-pointer shrink-0"
-        {...props}
-      />
-      <span className="min-w-0">
-        <span className="block text-sm font-medium text-[var(--craft-text)] leading-snug">
-          {label}
-        </span>
-        {description ? (
-          <span className="block text-xs text-[var(--craft-muted)] mt-0.5">{description}</span>
-        ) : null}
-      </span>
-    </label>
-  );
-}
-
 export interface CraftSwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -228,6 +196,39 @@ export function CraftSwitch({
     </div>
   );
 }
+
+export function CraftCheckbox({
+  label,
+  description,
+  className = '',
+  id,
+  ...props
+}: CraftCheckboxProps) {
+  return (
+    <label
+      htmlFor={id}
+      className={`inline-flex items-start gap-2.5 cursor-pointer select-none ${
+        props.disabled ? 'opacity-55 cursor-not-allowed' : ''
+      } ${className}`}
+    >
+      <input
+        id={id}
+        type="checkbox"
+        className="mt-0.5 w-4 h-4 accent-signal border-[1.5px] border-[var(--craft-border)] rounded-[2px] cursor-pointer shrink-0"
+        {...props}
+      />
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-[var(--craft-text)] leading-snug">
+          {label}
+        </span>
+        {description ? (
+          <span className="block text-xs text-[var(--craft-muted)] mt-0.5">{description}</span>
+        ) : null}
+      </span>
+    </label>
+  );
+}
+
 
 export interface CraftSearchInputProps {
   value: string;

@@ -44,7 +44,7 @@ import { ShellContext, useShell } from './app/shell/ShellContext';
 import { useShellShortcuts } from './app/shell/useShellShortcuts';
 import { UniverseScene } from './app/world/scenes/UniverseScene';
 import { FloatingWorldControls } from './app/world/navigation/FloatingWorldControls';
-import { CraftButton, CraftErrorBoundary, CraftToast, CraftToastProvider } from '@craft/ui';
+import { CraftButton, CraftErrorBoundary, CraftToastProvider, useCraftToast } from '@craft/ui';
 import { I18nProvider } from '@craft/ts-addon-i18n';
 import type { CraftLocale } from '@craft/ts-types';
 import { craftKernel, STARTER_WORLD_SLUGS } from '@craft/addons';
@@ -156,20 +156,16 @@ function CraftShellLayout() {
   const [inboxOpen, setInboxOpen] = useState(false);
   const [systemOpen, setSystemOpen] = useState(false);
   const [syncDrawerOpen, setSyncDrawerOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // In-memory operator state (Solo Local boots without auto-login; Bearer token stays in memory)
   const [currentUser, setCurrentUser] = useState<AuthUserRecord | null>(null);
   const [authBootstrapping, setAuthBootstrapping] = useState<boolean>(false);
   const [authSessions, setAuthSessions] = useState<AuthSessionSummary[]>([]);
 
-  const showToast = useCallback((msg: string) => setToastMessage(msg), []);
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = window.setTimeout(() => setToastMessage(null), 3800);
-    return () => window.clearTimeout(timer);
-  }, [toastMessage]);
+  // The toast of the workspace is the one the shared package keeps, so there
+  // is one mechanism rather than two that could disagree about what the
+  // operator was last told.
+  const { showToast } = useCraftToast();
 
   // Unified single-roundtrip bootstrap payload (replaces 8 initial waterfall queries)
   const bootstrapQuery = useQuery({
@@ -759,7 +755,6 @@ function CraftShellLayout() {
         </button>
       )}
 
-      <CraftToast message={toastMessage} onDismiss={() => setToastMessage(null)} />
     </ShellContext.Provider>
     </I18nProvider>
   );

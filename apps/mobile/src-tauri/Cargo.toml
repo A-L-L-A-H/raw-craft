@@ -19,7 +19,6 @@ path = "src/main.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-craft-contracts.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri.workspace = true

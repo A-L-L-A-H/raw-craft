@@ -9,6 +9,13 @@ by executing the real code, not by reading it alone.
 > was changed for each of them, the two figures of this audit that turned out
 > to be wrong, and the gates that hold each fix in place are in
 > [`2026-12-13-remediation.md`](2026-12-13-remediation.md).
+>
+> A second pass found fifteen more findings in the areas this audit did not
+> cover, and corrected two figures of this one. Those were closed as well,
+> in twenty-one commits. The Rust core server turned out to be in worse
+> shape than this audit said: twenty-three of its thirty routes were stubs,
+> its password hashing was a different derivation from the one the data plane
+> used, and nothing called it at all. It is a server now.
 
 ## Verdict
 

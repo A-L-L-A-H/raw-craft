@@ -80,6 +80,7 @@
     { "method": "POST", "path": "/api/control-plane/oauth/authorize", "ownerPlane": "plane-control", "purpose": "Issue PKCE S256 authorization code" },
     { "method": "POST", "path": "/api/control-plane/oauth/token", "ownerPlane": "plane-control", "purpose": "Exchange PKCE code / refresh token for signed JWT" },
     { "method": "GET", "path": "/api/control-plane/oauth/userinfo", "ownerPlane": "plane-control", "purpose": "Return OIDC claims for active access token" },
+    { "method": "POST", "path": "/api/control-plane/oauth/revoke", "ownerPlane": "plane-control", "purpose": "Revoke an active access token" },
     { "method": "POST", "path": "/api/control-plane/webhooks/endpoints", "ownerPlane": "plane-control", "purpose": "Register SSRF-guarded webhook endpoint" },
     { "method": "GET", "path": "/api/control-plane/webhooks/endpoints", "ownerPlane": "plane-control", "purpose": "List registered webhook endpoints" },
     { "method": "POST", "path": "/api/control-plane/webhooks/dispatch", "ownerPlane": "plane-control", "purpose": "Dispatch HMAC-SHA256 signed webhook event" },

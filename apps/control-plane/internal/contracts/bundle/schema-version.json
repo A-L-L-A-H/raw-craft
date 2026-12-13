@@ -1,17 +1,19 @@
 {
   "schemaVersion": "4.2.0",
-  "masterChecksum": "2b12dd0464e2d188af664713e5d3fc39a70da00e8a638dd87e2a896f099cfc5d",
+  "masterChecksum": "894ef3e7f574195cf74754d68414ca02b57d012c77188bfbf7ae3ec86ab762d5",
   "files": {
     "universe-99.json": "4564143b71be997692ccca94551dff7e9a3c6ab1b59a4bbff5416c8b1c9b5b75",
     "rbac-policies.json": "5ff6d125416657f32a997e39c8ed47c457be0c1debd2cd6630fb36f69fbf97a4",
     "workflows-a-j.json": "cf4acf42fa0be3f67c0443e715b202ca5cd30f75483bd9f3dc9aec88958c9bc5",
+    "models.json": "69129e3f6ddbdccd9a3ea261360bd7dad6af11bbaf70729930fa0efacdec654b",
+    "addons.json": "d172ebb088fa13bde46f934f8dd9e144fcb57be75d6a0682bca4ce95a3dca4d5",
     "sync-protocol.json": "7b25e440593fb7d9d809b0fa0577eca679d37b5387bc84c3dab5cf928d486e55",
     "control-plane.json": "7be1edc39e24fbf1b626cf4082270297038045433c2a5809ad118d1a47adbdc9",
-    "api-routes.json": "76586b42e65f725e9b73c792d718d6077a8ed15bce9bfba2b7f96f0e7a53bc0c",
+    "api-routes.json": "63abc710515e161445d58d1874d244a2fdbb7dc042bf68fd694d63145551f7ad",
     "brain-task.schema.json": "2b5afc80b6ffd2c03fc920acdb24928eff02f59b7eeded21f66a2876a070e34a",
     "forge-loom.schema.json": "c3b44dc88a85b41570377d1256a36d861bfbaa7d20701f8f1b705e2b95f2ccf4",
     "workspace-registry.json": "3a144ecfc7b6014c1220f160359cbd5a51883e00da6cd5a543abcdec4577095c",
-    "env-schema.json": "34a9bae76a60830be383b13cb2218dd90e0d8c3bf5e98aa8ce0dbeb198f87402",
-    "design-tokens.json": "f2f5fe29246e546d5b1f76e666abb4b4f1c5648dfb3116e57843cd19eaf777dd"
+    "env-schema.json": "7949b4f9d854ffbcb676d9da2dda66e954eed4959a33fa25f067053cd75e7ed3",
+    "design-tokens.json": "e878de4dd33d334c5ce3a89937c3b9bba5ccbf73acedf7911d60bab785a8668c"
   }
 }

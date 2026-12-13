@@ -73,25 +73,38 @@ test('Gate 1: All 99 Bellum Worlds (27 Primary + 72 Expansion) + craft.base regi
     }
   }
 
-  // The Rust side publishes the model and add-on counts as constants. Read the
-  // values rather than matching the whole line, so the check compares the
-  // numbers instead of the formatting of the source.
-  const rustDomainSrc = fs.readFileSync(path.join(ROOT, 'apps/server/src/domain/mod.rs'), 'utf8');
-  const readRustConstant = (name: string): number => {
-    const match = new RegExp(`${name}\\s*:\\s*usize\\s*=\\s*(\\d+)\\s*;`).exec(rustDomainSrc);
-    assert.ok(match, `Rust ${name} must be declared as a usize constant`);
-    return Number(match[1]);
-  };
+  // The Rust core server reads its schema from the contract of the models,
+  // not from the TypeScript registry, so the contract is compared against
+  // the registry here.
+  const modelsContract = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'contracts', 'models.json'), 'utf8')
+  ) as { models: Array<{ name: string }> };
 
   assert.equal(
-    readRustConstant('DEFAULT_MODELS_COUNT'),
+    modelsContract.models.length,
     models.size,
-    `Rust DEFAULT_MODELS_COUNT must match live kernel models count (${models.size})`
+    `The contract of the models must hold as many models as the registry resolves (${models.size})`
   );
+
+  // The add-ons are a contract as well, so the server and the data plane
+  // describe the same catalogue.
+  const addonsContract = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'contracts', 'addons.json'), 'utf8')
+  ) as { addons: Array<{ id: string }> };
+
   assert.equal(
-    readRustConstant('DEFAULT_ADDONS_COUNT'),
+    addonsContract.addons.length,
     craftKernel.listAddons().length,
-    `Rust DEFAULT_ADDONS_COUNT must match live kernel add-ons count (${craftKernel.listAddons().length})`
+    `The contract of the add-ons must hold as many add-ons as the registry holds (${craftKernel.listAddons().length})`
+  );
+
+  // The server counts its models and its add-ons from the contract, so it
+  // does not keep a number of its own that could go stale.
+  const rustDomainSrc = fs.readFileSync(path.join(ROOT, 'apps/server/src/domain/mod.rs'), 'utf8');
+  assert.equal(
+    /DEFAULT_MODELS_COUNT|DEFAULT_ADDONS_COUNT/.test(rustDomainSrc),
+    false,
+    'the server counts its models and its add-ons from the contract rather than from a constant'
   );
 });
 
