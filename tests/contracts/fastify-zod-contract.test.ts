@@ -283,14 +283,33 @@ test('Zod Gate 4: Live Fastify mutations and zero-drift malformed payload reject
     const createdWiJson = createWi.json() as { item: { id: string } };
     assertMatchesZodResponse('POST /api/work-items', createdWiJson);
 
+    // A work item belongs to a workspace, so the change has to name it.
     const patchWi = await app.inject({
       method: 'PATCH',
       url: `/api/work-items/${createdWiJson.item.id}`,
       headers: authHeaders,
-      payload: { status: 'in_progress', priority: 'urgent' },
+      payload: {
+        workspaceId: 'ws-studio-zero',
+        status: 'in_progress',
+        priority: 'urgent',
+      },
     });
     assert.equal(patchWi.statusCode, 200);
     assertMatchesZodResponse('PATCH /api/work-items/:id', patchWi.json());
+
+    // A change that names no workspace is refused, so the item of another
+    // workspace cannot be changed.
+    const patchWithoutWorkspace = await app.inject({
+      method: 'PATCH',
+      url: `/api/work-items/${createdWiJson.item.id}`,
+      headers: authHeaders,
+      payload: { status: 'done' },
+    });
+    assert.equal(
+      patchWithoutWorkspace.statusCode,
+      400,
+      'a change that names no workspace is refused'
+    );
 
     const deleteWi = await app.inject({
       method: 'DELETE',

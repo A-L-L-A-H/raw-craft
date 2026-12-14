@@ -952,6 +952,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       filePath: String(body.filePath ?? ''),
       unifiedDiff: String(body.unifiedDiff ?? ''),
       actorRole: body.actorRole || caller.role,
+      requireRole: true,
     });
     return reply.send({ evaluation });
   });

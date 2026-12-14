@@ -169,12 +169,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bun run contracts:sync
+          # The check of the contracts comes before the sync.
+          #
+          # The sync writes the manifest of the contracts, so a check that
+          # ran after it could never see a manifest that was left behind by
+          # a change to a contract.
           bun run boundaries:check
           bun run brain:verify
           bun run lint
           bun test
           bun run build
+      - name: The contracts are committed with their manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun run contracts:sync
+          # A contract that was changed without its manifest is a contract
+          # whose checksum does not describe it.
+          git diff --exit-code -- contracts/ apps/control-plane/internal/contracts/bundle/
 
   rust-workspace:
     name: rust-workspace

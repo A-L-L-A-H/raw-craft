@@ -56,7 +56,7 @@ export function LocalCodeExplorer({
         rationale,
       }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       setShowStageForm(false);
       setOldSnippet('');
       setNewSnippet('');

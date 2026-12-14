@@ -64,15 +64,37 @@ export class CraftOrmEngine {
     return val;
   }
 
+  /**
+   * The workspace a record of a model that belongs to one is read for.
+   *
+   * A model that belongs to a workspace is only ever read for that
+   * workspace. It used to be read for every workspace when the caller named
+   * none, so a caller could read and change another tenant's rows.
+   */
+  private requiredWorkspaceId(
+    modelName: string,
+    model: { workspaceScoped: boolean },
+    workspaceId?: string
+  ): string {
+    if (!model.workspaceScoped) return workspaceId ?? '';
+    const trimmed = typeof workspaceId === 'string' ? workspaceId.trim() : '';
+    if (!trimmed) {
+      throw new Error(`Model "${modelName}" requires workspaceId.`);
+    }
+    return trimmed;
+  }
+
   public search(modelName: string, opts: OrmSearchOptions = {}): OrmRecord[] {
     const model = this.getModelOrThrow(modelName);
     const table = assertSafeIdentifier(model.tableName, 'table');
     const where: string[] = [];
     const params: SQLInputValue[] = [];
 
-    if (model.workspaceScoped && opts.workspaceId) {
+    if (model.workspaceScoped) {
+      // A model that belongs to a workspace is only ever searched for in
+      // that workspace.
       where.push('"workspace_id" = ?');
-      params.push(opts.workspaceId);
+      params.push(this.requiredWorkspaceId(modelName, model, opts.workspaceId));
     }
 
     if (opts.filters) {
@@ -112,16 +134,18 @@ export class CraftOrmEngine {
   public read(modelName: string, id: string, workspaceId?: string): OrmRecord | null {
     const model = this.getModelOrThrow(modelName);
     const table = assertSafeIdentifier(model.tableName, 'table');
-    const sql =
-      model.workspaceScoped && workspaceId
-        ? `SELECT * FROM "${table}" WHERE "id" = ? AND "workspace_id" = ?`
-        : `SELECT * FROM "${table}" WHERE "id" = ?`;
-    const row = (
-      model.workspaceScoped && workspaceId
-        ? this.db.prepare(sql).get(id, workspaceId)
-        : this.db.prepare(sql).get(id)
-    ) as Record<string, unknown> | undefined;
+    if (model.workspaceScoped) {
+      // The record is only read for the workspace it belongs to.
+      const wsId = this.requiredWorkspaceId(modelName, model, workspaceId);
+      const row = this.db
+        .prepare(`SELECT * FROM "${table}" WHERE "id" = ? AND "workspace_id" = ?`)
+        .get(id, wsId) as Record<string, unknown> | undefined;
+      return row ? this.deserializeRow(model, row) : null;
+    }
 
+    const row = this.db.prepare(`SELECT * FROM "${table}" WHERE "id" = ?`).get(id) as
+      | Record<string, unknown>
+      | undefined;
     return row ? this.deserializeRow(model, row) : null;
   }
 
@@ -159,7 +183,9 @@ export class CraftOrmEngine {
     const placeholders = cols.map(() => '?').join(', ');
     this.db.prepare(`INSERT INTO "${table}" (${cols.join(', ')}) VALUES (${placeholders})`).run(...vals);
 
-    return this.read(modelName, id)!;
+    // The record that was written is read back for the workspace it
+    // belongs to.
+    return this.read(modelName, id, opts?.workspaceId)!;
   }
 
   public write(
@@ -198,22 +224,32 @@ export class CraftOrmEngine {
   public unlink(modelName: string, id: string, workspaceId?: string): boolean {
     const model = this.getModelOrThrow(modelName);
     const table = assertSafeIdentifier(model.tableName, 'table');
-    const result =
-      model.workspaceScoped && workspaceId
-        ? this.db.prepare(`DELETE FROM "${table}" WHERE "id" = ? AND "workspace_id" = ?`).run(id, workspaceId)
-        : this.db.prepare(`DELETE FROM "${table}" WHERE "id" = ?`).run(id);
+    if (model.workspaceScoped) {
+      // The record is only removed from the workspace it belongs to.
+      const wsId = this.requiredWorkspaceId(modelName, model, workspaceId);
+      const result = this.db
+        .prepare(`DELETE FROM "${table}" WHERE "id" = ? AND "workspace_id" = ?`)
+        .run(id, wsId);
+      return Number(result.changes) > 0;
+    }
 
+    const result = this.db.prepare(`DELETE FROM "${table}" WHERE "id" = ?`).run(id);
     return Number(result.changes) > 0;
   }
 
   public count(modelName: string, workspaceId?: string): number {
     const model = this.getModelOrThrow(modelName);
     const table = assertSafeIdentifier(model.tableName, 'table');
-    const row = (
-      model.workspaceScoped && workspaceId
-        ? this.db.prepare(`SELECT COUNT(*) as c FROM "${table}" WHERE "workspace_id" = ?`).get(workspaceId)
-        : this.db.prepare(`SELECT COUNT(*) as c FROM "${table}"`).get()
-    ) as { c: number };
+    if (model.workspaceScoped) {
+      // The count is of the workspace the caller named, and of no other.
+      const wsId = this.requiredWorkspaceId(modelName, model, workspaceId);
+      const row = this.db
+        .prepare(`SELECT COUNT(*) as c FROM "${table}" WHERE "workspace_id" = ?`)
+        .get(wsId) as { c: number };
+      return row.c;
+    }
+
+    const row = this.db.prepare(`SELECT COUNT(*) as c FROM "${table}"`).get() as { c: number };
     return row.c;
   }
 
@@ -486,7 +522,15 @@ export class CraftOrmEngine {
     }
 
     for (const [modelName, batches] of batchesByModel.entries()) {
-      if (this.count(modelName) > 0) continue;
+      // The seed of a model that belongs to a workspace is counted in the
+      // workspace it is seeded into, so a model that already holds records
+      // somewhere else is not seeded again.
+      const model = this.kernel.getModel(modelName);
+      const seedWorkspace = batches[0]?.workspaceId;
+      const alreadySeeded = model?.workspaceScoped
+        ? Boolean(seedWorkspace) && this.count(modelName, seedWorkspace) > 0
+        : this.count(modelName) > 0;
+      if (alreadySeeded) continue;
       for (const batch of batches) {
         for (const rec of batch.records) {
           this.create(modelName, rec, {

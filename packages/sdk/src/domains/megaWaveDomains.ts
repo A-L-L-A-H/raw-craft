@@ -44,6 +44,9 @@ export interface SyncPushResultDto {
   results: Array<{
     mutationId: string;
     outcome: 'applied' | 'ignored_stale' | 'conflict_review';
+    /** The clock the server gave the record. */
+    serverHlc?: string;
+    /** The revision that won the conflict, which the client records. */
     winningHlc?: string;
     reason?: string;
   }>;

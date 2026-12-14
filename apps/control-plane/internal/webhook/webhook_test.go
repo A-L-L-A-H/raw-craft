@@ -162,3 +162,78 @@ func TestADeliveryThatCannotReachItsEndpointIsReportedAsSuch(t *testing.T) {
 		t.Error("a delivery that reached nothing was marked as delivered")
 	}
 }
+
+// TestAnEndpointIsOnlySentTheEventsItAskedFor
+//
+// The endpoint used to be sent every event of the workspace, so a
+// subscriber that asked for one kind of event received another one.
+func TestAnEndpointIsOnlySentTheEventsItAskedFor(t *testing.T) {
+	received := make(chan string, 4)
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		received <- string(body)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	dispatchClient = server.Client()
+
+	hub := NewHub([]byte("test-webhook-hmac-secret-256bit"))
+	// The endpoint asked for one kind of event.
+	hub.endpoints = append(hub.endpoints, Endpoint{
+		ID:          "ep-filter",
+		URL:         server.URL,
+		WorkspaceID: "ws-studio-zero",
+		Events:      []string{"brain.task.completed"},
+		Active:      true,
+		secret:      "test-webhook-hmac-secret-256bit",
+	})
+
+	// An event it did not ask for reaches nobody.
+	deliveries, _, _ := hub.Dispatch("ws-studio-zero", "brain.task.synced", map[string]any{"x": 1})
+	if len(deliveries) != 0 {
+		t.Errorf("the endpoint received %d deliveries of an event it did not ask for", len(deliveries))
+	}
+	select {
+	case body := <-received:
+		t.Errorf("the endpoint received %q", body)
+	case <-time.After(300 * time.Millisecond):
+	}
+
+	// The event it asked for reaches it.
+	deliveries, _, _ = hub.Dispatch("ws-studio-zero", "brain.task.completed", map[string]any{"x": 1})
+	if len(deliveries) != 1 {
+		t.Errorf("the endpoint received %d deliveries of the event it asked for, expected 1", len(deliveries))
+	}
+	select {
+	case <-received:
+	case <-time.After(2 * time.Second):
+		t.Error("the endpoint was never reached")
+	}
+}
+
+// TestAnEndpointThatNamedNoEventIsSentEverything
+func TestAnEndpointThatNamedNoEventIsSentEverything(t *testing.T) {
+	received := make(chan string, 2)
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		received <- string(body)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	dispatchClient = server.Client()
+
+	hub := NewHub([]byte("test-webhook-hmac-secret-256bit"))
+	hub.endpoints = append(hub.endpoints, Endpoint{
+		ID:          "ep-any",
+		URL:         server.URL,
+		WorkspaceID: "ws-studio-zero",
+		Events:      []string{"*"},
+		Active:      true,
+		secret:      "test-webhook-hmac-secret-256bit",
+	})
+
+	deliveries, _, _ := hub.Dispatch("ws-studio-zero", "brain.task.synced", map[string]any{"x": 1})
+	if len(deliveries) != 1 {
+		t.Errorf("the endpoint received %d deliveries, expected 1", len(deliveries))
+	}
+}

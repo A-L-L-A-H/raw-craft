@@ -79,6 +79,14 @@ export function evaluatePatchPolicy(
     filePath: string;
     unifiedDiff: string;
     actorRole?: string;
+    /**
+     * Whether the role of the caller has to be named.
+     *
+     * An approval has to name the role, because the role decides who may
+     * approve. Staging a patch does not approve it, so a staged patch is
+     * checked for its shape and its size only.
+     */
+    requireRole?: boolean;
   }
 ): PolicyEvaluationResult {
   const filePath = input.filePath.replace(/\\/g, '/').replace(/^\/+/, '');
@@ -106,15 +114,23 @@ export function evaluatePatchPolicy(
     );
   }
 
-  if (input.actorRole) {
-    if (!config.allowedApprovalRoles.includes(input.actorRole)) {
+  // The role of the caller is part of the decision.
+  //
+  // It used to be checked only when there was one, so a caller with no
+  // role at all skipped every check and was allowed to approve a patch on
+  // a path that needs an administrator.
+  const actorRole = (input.actorRole ?? '').trim();
+  if (!actorRole && input.requireRole) {
+    violations.push("The role of the caller is required to approve a patch.");
+  } else if (actorRole) {
+    if (!config.allowedApprovalRoles.includes(actorRole)) {
       violations.push(
-        `Role '${input.actorRole}' is not permitted to approve patches (allowed: ${config.allowedApprovalRoles.join(', ')}).`
+        `Role '${actorRole}' is not permitted to approve patches (allowed: ${config.allowedApprovalRoles.join(', ')}).`
       );
     }
-    if (requiresAdmin && !['Admin', 'Director'].includes(input.actorRole)) {
+    if (requiresAdmin && !['Admin', 'Director'].includes(actorRole)) {
       violations.push(
-        `Path '${filePath}' requires Admin or Director role; caller has '${input.actorRole}'.`
+        `Path '${filePath}' requires Admin or Director role; caller has '${actorRole}'.`
       );
     }
   }

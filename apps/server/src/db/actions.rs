@@ -17,6 +17,8 @@ pub enum ActionError {
     Orm(#[from] OrmError),
     #[error("action \"{0}\" is not supported on model \"{1}\".")]
     Unsupported(String, String),
+    #[error("{0}")]
+    Message(String),
 }
 
 /// The record an action works on.
@@ -160,7 +162,10 @@ async fn advance_stage(
 
     // The move is recorded as an event on the Nexus, so the other worlds can
     // see that it happened.
-    record_nexus_move(engine, context, model_name, &next, workspace_id).await;
+    //
+    // A failure of the record is reported, because the action says it was
+    // recorded as an event and nothing was.
+    record_nexus_move(engine, context, model_name, &next, workspace_id).await?;
 
     Ok(answer(model_name, id, "advance_stage", &updated))
 }
@@ -172,7 +177,7 @@ async fn record_nexus_move(
     model_name: &str,
     stage: &str,
     workspace_id: Option<&str>,
-) {
+) -> Result<(), ActionError> {
     let from = context
         .record
         .get("from_world_slug")
@@ -186,7 +191,7 @@ async fn record_nexus_move(
         .unwrap_or("headquarters")
         .to_string();
 
-    let _ = engine
+    engine
         .create(
             "craft.nexus_event",
             &json!({
@@ -199,7 +204,11 @@ async fn record_nexus_move(
             }),
             workspace_id,
         )
-        .await;
+        .await
+        .map(|_| ())
+        .map_err(|err| {
+            ActionError::Message(format!("The move was not recorded on the Nexus: {err}"))
+        })
 }
 
 /// Closes a record by moving it to the last stage it can hold.

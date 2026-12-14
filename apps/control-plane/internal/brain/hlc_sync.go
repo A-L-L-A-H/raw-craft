@@ -39,7 +39,13 @@ func (s *SyncStore) Push(incoming []SyncedTask) (applied int, ignoredStale int) 
 		if t.TaskID == "" {
 			continue
 		}
-		if existing, exists := s.tasks[t.TaskID]; exists && existing.HLC > t.HLC {
+		// A value that is not a clock cannot be compared, so it is refused
+		// rather than allowed to win over a clock that is.
+		if !IsHlcShape(t.HLC) {
+			ignoredStale++
+			continue
+		}
+		if existing, exists := s.tasks[t.TaskID]; exists && CompareHlc(existing.HLC, t.HLC) > 0 {
 			ignoredStale++
 			continue
 		}
@@ -54,7 +60,7 @@ func (s *SyncStore) Pull(sinceHLC string) []SyncedTask {
 	defer s.mu.RUnlock()
 	out := make([]SyncedTask, 0, len(s.tasks))
 	for _, t := range s.tasks {
-		if sinceHLC == "" || t.HLC > sinceHLC {
+		if sinceHLC == "" || CompareHlc(t.HLC, sinceHLC) > 0 {
 			out = append(out, t)
 		}
 	}

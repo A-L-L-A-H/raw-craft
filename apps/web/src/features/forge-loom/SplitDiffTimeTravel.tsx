@@ -110,7 +110,7 @@ export function SplitDiffTimeTravel({
     mutationFn: (id: string) => craftApi.approveCodingAgentPatch(id),
     onSuccess: (res) => {
       setActionError(null);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       if (res.autoRolledBack) {
         onNotify(`Auto-Verify failed — ${res.patch.filePath} automatically rolled back to exact pre-apply snapshot.`);
       } else {
@@ -127,7 +127,7 @@ export function SplitDiffTimeTravel({
     mutationFn: (id: string) => craftApi.rejectCodingAgentPatch(id),
     onSuccess: (res) => {
       setActionError(null);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Patch ${res.patch.id} rejected.`);
     },
     onError: (err: Error) => {
@@ -141,7 +141,7 @@ export function SplitDiffTimeTravel({
       craftApi.rollbackCodingAgentPatch(id, '1-click time-travel rollback from Forge Loom workbench'),
     onSuccess: (res) => {
       setActionError(null);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Restored ${res.patch.filePath} from SQLite snapshot (${res.patch.beforeHash ?? 'sealed'}).`);
     },
     onError: (err: Error) => {
@@ -174,7 +174,7 @@ export function SplitDiffTimeTravel({
       if (res.patches[0]?.id) {
         setSelectedId(res.patches[0].id);
       }
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(
         `Staged atomic batch ${res.batch.id} (${res.batch.filePaths.length} files) awaiting collective approval.`
       );
@@ -189,7 +189,7 @@ export function SplitDiffTimeTravel({
     mutationFn: (batchId: string) => craftApi.approvePatchBatch(batchId),
     onSuccess: (res) => {
       setBatchError(null);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       if (res.autoRolledBack) {
         onNotify(
           `Batch ${res.batch.id} failed Auto-Verify — all ${res.batch.filePaths.length} files rolled back collectively.`
@@ -210,7 +210,7 @@ export function SplitDiffTimeTravel({
     mutationFn: (batchId: string) => craftApi.rejectPatchBatch(batchId),
     onSuccess: (res) => {
       setBatchError(null);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Batch ${res.batch.id} rejected (${res.batch.filePaths.length} child patches).`);
     },
     onError: (err: Error) => {
@@ -224,7 +224,7 @@ export function SplitDiffTimeTravel({
       craftApi.rollbackPatchBatch(batchId, '1-click collective rollback from Forge Loom workbench'),
     onSuccess: (res) => {
       setBatchError(null);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(
         `Collective rollback restored all ${res.batch.filePaths.length} files from batch ${res.batch.id}.`
       );

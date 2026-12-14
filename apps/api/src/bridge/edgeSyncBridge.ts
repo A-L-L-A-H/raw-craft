@@ -129,8 +129,14 @@ export function createLocalSqliteD1Adapter(sqliteDb: DatabaseSync): D1DatabaseLi
           return { results: rows };
         },
         async run(): Promise<{ success?: boolean; meta?: Record<string, unknown> }> {
-          sqliteDb.prepare(query).run(...(bound as never[]));
-          return { success: true };
+          const result = sqliteDb.prepare(query).run(...(bound as never[]));
+          // The number of rows that changed is reported, because a statement
+          // that claims a row it did not change is how a code that took a
+          // row and then marked it was mistaken for one that did.
+          return {
+            success: true,
+            meta: { changes: Number(result.changes ?? 0) },
+          };
         },
       };
       return stmt;

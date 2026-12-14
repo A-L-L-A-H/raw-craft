@@ -307,6 +307,13 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       if (!enforceWorldRbac(request, reply, worldSlug, 'read', workspaceId ?? 'ws-studio-zero')) {
         return;
       }
+      // A model that belongs to a workspace is only searched for in that
+      // workspace, so the search has to name it.
+      if (db.kernel.getModel(params.model)?.workspaceScoped && !workspaceId) {
+        return reply
+          .code(400)
+          .send({ error: 'workspaceId is required to read the records of this model.' });
+      }
       const search = typeof query.search === 'string' ? query.search : undefined;
       const limit = typeof query.limit === 'string' ? Number(query.limit) : undefined;
       const filters: Record<string, string> = {};
@@ -521,6 +528,13 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       if (!enforceWorldRbac(request, reply, checkSlug, 'write', wsId)) {
         return;
       }
+      // A work item belongs to a workspace, so the change has to name it.
+      // Without one the item of another workspace could be changed.
+      if (typeof workspaceId !== 'string' || !workspaceId.trim()) {
+        return reply
+          .code(400)
+          .send({ error: 'workspaceId is required to change a work item.' });
+      }
       const updated = db.updateWorkItem(
         params.id,
         {
@@ -531,7 +545,7 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
           assignee: typeof assignee === 'string' ? assignee : undefined,
           destinationSlug: typeof destinationSlug === 'string' ? destinationSlug : undefined,
         },
-        typeof workspaceId === 'string' ? workspaceId : undefined
+        workspaceId
       );
       if (!updated) {
         return reply.code(404).send({ error: 'Work item not found.' });
@@ -549,6 +563,13 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     const params = asParams(request);
     const workspaceId =
       typeof query.workspaceId === 'string' ? query.workspaceId : undefined;
+    // A work item belongs to a workspace, so its removal has to name it.
+    // Without one the item of another workspace could be removed.
+    if (!workspaceId || !workspaceId.trim()) {
+      return reply
+        .code(400)
+        .send({ error: 'workspaceId is required to remove a work item.' });
+    }
     const existing = db.orm.read('craft.work_item', params.id, workspaceId);
     const checkSlug =
       typeof existing?.destination_slug === 'string' ? existing.destination_slug : undefined;
@@ -642,7 +663,22 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   fastify.patch('/api/notifications/:id/read', (request, reply) => {
     if (!enforceMutationAuth(request, reply)) return;
     const params = asParams(request);
-    const updated = db.markNotificationRead(params.id);
+    const query = asQuery(request);
+    const body = asBody(request);
+    const workspaceId =
+      typeof query.workspaceId === 'string'
+        ? query.workspaceId
+        : typeof body.workspaceId === 'string'
+          ? body.workspaceId
+          : undefined;
+    // A notification belongs to a workspace, so it is only marked for the
+    // workspace it belongs to.
+    if (!workspaceId || !workspaceId.trim()) {
+      return reply
+        .code(400)
+        .send({ error: 'workspaceId is required to mark a notification read.' });
+    }
+    const updated = db.markNotificationRead(params.id, workspaceId);
     if (!updated) {
       return reply.code(404).send({ error: 'Notification not found.' });
     }

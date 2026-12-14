@@ -120,6 +120,14 @@ export interface ControlPlaneStore {
   saveWebhookDelivery(del: WebhookDeliveryRecord): void;
   listWebhookDeliveries(limit?: number): WebhookDeliveryRecord[];
   saveOtelSpans(spans: OtelSpanRecord[]): void;
+  /**
+   * Every span that was recorded.
+   *
+   * The summary carries twenty of them, so it is a view and not the
+   * record. Writing a payload through the summary kept only twenty of the
+   * spans it carried.
+   */
+  listOtelSpans(limit?: number): OtelSpanRecord[];
   saveOtelMetrics(metrics: OtelMetricRecord[]): void;
   saveOtelLogs(logs: OtelLogRecord[]): void;
   listOtelLogs(limit?: number): OtelLogRecord[];
@@ -141,6 +149,38 @@ export interface ControlPlaneStore {
 const ALLOWED_CLIENTS = new Map(
   CONTROL_PLANE_CONTRACT.oidc.clients.map((c) => [c.clientId, c])
 );
+
+/**
+ * The signing key of the process, when the environment does not name one.
+ *
+ * The worker builds an engine for every request, so the key has to be the
+ * same for every one of them — otherwise a token that was minted by one
+ * request is refused by the next, and every webhook is signed with a key
+ * that nobody can check.
+ *
+ * The key is kept for the life of the process. A deployment that restarts
+ * loses it, so the environment has to name one; the health of the worker
+ * says so.
+ */
+let processSigningKey: string | null = null;
+
+/** The key the process signs with, when the environment does not name one. */
+function processSigningKeyValue(): string {
+  if (!processSigningKey) {
+    processSigningKey = crypto.randomBytes(32).toString('hex');
+  }
+  return processSigningKey;
+}
+
+/** The secret the process signs webhooks with, when the environment does not name one. */
+let processWebhookSecret: string | null = null;
+
+function processWebhookSecretValue(): string {
+  if (!processWebhookSecret) {
+    processWebhookSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return processWebhookSecret;
+}
 
 function base64UrlEncode(buf: Buffer | string): string {
   const b = typeof buf === 'string' ? Buffer.from(buf, 'utf8') : buf;
@@ -172,11 +212,44 @@ export function validateSafeWebhookUrl(rawUrl: string): { ok: true; url: URL } |
   if (parsed.protocol !== 'https:') {
     return { ok: false, reason: 'Webhook target URL must use https://.' };
   }
-  const host = parsed.hostname.toLowerCase();
+
+  // The host is stripped of its brackets and of the zone a link-local
+  // address may carry, because the address a URL keeps is not the shape the
+  // rules below are written for.
+  //
+  // An IPv6 address was kept in its bracketed form, so a unique-local
+  // address (`[fd00::1]`) and a mapped loopback (`[::ffff:7f00:1]`) both
+  // passed every rule here.
+  const rawHost = parsed.hostname.toLowerCase();
+  const host = rawHost.replace(/^\[/, '').replace(/\]$/, '').split('%')[0] ?? '';
+
+  // An IPv4 address that an IPv6 address maps. The address is written in
+  // hexadecimal, the way the URL keeps it.
+  const mappedIpv4 = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
+  const mappedIsLoopbackOrPrivate = mappedIpv4
+    ? (() => {
+        const high = Number.parseInt(mappedIpv4[1], 16);
+        const low = Number.parseInt(mappedIpv4[2], 16);
+        // The two halves of the address, as an IPv4 address.
+        const first = high >> 8;
+        const second = high & 0xff;
+        const third = low >> 8;
+        const fourth = low & 0xff;
+        return (
+          first === 127 ||
+          first === 10 ||
+          (first === 172 && second >= 16 && second <= 31) ||
+          (first === 192 && second === 168) ||
+          (first === 169 && second === 254) ||
+          first === 0
+        );
+      })()
+    : false;
+
   if (
     host === 'localhost' ||
     host === '::1' ||
-    host === '[::1]' ||
+    host === '0:0:0:0:0:0:0:1' ||
     host.endsWith('.local') ||
     host.endsWith('.internal') ||
     /^127\./.test(host) ||
@@ -185,9 +258,14 @@ export function validateSafeWebhookUrl(rawUrl: string): { ok: true; url: URL } |
     /^169\.254\./.test(host) ||
     /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
     /^0\./.test(host) ||
-    /^fc|^fd|^fe80/i.test(host)
+    // An IPv6 unique-local address (fc00::/7).
+    /^f[cd][0-9a-f]{2}:/.test(host) ||
+    // An IPv6 link-local address (fe80::/10).
+    /^fe[89ab][0-9a-f]:/.test(host) ||
+    // An IPv6 address that maps a loopback or a private IPv4 address.
+    mappedIsLoopbackOrPrivate
   ) {
-    return { ok: false, reason: `Blocked private, loopback, or metadata host "${host}".` };
+    return { ok: false, reason: `Blocked private, loopback, or metadata host "${rawHost}".` };
   }
   return { ok: true, url: parsed };
 }
@@ -398,12 +476,18 @@ export class CraftControlPlaneEngine {
       /\/+$/,
       ''
     );
+    // The key is the same for the life of the process.
+    //
+    // It used to be a fresh random key for every engine, and the worker
+    // built an engine for every request, so a token that was minted by one
+    // request was refused by the next — and every webhook was signed with
+    // a key nobody could check.
     this.signingKey =
       (params.signingKey ?? process.env.OIDC_SIGNING_KEY ?? '').trim() ||
-      crypto.randomBytes(32).toString('hex');
+      processSigningKeyValue();
     this.webhookMasterSecret =
       (params.webhookMasterSecret ?? process.env.WEBHOOK_SIGNING_SECRET ?? '').trim() ||
-      crypto.randomBytes(32).toString('hex');
+      processWebhookSecretValue();
   }
 
   getDiscoveryDocument() {
@@ -902,6 +986,10 @@ export class InMemoryControlPlaneStore implements ControlPlaneStore {
   saveOtelSpans(spans: OtelSpanRecord[]): void {
     this.spans.unshift(...spans);
     if (this.spans.length > 500) this.spans.length = 500;
+  }
+
+  listOtelSpans(limit = 600): OtelSpanRecord[] {
+    return this.spans.slice(0, limit);
   }
 
   saveOtelMetrics(metrics: OtelMetricRecord[]): void {

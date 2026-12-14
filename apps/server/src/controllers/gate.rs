@@ -95,3 +95,69 @@ pub async fn refuse_unauthenticated(
         ),
     }
 }
+
+/// The answer a route that writes gives to a caller it cannot identify, or
+/// to a caller that may not touch the world they are writing to.
+///
+/// The world is the one the route writes to. A route that writes to no
+/// world in particular names none.
+pub async fn refuse_write(
+    db: &DatabaseConnection,
+    headers: &HeaderMap,
+    world_slug: &str,
+) -> Option<Response> {
+    let Some(caller) = resolve_caller(db, headers).await else {
+        return Some(
+            format::json(json!({
+                "error": "Authentication required. Sign in with your operator account.",
+                "code": "AUTH_REQUIRED",
+            }))
+            .unwrap_or_default(),
+        );
+    };
+
+    if !may_write(&caller) {
+        return Some(
+            format::json(json!({
+                "error": "Your role may not change the workspace.",
+                "code": "AUTH_ROLE_FORBIDDEN",
+            }))
+            .unwrap_or_default(),
+        );
+    }
+
+    refuse_forbidden_world(&caller, world_slug)
+}
+
+/// The answer a route that writes gives to a caller that may not touch the
+/// world they are writing to.
+///
+/// The world policy lives in the contract of the access rules, and the data
+/// plane applies it. The core server did not, so a caller could change a
+/// world that is reserved for the leadership through the core server even
+/// though the data plane refuses them.
+#[must_use]
+pub fn refuse_forbidden_world(caller: &Caller, world_slug: &str) -> Option<Response> {
+    if world_slug.trim().is_empty() {
+        return None;
+    }
+    let decision = craft_rbac::evaluate_access(
+        &caller.role,
+        world_slug.trim(),
+        craft_rbac::AccessMode::Write,
+    );
+    if decision.allowed {
+        return None;
+    }
+    Some(
+        format::json(json!({
+            "error": format!(
+                "Role '{}' may not change '{}' ({} tier).",
+                caller.role, world_slug, decision.sensitivity
+            ),
+            "code": "AUTH_ROLE_FORBIDDEN",
+            "worldSlug": world_slug,
+        }))
+        .unwrap_or_default(),
+    )
+}

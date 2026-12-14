@@ -142,7 +142,7 @@ export function ForgeLoomWorkbench({ onNotify }: { onNotify: (msg: string) => vo
           parsed.type === 'eval.completed' ||
           parsed.type === 'eval.replayed'
         ) {
-          void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+          void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
         }
       },
       onError: () => setSseConnected(false),
@@ -162,7 +162,7 @@ export function ForgeLoomWorkbench({ onNotify }: { onNotify: (msg: string) => vo
     onSuccess: (res) => {
       setSessionError(null);
       setSelectedSessionId(res.session.id);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(res.session.summary);
     },
     onError: (err: Error) => {
@@ -182,7 +182,7 @@ export function ForgeLoomWorkbench({ onNotify }: { onNotify: (msg: string) => vo
     onSuccess: (res) => {
       setSessionError(null);
       setSelectedSessionId(res.session.id);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Session ${res.session.id} finished (${res.session.status}) via ${provider}.`);
     },
     onError: (err: Error) => {

@@ -766,7 +766,8 @@ export function EcosystemGraphScene({
               <div>
                 <div className="text-[10px] uppercase text-[var(--craft-muted)]">SQLite Ledger Rows</div>
                 <div className="text-xl font-extrabold tabular-nums text-[#FF6A24] mt-0.5">
-                  {recordCounts[selectedNode.slug] ?? 3}
+                  {/* The count is only shown when it was read. */}
+                  {recordCounts[selectedNode.slug] ?? 0}
                 </div>
               </div>
               <div>
@@ -815,7 +816,7 @@ export function EcosystemGraphScene({
                         {ch.name.replace(/^The\s+/i, '')}
                       </span>
                       <span className="text-[10px] text-[var(--craft-muted)] tabular-nums">
-                        {recordCounts[ch.slug] ?? 3} rows
+                        {recordCounts[ch.slug] ?? 0} rows
                       </span>
                     </button>
                   ))}

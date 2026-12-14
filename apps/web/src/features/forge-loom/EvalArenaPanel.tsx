@@ -56,7 +56,7 @@ export function EvalArenaPanel({
     onSuccess: (res) => {
       setErrorBanner(null);
       setSelectedRunId(res.run.id);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(
         `Eval run ${res.run.id} (${res.run.provider}) finished: ${res.run.overallScorePct}% (${res.run.passedCases}/${res.run.totalCases} passed).`
       );
@@ -72,7 +72,7 @@ export function EvalArenaPanel({
     onSuccess: (res) => {
       setErrorBanner(null);
       setSelectedReplayId(res.replay.id);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(
         `Replayed session ${res.replay.sourceSessionId}: ${res.replay.reproducibilityScorePct}% reproducible (${res.replay.driftCount} drift).`
       );

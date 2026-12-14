@@ -100,6 +100,26 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
   }
 
   async consumeAuthCode(code: string): Promise<OidcAuthCodeRecord | null> {
+    // The code is claimed first, and the claim is the one statement that
+    // decides whether the code was free.
+    //
+    // It used to be read and then marked, in two statements, so two
+    // exchanges that arrived together both saw a free code and both
+    // minted a token for the same identity.
+    const now = new Date().toISOString();
+    const claimed = await this.d1
+      .prepare(
+        'UPDATE oidc_auth_codes SET consumed_at = ? WHERE code = ? AND consumed_at IS NULL'
+      )
+      .bind(now, code)
+      .run();
+
+    const changes = Number(claimed?.meta?.changes ?? 0);
+    if (changes === 0) {
+      // The code was already claimed, or it never existed.
+      return null;
+    }
+
     const row = await this.d1
       .prepare('SELECT * FROM oidc_auth_codes WHERE code = ?')
       .bind(code)
@@ -118,12 +138,7 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
         consumed_at: string | null;
       }>();
 
-    if (!row || row.consumed_at) return null;
-
-    await this.d1
-      .prepare('UPDATE oidc_auth_codes SET consumed_at = ? WHERE code = ?')
-      .bind(new Date().toISOString(), code)
-      .run();
+    if (!row) return null;
 
     return {
       code: row.code,
@@ -264,8 +279,8 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
     await this.d1
       .prepare(
         `INSERT OR REPLACE INTO webhook_deliveries
-         (id, endpoint_id, direction, source, event_type, signature_valid, status_code, payload_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         (id, endpoint_id, direction, source, event_type, signature_valid, status_code, delivered, payload_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         del.id,
@@ -275,6 +290,7 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
         del.eventType,
         del.signatureValid ? 1 : 0,
         del.statusCode,
+        del.delivered ? 1 : 0,
         del.payloadJson,
         del.createdAt
       )
@@ -294,6 +310,7 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
         event_type: string;
         signature_valid: number;
         status_code: number;
+        delivered: number;
         payload_json: string;
         created_at: string;
       }>();
@@ -306,6 +323,7 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
       eventType: r.event_type,
       signatureValid: r.signature_valid === 1,
       statusCode: r.status_code,
+      delivered: r.delivered === 1,
       payloadJson: r.payload_json,
       createdAt: r.created_at,
     }));

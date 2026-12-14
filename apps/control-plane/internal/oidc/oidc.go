@@ -145,6 +145,11 @@ func (p *Provider) IssueAuthorizationCode(clientID, redirectURI, challenge, meth
 	if !validateRedirectURI(redirectURI) {
 		return "", errors.New("invalid redirect_uri scheme")
 	}
+	// The client is sent back to an address the contract gives it, so the
+	// code cannot be handed to somebody else.
+	if !contracts.RedirectUriAllowed(client.ClientID, redirectURI) {
+		return "", errors.New("redirect_uri is not registered for this client")
+	}
 
 	if strings.TrimSpace(scope) == "" {
 		scope = "openid profile craft:role"

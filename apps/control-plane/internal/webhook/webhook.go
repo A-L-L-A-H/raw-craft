@@ -147,6 +147,22 @@ func (h *Hub) ListEndpoints(workspaceID string) []Endpoint {
 	return out
 }
 
+// epWantsEvent reports whether an endpoint asked for an event.
+//
+// An endpoint that named no event at all is sent everything, the way the
+// edge worker sends it.
+func epWantsEvent(ep Endpoint, eventType string) bool {
+	if len(ep.Events) == 0 {
+		return true
+	}
+	for _, wanted := range ep.Events {
+		if wanted == "*" || wanted == eventType {
+			return true
+		}
+	}
+	return false
+}
+
 // dispatchTimeout bounds one attempt to deliver a webhook.
 const dispatchTimeout = 10 * time.Second
 
@@ -212,9 +228,17 @@ func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([
 	h.mu.RLock()
 	targets := make([]Endpoint, 0, len(h.endpoints))
 	for _, ep := range h.endpoints {
-		if ep.Active && ep.WorkspaceID == workspaceID {
-			targets = append(targets, ep)
+		if !ep.Active || ep.WorkspaceID != workspaceID {
+			continue
 		}
+		// The endpoint is only sent the events it asked for.
+		//
+		// It used to be sent every event of the workspace, so a subscriber
+		// that asked for one kind of event received another one.
+		if !epWantsEvent(ep, eventType) {
+			continue
+		}
+		targets = append(targets, ep)
 	}
 	h.mu.RUnlock()
 

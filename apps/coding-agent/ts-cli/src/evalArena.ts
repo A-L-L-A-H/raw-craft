@@ -308,7 +308,7 @@ function gradeFileAgainstVector(
   filePath: string,
   vector: EvalVectorCase,
   actual: string
-): { scorePct: number; failures: string[] } {
+): { scorePct: number; failures: string[]; scored: boolean } {
   const failures: string[] = [];
 
   if (vector.expectedFileEquals !== undefined) {
@@ -341,11 +341,15 @@ function gradeFileAgainstVector(
 
   if (checks === 0) {
     // Nothing to compare against, so nothing is proven.
-    return { scorePct: 0, failures: ['the case names no expectation to grade against'] };
+    return {
+      scorePct: 0,
+      failures: ['the case names no expectation to grade against'],
+      scored: false,
+    };
   }
 
   const met = checks - failures.length;
-  return { scorePct: round2((met / checks) * 100), failures };
+  return { scorePct: round2((met / checks) * 100), failures, scored: true };
 }
 
 /**
@@ -358,12 +362,16 @@ function gradeFileAgainstVector(
 function gradeVerifyResults(
   verifyResults: ReadonlyArray<{ check: string; ok: boolean; exitCode: number; stdout: string; stderr: string }>,
   vector: EvalVectorCase
-): { scorePct: number; failures: string[] } {
+): { scorePct: number; failures: string[]; scored: boolean } {
   const failures: string[] = [];
   const expectedChecks = vector.expectedVerifyChecks ?? [];
 
   if (expectedChecks.length === 0) {
-    return { scorePct: 0, failures: ['the case names no verification gate to grade against'] };
+    return {
+      scorePct: 0,
+      failures: ['the case names no verification gate to grade against'],
+      scored: false,
+    };
   }
 
   const expectsFailure = vector.expectedVerifyFails === true;
@@ -390,7 +398,7 @@ function gradeVerifyResults(
   const scorePct = round2(
     ((expectedChecks.length - failures.length) / expectedChecks.length) * 100
   );
-  return { scorePct, failures };
+  return { scorePct, failures, scored: true };
 }
 
 export class CodingAgentEvalArena {
@@ -705,10 +713,15 @@ export class CodingAgentEvalArena {
         // The file, the gate, the status and the rollback are graded on their
         // own, so the accuracy says how much of the case held.
         const scored = scoreExpectations([
-          ...(fileGrade.scorePct > 0
+          // Every expectation is scored, including the ones that failed.
+          //
+          // The expectations that scored nothing used to be left out of
+          // the count, so a case whose file was never restored at all
+          // still reported a perfect score.
+          ...(fileGrade.scored
             ? [{ met: fileGrade.failures.length === 0, failure: fileGrade.failures.join('; ') }]
             : []),
-          ...(verifyGrade.scorePct > 0
+          ...(verifyGrade.scored
             ? [{ met: verifyGrade.failures.length === 0, failure: verifyGrade.failures.join('; ') }]
             : []),
           {
@@ -851,10 +864,10 @@ export class CodingAgentEvalArena {
         // Each expectation is graded on its own: the file, the gate, the
         // status and the rollback.
         const scored = scoreExpectations([
-          ...(fileGrade.scorePct > 0
+          ...(fileGrade.scored
             ? [{ met: fileGrade.failures.length === 0, failure: fileGrade.failures.join('; ') }]
             : []),
-          ...(verifyGrade.scorePct > 0
+          ...(verifyGrade.scored
             ? [{ met: verifyGrade.failures.length === 0, failure: verifyGrade.failures.join('; ') }]
             : []),
           {
@@ -934,7 +947,7 @@ export class CodingAgentEvalArena {
               failure: `'${file.filePath}' was not restored byte for byte`,
             };
           }),
-          ...(verifyGrade.scorePct > 0
+          ...(verifyGrade.scored
             ? [{ met: verifyGrade.failures.length === 0, failure: verifyGrade.failures.join('; ') }]
             : []),
           {

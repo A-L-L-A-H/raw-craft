@@ -79,7 +79,7 @@ export function McpSkillCartridgeBay({
     mutationFn: ({ id, enabled, assignedSubAgents }: { id: string; enabled?: boolean; assignedSubAgents?: string[] }) =>
       craftApi.updateMcpServer(id, { enabled, assignedSubAgents }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`MCP Server ${res.server.name} updated (${res.server.enabled ? 'ENABLED' : 'DISABLED'}).`);
     },
     onError: (err: Error) => onNotify(`MCP update failed: ${err.message}`),
@@ -112,7 +112,7 @@ export function McpSkillCartridgeBay({
   const installPackMutation = useMutation({
     mutationFn: (packId: string) => craftApi.installStarterCartridge(packId),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       setExchangeReceipt({
         kind: 'ok',
         message: `Installed starter pack '${res.name}' (${res.installedSkills} skills mounted, ${res.updatedMcpBindings} MCP bindings synced).`,
@@ -160,7 +160,7 @@ export function McpSkillCartridgeBay({
       return craftApi.importCartridgePack(parsed);
     },
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       setExchangeReceipt({
         kind: 'ok',
         message: `SHA-256 verified & imported '${res.name}' (${res.installedSkills} skills, ${res.updatedMcpBindings} MCP bindings).`,
@@ -177,7 +177,7 @@ export function McpSkillCartridgeBay({
     mutationFn: ({ id, enabled, mountedSubAgents }: { id: string; enabled?: boolean; mountedSubAgents?: string[] }) =>
       craftApi.updateSkill(id, { enabled, mountedSubAgents }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Skill '${res.skill.name}' updated.`);
     },
     onError: (err: Error) => onNotify(`Skill update failed: ${err.message}`),
@@ -194,7 +194,7 @@ export function McpSkillCartridgeBay({
         safetyTier: 'staged-diff',
       }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       setShowNewSkill(false);
       setSkillName('');
       setSkillDesc('');
@@ -207,7 +207,7 @@ export function McpSkillCartridgeBay({
   const deleteSkillMutation = useMutation({
     mutationFn: (id: string) => craftApi.deleteSkill(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify('Deleted custom skill.');
     },
     onError: (err: Error) => onNotify(`Delete skill failed: ${err.message}`),

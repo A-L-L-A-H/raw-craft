@@ -64,7 +64,7 @@ export function PipelineBatonPanel({
     onSuccess: (res) => {
       setActionError(null);
       setSelectedPipelineId(res.pipeline.id);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Pipeline ${res.pipeline.id} finished with status: ${res.pipeline.status}.`);
     },
     onError: (err: Error) => {
@@ -78,7 +78,7 @@ export function PipelineBatonPanel({
     onSuccess: (res) => {
       setActionError(null);
       setSelectedPipelineId(res.pipeline.id);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Resumed pipeline ${res.pipeline.id} (${res.pipeline.status}).`);
     },
     onError: (err: Error) => {
@@ -91,7 +91,7 @@ export function PipelineBatonPanel({
     mutationFn: (pipelineId: string) => craftApi.abortPipeline(pipelineId, 'Aborted from Forge Loom Workbench'),
     onSuccess: (res) => {
       setActionError(null);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Aborted pipeline ${res.pipeline.id}.`);
     },
     onError: (err: Error) => {

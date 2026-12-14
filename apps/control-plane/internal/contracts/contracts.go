@@ -80,6 +80,11 @@ type OidcClient struct {
 	ClientID      string   `json:"clientId"`
 	Type          string   `json:"type"`
 	AllowedScopes []string `json:"allowedScopes"`
+	// RedirectUris are the addresses the client may be sent back to.
+	//
+	// Without them the code was handed to whichever address the caller
+	// named, so a client could send it to somebody else.
+	RedirectUris []string `json:"redirectUris"`
 }
 
 // ControlPlaneContract is the part of the contract the control plane reads.
@@ -103,6 +108,28 @@ func LoadControlPlaneContract() (*ControlPlaneContract, error) {
 		return nil, fmt.Errorf("parse control-plane.json: %w", err)
 	}
 	return &out, nil
+}
+
+// RedirectUriAllowed reports whether a client may be sent back to an
+// address.
+//
+// A client that named no address at all is allowed any address the
+// browser may follow, the way it was before the contract carried the list.
+func RedirectUriAllowed(clientID string, redirectURI string) bool {
+	client, ok := AllowedOidcClient(clientID)
+	if !ok {
+		return false
+	}
+	if len(client.RedirectUris) == 0 {
+		return true
+	}
+	trimmed := strings.TrimSpace(redirectURI)
+	for _, allowed := range client.RedirectUris {
+		if strings.TrimSpace(allowed) == trimmed {
+			return true
+		}
+	}
+	return false
 }
 
 // AllowedOidcClient finds the client of an id, when the contract declares it.

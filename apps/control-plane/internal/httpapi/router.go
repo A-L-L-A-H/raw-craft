@@ -201,6 +201,14 @@ func (s *Server) registerRoutes() {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid token"})
 			return
 		}
+		// The ingest token names no session, so nothing can be revoked for
+		// it. It used to be answered with a revocation that never happened.
+		if claims.Jti == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{
+				"error": "the token names no session to revoke",
+			})
+			return
+		}
 		s.oidc.Revoke(claims.Jti)
 		writeJSON(w, http.StatusOK, map[string]any{"revoked": true, "jti": claims.Jti})
 	})
@@ -210,6 +218,25 @@ func (s *Server) registerRoutes() {
 	// implemented, so a resource server had no way of asking whether a
 	// token is still good.
 	s.mux.HandleFunc("POST /api/control-plane/oauth/introspect", func(w http.ResponseWriter, r *http.Request) {
+		// The introspection says whether a token is good, so it is an
+		// oracle. Only a role that may look at the sessions may ask it.
+		//
+		// The edge worker refuses this outright, and the two planes must
+		// agree.
+		claims, ok := s.authenticate(r)
+		if !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{
+				"error": "authentication required to introspect a token",
+			})
+			return
+		}
+		if !isPrivilegedRole(claims.Role) {
+			writeJSON(w, http.StatusForbidden, map[string]string{
+				"error": "Admin, Director, or SecOps role required to introspect a token",
+			})
+			return
+		}
+
 		var req struct {
 			Token string `json:"token"`
 		}

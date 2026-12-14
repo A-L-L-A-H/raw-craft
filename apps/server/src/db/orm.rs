@@ -201,7 +201,19 @@ impl OrmEngine {
     }
 
     /// The rows of a table, as the records of the workspace.
-    async fn rows(&self, sql: &str, params: Vec<Value>) -> Result<Vec<OrmRecord>, OrmError> {
+    ///
+    /// The columns are read as the type the model declares, so a boolean
+    /// is a boolean and a number is a number.
+    ///
+    /// They used to be read as text first, and a number that is not text
+    /// was read as a number, so a boolean came back as zero or one and the
+    /// two planes disagreed about the shape of the same record.
+    async fn rows(
+        &self,
+        model: &ModelContract,
+        sql: &str,
+        params: Vec<Value>,
+    ) -> Result<Vec<OrmRecord>, OrmError> {
         let statement = Statement::from_sql_and_values(
             self.connection.get_database_backend(),
             sql.to_string(),
@@ -212,15 +224,27 @@ impl OrmEngine {
         for result in results {
             let mut record = OrmRecord::new();
             for (index, column) in result.column_names().iter().enumerate() {
-                // A column is read as the type the model declares, so a
-                // number stays a number and a text stays text.
-                let value = match result.try_get_by::<Option<String>, _>(index) {
-                    Ok(Some(text)) => JsonValue::from(text),
-                    Ok(None) => JsonValue::Null,
-                    Err(_) => match result.try_get_by::<Option<i64>, _>(index) {
+                let field = model.fields.get(column).map(|f| f.field_type.as_str());
+
+                let value = match field {
+                    Some("boolean") => match result.try_get_by::<Option<i64>, _>(index) {
+                        Ok(Some(number)) => JsonValue::from(number != 0),
+                        Ok(None) => JsonValue::Null,
+                        Err(_) => continue,
+                    },
+                    Some("integer") => match result.try_get_by::<Option<i64>, _>(index) {
                         Ok(Some(number)) => JsonValue::from(number),
                         Ok(None) => JsonValue::Null,
                         Err(_) => continue,
+                    },
+                    _ => match result.try_get_by::<Option<String>, _>(index) {
+                        Ok(Some(text)) => JsonValue::from(text),
+                        Ok(None) => JsonValue::Null,
+                        Err(_) => match result.try_get_by::<Option<i64>, _>(index) {
+                            Ok(Some(number)) => JsonValue::from(number),
+                            Ok(None) => JsonValue::Null,
+                            Err(_) => continue,
+                        },
                     },
                 };
                 record.insert(column.clone(), value);
@@ -295,7 +319,7 @@ impl OrmEngine {
         let sql = format!(
             "SELECT * FROM \"{table}\" {where_sql} ORDER BY \"{order}\" DESC, rowid DESC LIMIT {limit}"
         );
-        self.rows(&sql, params).await
+        self.rows(&model, &sql, params).await
     }
 
     /// The record of an identifier.
@@ -323,7 +347,7 @@ impl OrmEngine {
             )
         };
 
-        let records = self.rows(&sql, params).await?;
+        let records = self.rows(&model, &sql, params).await?;
         Ok(records.into_iter().next())
     }
 
@@ -628,6 +652,73 @@ mod tests {
     use super::*;
     use crate::db::schema_sync::sync_declarative_models;
     use sea_orm::Database;
+
+    /// A boolean comes back as a boolean.
+    ///
+    /// The columns used to be read as text first, and a number that is not
+    /// text was read as a number, so a boolean came back as zero or one
+    /// and the two planes disagreed about the shape of the same record.
+    #[tokio::test]
+    async fn reads_a_boolean_as_a_boolean() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let created = engine
+            .create(
+                "craft.notification",
+                &serde_json::json!({
+                    "workspace_id": "ws-studio-zero",
+                    "destination_slug": "headquarters",
+                    "title": "A notification",
+                    "body": "The body of it",
+                    "is_read": false,
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+
+        let id = created
+            .get("id")
+            .and_then(JsonValue::as_str)
+            .expect("the record has an identifier")
+            .to_string();
+
+        let read = engine
+            .read("craft.notification", &id, Some("ws-studio-zero"))
+            .await
+            .expect("the record is readable")
+            .expect("the record is there");
+
+        // The boolean is a boolean, not a number.
+        assert_eq!(
+            read.get("is_read"),
+            Some(&JsonValue::from(false)),
+            "the boolean must come back as a boolean"
+        );
+
+        // And it can be written as one.
+        let written = engine
+            .write(
+                "craft.notification",
+                &id,
+                &serde_json::json!({ "is_read": true }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is written")
+            .expect("the record is there");
+        assert_eq!(
+            written.get("is_read"),
+            Some(&JsonValue::from(true)),
+            "the boolean must be written as a boolean"
+        );
+    }
 
     /// The engine reads and writes the records of the workspace.
     #[tokio::test]

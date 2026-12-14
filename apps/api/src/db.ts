@@ -507,7 +507,10 @@ export class CraftDatabase {
   }
 
   public getMeta(): MetaInfo {
-    const unread = this.orm.search('craft.notification', { filters: { is_read: false } }).length;
+    const unread = this.orm.search('craft.notification', {
+      workspaceId: 'ws-studio-zero',
+      filters: { is_read: false },
+    }).length;
     return {
       product: 'CRAFT',
       tagline: 'One Workspace. Every Tool. All Built Around You.',
@@ -528,13 +531,15 @@ export class CraftDatabase {
       desktopReady: 'Tauri-compatible static frontend + portable SQLite + WASM plugin host',
       databaseEngine: 'SQLite (Odoo-Style Declarative Auto-Sync)',
       workspacesCount: this.orm.count('craft.workspace'),
-      workItemsCount: this.orm.count('craft.work_item'),
+      workItemsCount: this.orm.count('craft.work_item', 'ws-studio-zero'),
       unreadNotificationsCount: unread,
-      nexusEventsCount: this.orm.count('craft.nexus_event'),
+      nexusEventsCount: this.orm.count('craft.nexus_event', 'ws-studio-zero'),
     };
   }
 
   public listWorkspaces(): WorkspaceRecord[] {
+    // The workspace itself is not scoped to a workspace, so it is listed
+    // as it is.
     return this.orm.search('craft.workspace').map((r) => ({
       id: r.id,
       slug: String(r.slug),
@@ -769,8 +774,10 @@ export class CraftDatabase {
     return this.orm.search('craft.notification', { workspaceId }).map(toNotification);
   }
 
-  public markNotificationRead(id: string): NotificationRecord | null {
-    const res = this.orm.executeAction('craft.notification', id, 'mark_read');
+  public markNotificationRead(id: string, workspaceId?: string): NotificationRecord | null {
+    // A notification belongs to a workspace, so it is only marked for the
+    // workspace it belongs to.
+    const res = this.orm.executeAction('craft.notification', id, 'mark_read', {}, workspaceId);
     return res ? toNotification(res.record) : null;
   }
 
