@@ -563,3 +563,25 @@ menjalankannya.
 |---|---|---|
 | Test suite | 307 | 311 |
 | Gate yang tak menangkap defeknya | 1 | 0 |
+
+---
+
+# Wave 14 — Address yang Tak Dijaga (2026-12-14)
+
+Gelombang kedelapan menemukan **1 temuan** tentang keamanan: satu dari empat
+upstream yang dipanggil data plane **tak pernah diperiksa address-nya**.
+
+Rinciannya ada di [`2026-12-14-wave-14-audit.md`](./2026-12-14-wave-14-audit.md).
+
+## Gate baru (1)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/upstream-address-guards.test.ts` | Keempat upstream dijaga sebelum dipanggil. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 311 | 316 |
+| Upstream tanpa penjaga | 1 | 0 |

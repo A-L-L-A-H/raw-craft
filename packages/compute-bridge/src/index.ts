@@ -83,6 +83,8 @@ export interface ComputeHealthReport {
   activeEngine: ComputeEngineSource;
   rustReachable: boolean;
   rustUrl: string | null;
+  /** Why the address of the sidecar was refused, when it was. */
+  rustUrlError: string | null;
   contractChecksum: string;
   remoteChecksum: string | null;
   checksumAligned: boolean;
@@ -116,6 +118,59 @@ export interface ComputeBridgeConfig {
 }
 
 /**
+ * The guard for the address of the compute sidecar.
+ *
+ * The sidecar is reached over the network, and the address comes from the
+ * environment. Without a guard, an address that points at a private or a
+ * metadata address is called and the answer is handed back to whoever
+ * asked. The other three upstreams of the workspace are guarded the same
+ * way.
+ */
+export function validateSafeRustEngineUrl(
+  rawUrl: string
+): { ok: true; baseUrl: string } | { ok: false; reason: string } {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return { ok: false, reason: 'Invalid CRAFT_RUST_ENGINE_URL format.' };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const isLocalDev =
+    host === 'localhost' || host === '127.0.0.1' || host === 'server-rust';
+
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocalDev)) {
+    return {
+      ok: false,
+      reason:
+        'CRAFT_RUST_ENGINE_URL must use https:// (or http://localhost for local Rust compute dev).',
+    };
+  }
+
+  if (
+    !isLocalDev &&
+    (host === '::1' ||
+      host === '[::1]' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      /^0\./.test(host) ||
+      /^fc|^fd|^fe80/i.test(host))
+  ) {
+    return {
+      ok: false,
+      reason: `Blocked private or metadata host "${host}" for the Rust compute sidecar.`,
+    };
+  }
+
+  return { ok: true, baseUrl: parsed.toString().replace(/\/+$/, '') };
+}
+
+/**
  * Enterprise Polyglot Compute Bridge:
  * Routes all 7 heavy-compute & strict-invariant workloads to the local/remote
  * Rust Compute Sidecar (`apps/server/compute-rust`) when `CRAFT_RUST_ENGINE_URL`
@@ -126,10 +181,26 @@ export class CraftComputeBridge {
   private readonly rustUrl: string | null;
   private readonly serviceToken: string | null;
   private readonly timeoutMs: number;
+  /** Why the address of the sidecar was refused, when it was. */
+  private readonly rustUrlError: string | null;
 
   constructor(config?: ComputeBridgeConfig) {
     const rawUrl = (config?.rustEngineUrl ?? process.env.CRAFT_RUST_ENGINE_URL ?? '').trim();
-    this.rustUrl = rawUrl ? rawUrl.replace(/\/+$/, '') : null;
+    if (!rawUrl) {
+      this.rustUrl = null;
+      this.rustUrlError = null;
+    } else {
+      const check = validateSafeRustEngineUrl(rawUrl);
+      if (check.ok) {
+        this.rustUrl = check.baseUrl;
+        this.rustUrlError = null;
+      } else {
+        // An address that is refused is not called at all, and the bridge
+        // falls back to the TypeScript kernels.
+        this.rustUrl = null;
+        this.rustUrlError = check.reason;
+      }
+    }
     this.serviceToken =
       (config?.serviceToken ?? process.env.CRAFT_RUST_ENGINE_TOKEN ?? '').trim() || null;
     this.timeoutMs = config?.timeoutMs ?? 2500;
@@ -141,6 +212,11 @@ export class CraftComputeBridge {
 
   getRustUrl(): string | null {
     return this.rustUrl;
+  }
+
+  /** Why the address of the sidecar was refused, when it was. */
+  getRustUrlError(): string | null {
+    return this.rustUrlError;
   }
 
   getContractChecksum(): string {
@@ -215,6 +291,7 @@ export class CraftComputeBridge {
         activeEngine: 'rust-compute',
         rustReachable: true,
         rustUrl: this.rustUrl,
+        rustUrlError: this.rustUrlError,
         contractChecksum,
         remoteChecksum,
         checksumAligned: remoteChecksum === contractChecksum,
@@ -229,6 +306,7 @@ export class CraftComputeBridge {
       activeEngine: 'ts-parity-fallback',
       rustReachable: false,
       rustUrl: this.rustUrl,
+      rustUrlError: this.rustUrlError,
       contractChecksum,
       remoteChecksum: null,
       checksumAligned: true,
