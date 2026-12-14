@@ -353,13 +353,14 @@ export function EnterpriseSettingsBlock({
                 <div className="text-[var(--craft-muted)]">SQLite Models</div>
                 <div className="text-xl font-bold mt-1 flex items-center gap-1.5">
                   <Cpu className="w-4 h-4 text-signal" aria-hidden="true" />
-                  <span>{health?.database.modelsSynced ?? meta?.modelsCount ?? 54}</span>
+                  {/* The number is only shown when it was read. */}
+                  <span>{health?.database.modelsSynced ?? meta?.modelsCount ?? '—'}</span>
                 </div>
               </div>
               <div>
                 <div className="text-[var(--craft-muted)]">Loaded Add-Ons</div>
                 <div className="text-xl font-bold mt-1">
-                  {health?.database.addonsLoaded ?? meta?.addonsCount ?? 28}
+                  {health?.database.addonsLoaded ?? meta?.addonsCount ?? '—'}
                 </div>
               </div>
               <div>

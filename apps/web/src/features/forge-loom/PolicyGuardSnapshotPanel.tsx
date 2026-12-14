@@ -66,7 +66,7 @@ export function PolicyGuardSnapshotPanel({
         autoRollbackOnFail: autoRollback,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify('Policy Guard rules saved to SQLite & sealed in SHA-256 audit ledger.');
     },
     onError: (err: Error) => onNotify(`Policy update blocked: ${err.message}`),
@@ -109,7 +109,7 @@ export function PolicyGuardSnapshotPanel({
       setImportStatus(
         `SHA-256 VERIFIED · Restored ${res.restored.mcpServers} MCP servers, ${res.restored.skills} skills, ${res.restored.sessions} sessions, ${res.restored.patches} patches.`
       );
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify('Offline workspace snapshot verified & restored cleanly.');
     },
     onError: (err: Error) => {

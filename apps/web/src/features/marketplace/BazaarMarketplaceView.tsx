@@ -73,7 +73,12 @@ export function BazaarMarketplaceView({
       setActionError(null);
       await refreshAll();
       if (pluginId === 'bundle.universe_99') {
-        onNotify(`Installed 99-World Pack (${res.installedCount ?? 97} WASM modules synced).`);
+        // The count is only said when the server reported one.
+        onNotify(
+          res.installedCount === undefined
+            ? 'Installed 99-World Pack.'
+            : `Installed 99-World Pack (${res.installedCount} WASM modules synced).`
+        );
       } else {
         onNotify(`Installed & SHA-256 verified WASM plugin: ${res.installed?.name ?? pluginId}`);
       }

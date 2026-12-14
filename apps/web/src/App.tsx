@@ -234,6 +234,14 @@ function CraftShellLayout() {
       qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
       qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(activeWorkspaceId) });
     },
+    onError: (err) => {
+      // The setting was not saved, so the interface says so and goes back
+      // to what the server really holds.
+      showToast(
+        err instanceof Error ? err.message : 'The setting could not be saved.'
+      );
+      void qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
+    },
   });
 
   const toggleAddonMutation = useMutation({
@@ -241,6 +249,13 @@ function CraftShellLayout() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
       qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(activeWorkspaceId) });
+    },
+    onError: (err) => {
+      // The world was not switched, so the interface says so.
+      showToast(
+        err instanceof Error ? err.message : 'The World could not be switched.'
+      );
+      void qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
     },
   });
 
@@ -487,31 +502,53 @@ function CraftShellLayout() {
         });
         return;
       }
-      toggleAddonMutation.mutate(slug);
-      if (world) {
-        showToast(
-          isEnabled
-            ? `${world.name} switched to blueprint mode.`
-            : `${world.name} Add-On activated in workspace.`
-        );
-      }
+      // The message about the world is shown when the change really
+      // happened, so it is never said about a change that failed.
+      toggleAddonMutation.mutate(slug, {
+        onSuccess: () => {
+          if (world) {
+            showToast(
+              isEnabled
+                ? `${world.name} switched to blueprint mode.`
+                : `${world.name} Add-On activated in workspace.`
+            );
+          }
+        },
+      });
     },
     [enabledWorlds, installPlugin, installedPlugins, showToast, toggleAddonMutation]
   );
 
   const toggleFocusMode = useCallback(() => {
     const next = !focusMode;
-    updateSettingsMutation.mutate({ focusMode: next });
-    showToast(next ? 'Focus & Stillness mode enabled.' : 'Ambient world motion resumed.');
+    // The message is shown when the setting really changed, so it is never
+    // said about a change that failed.
+    updateSettingsMutation.mutate(
+      { focusMode: next },
+      {
+        onSuccess: () => {
+          showToast(
+            next ? 'Focus & Stillness mode enabled.' : 'Ambient world motion resumed.'
+          );
+        },
+      }
+    );
   }, [focusMode, showToast, updateSettingsMutation]);
 
   const setProgressiveMode = useCallback(
     (mode: 'focused' | 'full-99') => {
-      updateSettingsMutation.mutate({ progressiveMode: mode });
-      showToast(
-        mode === 'full-99'
-          ? 'Full 99-Bellum Ecosystem unlocked across maps and graph.'
-          : 'Focused Industry Pack mode enabled for streamlined navigation.'
+      // The message is shown when the setting really changed.
+      updateSettingsMutation.mutate(
+        { progressiveMode: mode },
+        {
+          onSuccess: () => {
+            showToast(
+              mode === 'full-99'
+                ? 'Full 99-Bellum Ecosystem unlocked across maps and graph.'
+                : 'Focused Industry Pack mode enabled for streamlined navigation.'
+            );
+          },
+        }
       );
     },
     [showToast, updateSettingsMutation]

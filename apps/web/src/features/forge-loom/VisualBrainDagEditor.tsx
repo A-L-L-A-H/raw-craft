@@ -133,7 +133,7 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
     onSuccess: (res) => {
       setFormError(null);
       setSelectedId(res.task.id);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Saved /brain/tasks/${res.task.id}.md & recompiled DAG (checksum ${res.index.checksum.slice(0, 10)}).`);
     },
     onError: (err: Error) => {
@@ -147,7 +147,7 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
     onSuccess: (res) => {
       setFormError(null);
       resetForNewTask();
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.all });
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Deleted /brain/tasks/${res.deletedId}.md and recompiled DAG.`);
     },
     onError: (err: Error) => {
