@@ -337,7 +337,10 @@ export class CodingAgentOrchestrator {
   }): DurablePatchRecord {
     const { absPath, relPath } = this.sandbox.resolveSafePath(input.filePath);
     let beforeContent = '';
-    if (fs.existsSync(absPath)) {
+    // Whether the file was there is remembered, because an empty file and a
+    // file that was never there look the same in the snapshot.
+    const fileExistedBefore = fs.existsSync(absPath);
+    if (fileExistedBefore) {
       if (fs.statSync(absPath).isDirectory()) {
         throw new Error(`Cannot patch directory: ${relPath}`);
       }
@@ -381,6 +384,7 @@ export class CodingAgentOrchestrator {
       beforeContent,
       afterContent,
       beforeHash,
+      fileExistedBefore,
       policyEval,
       verifyResults: [],
       rollbackReason: null,
@@ -423,6 +427,7 @@ export class CodingAgentOrchestrator {
       filePath: patch.filePath,
       unifiedDiff: patch.unifiedDiff,
       actorRole: actor.role,
+      requireRole: true,
     });
     patch.policyEval = policyEval;
     if (!policyEval.allowed) {
@@ -437,6 +442,9 @@ export class CodingAgentOrchestrator {
     // Capture exact live pre-apply snapshot in SQLite before mutating disk
     patch.beforeContent = liveBeforeContent;
     patch.beforeHash = crypto.createHash('sha256').update(liveBeforeContent).digest('hex').slice(0, 16);
+    // Whether the file was there is remembered, so a rollback of a file
+    // that was empty does not remove it.
+    patch.fileExistedBefore = existedBefore;
 
     let nextContent: string;
     if (!patch.oldSnippet) {
@@ -523,7 +531,32 @@ export class CodingAgentOrchestrator {
     }
 
     const { absPath } = this.sandbox.resolveSafePath(patch.filePath);
-    if (patch.beforeContent === '' && patch.oldSnippet === '') {
+
+    // The rollback is refused when the file says something else than what
+    // the patch left there.
+    //
+    // It used to be written over whatever was there, so the work a person
+    // did after the patch was applied was lost without a word.
+    if (fs.existsSync(absPath)) {
+      const liveContent = fs.readFileSync(absPath, 'utf8');
+      const liveHash = crypto.createHash('sha256').update(liveContent).digest('hex').slice(0, 16);
+      const expectedHash = crypto
+        .createHash('sha256')
+        .update(patch.afterContent)
+        .digest('hex')
+        .slice(0, 16);
+      if (liveHash !== expectedHash) {
+        throw new Error(
+          `The file '${patch.filePath}' changed after the patch was applied, so the rollback was refused.`
+        );
+      }
+    }
+
+    // Whether the file was there before the patch is remembered, so a
+    // rollback of a file that was empty leaves it empty instead of removing
+    // it.
+    const existedBefore = patch.fileExistedBefore ?? true;
+    if (!existedBefore) {
       if (fs.existsSync(absPath)) fs.unlinkSync(absPath);
     } else {
       fs.mkdirSync(path.dirname(absPath), { recursive: true });
@@ -736,6 +769,7 @@ export class CodingAgentOrchestrator {
         filePath: patch.filePath,
         unifiedDiff: patch.unifiedDiff,
         actorRole: actor.role,
+        requireRole: true,
       });
       patch.policyEval = policyEval;
       if (!policyEval.allowed) {

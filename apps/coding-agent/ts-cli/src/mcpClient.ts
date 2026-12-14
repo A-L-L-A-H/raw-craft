@@ -125,6 +125,18 @@ export class McpServerRegistry {
  * The handshake is performed once, and the tools of the server are learned
  * from it, so a call names a tool the server really offers.
  */
+/**
+ * The time a standard input server has to answer.
+ *
+ * The HTTP transport has had one for a long time; the standard input one
+ * had none, so a server that never answered held the request for ever.
+ */
+/** The time a standard input server has to answer. */
+function stdioTimeoutMs(): number {
+  const raw = Number(process.env.CRAFT_MCP_STDIO_TIMEOUT_MS ?? 15_000);
+  return Number.isFinite(raw) && raw > 0 ? raw : 15_000;
+}
+
 export class McpClient {
   private child: ChildProcessWithoutNullStreams | null = null;
   private reader: Interface | null = null;
@@ -311,6 +323,21 @@ export class McpClient {
         cwd: this.transport.cwd ?? process.cwd(),
         stdio: ['pipe', 'pipe', 'pipe'],
       }) as ChildProcessWithoutNullStreams;
+
+      // A command that is not there raises an error on the child, and
+      // without a listener it takes the whole process down.
+      this.child.on('error', (err: Error) => {
+        this.rejectAllPending(
+          new McpTransportError(`the server could not be started: ${err.message}`)
+        );
+        this.close();
+      });
+      this.child.on('exit', (code: number | null) => {
+        this.rejectAllPending(
+          new McpTransportError(`the server stopped before it answered (exit ${code ?? 'unknown'}).`)
+        );
+      });
+
       this.reader = createInterface({ input: this.child.stdout });
       this.reader.on('line', (line: string) => this.handleLine(line));
     }
@@ -323,9 +350,40 @@ export class McpClient {
         resolve('');
         return;
       }
-      this.pending.set(id, { resolve, reject });
+
+      // The answer has to come within a deadline.
+      //
+      // A server that never answers used to leave the caller waiting for
+      // ever, and the request that asked it never came back.
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(
+          new McpTransportError(
+            `the server did not answer within ${stdioTimeoutMs()}ms.`
+          )
+        );
+      }, stdioTimeoutMs());
+
+      this.pending.set(id, {
+        resolve: (value: string) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        reject: (err: Error) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+      });
       this.child?.stdin.write(`${JSON.stringify(payload)}\n`);
     });
+  }
+
+  /** Refuses every answer that was still being waited for. */
+  private rejectAllPending(err: Error): void {
+    for (const [, waiter] of this.pending) {
+      waiter.reject(err);
+    }
+    this.pending.clear();
   }
 
   /** Hands an answer to the caller that asked for it. */
@@ -339,7 +397,20 @@ export class McpClient {
       return;
     }
     const waiter = this.pending.get(parsed.id);
-    if (!waiter) return;
+    if (!waiter) {
+      // An answer for a request that was never made is a protocol error.
+      //
+      // It used to be dropped, so a server that answered with the wrong
+      // identifier left the caller waiting for ever.
+      if (parsed.id !== undefined && parsed.id !== null) {
+        this.rejectAllPending(
+          new McpTransportError(
+            `the server answered request ${String(parsed.id)}, which was never asked.`
+          )
+        );
+      }
+      return;
+    }
     this.pending.delete(parsed.id);
     waiter.resolve(trimmed);
   }

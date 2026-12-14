@@ -289,10 +289,15 @@ export class CodingToolSandbox {
       if (entry.endsWith('/')) continue;
       if (!/\.(ts|tsx|js|mjs|json|rs|toml|md|sql|yml|yaml|css|html)$/i.test(entry)) continue;
       try {
-        const abs = path.resolve(this.workspaceRoot, entry);
-        const stat = fs.statSync(abs);
+        // The entry is resolved the way every other read is resolved.
+        //
+        // It used to be resolved as text, so a symlink inside the workspace
+        // that pointed outside it was read, and the search returned the
+        // contents of a file the agent was never allowed to read.
+        const { absPath } = this.resolveSafePath(entry);
+        const stat = fs.statSync(absPath);
         if (stat.size > 350_000) continue;
-        const text = fs.readFileSync(abs, 'utf8');
+        const text = fs.readFileSync(absPath, 'utf8');
         const lines = text.split('\n');
         for (let i = 0; i < lines.length; i += 1) {
           if (lines[i].toLowerCase().includes(lowerNeedle)) {

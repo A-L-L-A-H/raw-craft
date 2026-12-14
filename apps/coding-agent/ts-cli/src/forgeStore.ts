@@ -22,6 +22,13 @@ export interface DurablePatchRecord extends Omit<StagedPatch, 'status'> {
   beforeContent: string;
   afterContent: string;
   beforeHash: string;
+  /**
+   * Whether the file was there before the patch was applied.
+   *
+   * An empty file and a file that was never there look the same in the
+   * snapshot, so the rollback used to remove a file the person already had.
+   */
+  fileExistedBefore?: boolean;
   policyEval: PolicyEvaluationResult | null;
   verifyResults: CheckExecutionResult[];
   rollbackReason: string | null;
