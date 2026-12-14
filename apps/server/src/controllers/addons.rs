@@ -166,5 +166,5 @@ async fn read_settings(
 pub fn routes() -> Routes {
     Routes::new()
         .add("/addons", get(list_addons))
-        .add("/addons/:slug/toggle", post(toggle_addon))
+        .add("/addons/{slug}/toggle", post(toggle_addon))
 }

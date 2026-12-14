@@ -304,17 +304,28 @@ function CraftShellLayout() {
   });
 
   const markReadMutation = useMutation({
-    mutationFn: craftApi.markNotificationRead,
+    // The notification belongs to a workspace, so the request names it.
+    mutationFn: (id: string) => craftApi.markNotificationRead(id, activeWorkspaceId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
+    },
+    onError: (err) => {
+      // The notification was not marked, so the person is told.
+      showToast(err instanceof Error ? err.message : 'The notification could not be marked read.');
     },
   });
 
   const markAllReadMutation = useMutation({
     mutationFn: () => craftApi.markAllNotificationsRead(activeWorkspaceId),
-    onSuccess: () => {
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
-      showToast('All workspace notifications marked read.');
+      // The count is the one the server reported.
+      showToast(`${res.updated} workspace notification(s) marked read.`);
+    },
+    onError: (err) => {
+      showToast(
+        err instanceof Error ? err.message : 'The notifications could not be marked read.'
+      );
     },
   });
 

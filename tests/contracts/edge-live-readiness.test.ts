@@ -279,11 +279,12 @@ test('Every span of a payload is kept', async () => {
 test('The verdict of a delivery survives being written', async () => {
   const memDb = new DatabaseSync(':memory:');
   try {
-    const migrationSql = fs.readFileSync(
-      path.join(ROOT, 'apps', 'edge-cloudflare', 'migrations', '0001_control_plane.sql'),
-      'utf8'
-    );
-    memDb.exec(migrationSql);
+    // Every migration is applied, the way a deployment applies them.
+    const migrationsDir = path.join(ROOT, 'apps', 'edge-cloudflare', 'migrations');
+    for (const file of fs.readdirSync(migrationsDir).sort()) {
+      if (!file.endsWith('.sql')) continue;
+      memDb.exec(fs.readFileSync(path.join(migrationsDir, file), 'utf8'));
+    }
 
     const { createLocalSqliteD1Adapter } = await import(
       '../../apps/api/src/bridge/edgeSyncBridge.ts'

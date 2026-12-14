@@ -1,0 +1,11 @@
+-- The verdict of a delivery.
+--
+-- The worker records whether the endpoint answered, so an operator reading
+-- the log can tell a delivery that was never attempted from one the
+-- endpoint refused. The column was added to the first migration, which had
+-- already been applied, so a database that was migrated before it never
+-- received the column and every delivery failed to be written.
+--
+-- A migration that has been applied is never changed, so the column comes
+-- with a migration of its own.
+ALTER TABLE webhook_deliveries ADD COLUMN delivered INTEGER NOT NULL DEFAULT 0;

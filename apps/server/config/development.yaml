@@ -6,10 +6,25 @@ logger:
 server:
   port: 5150
   host: http://127.0.0.1
+  binding: 0.0.0.0
 
 database:
-  uri: sqlite://../../data/craft.sqlite?mode=rwc
+  # The database lives beside the server, in a folder of its own, so it
+  # survives a restart of the server.
+  uri: sqlite://data/craft.sqlite?mode=rwc
   enable_logging: false
+  # The pool of the database.
+  #
+  # The server used to be configured without these, and the configuration
+  # could not be read, so the server stopped before it bound a port.
+  min_connections: 1
+  max_connections: 8
+  connect_timeout: 5000
+  idle_timeout: 300000
+  acquire_timeout: 5000
   auto_migrate: true
   dangerously_truncate: false
   dangerously_recreate: false
+
+workers:
+  mode: ForegroundBlocking

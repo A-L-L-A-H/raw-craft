@@ -200,7 +200,7 @@ pub async fn orm_action(
 pub fn routes() -> Routes {
     Routes::new()
         .add("/orm/models", get(orm_models))
-        .add("/orm/:model", get(orm_search).post(orm_create))
-        .add("/orm/:model/:id", patch(orm_write).delete(orm_unlink))
-        .add("/orm/:model/:id/action/:action", post(orm_action))
+        .add("/orm/{model}", get(orm_search).post(orm_create))
+        .add("/orm/{model}/{id}", patch(orm_write).delete(orm_unlink))
+        .add("/orm/{model}/{id}/action/{action}", post(orm_action))
 }

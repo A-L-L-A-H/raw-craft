@@ -476,10 +476,14 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         `/api/notifications${qs}`
       );
     },
-    markRead: (id: string) =>
-      transport.requestJson<{ ok: boolean }>(`/api/notifications/${encodeURIComponent(id)}/read`, {
-        method: 'PATCH',
-      }),
+    markRead: (id: string, workspaceId?: string) => {
+      const encodedId = encodeURIComponent(id);
+      const query = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : '';
+      return transport.requestJson<{ ok: boolean }>(
+        `/api/notifications/${encodedId}/read` + query,
+        { method: 'PATCH' }
+      );
+    },
     markAllRead: (workspaceId?: string) =>
       transport.requestJson<{ updated: number }>('/api/notifications/read-all', {
         method: 'POST',

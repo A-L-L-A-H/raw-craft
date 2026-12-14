@@ -21,7 +21,7 @@ test('A session stops being accepted once it has expired', () => {
     assert.ok(auth.getSessionUser(login.token), 'a fresh session must be accepted');
 
     // Age the session past its deadline.
-    const past = new Date(Date.now() - CraftAuthService.SESSION_TTL_MS - 1000).toISOString();
+    const past = String(Date.now() - CraftAuthService.SESSION_TTL_MS - 1000);
     db.raw.prepare('UPDATE "craft_sessions" SET "expires_at" = ? WHERE "token" = ?').run(
       past,
       login.token
@@ -44,7 +44,7 @@ test('A session that has not expired is still accepted', () => {
     const demoUsers = auth.listDemoUsers();
     const login = auth.demoLogin(demoUsers[0].id);
 
-    const future = new Date(Date.now() + CraftAuthService.SESSION_TTL_MS).toISOString();
+    const future = String(Date.now() + CraftAuthService.SESSION_TTL_MS);
     db.raw.prepare('UPDATE "craft_sessions" SET "expires_at" = ? WHERE "token" = ?').run(
       future,
       login.token
@@ -80,7 +80,7 @@ test('The session list does not report an expired session', () => {
     const demoUsers = auth.listDemoUsers();
     const login = auth.demoLogin(demoUsers[0].id);
 
-    const past = new Date(Date.now() - CraftAuthService.SESSION_TTL_MS - 1000).toISOString();
+    const past = String(Date.now() - CraftAuthService.SESSION_TTL_MS - 1000);
     db.raw.prepare('UPDATE "craft_sessions" SET "expires_at" = ? WHERE "token" = ?').run(
       past,
       login.token

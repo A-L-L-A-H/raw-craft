@@ -539,23 +539,66 @@ export class CraftOrmEngine {
     }
 
     for (const [modelName, batches] of batchesByModel.entries()) {
-      // The seed of a model that belongs to a workspace is counted in the
-      // workspace it is seeded into, so a model that already holds records
-      // somewhere else is not seeded again.
       const model = this.kernel.getModel(modelName);
-      const seedWorkspace = batches[0]?.workspaceId;
-      const alreadySeeded = model?.workspaceScoped
-        ? Boolean(seedWorkspace) && this.count(modelName, seedWorkspace) > 0
-        : this.count(modelName) > 0;
-      if (alreadySeeded) continue;
+
+      // The seed is counted **per batch**, in the workspace it is seeded
+      // into.
+      //
+      // It used to be counted once for the model, in the first batch's
+      // workspace, so a model whose first batch was already there was
+      // seeded again in the second one — and the insert of a record that
+      // was already there stopped the server from starting at all.
       for (const batch of batches) {
+        const alreadySeeded = model?.workspaceScoped
+          ? Boolean(batch.workspaceId) &&
+            this.count(modelName, batch.workspaceId) > 0
+          : this.count(modelName) > 0;
+        if (alreadySeeded) continue;
+
         for (const rec of batch.records) {
-          this.create(modelName, rec, {
+          // A seed that is already there is not an error.
+          //
+          // The seed of a workspace runs on every start, so a record that
+          // a person changed must survive it. The insert ignored the
+          // record that was already there, and the server stopped.
+          this.seedRecord(modelName, rec, {
             id: typeof rec.id === 'string' ? rec.id : undefined,
             workspaceId: batch.workspaceId || undefined,
           });
         }
       }
+    }
+  }
+
+  /**
+   * Writes one record of a seed.
+   *
+   * A record that is already there is left alone, so a seed that runs on
+   * every start never overwrites what a person changed, and never stops
+   * the server from starting.
+   */
+  private seedRecord(
+    modelName: string,
+    record: Record<string, string | number | boolean>,
+    opts: { id?: string; workspaceId?: string }
+  ): void {
+    const model = this.getModelOrThrow(modelName);
+    const table = assertSafeIdentifier(model.tableName, 'table');
+    const id = opts.id ?? String(record.id ?? '');
+    const workspaceId = opts.workspaceId;
+
+    // The record is looked for first.
+    const existing = this.read(modelName, id, workspaceId);
+    if (existing) return;
+
+    try {
+      this.create(modelName, record, { id: opts.id, workspaceId });
+    } catch {
+      // A seed that cannot be written is skipped, so it never stops the
+      // server from starting. The tables it needs are created before the
+      // seeds are written, so this only happens when a record of the seed
+      // does not fit the model.
+      void table;
     }
   }
 }

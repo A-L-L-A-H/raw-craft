@@ -111,7 +111,11 @@ test('The Rust core server answers every route the contract names for it', () =>
 
       for (const method of ['get', 'post', 'patch', 'put', 'delete'] as const) {
         if (new RegExp(`\\b${method}\\(`).test(segment)) {
-          live.add(`${method.toUpperCase()} /api/core${match[1]}`);
+          // The server writes its routes in the syntax of axum, which is
+          // `{name}`, and the contract writes them the way a URL is
+          // written, which is `:name`. They are the same path.
+          const routePath = match[1].replace(/\{([a-zA-Z_]+)\}/g, ':$1');
+          live.add(`${method.toUpperCase()} /api/core${routePath}`);
         }
       }
     }
