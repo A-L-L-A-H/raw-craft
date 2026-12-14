@@ -14,6 +14,32 @@ fn query_string(query: &HashMap<String, String>, name: &str) -> Option<String> {
     query.get(name).cloned().filter(|v| !v.trim().is_empty())
 }
 
+/// The filters of a request.
+///
+/// Every parameter that is not the workspace, the text or the limit is a
+/// filter on a field of the model, the way the data plane reads it. The
+/// filters used to be left empty, so a request for the records of one world
+/// was answered with the records of every world.
+///
+/// The parameters are read in a fixed order, so the same request produces
+/// the same statement every time it is made.
+fn query_filters(query: &HashMap<String, String>) -> Vec<(String, Value)> {
+    let mut names: Vec<&String> = query.keys().collect();
+    names.sort();
+
+    let mut filters = Vec::new();
+    for name in names {
+        if matches!(name.as_str(), "workspaceId" | "search" | "limit") {
+            continue;
+        }
+        let Some(value) = query_string(query, name) else {
+            continue;
+        };
+        filters.push((name.clone(), Value::from(value)));
+    }
+    filters
+}
+
 /// The records of a model, as the search asks for them.
 pub async fn orm_search(
     Path(model): Path<String>,
@@ -23,7 +49,7 @@ pub async fn orm_search(
     let engine = OrmEngine::new(ctx.db.clone());
     let options = OrmSearchOptions {
         workspace_id: query_string(&query, "workspaceId"),
-        filters: Vec::new(),
+        filters: query_filters(&query),
         search: query_string(&query, "search"),
         limit: query_string(&query, "limit").and_then(|v| v.parse().ok()),
     };

@@ -86,7 +86,11 @@ fn coerce_field_value(
                 JsonValue::String(s) => s.trim().to_string(),
                 JsonValue::Number(n) => n.to_string(),
                 JsonValue::Bool(b) => b.to_string(),
-                _ => String::new(),
+                // The data plane turns a value that is not a text into the
+                // text of it, so a value that is not a text is refused the
+                // same way here rather than becoming an empty one.
+                JsonValue::Null => String::new(),
+                other => json_to_display_string(other),
             };
             if field.required && text.is_empty() {
                 return Err(OrmError::Invalid(format!(
@@ -128,7 +132,14 @@ fn coerce_field_value(
         }
         "boolean" => match value {
             JsonValue::Bool(b) => Ok(JsonValue::from(*b)),
-            JsonValue::Number(n) => Ok(JsonValue::from(n.as_i64().unwrap_or(0) != 0)),
+            JsonValue::Number(n) => match n.as_i64() {
+                Some(1) => Ok(JsonValue::from(true)),
+                Some(0) => Ok(JsonValue::from(false)),
+                _ => Err(OrmError::Invalid(format!(
+                    "Field \"{}\" ({field_name}) must be a boolean.",
+                    field.label
+                ))),
+            },
             JsonValue::String(s) => match s.trim() {
                 "1" | "true" => Ok(JsonValue::from(true)),
                 "0" | "false" => Ok(JsonValue::from(false)),
@@ -287,6 +298,10 @@ impl OrmEngine {
         let model = Self::model(model_name)?;
         let table = safe_identifier(&model.table_name)?;
 
+        // The worlds the workspace holds, so a filter that points at a world
+        // is checked against them, the way the data plane checks it.
+        let world_slugs = world_slug_set();
+
         let mut clauses: Vec<String> = Vec::new();
         let mut params: Vec<Value> = Vec::new();
 
@@ -298,12 +313,23 @@ impl OrmEngine {
         }
 
         for (column, value) in &options.filters {
-            if !model.fields.contains_key(column) {
-                continue;
-            }
+            // A column the model does not declare is a mistake in the
+            // request. It used to be dropped, so the answer held every
+            // record of the model as if the filter had been applied. The
+            // data plane refuses it, so the core server refuses it too.
+            let Some(field) = model.fields.get(column) else {
+                return Err(OrmError::Invalid(format!(
+                    "Model \"{model_name}\" has no field \"{column}\", so it cannot be filtered by."
+                )));
+            };
+
+            // The value is brought to the type the field declares, because a
+            // filter of "true" has to find a boolean that is stored as one.
+            let coerced =
+                coerce_field_value(column, field, value, &|slug| world_slugs.contains(slug))?;
             let safe = safe_identifier(column)?;
             clauses.push(format!("\"{safe}\" = ?"));
-            params.push(json_to_sql_value(value));
+            params.push(json_to_sql_value(&coerced));
         }
 
         if let Some(query) = options.search.as_ref().map(|q| q.trim().to_lowercase()) {
@@ -631,6 +657,43 @@ struct UniverseWorldEntry {
     slug: String,
 }
 
+/// The text a value is written as.
+///
+/// The data plane turns a value into text with the rules of the language it
+/// is written in, so a list becomes its items joined by a comma and an
+/// object becomes the name of its kind. The core server writes the same
+/// text, so a record holds the same thing in both planes.
+fn json_to_display_string(value: &JsonValue) -> String {
+    match value {
+        JsonValue::String(s) => s.clone(),
+        JsonValue::Bool(b) => b.to_string(),
+        JsonValue::Number(n) => {
+            if let Some(i) = n.as_i64() {
+                i.to_string()
+            } else if let Some(u) = n.as_u64() {
+                u.to_string()
+            } else {
+                let f = n.as_f64().unwrap_or(0.0);
+                if f.fract() == 0.0 && f.is_finite() {
+                    format!("{f:.0}")
+                } else {
+                    f.to_string()
+                }
+            }
+        }
+        JsonValue::Null => "null".to_string(),
+        JsonValue::Array(items) => items
+            .iter()
+            .map(|item| match item {
+                JsonValue::Null => String::new(),
+                other => json_to_display_string(other),
+            })
+            .collect::<Vec<_>>()
+            .join(","),
+        JsonValue::Object(_) => "[object Object]".to_string(),
+    }
+}
+
 /// The value of a JSON value, as the column holds it.
 fn json_to_sql_value(value: &JsonValue) -> Value {
     match value {
@@ -886,6 +949,163 @@ mod tests {
     async fn refuses_an_unknown_model() {
         assert!(OrmEngine::model("not.a.model").is_err());
         assert!(OrmEngine::model("craft.workspace").is_ok());
+    }
+
+    /// A filter of a column the model does not declare is refused.
+    ///
+    /// The column used to be dropped, so the answer held every record of the
+    /// model as if the filter had been applied — the same answer the data
+    /// plane gives.
+    #[tokio::test]
+    async fn refuses_a_filter_of_a_column_the_model_does_not_declare() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let result = engine
+            .search(
+                "craft.notification",
+                &OrmSearchOptions {
+                    workspace_id: Some("ws-studio-zero".to_string()),
+                    filters: vec![(
+                        "a_column_that_does_not_exist".to_string(),
+                        serde_json::json!("anything"),
+                    )],
+                    ..OrmSearchOptions::default()
+                },
+            )
+            .await;
+        assert!(
+            result.is_err(),
+            "a filter of a column that does not exist is refused"
+        );
+        let message = result.err().map(|err| err.to_string()).unwrap_or_default();
+        assert!(
+            message.contains("has no field"),
+            "the refusal names the column that does not exist: {message}"
+        );
+    }
+
+    /// A filter of a boolean finds the records that are in that state.
+    ///
+    /// The value used to be bound as it was written, so a filter of "false"
+    /// never found a boolean that is stored as one — the same answer the data
+    /// plane gives.
+    #[tokio::test]
+    async fn a_filter_of_a_boolean_finds_the_records_in_that_state() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        engine
+            .create(
+                "craft.notification",
+                &serde_json::json!({
+                    "workspace_id": "ws-studio-zero",
+                    "destination_slug": "headquarters",
+                    "title": "An unread notification",
+                    "body": "The body",
+                    "is_read": false,
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+        engine
+            .create(
+                "craft.notification",
+                &serde_json::json!({
+                    "workspace_id": "ws-studio-zero",
+                    "destination_slug": "headquarters",
+                    "title": "A read notification",
+                    "body": "The body",
+                    "is_read": true,
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+
+        let unread = engine
+            .search(
+                "craft.notification",
+                &OrmSearchOptions {
+                    workspace_id: Some("ws-studio-zero".to_string()),
+                    filters: vec![("is_read".to_string(), serde_json::json!("false"))],
+                    ..OrmSearchOptions::default()
+                },
+            )
+            .await
+            .expect("the records are readable");
+        assert_eq!(
+            unread.len(),
+            1,
+            "the filter finds the record that is not read"
+        );
+        assert_eq!(
+            unread[0].get("title").and_then(JsonValue::as_str),
+            Some("An unread notification"),
+            "and it is the right one"
+        );
+
+        let read = engine
+            .search(
+                "craft.notification",
+                &OrmSearchOptions {
+                    workspace_id: Some("ws-studio-zero".to_string()),
+                    filters: vec![("is_read".to_string(), serde_json::json!("true"))],
+                    ..OrmSearchOptions::default()
+                },
+            )
+            .await
+            .expect("the records are readable");
+        assert_eq!(read.len(), 1, "the filter finds the record that is read");
+        assert_eq!(
+            read[0].get("title").and_then(JsonValue::as_str),
+            Some("A read notification"),
+            "and it is the right one"
+        );
+    }
+
+    /// A boolean that is not one is refused.
+    ///
+    /// A number of two was accepted as true, so a record could hold a
+    /// boolean the model does not allow.
+    #[tokio::test]
+    async fn refuses_a_boolean_that_is_not_one() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let result = engine
+            .create(
+                "craft.notification",
+                &serde_json::json!({
+                    "workspace_id": "ws-studio-zero",
+                    "destination_slug": "headquarters",
+                    "title": "A notification",
+                    "body": "The body",
+                    "is_read": 2,
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await;
+        assert!(
+            result.is_err(),
+            "a boolean that is neither one nor zero is refused"
+        );
     }
 
     /// The models of the workspace are all there.
