@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  BELLUM_EXPANSION_WORLDS,
+  CONTINENTS,
   getExpansionWorldBySlug,
   isValid99WorldSlug,
   getIndustryPackBySlug,
@@ -29,6 +31,7 @@ import {
   STARTER_ADDON_IDS,
   STARTER_WORLD_SLUGS,
 } from '@craft/addons';
+import { SCHEMA_VERSION_CONTRACT } from '@craft/contracts';
 import { CraftAuthService } from './authService.ts';
 import type { IdentityMode, IdentityProvider, IdentityStatus } from './identityProvider.ts';
 import { LOCAL_AUTH_ADDON_MANIFEST } from './plugins/localAuthPlugin.ts';
@@ -509,12 +512,17 @@ export class CraftDatabase {
       product: 'CRAFT',
       tagline: 'One Workspace. Every Tool. All Built Around You.',
       vision: 'All-in-One Modular Business & Company Operating System',
-      version: '0.2.5',
+      // The version is the one the contract declares, so the server does
+      // not report a version of its own.
+      version: SCHEMA_VERSION_CONTRACT.schemaVersion,
       architecture: 'Add-On Microkernel · WASM Component Plugins · Solo Local Cold-Start',
-      continentsCount: 3,
-      worldsCount: UNIVERSE_WORLDS.length,
+      continentsCount: CONTINENTS.length,
+      // The universe holds the twenty seven primary worlds and the
+      // seventy two expansion worlds. Counting only the primary ones made
+      // the two planes report different numbers for the same workspace.
+      worldsCount: UNIVERSE_WORLDS.length + BELLUM_EXPANSION_WORLDS.length,
       nexusCapabilitiesCount: NEXUS_CAPABILITIES.length,
-      destinationsCount: UNIVERSE_WORLDS.length,
+      destinationsCount: UNIVERSE_WORLDS.length + BELLUM_EXPANSION_WORLDS.length,
       addonsCount: this.kernel.listAddons().length,
       modelsCount: this.kernel.listModels().length,
       desktopReady: 'Tauri-compatible static frontend + portable SQLite + WASM plugin host',
