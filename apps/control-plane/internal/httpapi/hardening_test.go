@@ -179,9 +179,21 @@ func TestTheIntrospectionOfATokenAnswers(t *testing.T) {
 	})
 	handler := server.Handler()
 
+	// The introspection is an oracle about a token, so it asks who the
+	// caller is first.
+	anonymous := httptest.NewRequest(http.MethodPost, "/api/control-plane/oauth/introspect", strings.NewReader(`{"token":"not-a-token"}`))
+	anonymous.Header.Set("Content-Type", "application/json")
+	anonRec := httptest.NewRecorder()
+	handler.ServeHTTP(anonRec, anonymous)
+
+	if anonRec.Code != http.StatusUnauthorized {
+		t.Errorf("the introspection answered %d to an anonymous caller, expected 401", anonRec.Code)
+	}
+
 	// A token that is not there is not active.
 	req := httptest.NewRequest(http.MethodPost, "/api/control-plane/oauth/introspect", strings.NewReader(`{"token":"not-a-token"}`))
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer test-ingest-bearer-token")
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -199,6 +211,7 @@ func TestTheIntrospectionOfATokenAnswers(t *testing.T) {
 	// A token without one is refused, because there is nothing to report.
 	req = httptest.NewRequest(http.MethodPost, "/api/control-plane/oauth/introspect", strings.NewReader(`{}`))
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer test-ingest-bearer-token")
 	rec = httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
@@ -261,5 +274,66 @@ func TestTheLogsAreTaken(t *testing.T) {
 	}
 	if first["severity"] != "ERROR" {
 		t.Errorf("the severity reads %v, expected ERROR", first["severity"])
+	}
+}
+
+// TestARedirectTheClientIsNotRegisteredForIsRefused
+//
+// The redirect used to be checked for its shape only, so the code was
+// handed to whichever address the caller named.
+func TestARedirectTheClientIsNotRegisteredForIsRefused(t *testing.T) {
+	provider := oidc.NewProvider("https://control-test.craft.dev", []byte("test-signing-key-256bit-verified"))
+	user := oidc.Principal{ID: "usr-1", Email: "a@craft.dev", Name: "A", Role: "Operator"}
+
+	// An address that is not registered for the client is refused.
+	for _, redirect := range []string{
+		"https://attacker.example/callback",
+		"http://attacker.example/cb",
+	} {
+		if _, err := provider.IssueAuthorizationCode(
+			"craft-web-os",
+			redirect,
+			strings.Repeat("a", 43),
+			"S256",
+			"openid",
+			user,
+		); err == nil {
+			t.Errorf("the redirect %q was accepted", redirect)
+		}
+	}
+
+	// The address that is registered for the client is accepted.
+	if _, err := provider.IssueAuthorizationCode(
+		"craft-web-os",
+		"http://localhost:3000/auth/callback",
+		strings.Repeat("a", 43),
+		"S256",
+		"openid",
+		user,
+	); err != nil {
+		t.Errorf("the registered redirect was refused: %v", err)
+	}
+}
+
+// TestTheRevocationSaysWhenNothingWasRevoked
+//
+// The ingest token names no session, so nothing could be revoked for it,
+// and it used to be answered with a revocation that never happened.
+func TestTheRevocationSaysWhenNothingWasRevoked(t *testing.T) {
+	server := NewServer(config.Config{
+		OidcIssuer:           "https://control-test.craft.dev",
+		OidcSigningKey:       []byte("test-signing-key-256bit-verified"),
+		WebhookSigningSecret: []byte("test-webhook-hmac-secret-256bit"),
+		IngestToken:          "test-ingest-bearer-token",
+	})
+	handler := server.Handler()
+
+	req := httptest.NewRequest(http.MethodPost, "/api/control-plane/oauth/revoke", strings.NewReader(`{}`))
+	req.Header.Set("Authorization", "Bearer test-ingest-bearer-token")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code == http.StatusOK {
+		t.Error("the revocation answered 200 for a token that names no session")
 	}
 }

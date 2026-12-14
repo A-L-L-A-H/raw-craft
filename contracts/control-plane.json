@@ -5,9 +5,18 @@
   "primaryRole": "Centralized OIDC Auth, HMAC Webhook Hub, OpenTelemetry DX Tracker, and Coding Agent Brain Task Sync",
   "oidc": {
     "issuerEnvVar": "OIDC_ISSUER",
-    "grantTypesSupported": ["authorization_code", "refresh_token", "client_credentials"],
-    "codeChallengeMethodsSupported": ["S256"],
-    "signingAlgorithms": ["HS256", "EdDSA"],
+    "grantTypesSupported": [
+      "authorization_code",
+      "refresh_token",
+      "client_credentials"
+    ],
+    "codeChallengeMethodsSupported": [
+      "S256"
+    ],
+    "signingAlgorithms": [
+      "HS256",
+      "EdDSA"
+    ],
     "scopesSupported": [
       "openid",
       "profile",
@@ -21,11 +30,85 @@
       "craft:sync"
     ],
     "clients": [
-      { "clientId": "craft-coding-agent-tui", "type": "public-pkce", "allowedScopes": ["openid", "profile", "craft:role", "craft:brain:read", "craft:brain:write", "craft:otel:write"] },
-      { "clientId": "craft-desktop-tauri", "type": "public-pkce", "allowedScopes": ["openid", "profile", "email", "craft:role", "craft:workspaces", "craft:sync"] },
-      { "clientId": "craft-mobile-tauri", "type": "public-pkce", "allowedScopes": ["openid", "profile", "email", "craft:role", "craft:workspaces", "craft:sync"] },
-      { "clientId": "craft-web-os", "type": "public-pkce", "allowedScopes": ["openid", "profile", "email", "craft:role", "craft:workspaces", "craft:brain:read", "craft:webhooks:manage"] },
-      { "clientId": "craft-server-gateway", "type": "confidential", "allowedScopes": ["craft:sync", "craft:webhooks:manage", "craft:otel:write", "craft:brain:read", "craft:brain:write"] }
+      {
+        "clientId": "craft-coding-agent-tui",
+        "type": "public-pkce",
+        "allowedScopes": [
+          "openid",
+          "profile",
+          "craft:role",
+          "craft:brain:read",
+          "craft:brain:write",
+          "craft:otel:write"
+        ],
+        "redirectUris": [
+          "http://localhost:5173/auth/callback",
+          "craft://callback"
+        ]
+      },
+      {
+        "clientId": "craft-desktop-tauri",
+        "type": "public-pkce",
+        "allowedScopes": [
+          "openid",
+          "profile",
+          "email",
+          "craft:role",
+          "craft:workspaces",
+          "craft:sync"
+        ],
+        "redirectUris": [
+          "http://localhost:1420/auth/callback",
+          "craft://callback"
+        ]
+      },
+      {
+        "clientId": "craft-mobile-tauri",
+        "type": "public-pkce",
+        "allowedScopes": [
+          "openid",
+          "profile",
+          "email",
+          "craft:role",
+          "craft:workspaces",
+          "craft:sync"
+        ],
+        "redirectUris": [
+          "craft://callback"
+        ]
+      },
+      {
+        "clientId": "craft-web-os",
+        "type": "public-pkce",
+        "allowedScopes": [
+          "openid",
+          "profile",
+          "email",
+          "craft:role",
+          "craft:workspaces",
+          "craft:brain:read",
+          "craft:webhooks:manage"
+        ],
+        "redirectUris": [
+          "http://localhost:3000/auth/callback",
+          "https://app.craft.bellum.workers.dev/auth/callback"
+        ]
+      },
+      {
+        "clientId": "craft-server-gateway",
+        "type": "confidential",
+        "allowedScopes": [
+          "craft:sync",
+          "craft:webhooks:manage",
+          "craft:otel:write",
+          "craft:brain:read",
+          "craft:brain:write"
+        ],
+        "redirectUris": [
+          "http://localhost:3000/api/control-plane/auth/callback",
+          "craft://callback"
+        ]
+      }
     ],
     "endpoints": {
       "discovery": "/.well-known/openid-configuration",
