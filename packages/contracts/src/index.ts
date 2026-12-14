@@ -17,7 +17,6 @@ export const WORKFLOWS_CONTRACT = workflowsAJJson;
 export const SYNC_PROTOCOL_CONTRACT = syncProtocolJson;
 export const CONTROL_PLANE_CONTRACT = controlPlaneJson;
 export const API_ROUTES_CONTRACT = apiRoutesJson;
-export const BRAIN_TASK_SCHEMA = brainTaskSchemaJson;
 export const FORGE_LOOM_CONTRACT = forgeLoomSchemaJson;
 export const WORKSPACE_REGISTRY_CONTRACT = workspaceRegistryJson;
 export const ENV_SCHEMA_CONTRACT = envSchemaJson;
@@ -30,7 +29,11 @@ export {
   type FastifyHttpMethod,
   type FastifyZodRouteContract,
 } from './apiSchemas.ts';
-export { buildOpenApi31Document, type OpenApi31Document } from './openapi.ts';
+export {
+  buildOpenApi31Document,
+  getContractRouteEntry,
+  type OpenApi31Document,
+} from './openapi.ts';
 
 export type ContractFileName = keyof typeof schemaVersionJson.files;
 

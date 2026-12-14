@@ -440,3 +440,33 @@ Rinciannya ada di [`2026-12-14-wave-10-audit.md`](./2026-12-14-wave-10-audit.md)
 | Route write tanpa gerbang (Rust core) | 13 | 0 |
 | Dunia yang dihitung data plane | 27 | 99 |
 | Stream server tanpa pendengar | 1 | 0 |
+
+---
+
+# Wave 11 — Yang Tak terjangkau (2026-12-14)
+
+Gelombang kelima menemukan **1 temuan** dan memverifikasi ulang sisanya.
+Empat gelombang sebelumnya sudah menyapu bagian yang paling dalam, jadi
+temuannya sempit.
+
+Rinciannya ada di [`2026-12-14-wave-11-audit.md`](./2026-12-14-wave-11-audit.md).
+
+## Per commit
+
+| Commit | Temuan | Yang diperbaiki |
+|---|---|---|
+| `fix(contracts)` | W11-1 | Lima export yang tak terjangkau dihapus; `KERNEL_API_ROUTES` tetap karena itu sumber pemeriksaan paritas; 37 route Rust kini dijaga bentuknya oleh gate sendiri. |
+
+## Gate baru (2)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/package-export-hygiene.test.ts` | Setiap export package dijangkau; daftar route kernel adalah sumber pemeriksaan. |
+| `tests/contracts/rust-route-contract-shapes.test.ts` | Setiap route yang dinamai contract punya bentuk. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 295 | 301 |
+| Export mati di package | 6 | 0 |
