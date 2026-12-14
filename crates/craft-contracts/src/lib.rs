@@ -186,6 +186,15 @@ pub struct ModelContract {
     pub rec_name: String,
     #[serde(default)]
     pub fields: std::collections::BTreeMap<String, ModelFieldContract>,
+    /// The fields in the order they are declared.
+    ///
+    /// The map of the fields cannot hold the order on its own, and the
+    /// order matters: the stage of a record is the first field that
+    /// declares more than one value, so a server that reads the fields in
+    /// the alphabetical order acts on a different field than the server
+    /// that reads them as they are declared.
+    #[serde(default)]
+    pub field_order: Vec<String>,
     #[serde(default)]
     pub actions: Vec<ModelActionContract>,
     #[serde(default)]
@@ -198,6 +207,30 @@ pub struct ModelContract {
     /// applies the same policy instead of serving a world it may not.
     #[serde(default)]
     pub world_slug: Option<String>,
+}
+
+impl ModelContract {
+    /// The fields of the model, in the order they are declared.
+    ///
+    /// The contract holds the order next to the map, because a map cannot
+    /// hold an order on its own. A model that does not declare the order
+    /// falls back to the order of the map, so a contract written before the
+    /// order existed still works.
+    #[must_use]
+    pub fn ordered_fields(&self) -> Vec<(&String, &ModelFieldContract)> {
+        if self.field_order.is_empty() {
+            return self.fields.iter().collect();
+        }
+        self.field_order
+            .iter()
+            .filter_map(|name| self.fields.get(name).map(|field| (name, field)))
+            .chain(
+                self.fields
+                    .iter()
+                    .filter(|(name, _)| !self.field_order.contains(name)),
+            )
+            .collect()
+    }
 }
 
 /// The whole model registry.

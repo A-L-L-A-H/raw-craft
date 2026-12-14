@@ -257,36 +257,68 @@ impl OrmEngine {
         let results = self.connection.query_all(statement).await?;
         let mut records = Vec::new();
         for result in results {
-            let mut record = OrmRecord::new();
-            for (index, column) in result.column_names().iter().enumerate() {
-                let field = model.fields.get(column).map(|f| f.field_type.as_str());
-
-                let value = match field {
-                    Some("boolean") => match result.try_get_by::<Option<i64>, _>(index) {
-                        Ok(Some(number)) => JsonValue::from(number != 0),
-                        Ok(None) => JsonValue::Null,
-                        Err(_) => continue,
-                    },
-                    Some("integer") => match result.try_get_by::<Option<i64>, _>(index) {
-                        Ok(Some(number)) => JsonValue::from(number),
-                        Ok(None) => JsonValue::Null,
-                        Err(_) => continue,
-                    },
-                    _ => match result.try_get_by::<Option<String>, _>(index) {
-                        Ok(Some(text)) => JsonValue::from(text),
-                        Ok(None) => JsonValue::Null,
-                        Err(_) => match result.try_get_by::<Option<i64>, _>(index) {
-                            Ok(Some(number)) => JsonValue::from(number),
-                            Ok(None) => JsonValue::Null,
-                            Err(_) => continue,
-                        },
-                    },
-                };
-                record.insert(column.clone(), value);
-            }
-            records.push(record);
+            records.push(Self::project_row(model, &result));
         }
         Ok(records)
+    }
+
+    /// A row of a table, as the record the workspace holds.
+    ///
+    /// Only the fields the model declares are read, plus the identity of
+    /// the record and the times it was written. The bookkeeping columns of
+    /// the sync protocol used to be read as well, so a record that came
+    /// back from the core server held four keys the data plane never sends
+    /// — and a missing value came back as nothing, while the data plane
+    /// sends an empty text.
+    fn project_row(model: &ModelContract, result: &sea_orm::QueryResult) -> OrmRecord {
+        let columns = result.column_names();
+        let index_of = |name: &str| columns.iter().position(|column| column == name);
+
+        let mut record = OrmRecord::new();
+        record.insert(
+            "id".to_string(),
+            JsonValue::from(read_text(result, index_of("id")).unwrap_or_default()),
+        );
+        record.insert(
+            "created_at".to_string(),
+            JsonValue::from(read_text(result, index_of("created_at")).unwrap_or_default()),
+        );
+        record.insert(
+            "updated_at".to_string(),
+            JsonValue::from(read_text(result, index_of("updated_at")).unwrap_or_default()),
+        );
+
+        if model.workspace_scoped {
+            if let Some(index) = index_of("workspace_id") {
+                record.insert(
+                    "workspace_id".to_string(),
+                    JsonValue::from(read_text(result, Some(index)).unwrap_or_default()),
+                );
+            }
+        }
+
+        for (name, field) in model.ordered_fields() {
+            let index = index_of(name);
+            let value = match field.field_type.as_str() {
+                "boolean" => JsonValue::from(
+                    index
+                        .and_then(|index| result.try_get_by::<Option<i64>, _>(index).ok().flatten())
+                        .unwrap_or(0)
+                        != 0,
+                ),
+                "integer" => JsonValue::from(
+                    index
+                        .and_then(|index| result.try_get_by::<Option<i64>, _>(index).ok().flatten())
+                        .unwrap_or(0),
+                ),
+                // A value that is not there is an empty text, the way the
+                // data plane reads it.
+                _ => JsonValue::from(read_text(result, index).unwrap_or_default()),
+            };
+            record.insert(name.clone(), value);
+        }
+
+        record
     }
 
     /// The records of a model that match the options.
@@ -696,6 +728,20 @@ struct UniverseContract {
 #[serde(rename_all = "camelCase")]
 struct UniverseWorldEntry {
     slug: String,
+}
+
+/// The text of a column, when the column holds one.
+fn read_text(result: &sea_orm::QueryResult, index: Option<usize>) -> Option<String> {
+    let index = index?;
+    match result.try_get_by::<Option<String>, _>(index) {
+        Ok(Some(text)) => Some(text),
+        Ok(None) => Some(String::new()),
+        Err(_) => result
+            .try_get_by::<Option<i64>, _>(index)
+            .ok()
+            .flatten()
+            .map(|number| number.to_string()),
+    }
 }
 
 /// The text a value is written as.
@@ -1256,6 +1302,96 @@ mod workspace_tests {
             .await
             .expect("the work items are readable");
         assert_eq!(for_garage.len(), 0, "a world that holds nothing is empty");
+    }
+}
+
+#[cfg(test)]
+mod shape_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use crate::db::schema_sync::sync_declarative_models;
+    use sea_orm::Database;
+
+    /// A record holds the fields the model declares, and nothing else.
+    ///
+    /// The bookkeeping columns of the sync protocol used to be read as
+    /// well, so a record that came back from the core server held four
+    /// keys the data plane never sends — and a missing value came back as
+    /// nothing, while the data plane sends an empty text.
+    #[tokio::test]
+    async fn a_record_holds_only_the_fields_the_model_declares() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let created = engine
+            .create(
+                "craft.notification",
+                &serde_json::json!({
+                    "workspace_id": "ws-studio-zero",
+                    "destination_slug": "headquarters",
+                    "title": "A notification",
+                    "body": "The body",
+                    "is_read": false,
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+
+        let keys: Vec<&String> = created.keys().collect();
+        assert!(
+            keys.contains(&&"id".to_string()),
+            "the record has an identity"
+        );
+        assert!(
+            keys.contains(&&"created_at".to_string()),
+            "the record says when it was written"
+        );
+        assert!(
+            keys.contains(&&"updated_at".to_string()),
+            "the record says when it was changed"
+        );
+        assert!(
+            keys.contains(&&"workspace_id".to_string()),
+            "the record says which workspace it belongs to"
+        );
+        assert!(
+            keys.contains(&&"title".to_string()),
+            "the record holds the fields of the model"
+        );
+
+        // The bookkeeping of the sync protocol is not part of the record.
+        assert!(
+            !keys.iter().any(|key| key.starts_with("sync_")),
+            "the record holds no bookkeeping column: {keys:?}"
+        );
+
+        // A value that is not there is an empty text, the way the data
+        // plane reads it.
+        let read = engine
+            .read(
+                "craft.notification",
+                created
+                    .get("id")
+                    .and_then(JsonValue::as_str)
+                    .unwrap_or_default(),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is readable")
+            .expect("the record is there");
+        for (name, field) in &read {
+            assert!(
+                !field.is_null(),
+                "the field '{name}' is nothing, but it should be empty"
+            );
+        }
     }
 }
 

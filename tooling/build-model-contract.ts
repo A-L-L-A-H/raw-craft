@@ -44,6 +44,16 @@ export interface ModelContractEntry {
   workspaceScoped: boolean;
   recName: string;
   fields: Record<string, ModelContractField>;
+  /**
+   * The fields in the order they are declared.
+   *
+   * The map of the fields cannot hold the order on its own, and the order
+   * matters: the stage of a record is the first field that declares more
+   * than one value, so a server that reads the fields in the alphabetical
+   * order acts on a different field than the server that reads them in the
+   * order they are declared.
+   */
+  fieldOrder?: string[];
   actions: ModelContractAction[];
   orderBy?: string;
   /**
@@ -99,6 +109,10 @@ export function buildModelsContract(): ModelsContractDocument {
           },
         ])
       ),
+      // The order the fields are declared in, so a server that reads the
+      // fields in the alphabetical order does not act on a different field
+      // than the server that reads them as they are declared.
+      fieldOrder: Object.keys(model.fields),
       actions: (model.actions ?? []).map((action) => ({
         name: action.name,
         label: action.label,
