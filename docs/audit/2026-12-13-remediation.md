@@ -619,3 +619,27 @@ Rinciannya ada di [`2026-12-14-wave-11-audit.md`](./2026-12-14-wave-11-audit.md)
 |---|---|---|
 | Test suite | 273 | 350 |
 | Temuan terbuka | 3 | 0 |
+
+---
+
+# Wave 12 — Yang Tak Starts (2026-12-14)
+
+Gelombang keenam memakai tiga agen audit lagi, di bidang yang tidak pernah
+disentuh, dan menemukan **9 defect** — tiga di antaranya membuat server tak
+bisa start sama sekali.
+
+Rinciannya ada di [`2026-12-14-wave-12-audit.md`](./2026-12-14-wave-12-audit.md).
+
+## Gate baru (2)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/web-mutation-failures.test.ts` | Setiap mutasi yang mengubah workspace melaporkan kegagalannya. |
+| `tests/contracts/contract-language-coverage.test.ts` | Setiap contract mencapai bahasa yang membacanya. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 350 | 355 |
+| Boot failure | 3 | 0 |
