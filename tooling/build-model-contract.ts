@@ -46,6 +46,16 @@ export interface ModelContractEntry {
   fields: Record<string, ModelContractField>;
   actions: ModelContractAction[];
   orderBy?: string;
+  /**
+   * The world the model belongs to.
+   *
+   * The data plane reads the world of a model from the add-on that owns it,
+   * and applies the access policy of that world when the records are read.
+   * The contract carries the world too, so a server written in another
+   * language can apply the same policy instead of serving a world it may
+   * not.
+   */
+  worldSlug?: string;
 }
 
 export interface ModelsContractDocument {
@@ -98,6 +108,11 @@ export function buildModelsContract(): ModelsContractDocument {
           : {}),
       })),
       ...(model.orderBy ? { orderBy: model.orderBy } : {}),
+      // The world the model belongs to, the way the data plane reads it
+      // from the add-on that owns it.
+      ...(kernel.getWorldSlugForModel(model.name ?? name)
+        ? { worldSlug: kernel.getWorldSlugForModel(model.name ?? name) }
+        : {}),
     });
   }
 

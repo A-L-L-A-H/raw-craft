@@ -20,6 +20,12 @@ pub struct AccessDecision {
     pub world_slug: String,
     pub sensitivity: String,
     pub reason: Option<String>,
+    /// The policy that was applied.
+    ///
+    /// The data plane sends the whole policy in the body of a refusal, so a
+    /// client can show why the world is closed. The core server sends the
+    /// same policy, so the answer reads the same whichever plane answered.
+    pub policy: Option<WorldAccessPolicy>,
 }
 
 #[must_use]
@@ -31,6 +37,7 @@ pub fn evaluate_access(role: &str, world_slug: &str, mode: AccessMode) -> Access
             world_slug: world_slug.to_string(),
             sensitivity: "unknown".to_string(),
             reason: Some("RBAC contract failed to load".to_string()),
+            policy: None,
         };
     };
 
@@ -49,6 +56,7 @@ pub fn evaluate_access(role: &str, world_slug: &str, mode: AccessMode) -> Access
             world_slug: world_slug.to_string(),
             sensitivity: "standard".to_string(),
             reason: None,
+            policy: None,
         },
     }
 }
@@ -64,6 +72,7 @@ fn check_policy(role: &str, policy: &WorldAccessPolicy, mode: AccessMode) -> Acc
             world_slug: policy.world_slug.clone(),
             sensitivity: policy.sensitivity.clone(),
             reason: None,
+            policy: Some(policy.clone()),
         };
     }
 
@@ -75,11 +84,14 @@ fn check_policy(role: &str, policy: &WorldAccessPolicy, mode: AccessMode) -> Acc
     let reason = if allowed {
         None
     } else {
+        // The reason reads the way the TypeScript engine reads it, so the
+        // two planes explain a refusal in the same words.
         Some(format!(
-            "Role \"{role}\" lacks {} permission on \"{}\" ({} tier).",
-            mode_label(mode),
+            "Role \"{role}\" is not authorized to {} \"{}\" ({} tier — requires {}).",
+            action_label(mode),
             policy.world_slug,
-            policy.sensitivity
+            policy.sensitivity.to_uppercase(),
+            allowed_list.join(" or ")
         ))
     };
     AccessDecision {
@@ -88,15 +100,16 @@ fn check_policy(role: &str, policy: &WorldAccessPolicy, mode: AccessMode) -> Acc
         world_slug: policy.world_slug.clone(),
         sensitivity: policy.sensitivity.clone(),
         reason,
+        policy: Some(policy.clone()),
     }
 }
 
-/// The lower-case permission word used in the reason text, matching the
-/// TypeScript engine so both sides produce the same message.
-fn mode_label(mode: AccessMode) -> &'static str {
+/// The phrase used in the reason text, matching the TypeScript engine so
+/// both sides produce the same message.
+fn action_label(mode: AccessMode) -> &'static str {
     match mode {
-        AccessMode::Read => "read",
-        AccessMode::Write => "write",
+        AccessMode::Read => "view records in",
+        AccessMode::Write => "modify or execute actions in",
     }
 }
 

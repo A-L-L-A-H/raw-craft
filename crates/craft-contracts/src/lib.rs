@@ -184,6 +184,14 @@ pub struct ModelContract {
     pub actions: Vec<ModelActionContract>,
     #[serde(default)]
     pub order_by: Option<String>,
+    /// The world the model belongs to.
+    ///
+    /// The data plane reads the records of a model under the access policy
+    /// of the world that owns it, and refuses the caller that may not read
+    /// that world. The contract carries the world too, so the core server
+    /// applies the same policy instead of serving a world it may not.
+    #[serde(default)]
+    pub world_slug: Option<String>,
 }
 
 /// The whole model registry.

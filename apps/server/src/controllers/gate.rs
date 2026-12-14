@@ -1,19 +1,24 @@
-//! The gate a route that writes has to pass.
+//! The gate a route of the core server has to pass.
 //!
-//! The data plane asks who the caller is before it changes anything. The
-//! core server did not, so every route that writes — the ORM, the
-//! workspaces, the Nexus, the work items and the notifications — was open
-//! to anyone who could reach the server, even though the data plane hands
-//! the caller's token over with every request.
+//! The data plane asks who the caller is before it changes anything, and it
+//! applies the access policy of the world the route touches. The core server
+//! did neither, so every route that writes — the ORM, the workspaces, the
+//! Nexus, the work items and the notifications — was open to anyone who
+//! could reach the server, even though the data plane hands the caller's
+//! token over with every request.
 //!
 //! The gate reads the session the caller presents. A request that carries
 //! no session is refused, the way the data plane refuses one.
+//!
+//! The refusal carries the status code and the code the data plane sends,
+//! because the data plane relays the answer of the core server as it is. A
+//! refusal that came back as "200 OK" was reported to the caller as a
+//! change that had been made, while nothing had been changed at all.
 
 use crate::db::auth;
 use crate::db::entities::craft_users::Entity as CraftUsers;
-use axum::http::HeaderMap;
-use axum::response::Response;
-use loco_rs::prelude::*;
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
 use sea_orm::entity::prelude::EntityTrait;
 use sea_orm::DatabaseConnection;
 use serde_json::json;
@@ -69,6 +74,15 @@ pub fn may_write(caller: &Caller) -> bool {
     WRITE_ROLES.contains(&caller.role.as_str())
 }
 
+/// The answer the core server gives when it refuses.
+///
+/// The status code is the one the data plane sends, and the body carries
+/// the same keys, so a client that reads the code of the answer reads the
+/// same thing whichever plane answered.
+fn refusal(status: StatusCode, body: serde_json::Value) -> Response {
+    (status, axum::Json(body)).into_response()
+}
+
 /// The answer a route that writes gives to a caller it cannot identify.
 ///
 /// The data plane refuses with a 401 and a code the client understands, so
@@ -79,21 +93,43 @@ pub async fn refuse_unauthenticated(
 ) -> Option<Response> {
     match resolve_caller(db, headers).await {
         Some(caller) if may_write(&caller) => None,
-        Some(_) => Some(
-            format::json(json!({
-                "error": "Your role may not change the workspace.",
-                "code": "AUTH_ROLE_FORBIDDEN",
-            }))
-            .unwrap_or_default(),
-        ),
-        None => Some(
-            format::json(json!({
-                "error": "Authentication required. Sign in with your operator account.",
-                "code": "AUTH_REQUIRED",
-            }))
-            .unwrap_or_default(),
-        ),
+        Some(caller) => Some(refuse_role(&caller.role)),
+        None => Some(refuse_unidentified()),
     }
+}
+
+/// The answer a route that writes gives to a caller it cannot identify.
+///
+/// The data plane refuses with a 401 and the code `AUTH_REQUIRED`, so the
+/// core server refuses the same way.
+#[must_use]
+pub fn refuse_unidentified() -> Response {
+    refusal(
+        StatusCode::UNAUTHORIZED,
+        json!({
+            "error": "Authentication required. Sign in with your operator account.",
+            "code": "AUTH_REQUIRED",
+        }),
+    )
+}
+
+/// The answer a route gives to a caller whose role may not do it.
+///
+/// The data plane refuses with a 403 and the code `RBAC_FORBIDDEN`, so the
+/// core server refuses the same way. The code it used to send,
+/// `AUTH_ROLE_FORBIDDEN`, was one no client knew, so a caller could not
+/// tell a refusal from a change that had been made.
+#[must_use]
+pub fn refuse_role(role: &str) -> Response {
+    refusal(
+        StatusCode::FORBIDDEN,
+        json!({
+            "error": format!("Role '{role}' may not change the workspace."),
+            "code": "RBAC_FORBIDDEN",
+            "role": role,
+            "mode": "write",
+        }),
+    )
 }
 
 /// The answer a route that writes gives to a caller it cannot identify, or
@@ -107,23 +143,11 @@ pub async fn refuse_write(
     world_slug: &str,
 ) -> Option<Response> {
     let Some(caller) = resolve_caller(db, headers).await else {
-        return Some(
-            format::json(json!({
-                "error": "Authentication required. Sign in with your operator account.",
-                "code": "AUTH_REQUIRED",
-            }))
-            .unwrap_or_default(),
-        );
+        return Some(refuse_unidentified());
     };
 
     if !may_write(&caller) {
-        return Some(
-            format::json(json!({
-                "error": "Your role may not change the workspace.",
-                "code": "AUTH_ROLE_FORBIDDEN",
-            }))
-            .unwrap_or_default(),
-        );
+        return Some(refuse_role(&caller.role));
     }
 
     refuse_forbidden_world(&caller, world_slug)
@@ -149,15 +173,112 @@ pub fn refuse_forbidden_world(caller: &Caller, world_slug: &str) -> Option<Respo
     if decision.allowed {
         return None;
     }
-    Some(
-        format::json(json!({
-            "error": format!(
-                "Role '{}' may not change '{}' ({} tier).",
-                caller.role, world_slug, decision.sensitivity
-            ),
-            "code": "AUTH_ROLE_FORBIDDEN",
-            "worldSlug": world_slug,
-        }))
-        .unwrap_or_default(),
-    )
+    Some(refuse_world(
+        &caller.role,
+        world_slug.trim(),
+        "write",
+        &decision,
+    ))
+}
+
+/// The answer a route that reads gives to a caller that may not read the
+/// world the records belong to.
+///
+/// The data plane refuses the read of a restricted world with a 403 and the
+/// code `RBAC_FORBIDDEN`, and the body names the role, the mode and the
+/// world. The core server served the records of that world to everyone, so a
+/// caller who may not read the treasury could read the treasury through
+/// the core server.
+#[must_use]
+pub fn refuse_forbidden_world_read(caller: &Caller, world_slug: &str) -> Option<Response> {
+    if world_slug.trim().is_empty() {
+        return None;
+    }
+    let decision = craft_rbac::evaluate_access(
+        &caller.role,
+        world_slug.trim(),
+        craft_rbac::AccessMode::Read,
+    );
+    if decision.allowed {
+        return None;
+    }
+    Some(refuse_world(
+        &caller.role,
+        world_slug.trim(),
+        "read",
+        &decision,
+    ))
+}
+
+/// The refusal of a world the caller may not touch.
+///
+/// The body carries the same keys the data plane sends: the reason, the
+/// role, the mode, the world and the policy that closed it.
+fn refuse_world(
+    role: &str,
+    world_slug: &str,
+    mode: &str,
+    decision: &craft_rbac::AccessDecision,
+) -> Response {
+    let error = decision.reason.clone().unwrap_or_else(|| {
+        format!(
+            "Role \"{role}\" is not authorized to touch \"{world_slug}\" ({} tier).",
+            decision.sensitivity.to_uppercase()
+        )
+    });
+
+    let mut body = json!({
+        "error": error,
+        "code": "RBAC_FORBIDDEN",
+        "role": role,
+        "mode": mode,
+        "worldSlug": world_slug,
+    });
+
+    if let Some(policy) = &decision.policy {
+        body["policy"] = serde_json::to_value(policy).unwrap_or(serde_json::Value::Null);
+    }
+
+    refusal(StatusCode::FORBIDDEN, body)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    /// A refusal carries the status code the data plane sends.
+    ///
+    /// The refusal used to answer with "200 OK", so the data plane relayed
+    /// a refused change as a change that had been made.
+    #[tokio::test]
+    async fn a_refusal_carries_the_status_code_the_data_plane_sends() {
+        let refused = refuse_unidentified();
+        assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
+
+        let refused = refuse_role("Guest");
+        assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+    }
+
+    /// The refusal carries the code the data plane sends.
+    #[tokio::test]
+    async fn a_refusal_carries_the_code_the_data_plane_sends() {
+        let caller = Caller {
+            user_id: "u-1".to_string(),
+            role: "Operator".to_string(),
+        };
+
+        let refused = refuse_forbidden_world(&caller, "treasury")
+            .expect("the treasury is not open to an operator");
+        assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+
+        let refused = refuse_forbidden_world_read(&caller, "treasury")
+            .expect("the treasury is not open to an operator");
+        assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+
+        // A world that is open is not refused.
+        assert!(refuse_forbidden_world(&caller, "headquarters").is_none());
+        assert!(refuse_forbidden_world_read(&caller, "headquarters").is_none());
+    }
 }

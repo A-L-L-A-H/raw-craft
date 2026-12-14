@@ -1,7 +1,8 @@
-use crate::controllers::gate::refuse_unauthenticated;
+use crate::controllers::gate::{refuse_unauthenticated, resolve_caller};
 use crate::db::orm::{OrmEngine, OrmError, OrmSearchOptions};
 use axum::extract::Query;
 use axum::http::HeaderMap;
+use axum::response::IntoResponse;
 use loco_rs::prelude::*;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -45,8 +46,30 @@ pub async fn orm_search(
     Path(model): Path<String>,
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
 ) -> Result<Response> {
     let engine = OrmEngine::new(ctx.db.clone());
+
+    // The records of a model belong to a world, and the access policy of
+    // that world decides who may read them. The data plane applies the
+    // policy before it reads anything; the core server did not, so a
+    // caller who may not read the treasury could read it through the core
+    // server.
+    let world_slug = OrmEngine::model(&model)
+        .ok()
+        .and_then(|model| model.world_slug.clone());
+    if let Some(world) = world_slug.as_deref() {
+        let caller = resolve_caller(&ctx.db, &headers).await;
+        let role = caller
+            .as_ref()
+            .map(|caller| caller.role.as_str())
+            .unwrap_or("Operator");
+        let decision = craft_rbac::evaluate_access(role, world, craft_rbac::AccessMode::Read);
+        if !decision.allowed {
+            return Ok(refuse_world_read(role, world, &decision));
+        }
+    }
+
     let options = OrmSearchOptions {
         workspace_id: query_string(&query, "workspaceId"),
         filters: query_filters(&query),
@@ -56,10 +79,10 @@ pub async fn orm_search(
 
     match engine.search(&model, &options).await {
         Ok(records) => Ok(format::json(json!({ "model": model, "records": records }))?),
-        Err(err) => Ok(format::json(json!({
-            "error": err.to_string(),
-            "code": orm_error_code(&err),
-        }))?),
+        // A query the ORM refuses is a bad request, and the data plane
+        // answers it with a 400. The core server answered with a 200, so a
+        // caller could not tell a refused query from an empty answer.
+        Err(err) => Ok(orm_error(&err)),
     }
 }
 
@@ -110,10 +133,7 @@ pub async fn orm_create(
         .await
     {
         Ok(record) => Ok(format::json(json!({ "model": model, "record": record }))?),
-        Err(err) => Ok(format::json(json!({
-            "error": err.to_string(),
-            "code": orm_error_code(&err),
-        }))?),
+        Err(err) => Ok(orm_error(&err)),
     }
 }
 
@@ -142,10 +162,7 @@ pub async fn orm_write(
             "error": format!("Record '{id}' was not found."),
             "code": "ORM_RECORD_NOT_FOUND",
         }))?),
-        Err(err) => Ok(format::json(json!({
-            "error": err.to_string(),
-            "code": orm_error_code(&err),
-        }))?),
+        Err(err) => Ok(orm_error(&err)),
     }
 }
 
@@ -170,11 +187,24 @@ pub async fn orm_unlink(
             "error": format!("Record '{id}' was not found."),
             "code": "ORM_RECORD_NOT_FOUND",
         }))?),
-        Err(err) => Ok(format::json(json!({
-            "error": err.to_string(),
-            "code": orm_error_code(&err),
-        }))?),
+        Err(err) => Ok(orm_error(&err)),
     }
+}
+
+/// The answer the ORM gives when it refuses.
+///
+/// The data plane answers a refused query with a 400, and the core server
+/// answered with a 200, so a caller could not tell a refused change from a
+/// change that had been made.
+fn orm_error(err: &OrmError) -> Response {
+    (
+        axum::http::StatusCode::BAD_REQUEST,
+        axum::Json(json!({
+            "error": err.to_string(),
+            "code": orm_error_code(err),
+        })),
+    )
+        .into_response()
 }
 
 /// The code that goes with an error of the ORM.
@@ -221,6 +251,39 @@ pub async fn orm_action(
             "code": "ORM_ACTION_FAILED",
         }))?),
     }
+}
+
+/// The answer a read of a world the caller may not read gets.
+///
+/// The data plane refuses with a 403 and the code `RBAC_FORBIDDEN`, and the
+/// body names the role, the mode, the world and the policy that closed it.
+/// The core server serves the same refusal, so a client reads the same
+/// answer whichever plane answered.
+fn refuse_world_read(
+    role: &str,
+    world_slug: &str,
+    decision: &craft_rbac::AccessDecision,
+) -> Response {
+    let error = decision.reason.clone().unwrap_or_else(|| {
+        format!(
+            "Role \"{role}\" is not authorized to view records in \"{world_slug}\" ({} tier).",
+            decision.sensitivity.to_uppercase()
+        )
+    });
+
+    let mut body = json!({
+        "error": error,
+        "code": "RBAC_FORBIDDEN",
+        "role": role,
+        "mode": "read",
+        "worldSlug": world_slug,
+    });
+
+    if let Some(policy) = &decision.policy {
+        body["policy"] = serde_json::to_value(policy).unwrap_or(serde_json::Value::Null);
+    }
+
+    (axum::http::StatusCode::FORBIDDEN, axum::Json(body)).into_response()
 }
 
 pub fn routes() -> Routes {

@@ -269,7 +269,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "headquarters"
     },
     {
       "name": "hq.goal",
@@ -311,7 +312,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "headquarters"
     },
     {
       "name": "hq.budget",
@@ -362,7 +364,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "headquarters"
     },
     {
       "name": "craft.work_item",
@@ -481,7 +484,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "mission-yard"
     },
     {
       "name": "garage.repo",
@@ -536,7 +540,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "garage"
     },
     {
       "name": "garage.env",
@@ -577,7 +582,8 @@
           "variant": "ink",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "garage"
     },
     {
       "name": "crew.agent",
@@ -627,7 +633,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "crew-district"
     },
     {
       "name": "crew.approval",
@@ -681,7 +688,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "crew-district"
     },
     {
       "name": "workshop.asset",
@@ -749,7 +757,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "workshop"
     },
     {
       "name": "circuit.run",
@@ -804,7 +813,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "circuit-lab"
     },
     {
       "name": "signal.route",
@@ -844,7 +854,8 @@
           "label": "Toggle Lane",
           "variant": "ink"
         }
-      ]
+      ],
+      "worldSlug": "signal-tower"
     },
     {
       "name": "signal.eval",
@@ -895,7 +906,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "signal-tower"
     },
     {
       "name": "archive.document",
@@ -943,7 +955,8 @@
           "searchable": true
         }
       },
-      "actions": []
+      "actions": [],
+      "worldSlug": "archive"
     },
     {
       "name": "portal.connector",
@@ -1001,7 +1014,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "portal-gate"
     },
     {
       "name": "exchange.deal",
@@ -1060,7 +1074,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "exchange"
     },
     {
       "name": "exchange.account",
@@ -1101,7 +1116,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "exchange"
     },
     {
       "name": "treasury.invoice",
@@ -1162,7 +1178,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "treasury"
     },
     {
       "name": "treasury.expense",
@@ -1213,7 +1230,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "treasury"
     },
     {
       "name": "people.member",
@@ -1263,7 +1281,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "people-commons"
     },
     {
       "name": "people.role",
@@ -1304,7 +1323,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "people-commons"
     },
     {
       "name": "market.campaign",
@@ -1345,7 +1365,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "market-square"
     },
     {
       "name": "market.asset",
@@ -1400,7 +1421,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "market-square"
     },
     {
       "name": "harbor.sku",
@@ -1467,7 +1489,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "commerce-harbor"
     },
     {
       "name": "harbor.channel",
@@ -1527,7 +1550,8 @@
           "variant": "ink",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "commerce-harbor"
     },
     {
       "name": "service.ticket",
@@ -1582,7 +1606,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "service-quarter"
     },
     {
       "name": "service.sla",
@@ -1623,7 +1648,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "service-quarter"
     },
     {
       "name": "supply.shipment",
@@ -1678,7 +1704,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "supply-yard"
     },
     {
       "name": "supply.bin",
@@ -1729,7 +1756,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "supply-yard"
     },
     {
       "name": "foundry.release",
@@ -1784,7 +1812,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "product-foundry"
     },
     {
       "name": "foundry.idea",
@@ -1824,7 +1853,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "product-foundry"
     },
     {
       "name": "town.broadcast",
@@ -1865,7 +1895,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "town-square"
     },
     {
       "name": "town.channel",
@@ -1906,7 +1937,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "town-square"
     },
     {
       "name": "obs.metric",
@@ -1946,7 +1978,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "observatory"
     },
     {
       "name": "obs.pipeline",
@@ -1997,7 +2030,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "observatory"
     },
     {
       "name": "guard.audit",
@@ -2052,7 +2086,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "guardian-citadel"
     },
     {
       "name": "guard.alert",
@@ -2093,7 +2128,8 @@
           "variant": "ink",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "guardian-citadel"
     },
     {
       "name": "cloud.cluster",
@@ -2134,7 +2170,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "cloudworks"
     },
     {
       "name": "cloud.deploy",
@@ -2189,7 +2226,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "cloudworks"
     },
     {
       "name": "plant.machine",
@@ -2230,7 +2268,8 @@
           "variant": "ink",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "operations-plant"
     },
     {
       "name": "plant.maintenance",
@@ -2285,7 +2324,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "operations-plant"
     },
     {
       "name": "legal.contract",
@@ -2340,7 +2380,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "legal-hall"
     },
     {
       "name": "legal.clause",
@@ -2381,7 +2422,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "legal-hall"
     },
     {
       "name": "bazaar.listing",
@@ -2422,7 +2464,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "bazaar"
     },
     {
       "name": "bazaar.payout",
@@ -2473,7 +2516,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "bazaar"
     },
     {
       "name": "academy.course",
@@ -2514,7 +2558,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "academy"
     },
     {
       "name": "academy.cert",
@@ -2565,7 +2610,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "academy"
     },
     {
       "name": "lab.experiment",
@@ -2620,7 +2666,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "research-lab"
     },
     {
       "name": "lab.benchmark",
@@ -2661,7 +2708,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "research-lab"
     },
     {
       "name": "net.partner",
@@ -2702,7 +2750,8 @@
           "variant": "acid",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "network"
     },
     {
       "name": "net.exchange",
@@ -2753,7 +2802,8 @@
           "variant": "paper",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "network"
     },
     {
       "name": "bellum.strategy_hall",
@@ -2860,7 +2910,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "strategy-hall"
     },
     {
       "name": "bellum.boardroom",
@@ -2963,7 +3014,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "boardroom"
     },
     {
       "name": "bellum.capital_desk",
@@ -3066,7 +3118,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "capital-desk"
     },
     {
       "name": "bellum.sprint_yard",
@@ -3173,7 +3226,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "sprint-yard"
     },
     {
       "name": "bellum.portfolio_bridge",
@@ -3280,7 +3334,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "portfolio-bridge"
     },
     {
       "name": "bellum.capacity_dock",
@@ -3387,7 +3442,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "capacity-dock"
     },
     {
       "name": "bellum.repo_vault",
@@ -3490,7 +3546,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "repo-vault"
     },
     {
       "name": "bellum.test_bench",
@@ -3593,7 +3650,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "test-bench"
     },
     {
       "name": "bellum.release_dock",
@@ -3700,7 +3758,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "release-dock"
     },
     {
       "name": "bellum.agent_foundry",
@@ -3803,7 +3862,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "agent-foundry"
     },
     {
       "name": "bellum.orchestration_bay",
@@ -3910,7 +3970,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "orchestration-bay"
     },
     {
       "name": "bellum.eval_arena",
@@ -4013,7 +4074,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "eval-arena"
     },
     {
       "name": "bellum.guardrail_gate",
@@ -4120,7 +4182,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "guardrail-gate"
     },
     {
       "name": "bellum.sandbox_loft",
@@ -4223,7 +4286,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "sandbox-loft"
     },
     {
       "name": "bellum.component_mill",
@@ -4330,7 +4394,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "component-mill"
     },
     {
       "name": "bellum.trigger_relay",
@@ -4441,7 +4506,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "trigger-relay"
     },
     {
       "name": "bellum.process_weaver",
@@ -4552,7 +4618,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "process-weaver"
     },
     {
       "name": "bellum.rpa_forge",
@@ -4655,7 +4722,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "rpa-forge"
     },
     {
       "name": "bellum.model_registry",
@@ -4762,7 +4830,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "model-registry"
     },
     {
       "name": "bellum.inference_meter",
@@ -4869,7 +4938,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "inference-meter"
     },
     {
       "name": "bellum.spec_library",
@@ -4980,7 +5050,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "spec-library"
     },
     {
       "name": "bellum.wiki_commons",
@@ -5087,7 +5158,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "wiki-commons"
     },
     {
       "name": "bellum.api_gateway",
@@ -5190,7 +5262,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "api-gateway"
     },
     {
       "name": "bellum.sync_conduit",
@@ -5301,7 +5374,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "sync-conduit"
     },
     {
       "name": "bellum.lead_foundry",
@@ -5404,7 +5478,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "lead-foundry"
     },
     {
       "name": "bellum.deal_desk",
@@ -5507,7 +5582,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "deal-desk"
     },
     {
       "name": "bellum.revenue_ledger",
@@ -5610,7 +5686,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "revenue-ledger"
     },
     {
       "name": "bellum.general_ledger",
@@ -5717,7 +5794,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "general-ledger"
     },
     {
       "name": "bellum.billing_mint",
@@ -5824,7 +5902,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "billing-mint"
     },
     {
       "name": "bellum.fpa_vault",
@@ -5931,7 +6010,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "fpa-vault"
     },
     {
       "name": "bellum.tax_bureau",
@@ -6042,7 +6122,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "tax-bureau"
     },
     {
       "name": "bellum.talent_harbor",
@@ -6145,7 +6226,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "talent-harbor"
     },
     {
       "name": "bellum.onboarding_hall",
@@ -6248,7 +6330,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "onboarding-hall"
     },
     {
       "name": "bellum.payroll_mint",
@@ -6351,7 +6434,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "payroll-mint"
     },
     {
       "name": "bellum.growth_commons",
@@ -6454,7 +6538,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "growth-commons"
     },
     {
       "name": "bellum.campaign_stage",
@@ -6557,7 +6642,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "campaign-stage"
     },
     {
       "name": "bellum.brand_studio",
@@ -6664,7 +6750,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "brand-studio"
     },
     {
       "name": "bellum.attribution_yard",
@@ -6767,7 +6854,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "attribution-yard"
     },
     {
       "name": "bellum.storefront_pier",
@@ -6874,7 +6962,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "storefront-pier"
     },
     {
       "name": "bellum.order_wharf",
@@ -6985,7 +7074,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "order-wharf"
     },
     {
       "name": "bellum.point_of_sale",
@@ -7088,7 +7178,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "point-of-sale"
     },
     {
       "name": "bellum.ticket_desk",
@@ -7191,7 +7282,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "ticket-desk"
     },
     {
       "name": "bellum.field_dispatch",
@@ -7294,7 +7386,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "field-dispatch"
     },
     {
       "name": "bellum.success_lounge",
@@ -7401,7 +7494,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "success-lounge"
     },
     {
       "name": "bellum.procurement_quay",
@@ -7504,7 +7598,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "procurement-quay"
     },
     {
       "name": "bellum.warehouse_grid",
@@ -7607,7 +7702,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "warehouse-grid"
     },
     {
       "name": "bellum.freight_yard",
@@ -7710,7 +7806,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "freight-yard"
     },
     {
       "name": "bellum.roadmap_loft",
@@ -7813,7 +7910,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "roadmap-loft"
     },
     {
       "name": "bellum.plm_forge",
@@ -7920,7 +8018,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "plm-forge"
     },
     {
       "name": "bellum.broadcast_hall",
@@ -8023,7 +8122,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "broadcast-hall"
     },
     {
       "name": "bellum.data_lakehouse",
@@ -8126,7 +8226,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "data-lakehouse"
     },
     {
       "name": "bellum.metric_atlas",
@@ -8233,7 +8334,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "metric-atlas"
     },
     {
       "name": "bellum.forecast_dome",
@@ -8344,7 +8446,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "forecast-dome"
     },
     {
       "name": "bellum.lineage_lens",
@@ -8451,7 +8554,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "lineage-lens"
     },
     {
       "name": "bellum.identity_keep",
@@ -8558,7 +8662,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "identity-keep"
     },
     {
       "name": "bellum.risk_bastion",
@@ -8661,7 +8766,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "risk-bastion"
     },
     {
       "name": "bellum.secops_watch",
@@ -8772,7 +8878,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "secops-watch"
     },
     {
       "name": "bellum.compute_grid",
@@ -8879,7 +8986,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "compute-grid"
     },
     {
       "name": "bellum.storage_vault",
@@ -8982,7 +9090,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "storage-vault"
     },
     {
       "name": "bellum.mesh_exchange",
@@ -9089,7 +9198,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "mesh-exchange"
     },
     {
       "name": "bellum.aiops_deck",
@@ -9192,7 +9302,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "aiops-deck"
     },
     {
       "name": "bellum.production_floor",
@@ -9295,7 +9406,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "production-floor"
     },
     {
       "name": "bellum.maintenance_bay",
@@ -9398,7 +9510,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "maintenance-bay"
     },
     {
       "name": "bellum.quality_foundry",
@@ -9505,7 +9618,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "quality-foundry"
     },
     {
       "name": "bellum.contract_chambers",
@@ -9616,7 +9730,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "contract-chambers"
     },
     {
       "name": "bellum.privacy_court",
@@ -9719,7 +9834,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "privacy-court"
     },
     {
       "name": "bellum.extension_exchange",
@@ -9822,7 +9938,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "extension-exchange"
     },
     {
       "name": "bellum.template_market",
@@ -9925,7 +10042,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "template-market"
     },
     {
       "name": "bellum.certification_hall",
@@ -10032,7 +10150,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "certification-hall"
     },
     {
       "name": "bellum.experiment_chamber",
@@ -10135,7 +10254,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "experiment-chamber"
     },
     {
       "name": "bellum.patent_forge",
@@ -10242,7 +10362,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "patent-forge"
     },
     {
       "name": "bellum.partner_portal",
@@ -10353,7 +10474,8 @@
           "variant": "primary",
           "emitsNexusEvent": true
         }
-      ]
+      ],
+      "worldSlug": "partner-portal"
     }
   ]
 }
