@@ -215,17 +215,8 @@ const CONTINENT_HOTSPOTS: Record<WorldSlug, { x: number; y: number; tiltDeg: num
 
 const PILOT_HERO_SLUGS = new Set<WorldSlug>(['headquarters', 'commerce-harbor']);
 
-export const UNIVERSE_BRAND = {
-  brand: REGISTRY.brand,
-  tagline: REGISTRY.tagline,
-  vision: REGISTRY.vision,
-  principle: REGISTRY.principle,
-  version: REGISTRY.version,
-} as const;
-
 export const CONTINENTS: readonly ContinentMeta[] = REGISTRY.continents;
 export const NEXUS_CAPABILITIES: readonly NexusCapabilityMeta[] = REGISTRY.nexus.capabilities;
-export const UNIVERSE_LANDMARKS: readonly UniverseLandmarkMeta[] = REGISTRY.landmarks;
 export const UNIVERSE_WORKFLOWS: readonly UniverseWorkflowMeta[] = REGISTRY.workflows;
 export const INDUSTRY_PACKS: readonly IndustryPackMeta[] = REGISTRY.industryPacks;
 
@@ -263,16 +254,6 @@ export function getWorldsByContinent(continentId: ContinentId): UniverseWorldMet
 
 export function getWorldByContinentShortcut(continentId: ContinentId, key: string): UniverseWorldMeta | undefined {
   return UNIVERSE_WORLDS.find((w) => w.continent === continentId && w.shortcutInContinent === key);
-}
-
-export function getNeighborWorld(currentSlug: WorldSlug | null, direction: 'next' | 'prev'): UniverseWorldMeta {
-  if (!currentSlug) {
-    return UNIVERSE_WORLDS[0];
-  }
-  const idx = UNIVERSE_WORLDS.findIndex((w) => w.slug === currentSlug);
-  const safeIdx = idx === -1 ? 0 : idx;
-  const delta = direction === 'next' ? 1 : -1;
-  return UNIVERSE_WORLDS[(safeIdx + delta + UNIVERSE_WORLDS.length) % UNIVERSE_WORLDS.length];
 }
 
 export function getWorkflowByCode(code: string): UniverseWorkflowMeta | undefined {

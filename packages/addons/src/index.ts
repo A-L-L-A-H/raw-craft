@@ -28,19 +28,8 @@ const CATALOG_BY_ID = new Map<string, AddonDefinition>(
   ALL_CATALOG_ADDONS.map((addon) => [addon.id, addon])
 );
 
-const CATALOG_BY_WORLD_SLUG = new Map<string, AddonDefinition>(
-  ALL_CATALOG_ADDONS.filter((addon) => Boolean(addon.worldSlug)).map((addon) => [
-    addon.worldSlug!,
-    addon,
-  ])
-);
-
 export function getCatalogAddonById(id: string): AddonDefinition | undefined {
   return CATALOG_BY_ID.get(id);
-}
-
-export function getCatalogAddonByWorldSlug(slug: string): AddonDefinition | undefined {
-  return CATALOG_BY_WORLD_SLUG.get(slug);
 }
 
 /**
