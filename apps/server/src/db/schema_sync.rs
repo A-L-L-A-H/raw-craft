@@ -250,7 +250,7 @@ mod tests {
     #[test]
     fn a_column_carries_the_type_of_its_field() {
         let contract = load_models_contract().expect("the contract is readable");
-        let model = craft_contracts::find_model_contract(&contract, "craft.workspace")
+        let model = craft_contracts::find_model_contract(contract, "craft.workspace")
             .expect("the workspace model is in the contract");
 
         let defs = column_definitions(model).expect("the columns are safe");

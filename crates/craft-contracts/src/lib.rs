@@ -34,6 +34,12 @@ pub const ENGINE_PARITY_VECTORS_RAW: &str =
 pub enum ContractError {
     #[error("failed to deserialize embedded contract: {0}")]
     Parse(#[from] serde_json::Error),
+    /// The contract could not be read, and the reason is kept as it is.
+    ///
+    /// The registries are read once and kept, so the reason of a failure
+    /// is kept as a message rather than as the error of a parse.
+    #[error("failed to deserialize embedded contract: {0}")]
+    Message(String),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -203,6 +209,17 @@ pub struct ModelsContract {
     pub models: Vec<ModelContract>,
 }
 
+/// One batch of records a model starts with.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddonSeedBatchContract {
+    pub model: String,
+    #[serde(default)]
+    pub workspace_id: String,
+    #[serde(default)]
+    pub records: Vec<serde_json::Map<String, serde_json::Value>>,
+}
+
 /// One add-on of the workspace.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -223,6 +240,14 @@ pub struct AddonContract {
     pub model_count: usize,
     #[serde(default)]
     pub view_count: usize,
+    /// The records the add-on starts the workspace with.
+    ///
+    /// The core server wrote no records of its own, so every list it
+    /// served was empty while the data plane answered with the records of
+    /// the workspace. The contract carries the seeds, so both servers start
+    /// with the same records.
+    #[serde(default)]
+    pub seeds: Vec<AddonSeedBatchContract>,
 }
 
 /// The whole add-on registry.
@@ -234,14 +259,30 @@ pub struct AddonsContract {
     pub addons: Vec<AddonContract>,
 }
 
-/// Reads the add-on registry.
-pub fn load_addons_contract() -> Result<AddonsContract, ContractError> {
-    Ok(serde_json::from_str(ADDONS_RAW)?)
+/// Reads the model registry.
+///
+/// The registry is read once and kept, because it never changes while the
+/// server runs. It used to be parsed for every query, so the whole
+/// registry was read again and again.
+pub fn load_models_contract() -> Result<&'static ModelsContract, ContractError> {
+    static REGISTRY: std::sync::OnceLock<Result<ModelsContract, String>> =
+        std::sync::OnceLock::new();
+    match REGISTRY.get_or_init(|| serde_json::from_str(MODELS_RAW).map_err(|err| err.to_string())) {
+        Ok(models) => Ok(models),
+        Err(reason) => Err(ContractError::Message(reason.clone())),
+    }
 }
 
-/// Reads the model registry.
-pub fn load_models_contract() -> Result<ModelsContract, ContractError> {
-    Ok(serde_json::from_str(MODELS_RAW)?)
+/// Reads the add-on registry.
+///
+/// The registry is read once and kept, the same way the model registry is.
+pub fn load_addons_contract() -> Result<&'static AddonsContract, ContractError> {
+    static REGISTRY: std::sync::OnceLock<Result<AddonsContract, String>> =
+        std::sync::OnceLock::new();
+    match REGISTRY.get_or_init(|| serde_json::from_str(ADDONS_RAW).map_err(|err| err.to_string())) {
+        Ok(addons) => Ok(addons),
+        Err(reason) => Err(ContractError::Message(reason.clone())),
+    }
 }
 
 /// The model of a name, as the contract records it.
@@ -455,7 +496,7 @@ mod tests {
     #[test]
     fn a_model_is_found_by_its_name() {
         let models = load_models_contract().expect("the model registry is readable");
-        let found = find_model_contract(&models, "craft.workspace")
+        let found = find_model_contract(models, "craft.workspace")
             .expect("the workspace model is in the registry");
         assert_eq!(found.table_name, "craft_workspaces");
         assert!(found.fields.contains_key("name"));

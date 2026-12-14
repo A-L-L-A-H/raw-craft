@@ -201,14 +201,14 @@ impl OrmEngine {
     /// The model of a name, as the contract records it.
     pub fn model(name: &str) -> Result<ModelContract, OrmError> {
         let contract = load_models_contract()?;
-        craft_contracts::find_model_contract(&contract, name)
+        craft_contracts::find_model_contract(contract, name)
             .cloned()
             .ok_or_else(|| OrmError::UnknownModel(name.to_string()))
     }
 
     /// Every model of the workspace, as the contract records it.
     pub fn models() -> Result<Vec<ModelContract>, OrmError> {
-        Ok(load_models_contract()?.models)
+        Ok(load_models_contract()?.models.clone())
     }
 
     /// The workspace a record of a model that belongs to one is read for.
@@ -655,17 +655,25 @@ impl OrmEngine {
 /// The universe holds the ninety-nine worlds of the workspace: the
 /// twenty-seven primary ones and the seventy-two expansion ones. A record
 /// that points at a world points at one of them.
-fn world_slug_set() -> std::collections::HashSet<String> {
-    let mut slugs = std::collections::HashSet::new();
-    if let Ok(universe) = load_universe() {
-        for world in universe.primary_worlds {
-            slugs.insert(world.slug);
+///
+/// The set is read once and kept, because the universe does not change
+/// while the server runs. It used to be read for every query, so the whole
+/// universe was parsed again and again.
+fn world_slug_set() -> &'static std::collections::HashSet<String> {
+    static SLUGS: std::sync::OnceLock<std::collections::HashSet<String>> =
+        std::sync::OnceLock::new();
+    SLUGS.get_or_init(|| {
+        let mut slugs = std::collections::HashSet::new();
+        if let Ok(universe) = load_universe() {
+            for world in universe.primary_worlds {
+                slugs.insert(world.slug);
+            }
+            for world in universe.expansion_worlds {
+                slugs.insert(world.slug);
+            }
         }
-        for world in universe.expansion_worlds {
-            slugs.insert(world.slug);
-        }
-    }
-    slugs
+        slugs
+    })
 }
 
 /// The universe of the workspace, read from the contract.

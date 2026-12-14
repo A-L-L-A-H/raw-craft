@@ -450,7 +450,7 @@ mod tests {
     #[test]
     fn the_stage_of_a_model_is_its_selection_field() {
         let contract = load_models_contract().expect("the contract is readable");
-        let model = craft_contracts::find_model_contract(&contract, "craft.work_item")
+        let model = craft_contracts::find_model_contract(contract, "craft.work_item")
             .expect("the work item model is in the contract");
 
         let field = stage_field(model).expect("the model declares a stage");

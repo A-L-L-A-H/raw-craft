@@ -142,6 +142,24 @@ export interface AddonContractEntry {
   showWorldQueue?: boolean;
   modelCount: number;
   viewCount: number;
+  /**
+   * The records the add-on starts the workspace with.
+   *
+   * The seeds used to live in the add-on packages, which are TypeScript,
+   * so a server written in another language could not write them and its
+   * lists came back empty. The contract carries them too, so the core
+   * server starts with the same records the data plane writes.
+   */
+  seeds?: AddonContractSeedBatch[];
+}
+
+/**
+ * One batch of records a model starts with.
+ */
+export interface AddonContractSeedBatch {
+  model: string;
+  workspaceId: string;
+  records: Array<Record<string, string | number | boolean>>;
 }
 
 export interface AddonsContractDocument {
@@ -169,6 +187,15 @@ export function buildAddonsContract(): AddonsContractDocument {
       ...(addon.showWorldQueue !== undefined ? { showWorldQueue: addon.showWorldQueue } : {}),
       modelCount: addon.models?.length ?? 0,
       viewCount: addon.views?.length ?? 0,
+      ...(addon.seeds?.length
+        ? {
+            seeds: addon.seeds.map((batch) => ({
+              model: batch.model,
+              workspaceId: batch.workspaceId,
+              records: batch.records.map((record) => ({ ...record })),
+            })),
+          }
+        : {}),
     });
   }
 
