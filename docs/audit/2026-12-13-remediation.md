@@ -470,3 +470,50 @@ Rinciannya ada di [`2026-12-14-wave-11-audit.md`](./2026-12-14-wave-11-audit.md)
 |---|---|---|
 | Test suite | 295 | 301 |
 | Export mati di package | 6 | 0 |
+
+---
+
+# Wave 12 — Yang Tak Terpantau (2026-12-14)
+
+Gelombang keenam menemukan **3 temuan**, dan semuanya tentang hal yang
+**ada tapi tak dipantau**.
+
+Rinciannya ada di [`2026-12-14-wave-12-audit.md`](./2026-12-14-wave-12-audit.md).
+
+## Per commit
+
+| Commit | Temuan | Yang diperbaiki |
+|---|---|---|
+| `fix(ci)` | W12-1 | Dua action workflow yang tak di-pin di-pin ke commit; setiap action dari setiap workflow kini diperiksa. |
+| `fix(go)` | W12-2 | Loader registry yang tak pernah dipanggil dihapus; gate-nya dibuat. |
+| `fix(contracts)` | W12-3 | Ditulis siapa membaca contract mana; contract yang mencapai tak seorang pun tertangkap. |
+
+## Gate baru (3)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/workflow-action-pinning.test.ts` | Setiap action dari setiap workflow di-pin ke sebuah commit. |
+| `tests/contracts/go-no-dead-export.test.ts` | Setiap fungsi exported di control plane dipanggil oleh sesuatu. |
+| `tests/contracts/contract-language-coverage.test.ts` | Setiap contract mencapai bahasa yang membacanya. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 301 | 307 |
+| Action workflow tanpa pin | 2 | 0 |
+| Fungsi mati di control plane Go | 1 | 0 |
+| Contract tanpa pembaca yang tercatat | 4 | 0 |
+
+## Status temuan terbuka
+
+Tidak ada temuan terbuka yang tersisa dari antara tiga yang dicatat terbuka
+di Wave 9:
+
+| Temuan | Status |
+|---|---|
+| B3 — symlink escape | Sudah tertutup (realpath + nama terlarang dicek pada target ter-resolve) |
+| B4 — approvePatch melewati Policy Guard | Sudah tertutup (approveAndVerifyPatch + gate peran) |
+| B5 — cartridge sealing tanpa kunci | Sudah tertutup (HMAC-SHA256 dengan kunci dari luar) |
+| H1 — /api/sync/push tak menulis ke ORM | Sudah tertutup (applyMutationToRecords + test) |
+| B1/B2 — dua proses Rust | Ditutup dengan ADR-003 |
