@@ -45,33 +45,46 @@ pub async fn settings_get(
         ..OrmSearchOptions::default()
     };
 
-    match engine.search("craft.workspace_setting", &options).await {
-        Ok(records) => {
-            let settings = records
-                .into_iter()
-                .next()
-                .unwrap_or_else(|| default_settings(&id));
-            Ok(format::json(json!({ "settings": settings }))?)
+    let found = match engine.search("craft.workspace_setting", &options).await {
+        Ok(records) => records.into_iter().next(),
+        Err(err) => {
+            return Ok(format::json(json!({
+                "error": err.to_string(),
+                "code": "SETTINGS_READ_FAILED",
+            }))?)
         }
-        Err(err) => Ok(format::json(json!({
-            "error": err.to_string(),
-            "code": "SETTINGS_READ_FAILED",
-        }))?),
-    }
-}
+    };
 
-/// The settings a workspace has when it has never been changed.
-fn default_settings(workspace_id: &str) -> serde_json::Map<String, Value> {
-    let mut settings = serde_json::Map::new();
-    settings.insert("id".to_string(), json!(""));
-    settings.insert("workspace_id".to_string(), json!(workspace_id.to_string()));
-    settings.insert("industry_pack_slug".to_string(), json!("core-99-default"));
-    settings.insert("enabled_worlds_json".to_string(), json!("[]"));
-    settings.insert("enabled_sub_worlds_json".to_string(), json!("[]"));
-    settings.insert("progressive_mode".to_string(), json!("focused"));
-    settings.insert("focus_mode".to_string(), json!(false));
-    settings.insert("locale".to_string(), json!("en"));
-    settings
+    let settings = if let Some(settings) = found {
+        settings
+    } else {
+        // A workspace that has never been saved gets the settings the model
+        // declares, and the record is written, so the settings that are
+        // read back are the ones that are held.
+        {
+            let created = engine
+                .create(
+                    "craft.workspace_setting",
+                    &json!({
+                        "id": id,
+                        "workspace_id": id,
+                    }),
+                    Some(&id),
+                )
+                .await;
+            match created {
+                Ok(settings) => settings,
+                Err(err) => {
+                    return Ok(format::json(json!({
+                        "error": err.to_string(),
+                        "code": "SETTINGS_READ_FAILED",
+                    }))?)
+                }
+            }
+        }
+    };
+
+    Ok(format::json(json!({ "settings": settings }))?)
 }
 
 /// Writes the settings of a workspace.
@@ -615,4 +628,104 @@ pub fn routes() -> Routes {
         .add("/notifications", get(notifications_list))
         .add("/notifications/{id}/read", patch(notifications_read))
         .add("/notifications/read-all", post(notifications_read_all))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use crate::db::schema_sync::sync_declarative_models;
+    use sea_orm::Database;
+
+    /// A workspace that has never been saved gets the settings the model
+    /// declares.
+    ///
+    /// The settings used to be invented by the core server: a pack slug the
+    /// contract never declares and no world at all, while the data plane
+    /// gave the two starter worlds. The record is written now, with the
+    /// defaults the model declares.
+    #[tokio::test]
+    async fn a_workspace_that_has_no_settings_gets_the_declared_defaults() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let created = engine
+            .create(
+                "craft.workspace_setting",
+                &json!({
+                    "id": "ws-probe",
+                    "workspace_id": "ws-probe",
+                }),
+                Some("ws-probe"),
+            )
+            .await
+            .expect("the settings are created");
+
+        assert_eq!(
+            created.get("industry_pack_slug").and_then(Value::as_str),
+            Some("minimal-starter"),
+            "the pack is the one the model declares"
+        );
+        assert_eq!(
+            created.get("enabled_worlds_json").and_then(Value::as_str),
+            Some("[\"mission-yard\",\"bazaar\"]"),
+            "the worlds are the two the model declares"
+        );
+        assert_eq!(
+            created.get("progressive_mode").and_then(Value::as_str),
+            Some("focused"),
+            "the mode is the one the model declares"
+        );
+        assert_eq!(
+            created.get("locale").and_then(Value::as_str),
+            Some("en"),
+            "the language is the one the model declares"
+        );
+    }
+
+    /// The settings that are read back are the ones that are held.
+    #[tokio::test]
+    async fn the_settings_that_are_read_are_the_ones_that_are_held() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        engine
+            .create(
+                "craft.workspace_setting",
+                &json!({
+                    "id": "ws-probe",
+                    "workspace_id": "ws-probe",
+                    "locale": "id",
+                }),
+                Some("ws-probe"),
+            )
+            .await
+            .expect("the settings are created");
+
+        let options = OrmSearchOptions {
+            workspace_id: Some("ws-probe".to_string()),
+            ..OrmSearchOptions::default()
+        };
+        let found = engine
+            .search("craft.workspace_setting", &options)
+            .await
+            .expect("the settings are readable");
+        assert_eq!(found.len(), 1, "the settings are there");
+        assert_eq!(
+            found[0].get("locale").and_then(Value::as_str),
+            Some("id"),
+            "the language that was written is the language that is read"
+        );
+    }
 }

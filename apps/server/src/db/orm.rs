@@ -372,6 +372,39 @@ impl OrmEngine {
         self.rows(&model, &sql, params).await
     }
 
+    /// How many records a model holds.
+    ///
+    /// A model that belongs to a workspace is counted for that workspace
+    /// and for no other. The count used to be taken by searching without a
+    /// workspace, which the ORM refuses for a scoped model, so the number
+    /// that came back was always nothing.
+    pub async fn count(
+        &self,
+        model_name: &str,
+        workspace_id: Option<&str>,
+    ) -> Result<usize, OrmError> {
+        let model = Self::model(model_name)?;
+        let table = safe_identifier(&model.table_name)?;
+
+        let (sql, params) = if model.workspace_scoped {
+            let ws_id = Self::required_workspace_id(model_name, &model, workspace_id)?;
+            (
+                format!("SELECT COUNT(*) AS c FROM \"{table}\" WHERE \"workspace_id\" = ?"),
+                vec![Value::from(ws_id)],
+            )
+        } else {
+            (format!("SELECT COUNT(*) AS c FROM \"{table}\""), Vec::new())
+        };
+
+        let statement =
+            Statement::from_sql_and_values(self.connection.get_database_backend(), sql, params);
+        let result = self.connection.query_one(statement).await?;
+        let count = result
+            .and_then(|row| row.try_get_by::<Option<i64>, _>("c").ok().flatten())
+            .unwrap_or(0);
+        Ok(usize::try_from(count.max(0)).unwrap_or(0))
+    }
+
     /// The record of an identifier.
     pub async fn read(
         &self,
@@ -1215,5 +1248,105 @@ mod workspace_tests {
             .await
             .expect("the work items are readable");
         assert_eq!(for_garage.len(), 0, "a world that holds nothing is empty");
+    }
+}
+
+#[cfg(test)]
+mod count_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use crate::db::schema_sync::sync_declarative_models;
+    use sea_orm::Database;
+
+    /// A count is of the workspace it names.
+    ///
+    /// The count used to be taken by searching without a workspace, which
+    /// the ORM refuses for a model that belongs to one, so the error was
+    /// swallowed and the number that came back was always nothing.
+    #[tokio::test]
+    async fn a_count_is_of_the_workspace_it_names() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        engine
+            .create(
+                "craft.work_item",
+                &serde_json::json!({
+                    "title": "A task of the studio",
+                    "destination_slug": "mission-yard",
+                    "kind": "task",
+                    "status": "open",
+                    "priority": "normal",
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+        engine
+            .create(
+                "craft.work_item",
+                &serde_json::json!({
+                    "title": "A task of the foundry",
+                    "destination_slug": "mission-yard",
+                    "kind": "task",
+                    "status": "open",
+                    "priority": "normal",
+                }),
+                Some("ws-foundry-nine"),
+            )
+            .await
+            .expect("the record is created");
+
+        let studio = engine
+            .count("craft.work_item", Some("ws-studio-zero"))
+            .await
+            .expect("the count is taken");
+        assert_eq!(studio, 1, "the studio counts its own records");
+
+        let foundry = engine
+            .count("craft.work_item", Some("ws-foundry-nine"))
+            .await
+            .expect("the count is taken");
+        assert_eq!(foundry, 1, "the foundry counts its own records");
+
+        // A count that names no workspace is refused, rather than counting
+        // every tenant's records.
+        assert!(
+            engine.count("craft.work_item", None).await.is_err(),
+            "a count that names no workspace is refused"
+        );
+    }
+
+    /// A model that belongs to no workspace is counted as it is.
+    #[tokio::test]
+    async fn a_model_that_belongs_to_no_workspace_is_counted_as_it_is() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        engine
+            .create(
+                "craft.workspace",
+                &serde_json::json!({ "slug": "ws-probe", "name": "Probe", "motto": "Look" }),
+                None,
+            )
+            .await
+            .expect("the record is created");
+
+        let count = engine
+            .count("craft.workspace", None)
+            .await
+            .expect("the count is taken");
+        assert_eq!(count, 1, "the workspace is counted");
     }
 }
