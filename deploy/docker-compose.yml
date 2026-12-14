@@ -11,19 +11,38 @@ services:
       - ..:/workspace
     ports:
       - "4000:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:4000/compute/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
 
   core-server-rust:
     # The Rust core server, which serves the routes of the core plane under a
     # prefix of its own.
+    #
+    # The binary is `craft-cli`, so the command names it and asks it to
+    # start. The command used to name the crate alone, and the binary
+    # printed its usage and stopped, so the service never became ready.
     image: rust:1.88-slim
     working_dir: /workspace
-    command: cargo run --release -p craft-server
+    command: cargo run --release -p craft-server --bin craft-cli -- start --port 5150
     environment:
       RUST_LOG: info
+      LOCO_ENV: development
+      # The database of the core server, in a place that survives a restart.
+      DATABASE_URL: sqlite://data/craft.sqlite?mode=rwc
     volumes:
       - ..:/workspace
     ports:
       - "5150:5150"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5150/api/core/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
 
   control-plane-go:
     image: golang:1.23-alpine
@@ -45,9 +64,12 @@ services:
     working_dir: /workspace
     command: npm run api:dev
     depends_on:
-      - server-rust
-      - core-server-rust
-      - control-plane-go
+      server-rust:
+        condition: service_healthy
+      core-server-rust:
+        condition: service_healthy
+      control-plane-go:
+        condition: service_started
     environment:
       NODE_ENV: production
       PORT: "3000"

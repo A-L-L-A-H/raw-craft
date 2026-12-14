@@ -26,7 +26,19 @@ export function validateSafeCoreServerUrl(
   }
 
   const host = parsed.hostname.toLowerCase();
-  const isLocalDev = host === 'localhost' || host === '127.0.0.1';
+/**
+ * The hosts that are the services of the workspace.
+ *
+ * The compose file names them, and they are on the network of the
+ * workspace, so they are as local as the machine that runs them. They
+ * were refused, so the data plane answered every route of the core plane
+ * and of the control plane itself while the services that should answer
+ * them were running.
+ */
+const WORKSPACE_SERVICE_HOSTS = ['core-server-rust', 'control-plane-go', 'server-rust'];
+
+  const isLocalDev =
+    host === 'localhost' || host === '127.0.0.1' || WORKSPACE_SERVICE_HOSTS.includes(host);
 
   if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocalDev)) {
     return {
