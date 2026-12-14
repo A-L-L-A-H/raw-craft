@@ -1,5 +1,4 @@
 import apiRoutesJson from '../../../contracts/api-routes.json' with { type: 'json' };
-import brainTaskSchemaJson from '../../../contracts/brain-task.schema.json' with { type: 'json' };
 import controlPlaneJson from '../../../contracts/control-plane.json' with { type: 'json' };
 import designTokensJson from '../../../contracts/design-tokens.json' with { type: 'json' };
 import envSchemaJson from '../../../contracts/env-schema.json' with { type: 'json' };
