@@ -23,10 +23,18 @@ export function CraftField({
   className = '',
   children,
 }: CraftFieldProps) {
+  // The label is tied to the control it names.
+  //
+  // It used to carry no `for` at all when the caller named none, so
+  // clicking the label did nothing and a screen reader announced an
+  // unlabelled field.
+  const generatedId = React.useId();
+  const controlId = htmlFor ?? `craft-field-${generatedId}`;
+
   return (
     <div className={`space-y-1.5 ${className}`}>
       <label
-        htmlFor={htmlFor}
+        htmlFor={controlId}
         className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--craft-text)]"
       >
         <span>
@@ -38,7 +46,12 @@ export function CraftField({
           ) : null}
         </span>
       </label>
-      {children}
+      {/* The control carries the same identifier, so the label names it. */}
+      {React.isValidElement(children)
+        ? React.cloneElement(children as React.ReactElement<{ id?: string }>, {
+            id: (children.props as { id?: string }).id ?? controlId,
+          })
+        : children}
       {error ? (
         <p role="alert" className="text-xs font-medium text-[var(--craft-status-fail)]">
           {error}

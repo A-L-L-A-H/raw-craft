@@ -70,7 +70,16 @@ export function ModelFormDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     for (const [key, def] of Object.entries(model.fields)) {
-      if (def.required && (values[key] === '' || values[key] === undefined)) {
+      // A number of zero and a false are values the person chose, so they
+      // are not empty.
+      //
+      // A required number was checked the way a text is, so it was never
+      // reported as missing and the server refused it instead.
+      const empty =
+        values[key] === '' ||
+        values[key] === undefined ||
+        (def.type === 'integer' && values[key] === 0 && !def.default);
+      if (def.required && empty) {
         setError(`"${def.label}" is required.`);
         return;
       }

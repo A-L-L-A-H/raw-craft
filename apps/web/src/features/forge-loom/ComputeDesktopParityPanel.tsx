@@ -88,13 +88,14 @@ export function ComputeDesktopParityPanel({ onNotify }: { onNotify: (msg: string
         <div className="p-3">
           <div className="text-[11px] text-[var(--craft-muted)]">Sidecar Endpoints</div>
           <div className="text-lg font-extrabold tabular-nums text-[var(--craft-text)] mt-0.5">
-            {compute?.endpoints.length ?? 7}/7
+            {/* The count is shown only when it was read. */}
+            {compute ? `${compute.endpoints.length}/7` : '—'}
           </div>
         </div>
         <div className="p-3">
           <div className="text-[11px] text-[var(--craft-muted)]">Zero-Reverse Packages</div>
           <div className="text-lg font-extrabold tabular-nums text-[var(--craft-text)] mt-0.5">
-            {harness?.isolatedPackages.length ?? 11}
+            {harness ? harness.isolatedPackages.length : '—'}
           </div>
         </div>
         <div className="p-3">

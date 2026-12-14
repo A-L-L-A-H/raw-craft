@@ -266,6 +266,10 @@ function CraftShellLayout() {
       sfx.play('pulse');
       showToast(`Nexus pulse emitted: ${res.event.summary}`);
     },
+    // The pulse was not recorded, so the interface says so.
+    onError: (err) => {
+      showToast(err instanceof Error ? err.message : 'The pulse could not be emitted.');
+    },
   });
 
   const createWorkItemMutation = useMutation({
@@ -290,8 +294,12 @@ function CraftShellLayout() {
       const res = await craftApi.createWorkItem(payload);
       return { ...res, queuedOffline: false };
     },
+    onError: (err) => {
+      // The item was not created, so the interface says so.
+      showToast(err instanceof Error ? err.message : 'The work item could not be created.');
+    },
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap() });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
       qc.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
       qc.invalidateQueries({ queryKey: craftQueryKeys.orm.model('craft.work_item') });
       sfx.play('confirm');
