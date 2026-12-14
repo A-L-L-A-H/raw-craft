@@ -399,3 +399,44 @@ Rinciannya ada di [`2026-12-14-wave-9-audit.md`](./2026-12-14-wave-9-audit.md).
 | Route contract | 147 | 180 |
 | Route core server berkontrak | 0 | 30 |
 | Model yang ditampilkan di overview | 54 (tertulis) | 127 (dihitung) |
+
+---
+
+# Wave 10 — Gerbang yang Hilang (2026-12-14)
+
+Gelombang keempat menyelesaikan tiga temuan yang dicatat terbuka di Wave 9
+(dua di antaranya ternyata sudah tertutup), lalu menemukan **6 temuan baru**
+yang semuanya tentang satu hal: gerbang yang hilang.
+
+Rinciannya ada di [`2026-12-14-wave-10-audit.md`](./2026-12-14-wave-10-audit.md).
+
+## Per commit
+
+| Commit | Temuan | Yang diperbaiki |
+|---|---|---|
+| `docs(adr)` | B1/B2 | Dua proses Rust punya domain berbeda; ADR-003 menyebutkannya, manifest menyebut keduanya, gate menjaganya. |
+| `fix(brain)` | W10-5 | Index melaporkan momen, bukan tanggal — ADR dan task dibandingkan sebagai momen. |
+| `fix(api)` | W10-1 | Tiga route Signal Tower melewati gerbang; gerbang diserahkan ke setiap plugin. |
+| `fix(rust)` | W10-2 | Tiga belas route core server yang menulis kini asking; gerbang membaca sesi pemanggil. |
+| `fix(web)` | W10-3 | Deltas sinkronisasi sekarang didengarkan, dan kedua stream ditutup. |
+| `fix(meta)` | W10-4, W10-6 | Dua plane menghitung sama; loader registry punya konsumen; fungsi mati hilang. |
+
+## Gate baru (5)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/rust-plane-boundaries.test.ts` | Dua proses Rust punya domain, prefix, dan address yang berbeda. |
+| `tests/contracts/write-route-auth.test.ts` | Setiap route Fastify yang menulis meminta siapa pemanggilnya. |
+| `tests/contracts/core-server-write-gate.test.ts` | Setiap route Rust core server yang menulis meminta siapa pemanggilnya. |
+| `tests/contracts/rust-no-dead-export.test.ts` | Setiap fungsi publik crate dipanggil oleh sesuatu. |
+| `tests/contracts/meta-counts-parity.test.ts` | Dua plane menghitung workspace dengan cara yang sama. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 273 | 295 |
+| Route write tanpa gerbang (Fastify) | 3 | 0 |
+| Route write tanpa gerbang (Rust core) | 13 | 0 |
+| Dunia yang dihitung data plane | 27 | 99 |
+| Stream server tanpa pendengar | 1 | 0 |
