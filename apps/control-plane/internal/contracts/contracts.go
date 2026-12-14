@@ -27,12 +27,6 @@ type WorkspaceApp struct {
 	Owner    string `json:"owner"`
 }
 
-type WorkspaceRegistry struct {
-	Version string         `json:"version"`
-	Owner   string         `json:"owner"`
-	Apps    []WorkspaceApp `json:"apps"`
-}
-
 func LoadSchemaVersion() (*SchemaVersion, error) {
 	raw, err := embeddedBundle.ReadFile("bundle/schema-version.json")
 	if err != nil {
@@ -41,18 +35,6 @@ func LoadSchemaVersion() (*SchemaVersion, error) {
 	var out SchemaVersion
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil, fmt.Errorf("parse schema-version.json: %w", err)
-	}
-	return &out, nil
-}
-
-func LoadWorkspaceRegistry() (*WorkspaceRegistry, error) {
-	raw, err := embeddedBundle.ReadFile("bundle/workspace-registry.json")
-	if err != nil {
-		return nil, fmt.Errorf("read embedded workspace-registry.json: %w", err)
-	}
-	var out WorkspaceRegistry
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, fmt.Errorf("parse workspace-registry.json: %w", err)
 	}
 	return &out, nil
 }
