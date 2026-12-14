@@ -61,6 +61,7 @@ export function registerSyncComputeRoutes(
       activeEngine: health.activeEngine,
       rustReachable: health.rustReachable,
       rustUrl: health.rustUrl,
+      rustUrlError: health.rustUrlError,
       contractChecksum: health.contractChecksum,
       checksumAligned: health.checksumAligned,
       latencyMs: health.latencyMs,
