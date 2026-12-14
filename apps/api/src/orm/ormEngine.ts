@@ -5,7 +5,11 @@ import {
   getExpansionWorldBySlug,
   isValid99WorldSlug,
 } from '@craft/kernel';
-import { assertSafeIdentifier, type AddonKernelRegistry } from '@craft/kernel';
+import {
+  assertSafeIdentifier,
+  coerceFieldValue,
+  type AddonKernelRegistry,
+} from '@craft/kernel';
 import type { ModelDefinition, OrmRecord } from '@craft/kernel';
 
 export interface OrmSearchOptions {
@@ -99,10 +103,23 @@ export class CraftOrmEngine {
 
     if (opts.filters) {
       for (const [col, val] of Object.entries(opts.filters)) {
-        if (val === undefined || val === '' || !model.fields[col]) continue;
+        if (val === undefined || val === '') continue;
+
+        // A column the model does not declare is a mistake in the request,
+        // and it used to be dropped, so the answer held every record of the
+        // model as if the filter had been applied.
+        const definition = model.fields[col];
+        if (!definition) {
+          throw new Error(
+            `Model "${modelName}" has no field "${col}", so it cannot be filtered by.`
+          );
+        }
+
+        // The value is brought to the type the field declares, because a
+        // filter of "true" has to find a boolean that is stored as one.
         const safeCol = assertSafeIdentifier(col, 'column');
         where.push(`"${safeCol}" = ?`);
-        params.push(this.toSqlVal(val));
+        params.push(this.toSqlVal(coerceFieldValue(col, definition, val)));
       }
     }
 

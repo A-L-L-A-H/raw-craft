@@ -244,7 +244,14 @@ function defaultZeroValue(def: FieldDefinition): string | number | boolean {
   }
 }
 
-function coerceFieldValue(
+/**
+ * Brings a value to the type the field declares.
+ *
+ * It is used when a record is written, and it is used when a record is
+ * looked for, because a filter of "true" has to find a boolean that is
+ * stored as one.
+ */
+export function coerceFieldValue(
   fieldName: string,
   def: FieldDefinition,
   value: unknown

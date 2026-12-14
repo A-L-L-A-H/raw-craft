@@ -585,3 +585,37 @@ Rinciannya ada di [`2026-12-14-wave-14-audit.md`](./2026-12-14-wave-14-audit.md)
 |---|---|---|
 | Test suite | 311 | 316 |
 | Upstream tanpa penjaga | 1 | 0 |
+
+---
+
+# Wave 11 — Yang Tak Dijaga (2026-12-14)
+
+Gelombang kelima memakai **tujuh agen audit paralel** — satu untuk setiap bidang
+data plane, Rust planes, Go & edge, web UI, ops & deploy, coding agent, dan
+contracts & SDK. Hasilnya **30 temuan**, semua ditemukan dengan menjalankan
+kodenya.
+
+Rinciannya ada di [`2026-12-14-wave-11-audit.md`](./2026-12-14-wave-11-audit.md).
+
+## Gate baru (11)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/edge-live-readiness.test.ts` | Token berlaku lintas request; kode sekali pakai; IPv6; span; verdict; role. |
+| `tests/contracts/go-plane-parity.test.ts` | Clock, filter event, introspect, revoke, redirect. |
+| `tests/contracts/tenant-scope.test.ts` | Record hanya dibaca untuk workspace-nya. |
+| `tests/contracts/coding-agent-safety.test.ts` | Symlink, role, deadline, rollback. |
+| `tests/contracts/compose-reachability.test.ts` | Compose bisa menjalankan workspace. |
+| `tests/contracts/web-truthfulness-live.test.ts` | Pesan said setelah perubahannya; panel refresh; angka bukan tulisan. |
+| `tests/contracts/sync-outcome-and-audit-chain.test.ts` | Mutasi tak tertulis bukan applied; rantai audit tak bercabang. |
+| `tests/contracts/orm-filter-meaning.test.ts` | Filter berarti apa yang dikatakannya. |
+| `tests/contracts/rust-no-dead-export.test.ts` | Tiap fungsi crate dipanggil. |
+| `tests/contracts/go-no-dead-export.test.ts` | Tiap fungsi Go dipanggil. |
+| `tests/contracts/gate-strength.test.ts` | Tiap gate menangkap apa yang dia awasi. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 273 | 350 |
+| Temuan terbuka | 3 | 0 |
