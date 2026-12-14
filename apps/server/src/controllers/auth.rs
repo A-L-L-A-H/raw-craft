@@ -96,22 +96,43 @@ pub async fn register(State(ctx): State<AppContext>, Json(body): Json<Value>) ->
     let email = body
         .get("email")
         .and_then(Value::as_str)
-        .unwrap_or_default();
-    let name = body.get("name").and_then(Value::as_str).unwrap_or_default();
+        .unwrap_or_default()
+        .trim()
+        .to_lowercase();
+    let name = body
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim()
+        .to_string();
     let password = body
         .get("password")
         .and_then(Value::as_str)
         .unwrap_or_default();
 
-    if email.is_empty() || name.is_empty() || password.is_empty() {
+    // The same rules the data plane applies, so an account is the same
+    // account whichever plane created it.
+    if !email.contains('@') {
         return format::json(json!({
-            "error": "An email, a name and a password are required.",
+            "error": "Enter a valid email address.",
+            "code": "AUTH_INVALID_REGISTRATION",
+        }));
+    }
+    if name.len() < 2 {
+        return format::json(json!({
+            "error": "Name must be at least 2 characters.",
+            "code": "AUTH_INVALID_REGISTRATION",
+        }));
+    }
+    if password.len() < 6 {
+        return format::json(json!({
+            "error": "Password must be at least 6 characters.",
             "code": "AUTH_INVALID_REGISTRATION",
         }));
     }
 
     let existing = CraftUsers::find()
-        .filter(<CraftUsers as EntityTrait>::Column::Email.eq(email))
+        .filter(<CraftUsers as EntityTrait>::Column::Email.eq(&email))
         .one(&ctx.db)
         .await
         .map_err(|err| Error::Message(err.to_string()))?;
@@ -128,14 +149,13 @@ pub async fn register(State(ctx): State<AppContext>, Json(body): Json<Value>) ->
 
     let record = crate::db::entities::craft_users::ActiveModel {
         id: sea_orm::ActiveValue::Set(id.clone()),
-        email: sea_orm::ActiveValue::Set(email.to_string()),
-        name: sea_orm::ActiveValue::Set(name.to_string()),
-        role: sea_orm::ActiveValue::Set(
-            body.get("role")
-                .and_then(Value::as_str)
-                .unwrap_or("Operator")
-                .to_string(),
-        ),
+        email: sea_orm::ActiveValue::Set(email.clone()),
+        name: sea_orm::ActiveValue::Set(name),
+        // The role is never taken from the request.
+        //
+        // It used to be, so anybody could register themselves as an
+        // administrator and then pass the gate of the core server.
+        role: sea_orm::ActiveValue::Set("Operator".to_string()),
         title: sea_orm::ActiveValue::Set(
             body.get("title")
                 .and_then(Value::as_str)

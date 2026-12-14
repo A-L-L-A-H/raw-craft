@@ -1,4 +1,4 @@
-use crate::controllers::gate::refuse_unauthenticated;
+use crate::controllers::gate::{refuse_unauthenticated, refuse_write};
 use crate::db::orm::{OrmEngine, OrmSearchOptions};
 use axum::extract::Query;
 use axum::http::HeaderMap;
@@ -262,7 +262,14 @@ pub async fn work_items_create(
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Response> {
-    if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
+    // The world the item goes to decides whether the caller may put it
+    // there, the way the data plane decides.
+    let target_world = body
+        .get("destinationSlug")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if let Some(refused) = refuse_write(&ctx.db, &headers, &target_world).await {
         return Ok(refused);
     }
     let engine = OrmEngine::new(ctx.db.clone());
@@ -436,7 +443,12 @@ pub async fn work_items_handoff(
         .unwrap_or("headquarters")
         .to_string();
 
-    let _ = engine
+    // The event and the notification are what the hand-off is recorded as.
+    //
+    // Their failures used to be dropped, so the caller was told the hand-off
+    // happened while no record of it existed and the world it went to was
+    // never told.
+    let nexus_event = engine
         .create(
             "craft.nexus_event",
             &json!({
@@ -449,9 +461,10 @@ pub async fn work_items_handoff(
             }),
             Some(&workspace_id),
         )
-        .await;
+        .await
+        .map_err(|err| Error::Message(format!("The hand-off was not recorded: {err}")))?;
 
-    let _ = engine
+    let notification = engine
         .create(
             "craft.notification",
             &json!({
@@ -463,9 +476,15 @@ pub async fn work_items_handoff(
             }),
             Some(&workspace_id),
         )
-        .await;
+        .await
+        .map_err(|err| Error::Message(format!("The hand-off was not announced: {err}")))?;
 
-    Ok(format::json(json!({ "item": item, "handoff": payload }))?)
+    Ok(format::json(json!({
+        "item": item,
+        "handoff": payload,
+        "nexusEventId": nexus_event.get("id").cloned().unwrap_or_default(),
+        "notificationId": notification.get("id").cloned().unwrap_or_default(),
+    }))?)
 }
 
 /// The notifications of a workspace.

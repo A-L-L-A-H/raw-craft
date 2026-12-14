@@ -6,6 +6,7 @@ description = "CRAFT Modular Monolith API (Loco.rs + Odoo-Style Declarative Auto
 
 [dependencies]
 craft-contracts.workspace = true
+craft-rbac.workspace = true
 loco-rs = { version = "0.14", default-features = false, features = ["bg_sqlt", "with-db", "cli"] }
 sea-orm = { version = "1.1", features = ["sqlx-sqlite", "sqlx-postgres", "runtime-tokio-rustls", "macros"] }
 sea-orm-migration = { version = "1.1", features = ["sqlx-sqlite", "runtime-tokio-rustls"] }

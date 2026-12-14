@@ -65,10 +65,12 @@ async fn count_synced_models(db: &sea_orm::DatabaseConnection) -> usize {
     ))
     .await
     .ok()
+    .flatten()
     .and_then(|row| {
-        row.try_get_by::<i64>("synced")
+        row.try_get_by::<Option<i64>, _>("synced")
             .ok()
-            .map(|count| count.max(0) as usize)
+            .flatten()
+            .and_then(|count| usize::try_from(count.max(0)).ok())
     })
     .unwrap_or(0)
 }
