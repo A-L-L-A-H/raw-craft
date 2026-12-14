@@ -59,7 +59,9 @@ test('Every route of the core server that writes passes the gate', () => {
       const signature = source.slice(start, end);
       const body = source.slice(end, end + 500);
 
-      const gated = /refuse_unauthenticated\(/.test(body);
+      // The gate is either the plain one or the one that also asks about
+      // the world the route writes to.
+      const gated = /refuse_unauthenticated\(|refuse_write\(/.test(body);
       if (!gated) {
         offenders.push(`${file}: ${name}`);
       }

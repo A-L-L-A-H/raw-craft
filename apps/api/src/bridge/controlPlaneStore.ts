@@ -25,6 +25,15 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
   private readonly db: DatabaseSync;
   private readonly orm: CraftOrmEngine | null;
   private readonly hlc = new HybridLogicalClock('gateway-ts');
+  /**
+   * The lock of the chain of the audit.
+   *
+   * The head of the chain is read, then the hash is computed, then the
+   * entry is written. Without the lock, two entries that arrive together
+   * read the same head, so the chain forks and a reader cannot prove the
+   * order of the entries.
+   */
+  private auditChainLock: Promise<void> = Promise.resolve();
 
   constructor(db: DatabaseSync, orm?: CraftOrmEngine) {
     this.db = db;
@@ -520,8 +529,19 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       // The merge decision decides whether the mutation reaches the records
       // themselves, not only the sync log. Without this the outbox would
       // drain without the data ever converging.
+      //
+      // When the record cannot be written, the outcome says so. It used to
+      // say the mutation was applied, so a later pull handed the same
+      // mutation back while the record was never there.
+      let outcome: 'applied' | 'ignored_stale' | 'conflict_review' | 'rejected' =
+        decision.outcome;
+      let reason: string | undefined = decision.reason;
       if (decision.outcome === 'applied') {
-        this.applyMutationToRecords(mut, serverHlc);
+        const written = this.applyMutationToRecords(mut, serverHlc);
+        if (written !== true) {
+          outcome = 'rejected';
+          reason = `the record was not written: ${written}`;
+        }
       }
 
       this.db
@@ -540,22 +560,22 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
           // The log keeps the client clock, because that is the value the
           // next mutation is compared against. The server clock is recorded
           // on the record itself.
-          decision.outcome === 'applied' ? mut.hlc : existing?.hlc ?? mut.hlc,
+          outcome === 'applied' ? mut.hlc : existing?.hlc ?? mut.hlc,
           nextRev,
           mut.deviceId,
-          decision.outcome,
+          outcome,
           new Date().toISOString()
         );
 
       results.push({
         mutationId: mut.mutationId,
-        outcome: decision.outcome,
+        outcome,
         serverHlc,
         // The revision that won, which is the one the conflict was decided
         // against. The client reads this field, and it used to be absent,
         // so every conflict was recorded without a winner.
         winningHlc: decision.winningHlc,
-        reason: decision.reason,
+        reason,
       });
     }
 
@@ -569,7 +589,10 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
    * `_device_id`, `_deleted_at`) is stored alongside the record so a later
    * pull can tell which mutation last touched it.
    */
-  private applyMutationToRecords(mut: SyncMutation, serverHlc: string): void {
+  private applyMutationToRecords(
+    mut: SyncMutation,
+    serverHlc: string
+  ): true | string | undefined {
     const model = mut.model;
     if (!this.orm || !this.orm.hasModel(model)) return;
 
@@ -599,10 +622,14 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         );
       }
       this.writeSyncMetadata(model, mut.recordId, mut, serverHlc);
-    } catch {
+      return true;
+    } catch (err) {
       // A mutation that targets a model this workspace does not expose, or
-      // that fails validation, is recorded in the sync log but not written;
-      // the log remains the audit trail for it.
+      // that fails validation, is recorded in the sync log but not written.
+      //
+      // The caller is told, so it is not told the mutation was applied when
+      // the record was never written.
+      return err instanceof Error ? err.message : String(err);
     }
   }
 
@@ -678,41 +705,55 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     target: string;
     payload: Record<string, unknown>;
   }) {
-    const last = this.db
-      .prepare('SELECT entry_hash FROM audit_hash_chain ORDER BY seq DESC LIMIT 1')
-      .get() as { entry_hash: string } | undefined;
-    const previousHash = last?.entry_hash ?? '0'.repeat(64);
-    const timestamp = new Date().toISOString();
-    const payloadJson = JSON.stringify(params.payload);
-
-    const hashed = await defaultComputeBridge.computeAuditHash({
-      previousHash,
-      workspaceId: params.workspaceId,
-      actorId: params.actorId,
-      action: params.action,
-      target: params.target,
-      payloadJson,
-      timestamp,
+    // The chain is written one entry at a time, so the head of the chain is
+    // read and the entry is written without another entry arriving between
+    // them.
+    const previous = this.auditChainLock;
+    let release: () => void = () => {};
+    this.auditChainLock = new Promise<void>((resolve) => {
+      release = resolve;
     });
+    await previous;
 
-    this.db
-      .prepare(
-        `INSERT INTO audit_hash_chain
-         (workspace_id, actor_id, action, target, payload_json, previous_hash, entry_hash, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
-        params.workspaceId,
-        params.actorId,
-        params.action,
-        params.target,
-        payloadJson,
+    try {
+      const last = this.db
+        .prepare('SELECT entry_hash FROM audit_hash_chain ORDER BY seq DESC LIMIT 1')
+        .get() as { entry_hash: string } | undefined;
+      const previousHash = last?.entry_hash ?? '0'.repeat(64);
+      const timestamp = new Date().toISOString();
+      const payloadJson = JSON.stringify(params.payload);
+
+      const hashed = await defaultComputeBridge.computeAuditHash({
         previousHash,
-        hashed.hash,
-        timestamp
-      );
+        workspaceId: params.workspaceId,
+        actorId: params.actorId,
+        action: params.action,
+        target: params.target,
+        payloadJson,
+        timestamp,
+      });
 
-    return hashed;
+      this.db
+        .prepare(
+          `INSERT INTO audit_hash_chain
+           (workspace_id, actor_id, action, target, payload_json, previous_hash, entry_hash, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          params.workspaceId,
+          params.actorId,
+          params.action,
+          params.target,
+          payloadJson,
+          previousHash,
+          hashed.hash,
+          timestamp
+        );
+
+      return hashed;
+    } finally {
+      release();
+    }
   }
 
   listAuditEntries(limit = 50) {
