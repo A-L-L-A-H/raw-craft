@@ -103,24 +103,26 @@ test('The Rust core server counts the workspace the same way', () => {
     'the version is read from the contract'
   );
 
-  // No number is written down where a count belongs.
+  // No number is written down where a count belongs. The Rust source
+  // writes the field as `"worldsCount": <count>,` with the name in
+  // quotes, so the check looks for a name and a number next to it.
+  for (const field of [
+    'worldsCount',
+    'continentsCount',
+    'nexusCapabilitiesCount',
+    'destinationsCount',
+    'modelsCount',
+    'addonsCount',
+  ]) {
+    assert.equal(
+      new RegExp(`"${field}"\\s*:\\s*\\d`).test(source),
+      false,
+      `the number of ${field} is counted, not written down`
+    );
+  }
+
   assert.equal(
-    /worldsCount:\s*\d+/.test(source),
-    false,
-    'the number of worlds is counted, not written down'
-  );
-  assert.equal(
-    /continentsCount:\s*\d+/.test(source),
-    false,
-    'the number of continents is counted, not written down'
-  );
-  assert.equal(
-    /nexusCapabilitiesCount:\s*\d+/.test(source),
-    false,
-    'the number of capabilities is counted, not written down'
-  );
-  assert.equal(
-    /version:\s*"[0-9]/.test(source),
+    /"version"\s*:\s*"[0-9]/.test(source),
     false,
     'the version is not a number that was written down'
   );
@@ -144,4 +146,13 @@ test('The data plane counts the workspace the same way', () => {
     /BELLUM_EXPANSION_WORLDS\.length/,
     'the expansion worlds are counted too'
   );
+
+  // The counts are read from the world list, not written down.
+  for (const field of ['worldsCount', 'continentsCount', 'nexusCapabilitiesCount']) {
+    assert.equal(
+      new RegExp(`${field}:\\s*\\d`).test(source),
+      false,
+      `the number of ${field} is counted, not written down`
+    );
+  }
 });

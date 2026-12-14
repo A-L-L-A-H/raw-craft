@@ -130,15 +130,17 @@ test('Every stream the server writes is listened for', () => {
     'utf8'
   );
 
-  // The two streams the server writes.
+  // The two streams the server writes. The check names the call the
+  // interface makes, not the method the client offers, so swapping the
+  // call for another one is caught.
   assert.match(
     realtime,
-    /subscribeWorkspaceEvents\(/,
+    /craftSdk\.realtime\.subscribeWorkspaceEvents\(/,
     'the interface listens for the events of the workspace'
   );
   assert.match(
     realtime,
-    /subscribeSyncEvents\(/,
+    /craftSdk\.streams\.subscribeSyncEvents\(/,
     'the interface listens for the deltas of the sync'
   );
 
