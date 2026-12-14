@@ -69,6 +69,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         event_type TEXT NOT NULL,
         signature_valid INTEGER NOT NULL DEFAULT 1,
         status_code INTEGER NOT NULL DEFAULT 200,
+        delivered INTEGER NOT NULL DEFAULT 0,
         payload_json TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
@@ -140,6 +141,21 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         created_at TEXT NOT NULL
       );
     `);
+
+    // A database that was made before the verdict of a delivery was
+    // recorded has no such column, and `CREATE TABLE IF NOT EXISTS` does
+    // not add one.
+    //
+    // The insert of a delivery then asked for a column that was not there,
+    // and every delivery of the workspace failed to be written.
+    const deliveryColumns = this.db
+      .prepare('PRAGMA table_info("cp_webhook_deliveries")')
+      .all() as Array<{ name: string }>;
+    if (!deliveryColumns.some((c) => c.name === 'delivered')) {
+      this.db.exec(
+        'ALTER TABLE cp_webhook_deliveries ADD COLUMN delivered INTEGER NOT NULL DEFAULT 0'
+      );
+    }
   }
 
   saveAuthCode(rec: OidcAuthCodeRecord): void {
@@ -221,8 +237,8 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     this.db
       .prepare(
         `INSERT OR REPLACE INTO cp_webhook_deliveries
-         (id, endpoint_id, direction, source, event_type, signature_valid, status_code, payload_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         (id, endpoint_id, direction, source, event_type, signature_valid, status_code, delivered, payload_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         del.id,
@@ -232,6 +248,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         del.eventType,
         del.signatureValid ? 1 : 0,
         del.statusCode,
+        del.delivered ? 1 : 0,
         del.payloadJson,
         del.createdAt
       );
@@ -248,6 +265,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       event_type: string;
       signature_valid: number;
       status_code: number;
+      delivered: number;
       payload_json: string;
       created_at: string;
     }>;
@@ -259,6 +277,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       eventType: r.event_type,
       signatureValid: r.signature_valid === 1,
       statusCode: r.status_code,
+      delivered: r.delivered === 1,
       payloadJson: r.payload_json,
       createdAt: r.created_at,
     }));
@@ -537,7 +556,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         decision.outcome;
       let reason: string | undefined = decision.reason;
       if (decision.outcome === 'applied') {
-        const written = this.applyMutationToRecords(mut, serverHlc);
+        const written = this.applyMutationToRecords(mut, serverHlc, nextRev);
         if (written !== true) {
           outcome = 'rejected';
           reason = `the record was not written: ${written}`;
@@ -591,7 +610,8 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
    */
   private applyMutationToRecords(
     mut: SyncMutation,
-    serverHlc: string
+    serverHlc: string,
+    serverRev: number
   ): true | string | undefined {
     const model = mut.model;
     if (!this.orm || !this.orm.hasModel(model)) return;
@@ -611,17 +631,24 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     try {
       const exists = this.orm?.read(model, mut.recordId, mut.workspaceId) ?? null;
       if (op === 'delete') {
+        // The tombstone is written before the row is removed.
+        //
+        // It used to be written after, so it went to a row that was already
+        // gone, and the delete never reached any other device.
+        this.writeSyncMetadata(model, mut.recordId, mut, serverHlc, serverRev);
         this.orm?.unlink(model, mut.recordId, mut.workspaceId);
-      } else if (exists) {
-        this.orm?.write(model, mut.recordId, recordPayload, mut.workspaceId);
       } else {
-        this.orm?.create(
-          model,
-          { ...recordPayload, id: mut.recordId },
-          { workspaceId: mut.workspaceId }
-        );
+        if (exists) {
+          this.orm?.write(model, mut.recordId, recordPayload, mut.workspaceId);
+        } else {
+          this.orm?.create(
+            model,
+            { ...recordPayload, id: mut.recordId },
+            { workspaceId: mut.workspaceId }
+          );
+        }
+        this.writeSyncMetadata(model, mut.recordId, mut, serverHlc, serverRev);
       }
-      this.writeSyncMetadata(model, mut.recordId, mut, serverHlc);
       return true;
     } catch (err) {
       // A mutation that targets a model this workspace does not expose, or
@@ -641,7 +668,8 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     model: string,
     recordId: string,
     mut: SyncMutation,
-    serverHlc: string
+    serverHlc: string,
+    serverRev: number
   ): void {
     const definition = this.orm?.getModelOrThrow(model);
     if (!definition) return;
@@ -654,17 +682,40 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
              "sync_deleted_at" = COALESCE(?, "sync_deleted_at")
          WHERE "id" = ?`
       )
-      .run(serverHlc, mut.baseRev ?? 0, mut.deviceId, deletedAt, recordId);
+      // The revision is the one the server assigned.
+      //
+      // It used to be the one the client believed the record had, so the
+      // revision of a record went backwards and a client that read it
+      // could make the merge kernel accept a stale write over a newer one.
+      .run(serverHlc, serverRev, mut.deviceId, deletedAt, recordId);
   }
 
   pullLocalFirstDeltas(workspaceId: string, sinceHlc?: string, limit = 100) {
-    const rows = this.db
-      .prepare(
-        `SELECT * FROM local_first_sync_log
-         WHERE workspace_id = ? AND outcome = 'applied'
-         ORDER BY hlc ASC LIMIT ?`
-      )
-      .all(workspaceId, Math.min(500, Math.max(1, limit))) as Array<{
+    const safeLimit = Math.min(500, Math.max(1, limit));
+
+    // The cursor is part of the question the database answers.
+    //
+    // It used to be applied afterwards, so the limit counted the rows that
+    // were scanned and not the rows that were returned — and a client that
+    // had synced more mutations than the limit received nothing more, for
+    // ever.
+    const rows = (
+      sinceHlc
+        ? this.db
+            .prepare(
+              `SELECT * FROM local_first_sync_log
+               WHERE workspace_id = ? AND outcome = 'applied' AND hlc > ?
+               ORDER BY hlc ASC LIMIT ?`
+            )
+            .all(workspaceId, sinceHlc, safeLimit)
+        : this.db
+            .prepare(
+              `SELECT * FROM local_first_sync_log
+               WHERE workspace_id = ? AND outcome = 'applied'
+               ORDER BY hlc ASC LIMIT ?`
+            )
+            .all(workspaceId, safeLimit)
+    ) as Array<{
       mutation_id: string;
       workspace_id: string;
       model: string;
@@ -677,6 +728,8 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       created_at: string;
     }>;
 
+    // The comparison is made again, because the text of a clock and the
+    // order of a clock are not always the same.
     const deltas = sinceHlc
       ? rows.filter((r) => compareHlc(r.hlc, sinceHlc) > 0)
       : rows;

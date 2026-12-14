@@ -602,17 +602,17 @@ pub fn routes() -> Routes {
     Routes::new()
         .add("/workspaces", get(workspaces_list))
         .add(
-            "/workspaces/:id/settings",
+            "/workspaces/{id}/settings",
             get(settings_get).patch(settings_patch),
         )
         .add("/nexus/events", get(nexus_list).post(nexus_emit))
         .add("/work-items", get(work_items_list).post(work_items_create))
         .add(
-            "/work-items/:id",
+            "/work-items/{id}",
             patch(work_items_patch).delete(work_items_delete),
         )
-        .add("/work-items/:id/handoff", post(work_items_handoff))
+        .add("/work-items/{id}/handoff", post(work_items_handoff))
         .add("/notifications", get(notifications_list))
-        .add("/notifications/:id/read", patch(notifications_read))
+        .add("/notifications/{id}/read", patch(notifications_read))
         .add("/notifications/read-all", post(notifications_read_all))
 }

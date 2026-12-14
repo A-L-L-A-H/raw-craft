@@ -66,6 +66,8 @@ export function UserProfileBlock({
   const [homeWorldSlug, setHomeWorldSlug] = useState<WorldSlug>(user.homeWorldSlug);
   const [bio, setBio] = useState(user.bio);
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl);
+  /** What went wrong when the profile could not be saved. */
+  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -86,9 +88,16 @@ export function UserProfileBlock({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setError(null);
     try {
       await onSaveProfile({ name, title, department, homeWorldSlug, bio, avatarUrl });
       sfx.play('confirm');
+    } catch (err) {
+      // The profile was not saved, so the form says so.
+      //
+      // It used to swallow the failure, so the operator believed their new
+      // title was saved when the server had refused it.
+      setError(err instanceof Error ? err.message : 'The profile could not be saved.');
     } finally {
       setSaving(false);
     }
@@ -246,7 +255,12 @@ export function UserProfileBlock({
                 />
               </CraftField>
 
-              <div className="flex items-center justify-end">
+              <div className="flex items-center justify-end gap-3">
+                {error ? (
+                  <span role="alert" className="text-xs text-[var(--craft-status-fail)]">
+                    {error}
+                  </span>
+                ) : null}
                 <CraftButton type="submit" variant="primary" disabled={saving}>
                   <Check className="w-4 h-4" aria-hidden="true" />
                   <span>{saving ? 'Saving to SQLite…' : 'Save Profile'}</span>

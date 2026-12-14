@@ -1,0 +1,28 @@
+logger:
+  enable: true
+  level: info
+  format: compact
+
+server:
+  port: 5150
+  host: http://0.0.0.0
+  binding: 0.0.0.0
+
+database:
+  # The address of the database comes from the environment, so the same
+  # configuration serves every place the server runs.
+  uri: ${DATABASE_URL}
+  enable_logging: false
+  min_connections: 1
+  max_connections: 16
+  connect_timeout: 5000
+  idle_timeout: 300000
+  acquire_timeout: 5000
+  # The migration is not run when the server starts in production, because
+  # the schema is created before the server is deployed.
+  auto_migrate: false
+  dangerously_truncate: false
+  dangerously_recreate: false
+
+workers:
+  mode: ForegroundBlocking

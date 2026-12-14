@@ -266,6 +266,10 @@ function CraftShellLayout() {
       sfx.play('pulse');
       showToast(`Nexus pulse emitted: ${res.event.summary}`);
     },
+    // The pulse was not recorded, so the interface says so.
+    onError: (err) => {
+      showToast(err instanceof Error ? err.message : 'The pulse could not be emitted.');
+    },
   });
 
   const createWorkItemMutation = useMutation({
@@ -290,8 +294,12 @@ function CraftShellLayout() {
       const res = await craftApi.createWorkItem(payload);
       return { ...res, queuedOffline: false };
     },
+    onError: (err) => {
+      // The item was not created, so the interface says so.
+      showToast(err instanceof Error ? err.message : 'The work item could not be created.');
+    },
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap() });
+      qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
       qc.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
       qc.invalidateQueries({ queryKey: craftQueryKeys.orm.model('craft.work_item') });
       sfx.play('confirm');
@@ -304,17 +312,28 @@ function CraftShellLayout() {
   });
 
   const markReadMutation = useMutation({
-    mutationFn: craftApi.markNotificationRead,
+    // The notification belongs to a workspace, so the request names it.
+    mutationFn: (id: string) => craftApi.markNotificationRead(id, activeWorkspaceId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
+    },
+    onError: (err) => {
+      // The notification was not marked, so the person is told.
+      showToast(err instanceof Error ? err.message : 'The notification could not be marked read.');
     },
   });
 
   const markAllReadMutation = useMutation({
     mutationFn: () => craftApi.markAllNotificationsRead(activeWorkspaceId),
-    onSuccess: () => {
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
-      showToast('All workspace notifications marked read.');
+      // The count is the one the server reported.
+      showToast(`${res.updated} workspace notification(s) marked read.`);
+    },
+    onError: (err) => {
+      showToast(
+        err instanceof Error ? err.message : 'The notifications could not be marked read.'
+      );
     },
   });
 

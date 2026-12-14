@@ -21,19 +21,21 @@ pub async fn meta(State(ctx): State<AppContext>) -> Result<Response> {
 
     // The universe says how many worlds there are and how they are
     // grouped, so the numbers cannot drift from the contract.
-    let universe = load_universe_contract().ok();
-    let continents_count = universe.as_ref().map_or(0, |u| u.continents.len());
-    let worlds_count = universe
-        .as_ref()
-        .map_or(0, |u| u.primary_worlds.len() + u.expansion_worlds.len());
-    let nexus_capabilities_count = universe.as_ref().map_or(0, |u| u.nexus_capabilities.len());
+    //
+    // A failure of the contract is a failure of the server, not a count of
+    // nothing: it used to be swallowed, so the server reported a workspace
+    // with no worlds at all.
+    let universe = load_universe_contract().map_err(|err| Error::Message(err.to_string()))?;
+    let continents_count = universe.continents.len();
+    let worlds_count = universe.primary_worlds.len() + universe.expansion_worlds.len();
+    let nexus_capabilities_count = universe.nexus_capabilities.len();
 
     // The registry says which apps, packages and crates the workspace
     // holds.
-    let registry = load_workspace_registry().ok();
-    let apps_count = registry.as_ref().map_or(0, |r| r.apps.len());
-    let packages_count = registry.as_ref().map_or(0, |r| r.packages.len());
-    let crates_count = registry.as_ref().map_or(0, |r| r.crates.len());
+    let registry = load_workspace_registry().map_err(|err| Error::Message(err.to_string()))?;
+    let apps_count = registry.apps.len();
+    let packages_count = registry.packages.len();
+    let crates_count = registry.crates.len();
 
     // The version is the one the contract declares, so the server does
     // not report a version of its own.

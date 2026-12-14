@@ -200,6 +200,30 @@ impl OrmEngine {
         Ok(load_models_contract()?.models)
     }
 
+    /// The workspace a record of a model that belongs to one is read for.
+    ///
+    /// A model that belongs to a workspace is only ever read for that
+    /// workspace. It used to be read for every workspace when the caller
+    /// named none, so a caller could read and change another tenant's
+    /// rows. The data plane refuses the same question, so the two planes
+    /// now answer it the same way.
+    fn required_workspace_id(
+        model_name: &str,
+        model: &ModelContract,
+        workspace_id: Option<&str>,
+    ) -> Result<String, OrmError> {
+        if !model.workspace_scoped {
+            return Ok(workspace_id.unwrap_or_default().to_string());
+        }
+        let trimmed = workspace_id.unwrap_or_default().trim().to_string();
+        if trimmed.is_empty() {
+            return Err(OrmError::Invalid(format!(
+                "Model \"{model_name}\" requires workspaceId."
+            )));
+        }
+        Ok(trimmed)
+    }
+
     /// The rows of a table, as the records of the workspace.
     ///
     /// The columns are read as the type the model declares, so a boolean
@@ -267,10 +291,10 @@ impl OrmEngine {
         let mut params: Vec<Value> = Vec::new();
 
         if model.workspace_scoped {
-            if let Some(workspace_id) = &options.workspace_id {
-                clauses.push("\"workspace_id\" = ?".to_string());
-                params.push(Value::from(workspace_id.clone()));
-            }
+            let workspace_id =
+                Self::required_workspace_id(model_name, &model, options.workspace_id.as_deref())?;
+            clauses.push("\"workspace_id\" = ?".to_string());
+            params.push(Value::from(workspace_id));
         }
 
         for (column, value) in &options.filters {
@@ -332,13 +356,12 @@ impl OrmEngine {
         let model = Self::model(model_name)?;
         let table = safe_identifier(&model.table_name)?;
 
-        let (sql, params) = if model.workspace_scoped && workspace_id.is_some() {
+        // The record is only read for the workspace it belongs to.
+        let (sql, params) = if model.workspace_scoped {
+            let ws_id = Self::required_workspace_id(model_name, &model, workspace_id)?;
             (
                 format!("SELECT * FROM \"{table}\" WHERE \"id\" = ? AND \"workspace_id\" = ?"),
-                vec![
-                    Value::from(id.to_string()),
-                    Value::from(workspace_id.unwrap_or_default().to_string()),
-                ],
+                vec![Value::from(id.to_string()), Value::from(ws_id)],
             )
         } else {
             (
@@ -494,13 +517,12 @@ impl OrmEngine {
         let model = Self::model(model_name)?;
         let table = safe_identifier(&model.table_name)?;
 
-        let (sql, params) = if model.workspace_scoped && workspace_id.is_some() {
+        // The record is only removed from the workspace it belongs to.
+        let (sql, params) = if model.workspace_scoped {
+            let ws_id = Self::required_workspace_id(model_name, &model, workspace_id)?;
             (
                 format!("DELETE FROM \"{table}\" WHERE \"id\" = ? AND \"workspace_id\" = ?"),
-                vec![
-                    Value::from(id.to_string()),
-                    Value::from(workspace_id.unwrap_or_default().to_string()),
-                ],
+                vec![Value::from(id.to_string()), Value::from(ws_id)],
             )
         } else {
             (

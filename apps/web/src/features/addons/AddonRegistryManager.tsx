@@ -30,6 +30,8 @@ export function AddonRegistryManager({
       qc.invalidateQueries({ queryKey: craftQueryKeys.workspaces.settings(workspaceId) });
       onNotify?.(`Toggled Add-On "${slug}" in SQLite.`);
     },
+    // The add-on was not switched, so the interface says so.
+    onError: (err) => onNotify?.(err instanceof Error ? err.message : 'The add-on could not be switched.'),
   });
 
   const addons = addonsQuery.data?.addons ?? [];

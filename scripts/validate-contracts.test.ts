@@ -127,9 +127,14 @@ test('Gate 2: 100% Route Contract Parity between Data Plane ORM adapter and Rust
       `Fastify adapter missing route: ${route.method} ${route.path}`
     );
 
+    // The server writes its routes in the syntax of axum, which is
+    // `{name}`, and the contract writes them the way a URL is written,
+    // which is `:name`. They are the same path.
     const rustSubPath = route.path.replace(/^\/api/, '');
+    const rustAxumPath = rustSubPath.replace(/:([a-zA-Z_]+)/g, '{$1}');
     assert.ok(
-      rustCombinedSrc.includes(`"${rustSubPath}"`),
+      rustCombinedSrc.includes(`"${rustSubPath}"`) ||
+        rustCombinedSrc.includes(`"${rustAxumPath}"`),
       `Rust Loco.rs controller missing route: ${route.method} ${route.path}`
     );
   }

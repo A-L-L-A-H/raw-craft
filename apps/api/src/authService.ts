@@ -117,6 +117,18 @@ export class CraftAuthService {
       );
     `);
 
+    // A database that was made before sessions had a deadline has no such
+    // column at all, and `CREATE TABLE IF NOT EXISTS` does not add one.
+    //
+    // The backfill below then asked for a column that was not there, and
+    // the server refused to start at all.
+    const sessionColumns = this.db
+      .prepare('PRAGMA table_info("craft_sessions")')
+      .all() as Array<{ name: string }>;
+    if (!sessionColumns.some((c) => c.name === 'expires_at')) {
+      this.db.exec('ALTER TABLE "craft_sessions" ADD COLUMN "expires_at" TEXT');
+    }
+
     // Sessions created before expiry existed have no deadline; give them one
     // so they are not immortal.
     this.db
@@ -125,7 +137,26 @@ export class CraftAuthService {
          SET "expires_at" = ?
          WHERE "expires_at" IS NULL OR "expires_at" = ''`
       )
-      .run(new Date(Date.now() + CraftAuthService.SESSION_TTL_MS).toISOString());
+      .run(String(Date.now() + CraftAuthService.SESSION_TTL_MS));
+
+    // The deadline used to be a date and a time written as text, and it is
+    // a number of milliseconds now. The rows that hold the old form are
+    // converted, so a session that was written before the change is still
+    // read the same way.
+    const legacy = this.db
+      .prepare(
+        `SELECT "token", "expires_at" FROM "craft_sessions"
+         WHERE "expires_at" IS NOT NULL AND "expires_at" != '' AND "expires_at" LIKE '____-__-__T%'`
+      )
+      .all() as Array<{ token: string; expires_at: string }>;
+
+    for (const row of legacy) {
+      const parsed = Date.parse(row.expires_at);
+      if (Number.isNaN(parsed)) continue;
+      this.db
+        .prepare('UPDATE "craft_sessions" SET "expires_at" = ? WHERE "token" = ?')
+        .run(String(parsed), row.token);
+    }
   }
 
   public isClaimed(): boolean {
@@ -307,7 +338,13 @@ export class CraftAuthService {
       .prepare(
         'INSERT INTO "craft_sessions" ("token", "user_id", "device_label", "created_at", "expires_at") VALUES (?, ?, ?, ?, ?)'
       )
-      .run(token, userId, deviceLabel, now.toISOString(), expiresAt.toISOString());
+      // The deadline is a number of milliseconds.
+      //
+      // It used to be a date and a time written as text, and the Rust
+      // core server wrote the same column as a number of milliseconds, so
+      // the two planes read each other's sessions differently — and one of
+      // them accepted a session that had already expired.
+      .run(token, userId, deviceLabel, now.toISOString(), String(expiresAt.getTime()));
     return token;
   }
 
@@ -410,7 +447,7 @@ export class CraftAuthService {
       .prepare(
         'SELECT "user_id", "expires_at" FROM "craft_sessions" WHERE "token" = ? AND "expires_at" > ?'
       )
-      .get(token, new Date().toISOString()) as
+      .get(token, String(Date.now())) as
       | { user_id: string; expires_at: string }
       | undefined;
     if (!sess) return null;
@@ -427,7 +464,7 @@ export class CraftAuthService {
          WHERE "user_id" = ? AND "expires_at" > ?
          ORDER BY "created_at" DESC LIMIT 8`
       )
-      .all(userRow.id, new Date().toISOString()) as Array<{
+      .all(userRow.id, String(Date.now())) as Array<{
       token: string;
       device_label: string;
       created_at: string;

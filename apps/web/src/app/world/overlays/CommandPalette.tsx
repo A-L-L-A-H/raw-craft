@@ -241,10 +241,19 @@ export function CommandPalette({
             GROUPS.map((group) => {
               const items = filtered.filter((e) => e.group === group);
               if (items.length === 0) return null;
+              // The count is the number the group really holds, and not the
+              // number that is listed.
+              //
+              // The list of the expansion worlds is cut short, so the
+              // header said eight while the footer said seventy two, and
+              // the person concluded that eight worlds exist.
+              const total = staticEntries.filter((e) => e.group === group).length;
+              const count =
+                total > items.length ? `${items.length} of ${total} shown` : `${items.length}`;
               return (
                 <div key={group} className="py-2">
                   <div className="px-4 py-1 font-mono text-[11px] font-semibold text-steel">
-                    {group} ({items.length})
+                    {group} ({count})
                   </div>
                   {items.map((entry) => {
                     const flatIdx = filtered.indexOf(entry);

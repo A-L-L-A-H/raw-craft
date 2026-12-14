@@ -55,6 +55,14 @@ export function WorldOperationsQueue({
     qc.invalidateQueries({ queryKey: craftQueryKeys.meta() });
   };
 
+  // A change the server refused is reported.
+  //
+  // It used to be silent, so the button stopped turning and nothing
+  // changed, with no message saying why.
+  const reportFailure = (err: unknown) => {
+    onNotify?.(err instanceof Error ? err.message : 'The change could not be made.');
+  };
+
   const createMut = useMutation({
     mutationFn: (vals: Record<string, string | number | boolean>) =>
       sdk.workItems.create({
@@ -70,6 +78,7 @@ export function WorldOperationsQueue({
       setDialogOpen(false);
       onNotify(`Work item created in ${world.name}.`);
     },
+    onError: reportFailure,
   });
 
   const updateMut = useMutation({
@@ -79,6 +88,7 @@ export function WorldOperationsQueue({
       invalidate();
       setDialogOpen(false);
     },
+    onError: reportFailure,
   });
 
   const deleteMut = useMutation({
@@ -87,6 +97,7 @@ export function WorldOperationsQueue({
       invalidate();
       onNotify('Work item removed from SQLite.');
     },
+    onError: reportFailure,
   });
 
   const handoffMut = useMutation({
@@ -101,6 +112,7 @@ export function WorldOperationsQueue({
       const target = getWorldBySlug(res.item.destinationSlug);
       onNotify(`Handed off to ${target?.name ?? res.item.destinationSlug} · Nexus pulse recorded.`);
     },
+    onError: reportFailure,
   });
 
   const worldItems = useMemo(() => {

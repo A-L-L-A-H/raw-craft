@@ -34,7 +34,11 @@ function readLiveCoreServerRoutes(): Map<string, string[]> {
     const addPattern = /\.add\(\s*"([^"]+)"/g;
     let match: RegExpExecArray | null;
     while ((match = addPattern.exec(block)) !== null) {
-      const routePath = match[1];
+      // The server writes its routes in the syntax of axum, which is
+      // `{name}`, and the contract writes them the way a URL is written,
+      // which is `:name`. They are the same path, so they are compared in
+      // the same shape.
+      const routePath = match[1].replace(/\{([a-zA-Z_]+)\}/g, ':$1');
 
       // The handlers of the route are the ones between this `.add(` and the
       // next `.add(` or the end of the block.
