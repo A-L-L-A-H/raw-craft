@@ -52,6 +52,20 @@ impl Hooks for App {
         Ok(vec![])
     }
 
+    /// Creates the schema of the workspace before the server serves anything.
+    ///
+    /// The schema comes from the contract of the models, so the server holds
+    /// the same shape the data plane holds. It used to be created only by
+    /// the `db seed` command, so a server that was started normally answered
+    /// "no such table" for every route that reads the workspace — while
+    /// reporting itself healthy.
+    async fn before_run(ctx: &AppContext) -> Result<()> {
+        crate::db::schema_sync::sync_declarative_models(&ctx.db)
+            .await
+            .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
+        Ok(())
+    }
+
     async fn connect_workers(_ctx: &AppContext, _queue: &Queue) -> Result<()> {
         Ok(())
     }

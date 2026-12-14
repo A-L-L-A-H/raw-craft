@@ -148,13 +148,22 @@ export default {
         return json(engine.getJwksDocument());
       }
       if (request.method === 'GET' && url.pathname === '/health') {
+        // A secret the environment does not name is a secret the process
+        // made up for itself. It works, but it is lost when the worker
+        // restarts, and it is not the secret the operator thinks it is, so
+        // the health says so.
+        const missingSecrets: string[] = [];
+        if (!env.OIDC_SIGNING_KEY?.trim()) missingSecrets.push('OIDC_SIGNING_KEY');
+        if (!env.WEBHOOK_SIGNING_SECRET?.trim()) missingSecrets.push('WEBHOOK_SIGNING_SECRET');
+
         return json({
-          status: 'ok',
+          status: missingSecrets.length > 0 ? 'degraded' : 'ok',
           plane: 'craft-cloudflare-edge-control-plane',
           phase: 'phase-2-d1',
           storageBackend: useD1 ? 'cloudflare-d1' : 'in-memory-fallback',
           d1Bound: useD1,
           kvBound: Boolean(env.OIDC_SESSIONS_KV),
+          missingSecrets,
           issuer: engine.issuer,
           timestamp: new Date().toISOString(),
         });
@@ -398,6 +407,20 @@ export default {
       }
 
       if (request.method === 'POST' && url.pathname === '/webhooks/endpoints') {
+        // Registering a webhook hands the subscriber the signing secret
+        // and the payloads of the workspace, so only a role that may
+        // manage the webhooks may do it. The Go plane and the data plane
+        // both refuse anything else.
+        const caller = await resolveCaller(request, env, engine, d1Store);
+        if (!caller || !['Admin', 'Director', 'SecOps'].includes(caller.role)) {
+          return json(
+            {
+              error: 'forbidden',
+              message: 'Only Admin, Director, or SecOps may register webhooks.',
+            },
+            403
+          );
+        }
         const body = (await request.json()) as {
           workspaceId: string;
           url: string;
@@ -560,11 +583,15 @@ export default {
         if (!d1Store) {
           return json(engine.ingestOtlpTraces(body), 202);
         }
-        // Reuse core OTLP parser via ephemeral memory capture, then persist cleanly into D1
+        // The spans are read by the core parser, then written to D1.
+        //
+        // They used to be taken from the summary, which carries twenty of
+        // them, so a payload of fifty spans was reported as accepted and
+        // only twenty were kept.
         const tempMem = new InMemoryControlPlaneStore();
         const parserEngine = new CraftControlPlaneEngine({ store: tempMem });
         const parsed = parserEngine.ingestOtlpTraces(body);
-        const spans = tempMem.getDxSummary().recentSpans;
+        const spans = tempMem.listOtelSpans();
         if (spans.length > 0) await d1Store.saveOtelSpans(spans);
         return json(parsed, 202);
       }

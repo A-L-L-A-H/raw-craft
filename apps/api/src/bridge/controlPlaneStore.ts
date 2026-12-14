@@ -275,6 +275,31 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     }
   }
 
+  listOtelSpans(limit = 600): OtelSpanRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM cp_otel_spans ORDER BY recorded_at DESC LIMIT ?')
+      .all(limit) as Array<{
+      span_id: string;
+      trace_id: string;
+      service_name: string;
+      operation_name: string;
+      status_code: 'OK' | 'ERROR';
+      duration_ms: number;
+      attributes_json: string;
+      recorded_at: string;
+    }>;
+    return rows.map((r) => ({
+      spanId: r.span_id,
+      traceId: r.trace_id,
+      serviceName: r.service_name,
+      operationName: r.operation_name,
+      statusCode: r.status_code,
+      durationMs: r.duration_ms,
+      attributes: JSON.parse(r.attributes_json) as Record<string, unknown>,
+      recordedAt: r.recorded_at,
+    }));
+  }
+
   saveOtelMetrics(metrics: OtelMetricRecord[]): void {
     const stmt = this.db.prepare(
       `INSERT OR REPLACE INTO cp_otel_metrics
@@ -462,6 +487,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       mutationId: string;
       outcome: string;
       serverHlc: string;
+      winningHlc: string;
       reason: string;
     }> = [];
 
@@ -525,6 +551,10 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         mutationId: mut.mutationId,
         outcome: decision.outcome,
         serverHlc,
+        // The revision that won, which is the one the conflict was decided
+        // against. The client reads this field, and it used to be absent,
+        // so every conflict was recorded without a winner.
+        winningHlc: decision.winningHlc,
         reason: decision.reason,
       });
     }

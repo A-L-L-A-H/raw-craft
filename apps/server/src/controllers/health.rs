@@ -19,18 +19,29 @@ pub async fn health(State(ctx): State<AppContext>) -> Result<Response> {
         .await
         .is_ok();
 
-    // The models and the add-ons come from the contract, so the counts are
-    // the ones the workspace really has.
-    let models_synced = load_models_contract().map_or(0, |c| c.models.len());
+    // The models are counted from the database, not from the contract.
+    //
+    // The contract says how many models the workspace should have; the
+    // database says how many it actually has. Reading the contract here
+    // made a server with no tables at all report itself fully synced.
+    let models_synced = count_synced_models(&ctx.db).await;
+    let models_expected = load_models_contract().map_or(0, |c| c.models.len());
     let addons_loaded = load_addons_contract().map_or(0, |c| c.addons.len());
 
+    // The tables the workspace needs have to be there. A server whose
+    // schema was never created is not healthy, whatever the connection
+    // says.
+    let schema_ready = models_synced > 0 && models_synced == models_expected;
+
     format::json(json!({
-        "status": if connected { "ok" } else { "degraded" },
+        "status": if connected && schema_ready { "ok" } else { "degraded" },
         "service": "craft-universe-kernel",
         "database": {
             "engine": "sqlite",
             "connected": connected,
             "modelsSynced": models_synced,
+            "modelsExpected": models_expected,
+            "schemaReady": schema_ready,
             "addonsLoaded": addons_loaded,
             "path": "craft.sqlite"
         },
@@ -41,6 +52,25 @@ pub async fn health(State(ctx): State<AppContext>) -> Result<Response> {
             "uptimeSeconds": started.elapsed().as_secs()
         }
     }))
+}
+
+/// How many models the database really holds.
+///
+/// The count comes from the table the schema sync writes, so a server whose
+/// schema was never created says so.
+async fn count_synced_models(db: &sea_orm::DatabaseConnection) -> usize {
+    db.query_one(Statement::from_string(
+        db.get_database_backend(),
+        "SELECT COUNT(*) AS synced FROM _craft_orm_models",
+    ))
+    .await
+    .ok()
+    .and_then(|row| {
+        row.try_get_by::<i64>("synced")
+            .ok()
+            .map(|count| count.max(0) as usize)
+    })
+    .unwrap_or(0)
 }
 
 pub fn routes() -> Routes {

@@ -1154,7 +1154,10 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         method: 'POST',
         body: JSON.stringify({ code }),
       }),
-    analyzeGraph: (payload: { worldSlug?: string; limit?: number }) =>
+    analyzeGraph: (payload: {
+      edges: Array<{ from: string; to: string }>;
+      queueDepths?: Record<string, number>;
+    }) =>
       transport.requestJson<GraphAnalysisDto>('/api/compute/graph/analyze', {
         method: 'POST',
         body: JSON.stringify(payload),
