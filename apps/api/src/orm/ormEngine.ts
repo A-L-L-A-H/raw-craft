@@ -101,6 +101,14 @@ export class CraftOrmEngine {
       params.push(this.requiredWorkspaceId(modelName, model, opts.workspaceId));
     }
 
+    // A record that was deleted is not read any more.
+    //
+    // The delete used to remove the row, so the tombstone the sync
+    // protocol declares was written to a row that was already gone — it
+    // never held a value, and a device that was offline never learned
+    // that the record had been deleted.
+    where.push('"sync_deleted_at" IS NULL');
+
     if (opts.filters) {
       for (const [col, val] of Object.entries(opts.filters)) {
         if (val === undefined || val === '') continue;
@@ -155,14 +163,17 @@ export class CraftOrmEngine {
       // The record is only read for the workspace it belongs to.
       const wsId = this.requiredWorkspaceId(modelName, model, workspaceId);
       const row = this.db
-        .prepare(`SELECT * FROM "${table}" WHERE "id" = ? AND "workspace_id" = ?`)
+        .prepare(
+          `SELECT * FROM "${table}"
+           WHERE "id" = ? AND "workspace_id" = ? AND "sync_deleted_at" IS NULL`
+        )
         .get(id, wsId) as Record<string, unknown> | undefined;
       return row ? this.deserializeRow(model, row) : null;
     }
 
-    const row = this.db.prepare(`SELECT * FROM "${table}" WHERE "id" = ?`).get(id) as
-      | Record<string, unknown>
-      | undefined;
+    const row = this.db
+      .prepare(`SELECT * FROM "${table}" WHERE "id" = ? AND "sync_deleted_at" IS NULL`)
+      .get(id) as Record<string, unknown> | undefined;
     return row ? this.deserializeRow(model, row) : null;
   }
 
@@ -213,7 +224,40 @@ export class CraftOrmEngine {
   ): OrmRecord | null {
     const model = this.getModelOrThrow(modelName);
     const existing = this.read(modelName, id, workspaceId);
-    if (!existing) return null;
+    if (!existing) {
+      // A record that was deleted and is written again comes back.
+      //
+      // The delete is a mark and not a removal, so a write that comes
+      // later has to clear the mark — otherwise the record would stay
+      // gone forever and the write would be reported as a change to a
+      // record that does not exist.
+      const revived = this.revive(modelName, id, workspaceId);
+      if (!revived) return null;
+
+      // The record is held again, and the write is applied to it.
+      const table = this.tableOf(modelName);
+      const clean = this.kernel.validatePayload(model, payload, 'write');
+      const entries = Object.entries(clean);
+      if (entries.length > 0) {
+        const sets: string[] = [];
+        const params: SQLInputValue[] = [];
+        for (const [col, val] of entries) {
+          sets.push(`"${assertSafeIdentifier(col, 'column')}" = ?`);
+          params.push(this.toSqlVal(val));
+        }
+        sets.push('"updated_at" = ?');
+        params.push(new Date().toISOString());
+        params.push(id);
+        const scope = model.workspaceScoped ? ' AND "workspace_id" = ?' : '';
+        if (model.workspaceScoped) {
+          params.push(this.requiredWorkspaceId(modelName, model, workspaceId));
+        }
+        this.db
+          .prepare(`UPDATE "${table}" SET ${sets.join(', ')} WHERE "id" = ?${scope}`)
+          .run(...params);
+      }
+      return this.read(modelName, id, workspaceId);
+    }
 
     const clean = this.kernel.validatePayload(model, payload, 'write');
     const entries = Object.entries(clean);
@@ -238,20 +282,105 @@ export class CraftOrmEngine {
     return this.read(modelName, id, workspaceId);
   }
 
+  /**
+   * Removes a record.
+   *
+   * The record is not removed: it is marked as deleted, and the mark stays
+   * so a device that was offline learns that the record is gone.
+   *
+   * The row used to be removed, so the tombstone the sync protocol
+   * declares was written to a row that was already gone — it never held a
+   * value, and a device that was offline never learned that the record had
+   * been deleted.
+   */
+  /**
+   * Brings a record that was deleted back.
+   *
+   * The delete is a mark and not a removal, so a write that comes after it
+   * clears the mark and the record is held again.
+   */
+  private revive(
+    modelName: string,
+    id: string,
+    workspaceId?: string
+  ): OrmRecord | null {
+    const model = this.getModelOrThrow(modelName);
+    const table = assertSafeIdentifier(model.tableName, 'table');
+    const scope = model.workspaceScoped ? ' AND "workspace_id" = ?' : '';
+    const params: SQLInputValue[] = [id];
+    if (model.workspaceScoped) {
+      params.push(this.requiredWorkspaceId(modelName, model, workspaceId));
+    }
+    const row = this.db
+      .prepare(`SELECT "sync_deleted_at" FROM "${table}" WHERE "id" = ?${scope}`)
+      .get(...params) as { sync_deleted_at: string | null } | undefined;
+    if (!row?.sync_deleted_at) return null;
+
+    this.db
+      .prepare(
+        `UPDATE "${table}" SET "sync_deleted_at" = NULL, "updated_at" = ? WHERE "id" = ?${scope}`
+      )
+      .run(new Date().toISOString(), ...params);
+    return this.read(modelName, id, workspaceId);
+  }
+
+  /**
+   * The table of a model, as the statements of the engine name it.
+   */
+  private tableOf(modelName: string): string {
+    return assertSafeIdentifier(this.getModelOrThrow(modelName).tableName, 'table');
+  }
+
   public unlink(modelName: string, id: string, workspaceId?: string): boolean {
     const model = this.getModelOrThrow(modelName);
     const table = assertSafeIdentifier(model.tableName, 'table');
+    const deletedAt = new Date().toISOString();
+
     if (model.workspaceScoped) {
       // The record is only removed from the workspace it belongs to.
       const wsId = this.requiredWorkspaceId(modelName, model, workspaceId);
       const result = this.db
-        .prepare(`DELETE FROM "${table}" WHERE "id" = ? AND "workspace_id" = ?`)
-        .run(id, wsId);
+        .prepare(
+          `UPDATE "${table}"
+           SET "sync_deleted_at" = ?, "updated_at" = ?
+           WHERE "id" = ? AND "workspace_id" = ? AND "sync_deleted_at" IS NULL`
+        )
+        .run(deletedAt, deletedAt, id, wsId);
       return Number(result.changes) > 0;
     }
 
-    const result = this.db.prepare(`DELETE FROM "${table}" WHERE "id" = ?`).run(id);
+    const result = this.db
+      .prepare(
+        `UPDATE "${table}"
+         SET "sync_deleted_at" = ?, "updated_at" = ?
+         WHERE "id" = ? AND "sync_deleted_at" IS NULL`
+      )
+      .run(deletedAt, deletedAt, id);
     return Number(result.changes) > 0;
+  }
+
+  /**
+   * Whether a record was deleted.
+   *
+   * A record that was deleted is still in the table — the mark is what
+   * says so — so this is the only way to tell.
+   */
+  public isDeleted(modelName: string, id: string, workspaceId?: string): boolean {
+    const model = this.getModelOrThrow(modelName);
+    const table = assertSafeIdentifier(model.tableName, 'table');
+    const scope = model.workspaceScoped
+      ? ' AND "workspace_id" = ?'
+      : '';
+    const params: SQLInputValue[] = [id];
+    if (model.workspaceScoped) {
+      params.push(this.requiredWorkspaceId(modelName, model, workspaceId));
+    }
+    const row = this.db
+      .prepare(
+        `SELECT "sync_deleted_at" FROM "${table}" WHERE "id" = ?${scope}`
+      )
+      .get(...params) as { sync_deleted_at: string | null } | undefined;
+    return Boolean(row?.sync_deleted_at);
   }
 
   public count(modelName: string, workspaceId?: string): number {
@@ -261,12 +390,17 @@ export class CraftOrmEngine {
       // The count is of the workspace the caller named, and of no other.
       const wsId = this.requiredWorkspaceId(modelName, model, workspaceId);
       const row = this.db
-        .prepare(`SELECT COUNT(*) as c FROM "${table}" WHERE "workspace_id" = ?`)
+        .prepare(
+          `SELECT COUNT(*) as c FROM "${table}"
+           WHERE "workspace_id" = ? AND "sync_deleted_at" IS NULL`
+        )
         .get(wsId) as { c: number };
       return row.c;
     }
 
-    const row = this.db.prepare(`SELECT COUNT(*) as c FROM "${table}"`).get() as { c: number };
+    const row = this.db
+      .prepare(`SELECT COUNT(*) as c FROM "${table}" WHERE "sync_deleted_at" IS NULL`)
+      .get() as { c: number };
     return row.c;
   }
 

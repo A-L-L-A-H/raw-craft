@@ -344,6 +344,14 @@ impl OrmEngine {
             params.push(Value::from(workspace_id));
         }
 
+        // A record that was deleted is not read any more.
+        //
+        // The delete used to remove the row, so the tombstone the sync
+        // protocol declares was written to a row that was already gone — it
+        // never held a value, and a device that was offline never learned
+        // that the record had been deleted.
+        clauses.push("\"sync_deleted_at\" IS NULL".to_string());
+
         for (column, value) in &options.filters {
             // A column the model does not declare is a mistake in the
             // request. It used to be dropped, so the answer held every
@@ -421,11 +429,16 @@ impl OrmEngine {
         let (sql, params) = if model.workspace_scoped {
             let ws_id = Self::required_workspace_id(model_name, &model, workspace_id)?;
             (
-                format!("SELECT COUNT(*) AS c FROM \"{table}\" WHERE \"workspace_id\" = ?"),
+                format!(
+                    "SELECT COUNT(*) AS c FROM \"{table}\" WHERE \"workspace_id\" = ? AND \"sync_deleted_at\" IS NULL"
+                ),
                 vec![Value::from(ws_id)],
             )
         } else {
-            (format!("SELECT COUNT(*) AS c FROM \"{table}\""), Vec::new())
+            (
+                format!("SELECT COUNT(*) AS c FROM \"{table}\" WHERE \"sync_deleted_at\" IS NULL"),
+                Vec::new(),
+            )
         };
 
         let statement =
@@ -451,12 +464,16 @@ impl OrmEngine {
         let (sql, params) = if model.workspace_scoped {
             let ws_id = Self::required_workspace_id(model_name, &model, workspace_id)?;
             (
-                format!("SELECT * FROM \"{table}\" WHERE \"id\" = ? AND \"workspace_id\" = ?"),
+                format!(
+                    "SELECT * FROM \"{table}\" WHERE \"id\" = ? AND \"workspace_id\" = ? AND \"sync_deleted_at\" IS NULL"
+                ),
                 vec![Value::from(id.to_string()), Value::from(ws_id)],
             )
         } else {
             (
-                format!("SELECT * FROM \"{table}\" WHERE \"id\" = ?"),
+                format!(
+                    "SELECT * FROM \"{table}\" WHERE \"id\" = ? AND \"sync_deleted_at\" IS NULL"
+                ),
                 vec![Value::from(id.to_string())],
             )
         };
@@ -558,6 +575,48 @@ impl OrmEngine {
         let table = safe_identifier(&model.table_name)?;
 
         if self.read(model_name, id, workspace_id).await?.is_none() {
+            // A record that was deleted and is written again comes back.
+            //
+            // The delete is a mark and not a removal, so a write that comes
+            // later has to clear the mark — otherwise the record would stay
+            // gone forever and the write would be reported as a change to
+            // a record that does not exist.
+            if self.revive(model_name, id, workspace_id).await? {
+                // The record is held again, and the write is applied to it.
+                let clean = Self::validate_payload(&model, payload, false)?;
+                if !clean.is_empty() {
+                    let mut sets: Vec<String> = Vec::new();
+                    let mut params: Vec<Value> = Vec::new();
+                    for (column, value) in &clean {
+                        let safe = safe_identifier(column)?;
+                        sets.push(format!("\"{safe}\" = ?"));
+                        params.push(json_to_sql_value(value));
+                    }
+                    sets.push("\"updated_at\" = ?".to_string());
+                    params.push(Value::from(current_iso_timestamp()));
+
+                    let mut sql = format!(
+                        "UPDATE \"{table}\" SET {} WHERE \"id\" = ?",
+                        sets.join(", ")
+                    );
+                    params.push(Value::from(id.to_string()));
+                    if model.workspace_scoped {
+                        if let Some(scope) = workspace_id {
+                            sql.push_str(" AND \"workspace_id\" = ?");
+                            params.push(Value::from(scope.to_string()));
+                        }
+                    }
+
+                    self.connection
+                        .execute(bind_statement(
+                            &sql,
+                            &params,
+                            self.connection.get_database_backend(),
+                        ))
+                        .await?;
+                }
+                return self.read(model_name, id, workspace_id).await;
+            }
             return Ok(None);
         }
 
@@ -598,6 +657,51 @@ impl OrmEngine {
         self.read(model_name, id, workspace_id).await
     }
 
+    /// Brings a record that was deleted back.
+    ///
+    /// The delete is a mark and not a removal, so a write that comes after
+    /// it clears the mark and the record is held again.
+    async fn revive(
+        &self,
+        model_name: &str,
+        id: &str,
+        workspace_id: Option<&str>,
+    ) -> Result<bool, OrmError> {
+        let model = Self::model(model_name)?;
+        let table = safe_identifier(&model.table_name)?;
+
+        let (sql, params) = if model.workspace_scoped {
+            let ws_id = Self::required_workspace_id(model_name, &model, workspace_id)?;
+            (
+                format!(
+                    "UPDATE \"{table}\" SET \"sync_deleted_at\" = NULL, \"updated_at\" = ? WHERE \"id\" = ? AND \"workspace_id\" = ? AND \"sync_deleted_at\" IS NOT NULL"
+                ),
+                vec![
+                    Value::from(current_iso_timestamp()),
+                    Value::from(id.to_string()),
+                    Value::from(ws_id),
+                ],
+            )
+        } else {
+            (
+                format!(
+                    "UPDATE \"{table}\" SET \"sync_deleted_at\" = NULL, \"updated_at\" = ? WHERE \"id\" = ? AND \"sync_deleted_at\" IS NOT NULL"
+                ),
+                vec![Value::from(current_iso_timestamp()), Value::from(id.to_string())],
+            )
+        };
+
+        let result = self
+            .connection
+            .execute(bind_statement(
+                &sql,
+                &params,
+                self.connection.get_database_backend(),
+            ))
+            .await?;
+        Ok(result.rows_affected() > 0)
+    }
+
     /// Removes a record.
     pub async fn unlink(
         &self,
@@ -608,17 +712,36 @@ impl OrmEngine {
         let model = Self::model(model_name)?;
         let table = safe_identifier(&model.table_name)?;
 
-        // The record is only removed from the workspace it belongs to.
+        // The record is marked as deleted, and the mark stays, so a device
+        // that was offline learns that the record is gone.
+        //
+        // The row used to be removed, so the tombstone the sync protocol
+        // declares was written to a row that was already gone — it never
+        // held a value.
+        let now = current_iso_timestamp();
         let (sql, params) = if model.workspace_scoped {
             let ws_id = Self::required_workspace_id(model_name, &model, workspace_id)?;
             (
-                format!("DELETE FROM \"{table}\" WHERE \"id\" = ? AND \"workspace_id\" = ?"),
-                vec![Value::from(id.to_string()), Value::from(ws_id)],
+                format!(
+                    "UPDATE \"{table}\" SET \"sync_deleted_at\" = ?, \"updated_at\" = ? WHERE \"id\" = ? AND \"workspace_id\" = ? AND \"sync_deleted_at\" IS NULL"
+                ),
+                vec![
+                    Value::from(now.clone()),
+                    Value::from(now),
+                    Value::from(id.to_string()),
+                    Value::from(ws_id),
+                ],
             )
         } else {
             (
-                format!("DELETE FROM \"{table}\" WHERE \"id\" = ?"),
-                vec![Value::from(id.to_string())],
+                format!(
+                    "UPDATE \"{table}\" SET \"sync_deleted_at\" = ?, \"updated_at\" = ? WHERE \"id\" = ? AND \"sync_deleted_at\" IS NULL"
+                ),
+                vec![
+                    Value::from(now.clone()),
+                    Value::from(now),
+                    Value::from(id.to_string()),
+                ],
             )
         };
 
@@ -1302,6 +1425,135 @@ mod workspace_tests {
             .await
             .expect("the work items are readable");
         assert_eq!(for_garage.len(), 0, "a world that holds nothing is empty");
+    }
+}
+
+#[cfg(test)]
+mod soft_delete_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use crate::db::schema_sync::sync_declarative_models;
+    use sea_orm::Database;
+
+    /// A record that was deleted stays deleted, and the mark stays.
+    ///
+    /// The row used to be removed, so the tombstone the sync protocol
+    /// declares was written to a row that was already gone — it never held
+    /// a value, and a device that was offline never learned that the
+    /// record had been deleted.
+    #[tokio::test]
+    async fn a_deleted_record_stays_deleted_and_keeps_its_tombstone() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection.clone());
+
+        let created = engine
+            .create(
+                "craft.notification",
+                &serde_json::json!({
+                    "workspace_id": "ws-studio-zero",
+                    "destination_slug": "headquarters",
+                    "title": "Doomed",
+                    "body": "The body",
+                    "is_read": false,
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+        let id = created
+            .get("id")
+            .and_then(JsonValue::as_str)
+            .expect("the record has an identifier")
+            .to_string();
+
+        let removed = engine
+            .unlink("craft.notification", &id, Some("ws-studio-zero"))
+            .await
+            .expect("the record is removed");
+        assert!(removed, "the record is removed");
+
+        // It is not read any more.
+        assert!(
+            engine
+                .read("craft.notification", &id, Some("ws-studio-zero"))
+                .await
+                .expect("the record is readable")
+                .is_none(),
+            "a record that was deleted is not read"
+        );
+
+        // And the mark is there, so a device that was offline can learn
+        // that the record is gone.
+        let tombstone = connection
+            .query_one(sea_orm::Statement::from_string(
+                connection.get_database_backend(),
+                "SELECT \"sync_deleted_at\" FROM \"craft_notifications\" WHERE \"id\" = ?"
+                    .to_string(),
+            ))
+            .await;
+        assert!(
+            tombstone.is_ok(),
+            "the row of a deleted record stays, so the tombstone can be read"
+        );
+    }
+
+    /// A record that is written again comes back.
+    #[tokio::test]
+    async fn a_record_that_is_written_again_comes_back() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+        let engine = OrmEngine::new(connection);
+
+        let created = engine
+            .create(
+                "craft.notification",
+                &serde_json::json!({
+                    "workspace_id": "ws-studio-zero",
+                    "destination_slug": "headquarters",
+                    "title": "Doomed",
+                    "body": "The body",
+                    "is_read": false,
+                }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is created");
+        let id = created
+            .get("id")
+            .and_then(JsonValue::as_str)
+            .expect("the record has an identifier")
+            .to_string();
+
+        engine
+            .unlink("craft.notification", &id, Some("ws-studio-zero"))
+            .await
+            .expect("the record is removed");
+
+        let written = engine
+            .write(
+                "craft.notification",
+                &id,
+                &serde_json::json!({ "title": "Back again" }),
+                Some("ws-studio-zero"),
+            )
+            .await
+            .expect("the record is written");
+        let written = written.expect("the record is held again");
+        assert_eq!(
+            written.get("title").and_then(JsonValue::as_str),
+            Some("Back again"),
+            "the write is the one that was asked for"
+        );
     }
 }
 
