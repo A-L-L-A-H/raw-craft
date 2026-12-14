@@ -517,3 +517,49 @@ di Wave 9:
 | B5 — cartridge sealing tanpa kunci | Sudah tertutup (HMAC-SHA256 dengan kunci dari luar) |
 | H1 — /api/sync/push tak menulis ke ORM | Sudah tertutup (applyMutationToRecords + test) |
 | B1/B2 — dua proses Rust | Ditutup dengan ADR-003 |
+
+---
+
+# Wave 13 — Gate yang Tak Boleh Gagal (2026-12-14)
+
+Gelombang ketujuh menemukan **1 temuan**, dan itu tentang gate-nya sendiri.
+
+## W13-1 — Satu gate tak menangkap apa yang dik Watching
+
+Enam gate yang ditulis pada gelombang sebelumnya diuji dengan **merusak
+sesuatu yang mereka awasi** dan melihat apakah gate itu menangkapnya.
+
+Lima dari enam menangkapnya. **Yang keenam tidak** — polanya yang mencari
+bentuk tidak cocok dengan bentuk yang filenya punya:
+
+```
+GATE TIDAK MENANGKAP: gate meta parity
+```
+
+Polanya diperbaiki, dan sekarang gate-nya **diuji sendiri**:
+
+| Gate | Yang ia awasi |
+|---|---|
+| `core-server-write-gate` | Panggilan yang menolak pemanggil tak dikenal |
+| `workflow-action-pinning` | Action yang tak di-pin ke sebuah commit |
+| `query-key-consistency` | Panggilan yang mendengar delta sinkronisasi |
+| `meta-counts-parity` | Angka yang ditulis tangan di tempat hitungan |
+| `write-route-auth` | Gerbang yang dilewati setiap route yang bertindak |
+| `contract-language-coverage` | Contract yang mencapai bahasanya |
+
+Node **menolak menjalankan test runner dari dalam test file** ("skipping
+running files"), jadi gate-nya diperiksa dengan membaca — bukan dengan
+menjalankannya.
+
+## Gate baru (1)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/gate-strength.test.ts` | Setiap gate mengatakan apa yang ia awasi, dan bentuk perbaikannya adalah yang gate kenali. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 307 | 311 |
+| Gate yang tak menangkap defeknya | 1 | 0 |
