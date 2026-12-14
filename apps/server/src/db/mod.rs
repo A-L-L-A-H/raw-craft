@@ -7,3 +7,4 @@ pub mod migrator;
 pub mod orm;
 pub mod schema_sync;
 pub mod seed;
+pub mod seed_models;

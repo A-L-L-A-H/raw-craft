@@ -59,10 +59,22 @@ impl Hooks for App {
     /// the `db seed` command, so a server that was started normally answered
     /// "no such table" for every route that reads the workspace — while
     /// reporting itself healthy.
+    ///
+    /// The records the workspace starts with are written here too, so a
+    /// server that runs on its own has the same records the data plane
+    /// writes. It used to write only the demo operators, so every list it
+    /// served was empty while the data plane answered with the records of
+    /// the workspace.
     async fn before_run(ctx: &AppContext) -> Result<()> {
         crate::db::schema_sync::sync_declarative_models(&ctx.db)
             .await
             .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
+
+        let engine = crate::db::orm::OrmEngine::new(ctx.db.clone());
+        crate::db::seed_models::seed_model_records(&engine)
+            .await
+            .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
+
         Ok(())
     }
 

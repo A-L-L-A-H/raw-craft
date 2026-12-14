@@ -26,14 +26,19 @@ struct ActionContext {
     record: serde_json::Map<String, Value>,
 }
 
-/// The stage of a model.
+/// The field a record is advanced by.
 ///
-/// The stage of a record is the first selection field of the model that holds
-/// more than one value, which is the stage the model declares.
+/// The field is the one that carries the life of the record: a selection
+/// that holds more than one value. The names are looked at first, because a
+/// model may declare more than one selection and only one of them is the
+/// stage.
+///
+/// The fields are read in the order they are declared, the way the data
+/// plane reads them. They used to be read in the alphabetical order, so the
+/// stage of a record was a different field on the two planes: the workspace
+/// setting advanced the language of the interface instead of the stage of
+/// the expansion.
 fn stage_field(model: &craft_contracts::ModelContract) -> Option<String> {
-    // The stage of a record is the field that carries the life of the
-    // record. The names are looked at first, because a model may declare
-    // more than one selection and only one of them is the stage.
     const STAGE_NAMES: [&str; 4] = ["stage", "status", "phase", "pipeline"];
 
     for name in STAGE_NAMES {
@@ -47,16 +52,30 @@ fn stage_field(model: &craft_contracts::ModelContract) -> Option<String> {
     // A model that names its stage in another way still has one: the first
     // selection that holds more than one value.
     model
-        .fields
-        .iter()
+        .ordered_fields()
+        .into_iter()
         .find(|(_, def)| def.field_type == "selection" && def.options.len() > 1)
-        .or_else(|| {
-            model
-                .fields
-                .iter()
-                .find(|(_, def)| def.field_type == "selection" && !def.options.is_empty())
-        })
         .map(|(name, _)| name.clone())
+}
+
+/// The field a record is closed by.
+///
+/// It is a field of its own, because a record is closed by the field that
+/// names its state — which is not always the field it is advanced by. The
+/// data plane reads it the same way, so a record is closed on the same
+/// field on both planes.
+fn resolved_field(model: &craft_contracts::ModelContract) -> Option<String> {
+    const RESOLVED_NAMES: [&str; 3] = ["status", "state", "stage"];
+
+    for name in RESOLVED_NAMES {
+        if let Some(def) = model.fields.get(name) {
+            if def.field_type == "selection" && !def.options.is_empty() {
+                return Some((*name).to_string());
+            }
+        }
+    }
+
+    None
 }
 
 /// The values the stage of a model can hold.
@@ -220,7 +239,7 @@ async fn mark_resolved(
     workspace_id: Option<&str>,
 ) -> Result<Value, ActionError> {
     let model_name = model.name.as_str();
-    let Some(field) = stage_field(model) else {
+    let Some(field) = resolved_field(model) else {
         return Err(ActionError::Unsupported(
             "mark_resolved".to_string(),
             model_name.to_string(),
@@ -258,9 +277,11 @@ async fn toggle_flag(
     workspace_id: Option<&str>,
 ) -> Result<Value, ActionError> {
     let model_name = model.name.as_str();
+    // The fields are read in the order they are declared, the way the data
+    // plane reads them.
     let Some(field) = model
-        .fields
-        .iter()
+        .ordered_fields()
+        .into_iter()
         .find(|(_, def)| def.field_type == "boolean")
         .map(|(name, _)| name.clone())
     else {
@@ -300,9 +321,11 @@ async fn bump_metric(
     params: &Value,
 ) -> Result<Value, ActionError> {
     let model_name = model.name.as_str();
+    // The fields are read in the order they are declared, the way the data
+    // plane reads them.
     let Some((field, _)) = model
-        .fields
-        .iter()
+        .ordered_fields()
+        .into_iter()
         .find(|(_, def)| def.field_type == "integer")
     else {
         return Err(ActionError::Unsupported(
@@ -447,10 +470,45 @@ mod tests {
     }
 
     /// The stage of a model is the selection field it declares.
+    ///
+    /// The fields are read in the order they are declared. They used to be
+    /// read in the alphabetical order, so the workspace setting advanced
+    /// the language of the interface instead of the stage of the
+    /// expansion.
+    #[test]
+    fn the_stage_of_a_model_is_the_first_selection_it_declares() {
+        let contract = load_models_contract().expect("the contract is readable");
+        let model = craft_contracts::find_model_contract(contract, "craft.workspace_setting")
+            .expect("the workspace setting model is in the contract");
+
+        // The stage is the mode of the expansion, not the language of the
+        // interface, which is declared after it.
+        let field = stage_field(model).expect("the model declares a stage");
+        assert_eq!(
+            field, "progressive_mode",
+            "the stage is the first selection that holds more than one value"
+        );
+
+        let options = stage_options(model, &field);
+        assert_eq!(options.len(), 2, "the stage holds more than one value");
+    }
+
+    /// A record is closed by the field that names its state.
+    #[test]
+    fn a_record_is_closed_by_the_field_that_names_its_state() {
+        let contract = load_models_contract().expect("the contract is readable");
+        let model = craft_contracts::find_model_contract(contract, "craft.work_item")
+            .expect("the work item model is in the contract");
+
+        let field = resolved_field(model).expect("the model declares a state");
+        assert_eq!(field, "status", "the state of a work item is its status");
+    }
+
+    /// The stage of a model is the selection field it declares.
     #[test]
     fn the_stage_of_a_model_is_its_selection_field() {
         let contract = load_models_contract().expect("the contract is readable");
-        let model = craft_contracts::find_model_contract(&contract, "craft.work_item")
+        let model = craft_contracts::find_model_contract(contract, "craft.work_item")
             .expect("the work item model is in the contract");
 
         let field = stage_field(model).expect("the model declares a stage");

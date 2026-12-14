@@ -34,6 +34,12 @@ pub const ENGINE_PARITY_VECTORS_RAW: &str =
 pub enum ContractError {
     #[error("failed to deserialize embedded contract: {0}")]
     Parse(#[from] serde_json::Error),
+    /// The contract could not be read, and the reason is kept as it is.
+    ///
+    /// The registries are read once and kept, so the reason of a failure
+    /// is kept as a message rather than as the error of a parse.
+    #[error("failed to deserialize embedded contract: {0}")]
+    Message(String),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -180,10 +186,51 @@ pub struct ModelContract {
     pub rec_name: String,
     #[serde(default)]
     pub fields: std::collections::BTreeMap<String, ModelFieldContract>,
+    /// The fields in the order they are declared.
+    ///
+    /// The map of the fields cannot hold the order on its own, and the
+    /// order matters: the stage of a record is the first field that
+    /// declares more than one value, so a server that reads the fields in
+    /// the alphabetical order acts on a different field than the server
+    /// that reads them as they are declared.
+    #[serde(default)]
+    pub field_order: Vec<String>,
     #[serde(default)]
     pub actions: Vec<ModelActionContract>,
     #[serde(default)]
     pub order_by: Option<String>,
+    /// The world the model belongs to.
+    ///
+    /// The data plane reads the records of a model under the access policy
+    /// of the world that owns it, and refuses the caller that may not read
+    /// that world. The contract carries the world too, so the core server
+    /// applies the same policy instead of serving a world it may not.
+    #[serde(default)]
+    pub world_slug: Option<String>,
+}
+
+impl ModelContract {
+    /// The fields of the model, in the order they are declared.
+    ///
+    /// The contract holds the order next to the map, because a map cannot
+    /// hold an order on its own. A model that does not declare the order
+    /// falls back to the order of the map, so a contract written before the
+    /// order existed still works.
+    #[must_use]
+    pub fn ordered_fields(&self) -> Vec<(&String, &ModelFieldContract)> {
+        if self.field_order.is_empty() {
+            return self.fields.iter().collect();
+        }
+        self.field_order
+            .iter()
+            .filter_map(|name| self.fields.get(name).map(|field| (name, field)))
+            .chain(
+                self.fields
+                    .iter()
+                    .filter(|(name, _)| !self.field_order.contains(name)),
+            )
+            .collect()
+    }
 }
 
 /// The whole model registry.
@@ -193,6 +240,17 @@ pub struct ModelsContract {
     pub version: String,
     pub description: String,
     pub models: Vec<ModelContract>,
+}
+
+/// One batch of records a model starts with.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddonSeedBatchContract {
+    pub model: String,
+    #[serde(default)]
+    pub workspace_id: String,
+    #[serde(default)]
+    pub records: Vec<serde_json::Map<String, serde_json::Value>>,
 }
 
 /// One add-on of the workspace.
@@ -215,6 +273,14 @@ pub struct AddonContract {
     pub model_count: usize,
     #[serde(default)]
     pub view_count: usize,
+    /// The records the add-on starts the workspace with.
+    ///
+    /// The core server wrote no records of its own, so every list it
+    /// served was empty while the data plane answered with the records of
+    /// the workspace. The contract carries the seeds, so both servers start
+    /// with the same records.
+    #[serde(default)]
+    pub seeds: Vec<AddonSeedBatchContract>,
 }
 
 /// The whole add-on registry.
@@ -226,14 +292,30 @@ pub struct AddonsContract {
     pub addons: Vec<AddonContract>,
 }
 
-/// Reads the add-on registry.
-pub fn load_addons_contract() -> Result<AddonsContract, ContractError> {
-    Ok(serde_json::from_str(ADDONS_RAW)?)
+/// Reads the model registry.
+///
+/// The registry is read once and kept, because it never changes while the
+/// server runs. It used to be parsed for every query, so the whole
+/// registry was read again and again.
+pub fn load_models_contract() -> Result<&'static ModelsContract, ContractError> {
+    static REGISTRY: std::sync::OnceLock<Result<ModelsContract, String>> =
+        std::sync::OnceLock::new();
+    match REGISTRY.get_or_init(|| serde_json::from_str(MODELS_RAW).map_err(|err| err.to_string())) {
+        Ok(models) => Ok(models),
+        Err(reason) => Err(ContractError::Message(reason.clone())),
+    }
 }
 
-/// Reads the model registry.
-pub fn load_models_contract() -> Result<ModelsContract, ContractError> {
-    Ok(serde_json::from_str(MODELS_RAW)?)
+/// Reads the add-on registry.
+///
+/// The registry is read once and kept, the same way the model registry is.
+pub fn load_addons_contract() -> Result<&'static AddonsContract, ContractError> {
+    static REGISTRY: std::sync::OnceLock<Result<AddonsContract, String>> =
+        std::sync::OnceLock::new();
+    match REGISTRY.get_or_init(|| serde_json::from_str(ADDONS_RAW).map_err(|err| err.to_string())) {
+        Ok(addons) => Ok(addons),
+        Err(reason) => Err(ContractError::Message(reason.clone())),
+    }
 }
 
 /// The model of a name, as the contract records it.
@@ -447,7 +529,7 @@ mod tests {
     #[test]
     fn a_model_is_found_by_its_name() {
         let models = load_models_contract().expect("the model registry is readable");
-        let found = find_model_contract(&models, "craft.workspace")
+        let found = find_model_contract(models, "craft.workspace")
             .expect("the workspace model is in the registry");
         assert_eq!(found.table_name, "craft_workspaces");
         assert!(found.fields.contains_key("name"));

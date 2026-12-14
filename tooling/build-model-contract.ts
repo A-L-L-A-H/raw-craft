@@ -44,8 +44,28 @@ export interface ModelContractEntry {
   workspaceScoped: boolean;
   recName: string;
   fields: Record<string, ModelContractField>;
+  /**
+   * The fields in the order they are declared.
+   *
+   * The map of the fields cannot hold the order on its own, and the order
+   * matters: the stage of a record is the first field that declares more
+   * than one value, so a server that reads the fields in the alphabetical
+   * order acts on a different field than the server that reads them in the
+   * order they are declared.
+   */
+  fieldOrder?: string[];
   actions: ModelContractAction[];
   orderBy?: string;
+  /**
+   * The world the model belongs to.
+   *
+   * The data plane reads the world of a model from the add-on that owns it,
+   * and applies the access policy of that world when the records are read.
+   * The contract carries the world too, so a server written in another
+   * language can apply the same policy instead of serving a world it may
+   * not.
+   */
+  worldSlug?: string;
 }
 
 export interface ModelsContractDocument {
@@ -89,6 +109,10 @@ export function buildModelsContract(): ModelsContractDocument {
           },
         ])
       ),
+      // The order the fields are declared in, so a server that reads the
+      // fields in the alphabetical order does not act on a different field
+      // than the server that reads them as they are declared.
+      fieldOrder: Object.keys(model.fields),
       actions: (model.actions ?? []).map((action) => ({
         name: action.name,
         label: action.label,
@@ -98,6 +122,11 @@ export function buildModelsContract(): ModelsContractDocument {
           : {}),
       })),
       ...(model.orderBy ? { orderBy: model.orderBy } : {}),
+      // The world the model belongs to, the way the data plane reads it
+      // from the add-on that owns it.
+      ...(kernel.getWorldSlugForModel(model.name ?? name)
+        ? { worldSlug: kernel.getWorldSlugForModel(model.name ?? name) }
+        : {}),
     });
   }
 
@@ -127,6 +156,24 @@ export interface AddonContractEntry {
   showWorldQueue?: boolean;
   modelCount: number;
   viewCount: number;
+  /**
+   * The records the add-on starts the workspace with.
+   *
+   * The seeds used to live in the add-on packages, which are TypeScript,
+   * so a server written in another language could not write them and its
+   * lists came back empty. The contract carries them too, so the core
+   * server starts with the same records the data plane writes.
+   */
+  seeds?: AddonContractSeedBatch[];
+}
+
+/**
+ * One batch of records a model starts with.
+ */
+export interface AddonContractSeedBatch {
+  model: string;
+  workspaceId: string;
+  records: Array<Record<string, string | number | boolean>>;
 }
 
 export interface AddonsContractDocument {
@@ -154,6 +201,15 @@ export function buildAddonsContract(): AddonsContractDocument {
       ...(addon.showWorldQueue !== undefined ? { showWorldQueue: addon.showWorldQueue } : {}),
       modelCount: addon.models?.length ?? 0,
       viewCount: addon.views?.length ?? 0,
+      ...(addon.seeds?.length
+        ? {
+            seeds: addon.seeds.map((batch) => ({
+              model: batch.model,
+              workspaceId: batch.workspaceId,
+              records: batch.records.map((record) => ({ ...record })),
+            })),
+          }
+        : {}),
     });
   }
 

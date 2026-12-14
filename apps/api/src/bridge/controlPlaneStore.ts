@@ -631,21 +631,32 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     try {
       const exists = this.orm?.read(model, mut.recordId, mut.workspaceId) ?? null;
       if (op === 'delete') {
-        // The tombstone is written before the row is removed.
+        // The record is marked as deleted, and the mark stays.
         //
-        // It used to be written after, so it went to a row that was already
-        // gone, and the delete never reached any other device.
-        this.writeSyncMetadata(model, mut.recordId, mut, serverHlc, serverRev);
+        // The row used to be removed, so the tombstone the sync protocol
+        // declares was written to a row that was already gone — it never
+        // held a value, and a device that was offline never learned that
+        // the record had been deleted.
         this.orm?.unlink(model, mut.recordId, mut.workspaceId);
+        this.writeSyncMetadata(model, mut.recordId, mut, serverHlc, serverRev);
       } else {
         if (exists) {
           this.orm?.write(model, mut.recordId, recordPayload, mut.workspaceId);
         } else {
-          this.orm?.create(
+          // A record that was deleted and is written again comes back.
+          const revived = this.orm?.write(
             model,
-            { ...recordPayload, id: mut.recordId },
-            { workspaceId: mut.workspaceId }
+            mut.recordId,
+            recordPayload,
+            mut.workspaceId
           );
+          if (!revived) {
+            this.orm?.create(
+              model,
+              { ...recordPayload, id: mut.recordId },
+              { workspaceId: mut.workspaceId }
+            );
+          }
         }
         this.writeSyncMetadata(model, mut.recordId, mut, serverHlc, serverRev);
       }

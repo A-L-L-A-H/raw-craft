@@ -1,12 +1,12 @@
 {
   "schemaVersion": "4.2.0",
-  "masterChecksum": "25cce5ebdf33cf3c5d6eea5fd34a50e327a36ee9d70c73f96083e332d2b30a0b",
+  "masterChecksum": "1a04c136290cdca1edb454a5889ed1dbe0674504cc7fdb7791a6617c771ae8be",
   "files": {
     "universe-99.json": "4564143b71be997692ccca94551dff7e9a3c6ab1b59a4bbff5416c8b1c9b5b75",
     "rbac-policies.json": "5ff6d125416657f32a997e39c8ed47c457be0c1debd2cd6630fb36f69fbf97a4",
     "workflows-a-j.json": "cf4acf42fa0be3f67c0443e715b202ca5cd30f75483bd9f3dc9aec88958c9bc5",
-    "models.json": "69129e3f6ddbdccd9a3ea261360bd7dad6af11bbaf70729930fa0efacdec654b",
-    "addons.json": "d172ebb088fa13bde46f934f8dd9e144fcb57be75d6a0682bca4ce95a3dca4d5",
+    "models.json": "360d894272d08fd496a519a6d78a2fea8cbd06180c92ac847e991e9a1843df30",
+    "addons.json": "0232c226ee1e8d7396023b11ff6171713e9362cba37901fe3be064b304949a03",
     "sync-protocol.json": "7b25e440593fb7d9d809b0fa0577eca679d37b5387bc84c3dab5cf928d486e55",
     "control-plane.json": "8e2ee0eab5af6984c47aaa2c1fb88cf150f7a613c698f6792c72b451fd7e9f19",
     "api-routes.json": "ff53c41c7008db1b54c0a73a3f5dd4474a87062875b973f56754a6c51dac0407",

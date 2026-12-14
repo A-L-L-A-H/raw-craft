@@ -1,4 +1,4 @@
-use crate::db::orm::{OrmEngine, OrmSearchOptions};
+use crate::db::orm::{OrmEngine, OrmError, OrmSearchOptions};
 use craft_contracts::{
     load_addons_contract, load_models_contract, load_schema_version, load_universe_contract,
     load_workspace_registry,
@@ -42,20 +42,28 @@ pub async fn meta(State(ctx): State<AppContext>) -> Result<Response> {
     let version =
         load_schema_version().map_or_else(|_| "unknown".to_string(), |v| v.schema_version);
 
-    let workspaces_count = count_records(&engine, "craft.workspace").await;
-    let work_items_count = count_records(&engine, "craft.work_item").await;
-    let nexus_events_count = count_records(&engine, "craft.nexus_event").await;
+    let workspaces_count = count_records(&engine, "craft.workspace", None)
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?;
+    let work_items_count = count_records(&engine, "craft.work_item", Some(REPORTED_WORKSPACE))
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?;
+    let nexus_events_count = count_records(&engine, "craft.nexus_event", Some(REPORTED_WORKSPACE))
+        .await
+        .map_err(|err| Error::Message(err.to_string()))?;
 
     let unread_notifications_count = engine
         .search(
             "craft.notification",
             &OrmSearchOptions {
+                workspace_id: Some(REPORTED_WORKSPACE.to_string()),
                 filters: vec![("is_read".to_string(), json!(false))],
                 ..OrmSearchOptions::default()
             },
         )
         .await
-        .map_or(0, |records| records.len());
+        .map_err(|err| Error::Message(err.to_string()))?
+        .len();
 
     format::json(json!({
         "product": "CRAFT",
@@ -82,13 +90,28 @@ pub async fn meta(State(ctx): State<AppContext>) -> Result<Response> {
     }))
 }
 
+/// The workspace the counts are of.
+///
+/// The data plane counts the work items, the Nexus events and the unread
+/// notifications of the studio, and the core server counts the same ones of
+/// the same workspace — so both planes answer the same number.
+const REPORTED_WORKSPACE: &str = "ws-studio-zero";
+
 /// How many records a model holds.
-async fn count_records(engine: &OrmEngine, model: &str) -> usize {
-    engine
-        .search(model, &OrmSearchOptions::default())
-        .await
-        .map(|records| records.len())
-        .unwrap_or(0)
+///
+/// A model that belongs to a workspace is counted for that workspace and
+/// for no other. The count used to be taken by searching without a
+/// workspace, which the ORM refuses for a scoped model, so the error was
+/// swallowed and the number that came back was always nothing.
+///
+/// The error is reported instead of being turned into a number, so a count
+/// that could not be taken is visible rather than silently zero.
+async fn count_records(
+    engine: &OrmEngine,
+    model: &str,
+    workspace_id: Option<&str>,
+) -> Result<usize, OrmError> {
+    engine.count(model, workspace_id).await
 }
 
 pub fn routes() -> Routes {
