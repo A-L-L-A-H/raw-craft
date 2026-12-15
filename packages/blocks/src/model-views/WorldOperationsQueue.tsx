@@ -82,8 +82,10 @@ export function WorldOperationsQueue({
   });
 
   const updateMut = useMutation({
-    mutationFn: (args: { id: string; patch: Parameters<typeof sdk.workItems.update>[1] }) =>
-      sdk.workItems.update(args.id, { ...args.patch, workspaceId }),
+    mutationFn: (args: {
+      id: string;
+      patch: Omit<Parameters<typeof sdk.workItems.update>[1], 'workspaceId'>;
+    }) => sdk.workItems.update(args.id, { ...args.patch, workspaceId }),
     onSuccess: () => {
       invalidate();
       setDialogOpen(false);
