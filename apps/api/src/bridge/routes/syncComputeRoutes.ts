@@ -5,11 +5,49 @@ import type { SyncMutation } from '@craft/sync-client';
 import { craftEventBus } from '../../realtime/eventBus.ts';
 import { asQuery, queryStr, type ControlPlaneBridgeContext } from './bridgeContext.ts';
 
+/**
+ * The workspace the changes belong to.
+ *
+ * The workspace of the machine, the one every plane writes to when no
+ * other is named.
+ */
+const DEFAULT_WORKSPACE = 'ws-studio-zero';
+
 export function registerSyncComputeRoutes(
   fastify: FastifyInstance,
   ctx: ControlPlaneBridgeContext
 ): void {
   const { store, sseClients, broadcastSse, resolveCaller } = ctx;
+
+  /**
+   * The workspace a caller may reach.
+   *
+   * The changes of a workspace are the changes of that workspace and of no
+   * other — so a mutation that names a workspace the workspace does not
+   * hold is refused, and so is a pull of one.
+   *
+   * Nothing said so before: a caller could write into a workspace that did
+   * not exist and read the changes of it — so a record could be put into a
+   * workspace of its own making, where nothing could reach it.
+   */
+  const workspaceOf = (
+    requested: unknown
+  ): { ok: true; workspaceId: string } | { ok: false; reason: string } => {
+    const asked = typeof requested === 'string' ? requested.trim() : '';
+    if (!asked) {
+      return { ok: true, workspaceId: DEFAULT_WORKSPACE };
+    }
+    const known = ctx.db
+      .listWorkspaces()
+      .some((workspace) => workspace.id === asked);
+    if (!known) {
+      return {
+        ok: false,
+        reason: `The workspace "${asked}" is not one of this workspace.`,
+      };
+    }
+    return { ok: true, workspaceId: asked };
+  };
 
   // 1. LOCAL-FIRST HLC SYNC & SSE STREAM
   fastify.post('/api/sync/push', async (req, reply) => {
@@ -19,6 +57,17 @@ export function registerSyncComputeRoutes(
     }
     const body = req.body as { mutations?: SyncMutation[] };
     const mutations = Array.isArray(body.mutations) ? body.mutations : [];
+
+    // Every mutation has to be of the workspace of the caller.
+    for (const mutation of mutations) {
+      const workspace = workspaceOf(mutation?.workspaceId);
+      if (!workspace.ok) {
+        return reply.code(403).send({
+          error: workspace.reason,
+          code: 'SYNC_TENANT_FORBIDDEN',
+        });
+      }
+    }
 
     // The header of the batch is the key of the idempotence of the push,
     // the way the protocol declares it. A client that retries a push whose
@@ -41,7 +90,14 @@ export function registerSyncComputeRoutes(
   });
 
   fastify.get('/api/sync/pull', (req, reply) => {
-    const workspaceId = String(asQuery(req).workspaceId ?? 'ws-studio-zero');
+    const workspace = workspaceOf(asQuery(req).workspaceId);
+    if (!workspace.ok) {
+      return reply.code(403).send({
+        error: workspace.reason,
+        code: 'SYNC_TENANT_FORBIDDEN',
+      });
+    }
+    const workspaceId = workspace.workspaceId;
     const sinceHlc = queryStr(req, 'sinceHlc');
     // The limit is a number, and a limit that is not a number is the
     // default one.
