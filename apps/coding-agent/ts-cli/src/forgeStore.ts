@@ -471,6 +471,23 @@ const BUILTIN_SKILLS: AgentSkillRecord[] = [
   },
 ];
 
+/**
+ * Reads a column of JSON, and answers nothing when it cannot be read.
+ *
+ * Every read used to parse the column without a guard — so one row that
+ * was written half way, or that was written by another version, made
+ * the read throw. And the read is what the status of the agent is made
+ * of — so one corrupt row took the whole status of the agent with it,
+ * and not only the row that was corrupt.
+ */
+function safeParseJson<T>(raw: string): T | null {
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
 function computeSnapshotChecksum(payload: OfflineWorkspaceSnapshot['payload']): string {
   return crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
@@ -581,14 +598,16 @@ export class ForgeDurableStore {
     const rows = this.db
       .prepare('SELECT payload_json FROM forge_sessions ORDER BY started_at DESC LIMIT ?')
       .all(limit) as Array<{ payload_json: string }>;
-    return rows.map((r) => JSON.parse(r.payload_json) as DurableSessionRecord);
+    return rows
+      .map((r) => safeParseJson<DurableSessionRecord>(r.payload_json))
+      .filter((row): row is DurableSessionRecord => row !== null);
   }
 
   public getSession(id: string): DurableSessionRecord | null {
     const row = this.db
       .prepare('SELECT payload_json FROM forge_sessions WHERE id = ?')
       .get(id) as { payload_json: string } | undefined;
-    return row ? (JSON.parse(row.payload_json) as DurableSessionRecord) : null;
+    return row ? safeParseJson<DurableSessionRecord>(row.payload_json) : null;
   }
 
   /* === 4-STAGE PIPELINES === */
@@ -610,14 +629,16 @@ export class ForgeDurableStore {
     const rows = this.db
       .prepare('SELECT payload_json FROM forge_pipelines ORDER BY created_at DESC LIMIT ?')
       .all(limit) as Array<{ payload_json: string }>;
-    return rows.map((r) => JSON.parse(r.payload_json) as DurablePipelineRecord);
+    return rows
+      .map((r) => safeParseJson<DurablePipelineRecord>(r.payload_json))
+      .filter((row): row is DurablePipelineRecord => row !== null);
   }
 
   public getPipeline(id: string): DurablePipelineRecord | null {
     const row = this.db
       .prepare('SELECT payload_json FROM forge_pipelines WHERE id = ?')
       .get(id) as { payload_json: string } | undefined;
-    return row ? (JSON.parse(row.payload_json) as DurablePipelineRecord) : null;
+    return row ? safeParseJson<DurablePipelineRecord>(row.payload_json) : null;
   }
 
   /* === PATCHES & SNAPSHOTS === */
@@ -641,14 +662,16 @@ export class ForgeDurableStore {
     const rows = this.db
       .prepare('SELECT payload_json FROM forge_patches ORDER BY created_at DESC LIMIT ?')
       .all(limit) as Array<{ payload_json: string }>;
-    return rows.map((r) => JSON.parse(r.payload_json) as DurablePatchRecord);
+    return rows
+      .map((r) => safeParseJson<DurablePatchRecord>(r.payload_json))
+      .filter((row): row is DurablePatchRecord => row !== null);
   }
 
   public getPatch(id: string): DurablePatchRecord | null {
     const row = this.db
       .prepare('SELECT payload_json FROM forge_patches WHERE id = ?')
       .get(id) as { payload_json: string } | undefined;
-    return row ? (JSON.parse(row.payload_json) as DurablePatchRecord) : null;
+    return row ? safeParseJson<DurablePatchRecord>(row.payload_json) : null;
   }
 
   /* === ATOMIC MULTI-FILE PATCH BATCHES === */
@@ -666,14 +689,16 @@ export class ForgeDurableStore {
     const rows = this.db
       .prepare('SELECT payload_json FROM forge_patch_batches ORDER BY created_at DESC LIMIT ?')
       .all(limit) as Array<{ payload_json: string }>;
-    return rows.map((r) => JSON.parse(r.payload_json) as DurablePatchBatchRecord);
+    return rows
+      .map((r) => safeParseJson<DurablePatchBatchRecord>(r.payload_json))
+      .filter((row): row is DurablePatchBatchRecord => row !== null);
   }
 
   public getPatchBatch(id: string): DurablePatchBatchRecord | null {
     const row = this.db
       .prepare('SELECT payload_json FROM forge_patch_batches WHERE id = ?')
       .get(id) as { payload_json: string } | undefined;
-    return row ? (JSON.parse(row.payload_json) as DurablePatchBatchRecord) : null;
+    return row ? safeParseJson<DurablePatchBatchRecord>(row.payload_json) : null;
   }
 
   /* === EVAL ARENA & DETERMINISTIC REPLAY === */
@@ -691,14 +716,16 @@ export class ForgeDurableStore {
     const rows = this.db
       .prepare('SELECT payload_json FROM forge_eval_runs ORDER BY created_at DESC LIMIT ?')
       .all(limit) as Array<{ payload_json: string }>;
-    return rows.map((r) => JSON.parse(r.payload_json) as DurableEvalRunRecord);
+    return rows
+      .map((r) => safeParseJson<DurableEvalRunRecord>(r.payload_json))
+      .filter((row): row is DurableEvalRunRecord => row !== null);
   }
 
   public getEvalRun(id: string): DurableEvalRunRecord | null {
     const row = this.db
       .prepare('SELECT payload_json FROM forge_eval_runs WHERE id = ?')
       .get(id) as { payload_json: string } | undefined;
-    return row ? (JSON.parse(row.payload_json) as DurableEvalRunRecord) : null;
+    return row ? safeParseJson<DurableEvalRunRecord>(row.payload_json) : null;
   }
 
   public saveEvalReplay(replay: DurableEvalReplayRecord): DurableEvalReplayRecord {
@@ -715,7 +742,9 @@ export class ForgeDurableStore {
     const rows = this.db
       .prepare('SELECT payload_json FROM forge_eval_replays ORDER BY created_at DESC LIMIT ?')
       .all(limit) as Array<{ payload_json: string }>;
-    return rows.map((r) => JSON.parse(r.payload_json) as DurableEvalReplayRecord);
+    return rows
+      .map((r) => safeParseJson<DurableEvalReplayRecord>(r.payload_json))
+      .filter((row): row is DurableEvalReplayRecord => row !== null);
   }
 
   /* === POLICY GUARD === */
@@ -723,7 +752,9 @@ export class ForgeDurableStore {
     const row = this.db
       .prepare("SELECT payload_json FROM forge_policy WHERE id = 'default'")
       .get() as { payload_json: string } | undefined;
-    return row ? (JSON.parse(row.payload_json) as PolicyGuardConfig) : { ...DEFAULT_POLICY_GUARD_CONFIG };
+    return row
+      ? (safeParseJson<PolicyGuardConfig>(row.payload_json) ?? { ...DEFAULT_POLICY_GUARD_CONFIG })
+      : { ...DEFAULT_POLICY_GUARD_CONFIG };
   }
 
   public savePolicy(policy: PolicyGuardConfig): PolicyGuardConfig {
@@ -781,14 +812,16 @@ export class ForgeDurableStore {
     const rows = this.db
       .prepare('SELECT payload_json FROM forge_mcp_servers ORDER BY id ASC')
       .all() as Array<{ payload_json: string }>;
-    return rows.map((r) => JSON.parse(r.payload_json) as McpServerRecord);
+    return rows
+      .map((r) => safeParseJson<McpServerRecord>(r.payload_json))
+      .filter((row): row is McpServerRecord => row !== null);
   }
 
   public getMcpServer(id: string): McpServerRecord | null {
     const row = this.db
       .prepare('SELECT payload_json FROM forge_mcp_servers WHERE id = ?')
       .get(id) as { payload_json: string } | undefined;
-    return row ? (JSON.parse(row.payload_json) as McpServerRecord) : null;
+    return row ? safeParseJson<McpServerRecord>(row.payload_json) : null;
   }
 
   public saveMcpServer(srv: McpServerRecord): McpServerRecord {
@@ -803,14 +836,16 @@ export class ForgeDurableStore {
     const rows = this.db
       .prepare('SELECT payload_json FROM forge_skills ORDER BY updated_at DESC')
       .all() as Array<{ payload_json: string }>;
-    return rows.map((r) => JSON.parse(r.payload_json) as AgentSkillRecord);
+    return rows
+      .map((r) => safeParseJson<AgentSkillRecord>(r.payload_json))
+      .filter((row): row is AgentSkillRecord => row !== null);
   }
 
   public getSkill(id: string): AgentSkillRecord | null {
     const row = this.db
       .prepare('SELECT payload_json FROM forge_skills WHERE id = ?')
       .get(id) as { payload_json: string } | undefined;
-    return row ? (JSON.parse(row.payload_json) as AgentSkillRecord) : null;
+    return row ? safeParseJson<AgentSkillRecord>(row.payload_json) : null;
   }
 
   public saveSkill(skill: AgentSkillRecord): AgentSkillRecord {
