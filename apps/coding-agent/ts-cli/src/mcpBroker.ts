@@ -277,10 +277,17 @@ export class LocalMcpBroker {
         }
         case 'policy.evaluate_path': {
           const policy = this.store.getPolicy();
+          // The dry-run answers the same way the approval does.
+          //
+          // The role was not asked for, so the part of the guard that
+          // decides who may approve was skipped — and the dry-run said
+          // that a path which needs an administrator was allowed, while
+          // the approval refused it.
           result = evaluatePatchPolicy(policy, {
             filePath: String(args.filePath ?? ''),
             unifiedDiff: String(args.unifiedDiff ?? '+ preview line'),
             actorRole: typeof args.actorRole === 'string' ? args.actorRole : undefined,
+            requireRole: true,
           });
           break;
         }

@@ -20,7 +20,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::env::var("CRAFT_BRAIN_DIR").map_or_else(|_| PathBuf::from("brain"), PathBuf::from);
 
     let mut state = AgentTuiState::new(&brain_dir)?;
-    state.refresh_agent_status().await;
+
+    // The state of the agent is asked for in a task of its own, and the
+    // answer is taken out of the channel when it is there.
+    //
+    // It used to be asked for in the loop of the drawing — so a gateway
+    // that was slow or down left the interface frozen for as long as the
+    // request waited, with no key to press and nothing to draw.
+    let (status_tx, mut status_rx) = tokio::sync::mpsc::channel(8);
+    state.request_agent_status(&status_tx);
 
     let mut sse_rx = sse::spawn_sse_listener(&state.edge_url);
 
@@ -36,7 +44,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     loop {
         // Non-blocking drain of live SSE messages from background Tokio task
         while let Ok(msg) = sse_rx.try_recv() {
-            state.ingest_sse_message(msg).await;
+            state.ingest_sse_message(msg, &status_tx);
+        }
+
+        // The answer of the gateway, when it has arrived.
+        while let Ok(update) = status_rx.try_recv() {
+            state.apply_agent_status(update);
         }
 
         terminal.draw(|frame| ui::render_tui(frame, &state, &mut list_state))?;

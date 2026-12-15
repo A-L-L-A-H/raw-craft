@@ -25,6 +25,7 @@ import {
 } from './providers.ts';
 import {
   buildUnifiedDiff,
+  countChangedLines,
   CodingToolSandbox,
   type AllowlistedCheckName,
   type CheckExecutionResult,
@@ -371,8 +372,10 @@ export class CodingAgentOrchestrator {
     }
 
     const unifiedDiff = buildUnifiedDiff(relPath, beforeContent, afterContent);
+    // The count of the change, and not the count of the preview.
+    const diffLineCount = countChangedLines(beforeContent, afterContent);
     const policy = this.store.getPolicy();
-    const policyEval = evaluatePatchPolicy(policy, { filePath: relPath, unifiedDiff });
+    const policyEval = evaluatePatchPolicy(policy, { filePath: relPath, unifiedDiff, diffLineCount });
     const beforeHash = crypto.createHash('sha256').update(beforeContent).digest('hex').slice(0, 16);
 
     const record: DurablePatchRecord = {
@@ -385,6 +388,7 @@ export class CodingAgentOrchestrator {
       oldSnippet: input.oldSnippet,
       newSnippet: input.newSnippet,
       unifiedDiff,
+      diffLineCount,
       beforeContent,
       afterContent,
       beforeHash,
@@ -430,6 +434,7 @@ export class CodingAgentOrchestrator {
     const policyEval = evaluatePatchPolicy(policy, {
       filePath: patch.filePath,
       unifiedDiff: patch.unifiedDiff,
+      diffLineCount: patch.diffLineCount,
       actorRole: actor.role,
       requireRole: true,
     });
@@ -437,6 +442,22 @@ export class CodingAgentOrchestrator {
     if (!policyEval.allowed) {
       this.store.savePatch(patch);
       throw new Error(`Policy Guard blocked approval: ${policyEval.violations.join(' | ')}`);
+    }
+
+    // The checks are named before the file is written.
+    //
+    // The check of a name that is not on the allowlist throws — and the
+    // check runs after the file has been written. So a policy that names
+    // a check that is not there left the file changed and the patch still
+    // waiting for its approval: the change was on the disk with no record
+    // that it was ever approved.
+    if (policy.autoVerifyOnApprove && !options?.skipAutoVerify) {
+      for (const check of policy.autoVerifyChecks ?? []) {
+        if (options?.customCheckRunner) continue;
+        if (!this.sandbox.isAllowlistedCheck(String(check))) {
+          throw new Error(`Check '${String(check)}' is not in the security allowlist.`);
+        }
+      }
     }
 
     const { absPath, relPath } = this.sandbox.resolveSafePath(patch.filePath);
@@ -752,6 +773,22 @@ export class CodingAgentOrchestrator {
     }
 
     const policy = this.store.getPolicy();
+
+    // The checks are named before any file is written.
+    //
+    // The check of a name that is not on the allowlist throws — and the
+    // check runs after the files have been written. So a policy that
+    // named a check that was not there left the files changed and the
+    // patches still waiting for their approval: the change was on the
+    // disk with no record that it was ever approved.
+    if (policy.autoVerifyOnApprove && !options?.skipAutoVerify && !options?.customCheckRunner) {
+      for (const check of policy.autoVerifyChecks ?? []) {
+        if (!this.sandbox.isAllowlistedCheck(String(check))) {
+          throw new Error(`Check '${String(check)}' is not in the security allowlist.`);
+        }
+      }
+    }
+
     const childPatches: DurablePatchRecord[] = [];
     const preparedWrites: Array<{
       patch: DurablePatchRecord;
@@ -772,6 +809,7 @@ export class CodingAgentOrchestrator {
       const policyEval = evaluatePatchPolicy(policy, {
         filePath: patch.filePath,
         unifiedDiff: patch.unifiedDiff,
+        diffLineCount: patch.diffLineCount,
         actorRole: actor.role,
         requireRole: true,
       });
@@ -845,11 +883,25 @@ export class CodingAgentOrchestrator {
     let autoRolledBack = false;
     let verifyResults: CheckExecutionResult[] = [];
     if (policy.autoVerifyOnApprove && !options?.skipAutoVerify && policy.autoVerifyChecks.length > 0) {
-      for (const check of policy.autoVerifyChecks) {
-        const res = options?.customCheckRunner
-          ? await options.customCheckRunner(check)
-          : await this.sandbox.runAllowlistedCheck(check);
-        verifyResults.push(res);
+      try {
+        for (const check of policy.autoVerifyChecks) {
+          const res = options?.customCheckRunner
+            ? await options.customCheckRunner(check)
+            : await this.sandbox.runAllowlistedCheck(check);
+          verifyResults.push(res);
+        }
+      } catch (verifyErr) {
+        // A check that throws takes the files back with it.
+        //
+        // It used to leave them changed — so the files were changed while
+        // the batch was still waiting for its approval.
+        restorePrepared(written);
+        for (const item of written) {
+          item.patch.status = 'pending_approval';
+          item.patch.decidedAt = null;
+          item.patch.decidedBy = null;
+        }
+        throw verifyErr;
       }
       const failedChecks = verifyResults.filter((r) => !r.ok);
       if (failedChecks.length > 0 && policy.autoRollbackOnFail) {

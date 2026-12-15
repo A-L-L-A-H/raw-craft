@@ -32,6 +32,12 @@ export const DEFAULT_POLICY_GUARD_CONFIG: PolicyGuardConfig = {
   ],
   adminOnlyWriteGlobs: [
     'contracts/**',
+    // The types of the contract are the contract — the planes of Rust
+    // and of Go are made from them. They were not protected, so a person
+    // who is not an administrator could rewrite them.
+    'packages/contracts/**',
+    'packages/sdk/src/**',
+    'crates/**',
     'apps/api/**',
     'apps/control-plane/**',
     'tooling/**',
@@ -78,6 +84,17 @@ export function evaluatePatchPolicy(
   input: {
     filePath: string;
     unifiedDiff: string;
+    /**
+     * How many lines the change really touches.
+     *
+     * The preview is cut short — a preview of five thousand lines is of
+     * no use to anybody — so the count cannot be taken from it. It used
+     * to be taken from it — so the count never went past eighty, and the
+     * ceiling of the policy could never be reached. A change of any size
+     * was approved, and the person who reviewed it was shown a preview
+     * that hid the rest of the change.
+     */
+    diffLineCount?: number;
     actorRole?: string;
     /**
      * Whether the role of the caller has to be named.
@@ -90,7 +107,10 @@ export function evaluatePatchPolicy(
   }
 ): PolicyEvaluationResult {
   const filePath = input.filePath.replace(/\\/g, '/').replace(/^\/+/, '');
-  const diffLineCount = countDiffLines(input.unifiedDiff);
+  const diffLineCount =
+    typeof input.diffLineCount === 'number'
+      ? input.diffLineCount
+      : countDiffLines(input.unifiedDiff);
   const violations: string[] = [];
   const warnings: string[] = [];
   let requiresAdmin = false;

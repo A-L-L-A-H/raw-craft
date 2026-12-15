@@ -12,8 +12,15 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 /// The token the interface holds after it has signed in.
+///
+/// The names are the ones the server answers with — the server answers
+/// with `access_token`, `token_type` and `expires_in`.
+///
+/// They used to be read as the camel case of them — so the answer of
+/// the server could never be read, and the sign-in of the interface was
+/// a code that could never succeed.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "snake_case")]
 pub(crate) struct CraftAccessToken {
     pub(crate) access_token: String,
     pub(crate) token_type: String,
@@ -23,6 +30,9 @@ pub(crate) struct CraftAccessToken {
 }
 
 /// The authorization code the server issued.
+///
+/// The server answers with `expiresIn` for this one — the names of the
+/// answer are not the same for every field of it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct CraftAuthorizationCode {
@@ -217,6 +227,32 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
     use super::*;
+
+    /// The answer of the server can be read.
+    ///
+    /// The server answers with `access_token`, `token_type` and
+    /// `expires_in` — the names of the answer of the standard of OAuth.
+    /// They used to be read as the camel case of them, so the answer of
+    /// the server could never be read and the sign-in of the interface
+    /// was a code that could never succeed.
+    #[test]
+    fn the_answer_of_the_server_can_be_read() {
+        let answer = r#"{"access_token":"at_abc","token_type":"Bearer","expires_in":3600}"#;
+        let token: CraftAccessToken = serde_json::from_str(answer).expect("the answer is read");
+        assert_eq!(token.access_token, "at_abc");
+        assert_eq!(token.token_type, "Bearer");
+        assert_eq!(token.expires_in, 3600);
+    }
+
+    /// The code of the server can be read.
+    #[test]
+    fn the_code_of_the_server_can_be_read() {
+        let answer = r#"{"code":"craft_ac_abc","expiresIn":60}"#;
+        let code: CraftAuthorizationCode =
+            serde_json::from_str(answer).expect("the answer is read");
+        assert_eq!(code.code, "craft_ac_abc");
+        assert_eq!(code.expires_in, 60);
+    }
 
     #[test]
     fn the_challenge_of_a_verifier_is_the_sha256_of_it() {
