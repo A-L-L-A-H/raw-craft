@@ -53,7 +53,9 @@ export function WorldKanbanBoard({
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: WorkItemRecord['status'] }) =>
-      craftApi.updateWorkItemStatus(id, status),
+      // The workspace is named, because the server refuses a change that
+      // does not say which workspace it changes.
+      craftApi.updateWorkItemStatus(id, status, workspaceId),
     onSuccess: (_data, vars) => {
       void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
       onNotify(`Moved work item to ${vars.status.replace('_', ' ')}`);

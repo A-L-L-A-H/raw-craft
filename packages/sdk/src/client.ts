@@ -445,10 +445,17 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         method: 'PATCH',
         body: JSON.stringify(payload),
       }),
-    updateStatus: (id: string, status: WorkItemRecord['status']) =>
+    /**
+     * Moves a work item to another stage.
+     *
+     * The workspace is named, because the server refuses a change that does
+     * not say which workspace it changes — and it used to be left out, so
+     * every move was refused.
+     */
+    updateStatus: (id: string, status: WorkItemRecord['status'], workspaceId: string) =>
       transport.requestJson<{ item: WorkItemRecord }>(`/api/work-items/${encodeURIComponent(id)}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, workspaceId }),
       }),
     delete: (id: string, workspaceId: string) =>
       transport.requestJson<{ ok: boolean }>(
