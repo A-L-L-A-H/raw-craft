@@ -7,6 +7,7 @@
 //! produces.
 
 use crate::db::orm::{OrmEngine, OrmError};
+use sea_orm::DatabaseConnection;
 use serde_json::{json, Value};
 use thiserror::Error;
 
@@ -113,7 +114,7 @@ pub async fn run_declarative_action(
     params: &Value,
     workspace_id: Option<&str>,
 ) -> Result<Value, ActionError> {
-    let model = OrmEngine::model(model_name)?;
+    let model = OrmEngine::<DatabaseConnection>::model(model_name)?;
     let record = engine
         .read(model_name, id, workspace_id)
         .await?
