@@ -6,6 +6,7 @@ import type { AddonKernelRegistry } from '@craft/kernel';
 import { CraftDatabase } from './db.ts';
 import { registerKernelRoutes } from './ormRouter.ts';
 import { registerControlPlaneRoutes } from './bridge/controlPlaneRouter.ts';
+import { registerRawBodyCapture } from './bridge/rawBody.ts';
 import { registerDataPlaneRoutes } from './routes/dataPlane.ts';
 import { registerGoControlPlaneProxy } from './routes/controlPlaneProxy.ts';
 import { registerCoreServerProxy } from './routes/coreServerProxy.ts';
