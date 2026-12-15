@@ -106,7 +106,7 @@ test('Polyglot Gate E: Live HTTP Control Plane (OIDC PKCE, Webhooks HMAC, OTel D
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         clientId: 'craft-coding-agent-tui',
-        redirectUri: 'http://localhost:4319/callback',
+        redirectUri: 'craft://callback',
         codeChallenge: computePkceS256(verifier),
         demoUserId: 'usr-mina',
       }),
@@ -119,7 +119,7 @@ test('Polyglot Gate E: Live HTTP Control Plane (OIDC PKCE, Webhooks HMAC, OTel D
       body: JSON.stringify({
         code: badCode,
         clientId: 'craft-coding-agent-tui',
-        redirectUri: 'http://localhost:4319/callback',
+        redirectUri: 'craft://callback',
         codeVerifier: 'wrong-verifier-value',
       }),
     });

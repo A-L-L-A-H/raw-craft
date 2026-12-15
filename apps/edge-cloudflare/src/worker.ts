@@ -7,6 +7,7 @@ import {
   decryptWebhookSecret,
   deliverWebhook,
   encryptWebhookSecret,
+  redirectUriAllowed,
   validateRedirectUri,
   validateSafeWebhookUrl,
   verifyWebhookSignature,
@@ -194,6 +195,14 @@ export default {
         const client = ALLOWED_CLIENTS.get(body.clientId);
         if (!client) throw new Error(`Unknown OIDC client_id "${body.clientId}".`);
         if (!validateRedirectUri(body.redirectUri)) throw new Error('Invalid redirect_uri scheme.');
+        // The redirect has to be one the contract registers for this
+        // client.
+        //
+        // The scheme alone was checked, so any address that spoke https
+        // could receive the code of the authorization.
+        if (!redirectUriAllowed(body.clientId, body.redirectUri)) {
+          throw new Error('redirect_uri is not registered for this client');
+        }
         if ((body.codeChallengeMethod ?? 'S256') !== 'S256' || body.codeChallenge.length < 32) {
           throw new Error('PKCE S256 code_challenge is required.');
         }
@@ -323,6 +332,32 @@ export default {
       // implemented, so a resource server had no way of asking whether a
       // token is still good.
       if (request.method === 'POST' && url.pathname === '/oauth/introspect') {
+        // The introspection says whether a token is good, so it is an
+        // oracle: anybody who has seen a token could learn whether it is
+        // still good, and who it belongs to.
+        //
+        // The Go control plane refuses this outright, and the two planes
+        // must agree.
+        const caller = await resolveCaller(request, env, engine, d1Store);
+        if (!caller) {
+          return json(
+            {
+              error: 'unauthorized',
+              message: 'Authentication required to introspect a token.',
+            },
+            401
+          );
+        }
+        if (!['Admin', 'Director', 'SecOps'].includes(caller.role)) {
+          return json(
+            {
+              error: 'forbidden',
+              message: 'Admin, Director, or SecOps role required to introspect a token.',
+            },
+            403
+          );
+        }
+
         const body = (await request.json().catch(() => ({}))) as { token?: string };
         const token = String(body.token ?? '').trim();
         if (!token) {
@@ -359,13 +394,29 @@ export default {
         const signatureHeader = request.headers.get('X-Craft-Signature-256') ?? '';
 
         if (!d1Store) {
-          const del = engine.receiveInboundWebhook({
-            source,
-            eventType,
-            timestamp,
-            signatureHeader,
-            rawBody,
-          });
+          // A signature that is not good is refused with a 401.
+          //
+          // It used to be a 400, while the same refusal on the path of
+          // the database was a 401 — so the two paths of the same worker
+          // answered the same refusal differently.
+          let del: WebhookDeliveryRecord;
+          try {
+            del = engine.receiveInboundWebhook({
+              source,
+              eventType,
+              timestamp,
+              signatureHeader,
+              rawBody,
+            });
+          } catch {
+            return json(
+              {
+                error: 'invalid_signature',
+                message: 'Invalid HMAC-SHA256 webhook signature.',
+              },
+              401
+            );
+          }
           return json({ accepted: true, delivery: del });
         }
 
@@ -493,8 +544,18 @@ export default {
           timestamp,
           data: body.payload ?? {},
         });
-        const endpoints = (await d1Store.listWebhookEndpoints(body.workspaceId)).filter(
-          (ep) => ep.active && (ep.events.includes('*') || ep.events.includes(body.eventType))
+        // The dispatch only reaches the endpoints of the workspace it
+        // names, so the payload of one workspace is never handed to the
+        // subscriber of another one.
+        const workspaceId = String(body.workspaceId ?? '').trim();
+        const endpoints = (workspaceId
+          ? await d1Store.listWebhookEndpoints(workspaceId)
+          : []
+        ).filter(
+          (ep) =>
+            ep.active &&
+            ep.workspaceId === workspaceId &&
+            (ep.events.includes('*') || ep.events.includes(body.eventType))
         );
         const masterSig = computeWebhookSignature(
           env.WEBHOOK_SIGNING_SECRET ?? engine.getMasterWebhookSecretForTesting(),

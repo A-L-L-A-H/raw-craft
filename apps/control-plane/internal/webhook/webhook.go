@@ -216,13 +216,25 @@ func deliver(ep Endpoint, eventType, rawBody, timestamp, signature string) (int,
 }
 
 func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([]Delivery, string, string) {
-	rawBytes, _ := json.Marshal(payload)
-	rawBody := string(rawBytes)
 	// The timestamp of a delivery is the number of seconds since the epoch,
 	// the way the edge worker writes it. It used to be a date and a time,
 	// which the other plane could not read, so a signature made here was
 	// refused there.
 	ts := strconv.FormatInt(time.Now().UTC().Unix(), 10)
+
+	// The body of a delivery is the envelope, the way the edge worker
+	// writes it.
+	//
+	// It used to be the payload alone, so the two planes handed the
+	// subscriber two different bodies for the same event — and the fields
+	// of the event were only in one of them.
+	rawBytes, _ := json.Marshal(map[string]any{
+		"eventType":   eventType,
+		"workspaceId": workspaceID,
+		"timestamp":   ts,
+		"data":        payload,
+	})
+	rawBody := string(rawBytes)
 	masterSig := SignPayload(h.masterSecret, ts, rawBody)
 
 	h.mu.RLock()
