@@ -10,7 +10,14 @@ use craft_brain_core::{
 use craft_contracts::{load_forge_loom_contract, load_schema_version};
 use serde_json::{json, Value};
 use std::path::Path;
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+/// How long the TUI waits for the gateway to answer.
+///
+/// The client used to wait for ever, so a gateway that was down left the
+/// window hanging with no answer and no way of knowing that it was
+/// waiting.
+const GATEWAY_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TuiTab {
@@ -290,7 +297,10 @@ impl AgentTuiState {
     }
 
     pub(crate) async fn refresh_agent_status(&mut self) {
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let base = self.edge_url.trim_end_matches('/');
         let status_url = format!("{base}/agent/status");
         if let Ok(res) = client.get(status_url).send().await {
@@ -357,7 +367,10 @@ impl AgentTuiState {
     /// server for a code it can redeem itself: the verifier is kept, the
     /// challenge is shown, and the code is exchanged for a token.
     pub(crate) async fn sign_in_with_pkce(&mut self, demo_user_id: &str) {
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let pair = PkcePair::generate();
         let started = Instant::now();
 
@@ -475,7 +488,10 @@ impl AgentTuiState {
             return;
         }
 
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let payload = build_otlp_payload("craft-coding-agent-tui", &self.spans);
         let count = self.spans.len();
 
@@ -509,7 +525,10 @@ impl AgentTuiState {
             return;
         }
         self.prompt_modal_open = false;
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let token = self.auth.token().unwrap_or_default().to_string();
 
         let (endpoint, payload) = if self.prompt_is_pipeline {
@@ -576,7 +595,10 @@ impl AgentTuiState {
         let Some(pipe_id) = pipe.get("id").and_then(Value::as_str).map(str::to_owned) else {
             return;
         };
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/agent/pipelines/{pipe_id}/resume",
@@ -601,7 +623,10 @@ impl AgentTuiState {
     }
 
     pub(crate) async fn run_doctor_audit(&mut self) {
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let url = format!("{}/doctor", self.edge_url.trim_end_matches('/'));
         match client.get(url).send().await {
             Ok(res) if res.status().is_success() => {
@@ -632,7 +657,10 @@ impl AgentTuiState {
 
     pub(crate) async fn run_verifier_subagent(&mut self) {
         let started = Instant::now();
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let token = self.auth.token().unwrap_or_default().to_string();
         if let Some(ver) = self.sub_agents.iter_mut().find(|s| s.role == "verifier") {
             ver.status = "RUNNING".to_string();
@@ -687,7 +715,10 @@ impl AgentTuiState {
             return;
         };
         let action = if approve { "approve" } else { "reject" };
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/agent/patches/{patch_id}/{action}",
@@ -720,7 +751,10 @@ impl AgentTuiState {
         let Some(patch_id) = patch.get("id").and_then(Value::as_str).map(str::to_owned) else {
             return;
         };
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/agent/patches/{patch_id}/rollback",
@@ -759,7 +793,10 @@ impl AgentTuiState {
             return;
         };
         let action = if approve { "approve" } else { "reject" };
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/agent/batches/{batch_id}/{action}",
@@ -794,7 +831,10 @@ impl AgentTuiState {
         let Some(batch_id) = batch.get("id").and_then(Value::as_str).map(str::to_owned) else {
             return;
         };
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/agent/batches/{batch_id}/rollback",
@@ -837,7 +877,10 @@ impl AgentTuiState {
         else {
             return;
         };
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let token = self.auth.token().unwrap_or_default().to_string();
         let mut req = client.post(format!(
             "{}/cartridges/install",
@@ -863,7 +906,10 @@ impl AgentTuiState {
     }
 
     pub(crate) async fn export_cartridge_seal(&mut self) {
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let url = format!("{}/cartridges/export", self.edge_url.trim_end_matches('/'));
         match client.get(url).send().await {
             Ok(res) if res.status().is_success() => {
@@ -949,7 +995,10 @@ impl AgentTuiState {
 
     pub(crate) async fn sync_brain_to_edge(&mut self) {
         let started = Instant::now();
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .timeout(GATEWAY_TIMEOUT)
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         let token = self.auth.token().unwrap_or_default().to_string();
         let tasks: Vec<_> = self
             .index
