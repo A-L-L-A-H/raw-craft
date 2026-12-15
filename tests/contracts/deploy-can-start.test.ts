@@ -7,6 +7,7 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const COMPOSE = path.join(ROOT, 'deploy', 'docker-compose.yml');
 const CI = path.join(ROOT, '.github', 'workflows', 'ci.yml');
 const DOCTOR = path.join(ROOT, 'tooling', 'craft-doctor.ts');
+const GO_GATE = path.join(ROOT, 'tests', 'contracts', 'go-contracts-package.test.ts');
 
 /**
  * The healthcheck has to run in the image it runs in.
@@ -95,6 +96,50 @@ test('Every Go package of the workspace is built', () => {
     source,
     /working-directory: packages\/go-otel/,
     'and the shared telemetry package'
+  );
+});
+
+/**
+ * The job that runs the gates has the toolchain of Go in it.
+ *
+ * The gate of the shared Go package runs the compiler of Go — so the job
+ * that runs the suite needs the compiler of Go. The job had no Go in it,
+ * so the gate asked for a program that was not there and reported a
+ * failure of itself.
+ */
+test('The job that runs the gates has the toolchain of Go', () => {
+  const source = fs.readFileSync(CI, 'utf8');
+
+  // The job of the gates.
+  const job = source.split('\n  verify:')[1]?.split('\n  security:')[0] ?? '';
+
+  assert.ok(job.length > 0, 'the job of the gates is there');
+  assert.match(
+    job,
+    /actions\/setup-go@[0-9a-f]{40}/,
+    'the job that runs the gates has the toolchain of Go'
+  );
+});
+
+/**
+ * A gate that runs a compiler waits for it.
+ *
+ * The default of the test runner is five seconds, and the build of Go
+ * when it is cold takes longer than that — so the gate reported a
+ * failure that was not one.
+ */
+test('The gate of the shared Go package waits for the compiler', () => {
+  const source = fs.readFileSync(GO_GATE, 'utf8');
+
+  assert.match(
+    source,
+    /test\('The shared Go package really builds', \{ timeout: \d+_?\d* \}/,
+    'the build of the package waits for the compiler'
+  );
+  assert.match(
+    source,
+    /spawnSync\('go', \[[^\]]*\], \{[\s\S]*?timeout: \d+_?\d*,/,
+    'and the compiler itself is given a wait'
   );
 });
 
