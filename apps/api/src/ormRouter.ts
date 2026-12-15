@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { CraftDatabase } from './db.ts';
 import { WorkflowRunEngine } from './workflowEngine.ts';
 import { ALL_99_WORLDS, getBellumStats } from '@craft/kernel';
-import { listSensitiveWorldSlugs } from '@craft/kernel';
+import { canRoleAccessWorld, listSensitiveWorldSlugs } from '@craft/kernel';
 import type { WorkItemRecord } from '@craft/kernel';
 import { craftEventBus, type CraftRealtimeEventType } from './realtime/eventBus.ts';
 import { createRequestRbacHelpers, extractBearerToken } from './plugins/pluginHost.ts';
@@ -21,6 +21,56 @@ function asQuery(request: FastifyRequest): QueryRecord {
 
 function asBody(request: FastifyRequest): BodyRecord {
   return request.body && typeof request.body === 'object' ? (request.body as BodyRecord) : {};
+}
+
+/**
+ * The worlds a record names.
+ *
+ * A record may point at a world — a work item at the world it is for, a
+ * notification at the world it is about, an event at the worlds it joins.
+ *
+ * The gate of the ORM looked at the world of the *model* and never at the
+ * world of the *record*, so a caller could write a record of a world it
+ * may not touch — while the route that is written for the same record
+ * refused it.
+ */
+/**
+ * Whether the caller may read a world.
+ *
+ * The gate of the request answers the caller when it refuses, so it is
+ * not the one to ask when the answer is a filter: a record of a world the
+ * caller may not read is simply not in the list.
+ */
+function canReadWorld(
+  request: FastifyRequest,
+  db: CraftDatabase,
+  worldSlug: string
+): boolean {
+  // The role of the caller, the same way the gate of the request reads it.
+  const token = extractBearerToken(request.headers.authorization);
+  const session = token ? db.resolveSession(token) : null;
+  const role = session?.user.role ?? 'Operator';
+  return canRoleAccessWorld(role, worldSlug, 'read').allowed;
+}
+
+function worldsNamedByRecord(values: Record<string, unknown>): string[] {
+  const candidates = [
+    values.destination_slug,
+    values.destinationSlug,
+    values.from_world_slug,
+    values.fromWorldSlug,
+    values.to_world_slug,
+    values.toWorldSlug,
+    values.world_slug,
+    values.worldSlug,
+  ];
+  const worlds: string[] = [];
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string') continue;
+    const slug = candidate.trim();
+    if (slug) worlds.push(slug);
+  }
+  return worlds;
 }
 
 function asParams(request: FastifyRequest): ParamsRecord {
@@ -327,7 +377,22 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
         filters,
         limit: Number.isFinite(limit) ? limit : undefined,
       });
-      return reply.send({ records });
+
+      // A record of a world the caller may not read is not read.
+      //
+      // The gate looked at the world of the model and never at the world
+      // of the record, so a record of a world that is closed to the caller
+      // was handed over with everything in it.
+      const visible = records.filter((record) => {
+        for (const named of worldsNamedByRecord(record)) {
+          if (!canReadWorld(request, db, named)) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      return reply.send({ records: visible });
     } catch (err) {
       return reply
         .code(400)
@@ -353,6 +418,12 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
         body.values && typeof body.values === 'object'
           ? (body.values as Record<string, unknown>)
           : body;
+      // The world the record names is checked as well.
+      for (const named of worldsNamedByRecord(data)) {
+        if (!enforceWorldRbac(request, reply, named, 'write', workspaceId)) {
+          return;
+        }
+      }
       const record = db.orm.create(params.model, data, { workspaceId });
       return reply.code(201).send({ record });
     } catch (err) {
@@ -376,6 +447,20 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
         body.values && typeof body.values === 'object'
           ? (body.values as Record<string, unknown>)
           : body;
+      // The world the record is moved to is checked, and so is the world
+      // it is in — a record of a world the caller may not touch may not
+      // be moved either.
+      for (const named of worldsNamedByRecord(data)) {
+        if (!enforceWorldRbac(request, reply, named, 'write', workspaceId ?? 'ws-studio-zero')) {
+          return;
+        }
+      }
+      const existing = db.orm.read(params.model, params.id, workspaceId);
+      for (const named of worldsNamedByRecord(existing ?? {})) {
+        if (!enforceWorldRbac(request, reply, named, 'write', workspaceId ?? 'ws-studio-zero')) {
+          return;
+        }
+      }
       const record = db.orm.write(params.model, params.id, data, workspaceId);
       if (!record) {
         return reply.code(404).send({ error: 'Record not found.' });
@@ -397,6 +482,14 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       const worldSlug = db.kernel.getWorldSlugForModel(params.model);
       if (!enforceWorldRbac(request, reply, worldSlug, 'write', workspaceId ?? 'ws-studio-zero')) {
         return;
+      }
+      // A record of a world the caller may not touch may not be removed
+      // either.
+      const existing = db.orm.read(params.model, params.id, workspaceId);
+      for (const named of worldsNamedByRecord(existing ?? {})) {
+        if (!enforceWorldRbac(request, reply, named, 'write', workspaceId ?? 'ws-studio-zero')) {
+          return;
+        }
       }
       const ok = db.orm.unlink(params.model, params.id, workspaceId);
       if (!ok) {
