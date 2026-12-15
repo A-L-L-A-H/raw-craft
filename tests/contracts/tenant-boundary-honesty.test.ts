@@ -134,6 +134,34 @@ test('The signature of a webhook is checked over the bytes that arrived', () => 
 });
 
 /**
+ * The client asks for the deliveries of one workspace.
+ *
+ * The route of the deliveries names the workspace, so the client has to
+ * name it too — and the key of the query has to carry it, so the list of
+ * one workspace is not served from the cache of another.
+ */
+test('The client asks for the deliveries of one workspace', () => {
+  const sdk = fs.readFileSync(path.join(ROOT, 'packages', 'sdk', 'src', 'client.ts'), 'utf8');
+  const keys = fs.readFileSync(path.join(ROOT, 'packages', 'sdk', 'src', 'queryKeys.ts'), 'utf8');
+
+  assert.match(
+    sdk,
+    /listWebhookDeliveries: \(workspaceId: string\) =>/,
+    'the client names the workspace'
+  );
+  assert.match(
+    sdk,
+    /\/webhooks\/deliveries\?workspaceId=\$\{encodeURIComponent\(workspaceId\)\}/,
+    'and the request carries it'
+  );
+  assert.match(
+    keys,
+    /webhookDeliveries: \(workspaceId: string\) =>/,
+    'and the key of the query carries it'
+  );
+});
+
+/**
  * The introspection of a token is not for everybody.
  *
  * It says whether a token is good, so it is an oracle: anybody who has

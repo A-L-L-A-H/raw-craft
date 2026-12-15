@@ -6,6 +6,7 @@ import test from 'node:test';
 import {
   buildOpenApi31Document,
   FASTIFY_API_ZOD_CONTRACTS,
+  getAllContractedRoutes,
 } from '@craft/contracts';
 import { CraftOfflineOutbox } from '@craft/sync-client';
 import {
@@ -65,10 +66,22 @@ test('Wave 1: Fastify HTTP perimeter headers, correlation ID, bidirectional Zod 
     for (const methods of Object.values(spec.paths)) {
       operationCount += Object.keys(methods).length;
     }
+    // The document holds every route the contract declares.
+    //
+    // It was made of the Zod registry alone — so the routes that have no
+    // schema of their own were not in it: the routes of the ORM, the
+    // routes of the workspaces, the endpoints of the compute sidecar and
+    // the routes of the core server. So a client that was made from the
+    // document could not call them, while the contract says they are
+    // there.
     assert.equal(
       operationCount,
-      Object.keys(FASTIFY_API_ZOD_CONTRACTS).length,
-      'OpenAPI 3.1.0 operations must match FASTIFY_API_ZOD_CONTRACTS 1-for-1'
+      getAllContractedRoutes().length,
+      'OpenAPI 3.1.0 operations must match the contracted routes 1-for-1'
+    );
+    assert.ok(
+      operationCount >= Object.keys(FASTIFY_API_ZOD_CONTRACTS).length,
+      'and every route the Zod registry holds is in it'
     );
 
     const directDoc = buildOpenApi31Document();

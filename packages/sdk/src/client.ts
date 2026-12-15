@@ -751,9 +751,9 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         method: 'POST',
         body: JSON.stringify({ token }),
       }),
-    listWebhookEndpoints: (workspaceId?: string) =>
+    listWebhookEndpoints: (workspaceId: string) =>
       transport.requestControlPlaneJson<{ endpoints: WebhookEndpointDto[] }>(
-        `/webhooks/endpoints${workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ''}`
+        `/webhooks/endpoints?workspaceId=${encodeURIComponent(workspaceId)}`
       ),
     registerWebhookEndpoint: (payload: { workspaceId: string; url: string; events: string[] }) =>
       transport.requestControlPlaneJson<{
@@ -772,9 +772,9 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         '/webhooks/dispatch',
         { method: 'POST', body: JSON.stringify(payload) }
       ),
-    listWebhookDeliveries: () =>
+    listWebhookDeliveries: (workspaceId: string) =>
       transport.requestControlPlaneJson<{ deliveries: WebhookDeliveryDto[] }>(
-        '/webhooks/deliveries'
+        `/webhooks/deliveries?workspaceId=${encodeURIComponent(workspaceId)}`
       ),
     receiveInboundWebhook: (
       source: string,

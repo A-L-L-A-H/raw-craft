@@ -73,6 +73,29 @@ function buildPurposeMap(): Map<string, string> {
   return map;
 }
 
+interface ContractedRoute {
+  method: string;
+  path: string;
+  purpose?: string;
+}
+
+/**
+ * Every route the contract declares.
+ */
+function allContractedRouteGroups(): ContractedRoute[][] {
+  const contract = apiRoutesJson as unknown as Record<string, ContractedRoute[]>;
+  return [
+    contract.fastifyNativeRoutes ?? [],
+    contract.dataPlaneOrmAndWorkflowRoutes ?? [],
+    contract.rustComputeEndpoints ?? [],
+    contract.rustCoreServerRoutes ?? [],
+    contract.tsGatewayLocalMirrorControlPlane ?? [],
+    contract.localFirstSyncRoutes ?? [],
+    contract.computeBridgeAndAuditRoutes ?? [],
+    contract.forgeLoomWorkbenchRoutes ?? [],
+  ];
+}
+
 /**
  * Generates an OpenAPI 3.1.0 specification directly from the SSOT Zod route registry
  * (`FASTIFY_API_ZOD_CONTRACTS`) and `contracts/api-routes.json` with zero drift.
@@ -175,6 +198,75 @@ export function buildOpenApi31Document(options?: {
       paths[openApiPath] = {};
     }
     paths[openApiPath][methodLower] = operation;
+  }
+
+  // The routes the contract declares and the Zod registry does not hold.
+  //
+  // The document was made of the Zod registry alone — so the routes that
+  // have no schema of their own were not in it: the routes of the ORM,
+  // the routes of the workspaces, the endpoints of the compute sidecar
+  // and the routes of the core server. So a client that was made from
+  // the document could not call them, while the contract says they are
+  // there.
+  for (const group of allContractedRouteGroups()) {
+    for (const route of group) {
+      const key = `${route.method.toUpperCase()} ${route.path}`;
+      const openApiPath = toOpenApiPath(route.path);
+      const methodLower = route.method.toLowerCase();
+      if (paths[openApiPath]?.[methodLower]) {
+        // The Zod registry already described it, and its description is
+        // the fuller one.
+        continue;
+      }
+
+      const tag = inferRouteTag(route.path);
+      tagSet.add(tag);
+
+      const parameters: Array<Record<string, unknown>> = [];
+      for (const paramName of extractPathParams(route.path)) {
+        parameters.push({
+          name: paramName,
+          in: 'path',
+          required: true,
+          schema: { type: 'string', minLength: 1 },
+        });
+      }
+
+      const operation: Record<string, unknown> = {
+        operationId: `${methodLower}_${route.path
+          .replace(/^\/api\//, '')
+          .replace(/[^A-Za-z0-9]+/g, '_')
+          .replace(/^_|_$/g, '')}`,
+        summary: purposeMap.get(key) ?? `${route.method} ${route.path}`,
+        tags: [tag],
+        ...(parameters.length > 0 ? { parameters } : {}),
+        responses: {
+          '200': {
+            description: 'Contracted response',
+            content: { 'application/json': { schema: { type: 'object', additionalProperties: true } } },
+          },
+          '400': {
+            description: 'Request refused',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    error: { type: 'string' },
+                    code: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      };
+
+      if (!paths[openApiPath]) {
+        paths[openApiPath] = {};
+      }
+      paths[openApiPath][methodLower] = operation;
+    }
   }
 
   return {

@@ -27,6 +27,15 @@ interface SplitDiffRow {
 }
 
 interface BatchEditDraft {
+  /**
+   * The identity of the draft.
+   *
+   * The list is keyed by the number of the draft — so when one draft was
+   * removed, the one after it took its place, and the text that was typed
+   * into the one that was removed stayed on the screen in the one that
+   * took its place.
+   */
+  id: string;
   filePath: string;
   oldSnippet: string;
   newSnippet: string;
@@ -66,6 +75,7 @@ function buildSideBySideRows(beforeContent: string, afterContent: string): Split
 }
 
 const createEmptyDraft = (): BatchEditDraft => ({
+  id: `draft-${Math.random().toString(36).slice(2, 10)}`,
   filePath: '',
   oldSnippet: '',
   newSnippet: '',
@@ -319,7 +329,7 @@ export function SplitDiffTimeTravel({
             <div className="space-y-2.5">
               {draftEdits.map((draft, idx) => (
                 <div
-                  key={idx}
+                  key={draft.id}
                   className="border border-[var(--craft-hairline)] bg-[var(--craft-surface)] p-3 space-y-2 font-mono text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">

@@ -94,7 +94,8 @@ export const craftQueryKeys = {
     oidcJwks: () => ['craft', 'control-plane', 'oidc', 'jwks'] as const,
     webhooks: (workspaceId?: string) =>
       ['craft', 'control-plane', 'webhooks', workspaceId ?? 'all'] as const,
-    webhookDeliveries: () => ['craft', 'control-plane', 'webhooks', 'deliveries'] as const,
+    webhookDeliveries: (workspaceId: string) =>
+      ['craft', 'control-plane', 'webhooks', workspaceId, 'deliveries'] as const,
     dxSummary: () => ['craft', 'control-plane', 'dx', 'summary'] as const,
     brainStatus: () => ['craft', 'control-plane', 'brain', 'status'] as const,
     brainPull: () => ['craft', 'control-plane', 'brain', 'pull'] as const,

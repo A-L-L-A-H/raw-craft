@@ -253,8 +253,9 @@ export function WebhookHubPanel({
   });
 
   const deliveriesQuery = useQuery({
-    queryKey: craftQueryKeys.controlPlane.webhookDeliveries(),
-    queryFn: () => craftApi.listWebhookDeliveries(),
+    // The deliveries are of one workspace, so the list names it.
+    queryKey: craftQueryKeys.controlPlane.webhookDeliveries(workspaceId),
+    queryFn: () => craftApi.listWebhookDeliveries(workspaceId),
   });
 
   const registerMutation = useMutation({
@@ -293,7 +294,9 @@ export function WebhookHubPanel({
         },
       }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.webhookDeliveries() });
+      void queryClient.invalidateQueries({
+        queryKey: craftQueryKeys.controlPlane.webhookDeliveries(workspaceId),
+      });
       onNotify(`Dispatched HMAC-SHA256 signed event to ${res.deliveries.length} subscriber(s).`);
     },
     onError: (err: Error) => onNotify(`Dispatch failed: ${err.message}`),

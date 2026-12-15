@@ -291,7 +291,14 @@ export function registerSyncComputeRoutes(
     if (!caller || !['Admin', 'Director', 'SecOps'].includes(caller.role)) {
       return reply.code(403).send({ error: 'Audit chain requires Admin, Director, or SecOps role.' });
     }
-    const limit = Math.min(200, Math.max(1, Number(asQuery(req).limit ?? 100)));
+    // The limit is a number, and a limit that is not a number is the
+    // default one.
+    //
+    // It used to be passed as it was — so a limit of "abc" became a
+    // number that is not a number, and the request failed with a server
+    // error instead of answering with the default page.
+    const asked = Number(asQuery(req).limit ?? 100);
+    const limit = Number.isFinite(asked) ? Math.min(200, Math.max(1, asked)) : 100;
     return reply.send({ entries: store.listAuditEntries(limit) });
   });
 }

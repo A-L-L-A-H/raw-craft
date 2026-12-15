@@ -7,12 +7,34 @@
 
 export type CraftLocale = 'en' | 'id';
 
-export type ContinentId = 'operations' | 'commerce-revenue' | 'tech-systems';
+/**
+ * The continent of a world.
+ *
+ * The names are the ones the universe of the workspace uses — so a
+ * continent the contract names is a continent that exists.
+ */
+export type ContinentId = 'the-core' | 'the-business' | 'the-frontier';
 
-export type AuthRole = 'Admin' | 'Director' | 'Engineer' | 'Operator';
+/**
+ * The role of a person of the workspace.
+ *
+ * The role of the security is here — the rules of the access name it,
+ * and the policy of the world of the security lists it. It was left out
+ * — so a person whose role is the role of the security could not be
+ * represented by the shared type.
+ */
+export type AuthRole = 'Admin' | 'Director' | 'SecOps' | 'Engineer' | 'Operator';
 
 export type OrmSortDirection = 'asc' | 'desc';
 
+/**
+ * The type of a field of a record.
+ *
+ * The names are the ones the contract of the models uses — so a type
+ * that is here is a type a column can have. The two that were here
+ * named no column of any model, and the validator of the kernel knew
+ * nothing of them.
+ */
 export type OrmFieldType =
   | 'char'
   | 'text'
@@ -20,9 +42,7 @@ export type OrmFieldType =
   | 'currency'
   | 'boolean'
   | 'selection'
-  | 'world_ref'
-  | 'character_ref'
-  | 'avatar_ref';
+  | 'world_ref';
 
 export interface OrmSelectionOption {
   value: string;
