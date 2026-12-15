@@ -22,8 +22,20 @@ export interface ControlPlaneBridgeContext {
   edgeBridge: HybridEdgeSyncBridge;
   codingAgent: CodingAgentOrchestrator;
   swarmOrchestrator: SwarmDagOrchestrator;
-  sseClients: Set<ServerResponse>;
-  broadcastSse: (event: string, data: unknown) => void;
+  /**
+   * The subscribers of the stream of the changes.
+   *
+   * Every subscriber is held with the workspace it asked for, so a change
+   * of one workspace is only told to the subscribers of that workspace.
+   */
+  sseClients: Map<ServerResponse, string | undefined>;
+  /**
+   * Tells the subscribers about something that happened.
+   *
+   * The workspace is named when the thing happened in one, so a subscriber
+   * of another workspace is not told about it.
+   */
+  broadcastSse: (event: string, data: unknown, workspaceId?: string) => void;
   resolveCaller: (req: FastifyRequest) => BridgeCaller | null;
 }
 

@@ -117,7 +117,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         updated_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS local_first_sync_log (
-        mutation_id TEXT PRIMARY KEY,
+        mutation_id TEXT NOT NULL,
         workspace_id TEXT NOT NULL,
         model TEXT NOT NULL,
         record_id TEXT NOT NULL,
@@ -127,7 +127,20 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         rev INTEGER NOT NULL DEFAULT 1,
         device_id TEXT NOT NULL,
         outcome TEXT NOT NULL,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (workspace_id, mutation_id)
+      );
+      -- The sequence of the changes of the server.
+      --
+      -- The cursor of a pull used to be the clock of the client that made
+      -- the change, and a device that was offline can have a clock that is
+      -- older than the one the cursor holds. Its change was then behind the
+      -- cursor for ever, and no device ever received it.
+      --
+      -- The sequence is the order the server gave the changes in, so it
+      -- only ever grows.
+      CREATE TABLE IF NOT EXISTS local_first_sync_sequence (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT
       );
       CREATE TABLE IF NOT EXISTS local_first_sync_batches (
         batch_key TEXT PRIMARY KEY,
@@ -148,6 +161,20 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         created_at TEXT NOT NULL
       );
     `);
+
+    // The sequence of the changes is a column of the log of the changes.
+    //
+    // A database that was made before it existed has no such column, and
+    // `CREATE TABLE IF NOT EXISTS` does not add one — so the pull asked
+    // for a column that was not there and every pull failed.
+    const logColumns = this.db
+      .prepare('PRAGMA table_info("local_first_sync_log")')
+      .all() as Array<{ name: string }>;
+    if (logColumns.length > 0 && !logColumns.some((c) => c.name === 'seq')) {
+      this.db.exec(
+        'ALTER TABLE local_first_sync_log ADD COLUMN seq INTEGER NOT NULL DEFAULT 0'
+      );
+    }
 
     // A database that was made before the verdict of a delivery was
     // recorded has no such column, and `CREATE TABLE IF NOT EXISTS` does
@@ -518,6 +545,21 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
   }
 
   /**
+   * The next number of the sequence of the server.
+   *
+   * The number is what the cursor of a pull is made of. It only ever
+   * grows, so a change that arrives late — a device that was offline
+   * pushes a change whose clock is older than the one the cursor holds —
+   * is still behind the cursor and is still delivered.
+   */
+  private nextSequence(): number {
+    const row = this.db
+      .prepare('INSERT INTO local_first_sync_sequence (seq) VALUES (NULL)')
+      .run();
+    return Number(row.lastInsertRowid ?? 0);
+  }
+
+  /**
    * The answer of a batch that was pushed before.
    *
    * The protocol declares the header of the batch as the key of the
@@ -606,7 +648,13 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         .get(mut.workspaceId, mut.mutationId) as
         | { hlc: string; rev: number; outcome: string }
         | undefined;
-      if (already) {
+      // A mutation that was applied is not applied again.
+      //
+      // A mutation that was refused is not the same: it was never written,
+      // so it has to be tried again. It used to be refused as a repeat, so
+      // the client dropped it from its outbox on the next try — and the
+      // change was lost without ever having been written.
+      if (already?.outcome === 'applied') {
         results.push({
           mutationId: mut.mutationId,
           outcome: 'ignored_stale',
@@ -660,11 +708,19 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         }
       }
 
+      // The change is given the next number of the sequence of the server.
+      //
+      // The number is what the cursor of a pull is made of, so a change is
+      // never behind a cursor that was given before it — the clock of a
+      // client that was offline can be older than the one the cursor
+      // holds.
+      const seq = this.nextSequence();
+
       this.db
         .prepare(
           `INSERT OR IGNORE INTO local_first_sync_log
-           (mutation_id, workspace_id, model, record_id, op, values_json, hlc, rev, device_id, outcome, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           (mutation_id, workspace_id, model, record_id, op, values_json, hlc, rev, device_id, outcome, created_at, seq)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .run(
           mut.mutationId || `mut_${crypto.randomUUID()}`,
@@ -680,7 +736,8 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
           nextRev,
           mut.deviceId,
           outcome,
-          new Date().toISOString()
+          new Date().toISOString(),
+          seq
         );
 
       results.push({
@@ -695,7 +752,18 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       });
     }
 
-    const answer = { results, cursorHlc: this.hlc.tick() };
+    // The cursor of the answer is the number of the last change the
+    // server wrote.
+    //
+    // It used to be the clock of the server, which is in another clock
+    // than the changes of the clients — so a client that stored it and
+    // pulled with it received nothing at all.
+    const lastSeq = this.db
+      .prepare(
+        'SELECT COALESCE(MAX(seq), 0) AS seq FROM local_first_sync_log WHERE workspace_id = ?'
+      )
+      .get(mutations[0]?.workspaceId ?? 'ws-studio-zero') as { seq: number };
+    const answer = { results, cursorHlc: String(lastSeq?.seq ?? 0) };
     this.rememberBatch(
       batchId ?? '',
       mutations[0]?.workspaceId ?? 'ws-studio-zero',
@@ -830,29 +898,35 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     return Number(changed.changes ?? 0) > 0;
   }
 
-  pullLocalFirstDeltas(workspaceId: string, sinceHlc?: string, limit = 100) {
+  pullLocalFirstDeltas(workspaceId: string, sinceSeq?: string, limit = 100) {
     const safeLimit = Math.min(500, Math.max(1, limit));
 
-    // The cursor is part of the question the database answers.
+    // The cursor is the number of the last change the client received.
     //
-    // It used to be applied afterwards, so the limit counted the rows that
-    // were scanned and not the rows that were returned — and a client that
-    // had synced more mutations than the limit received nothing more, for
-    // ever.
+    // It used to be the clock of the client that made the change, and a
+    // device that was offline has a clock that can be older than the one
+    // the cursor holds — so its change was behind the cursor for ever and
+    // no device ever received it.
+    //
+    // The number the server gave the change only ever grows, so a change
+    // that arrives late is still delivered.
+    const after = sinceSeq ? Number(sinceSeq) : 0;
+    const hasCursor = Number.isFinite(after) && after > 0;
+
     const rows = (
-      sinceHlc
+      hasCursor
         ? this.db
             .prepare(
               `SELECT * FROM local_first_sync_log
-               WHERE workspace_id = ? AND outcome = 'applied' AND hlc > ?
-               ORDER BY hlc ASC LIMIT ?`
+               WHERE workspace_id = ? AND outcome = 'applied' AND seq > ?
+               ORDER BY seq ASC LIMIT ?`
             )
-            .all(workspaceId, sinceHlc, safeLimit)
+            .all(workspaceId, after, safeLimit)
         : this.db
             .prepare(
               `SELECT * FROM local_first_sync_log
                WHERE workspace_id = ? AND outcome = 'applied'
-               ORDER BY hlc ASC LIMIT ?`
+               ORDER BY seq ASC LIMIT ?`
             )
             .all(workspaceId, safeLimit)
     ) as Array<{
@@ -866,21 +940,12 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       rev: number;
       device_id: string;
       created_at: string;
+      seq: number;
     }>;
 
-    // The comparison is made again, because the text of a clock and the
-    // order of a clock are not always the same.
-    //
-    // The rows are compared the same way the database compares them, and
-    // they are ordered the same way too — so the cursor of the last delta
-    // is the last delta in that order. It used to be ordered by the text
-    // while the cursor was compared by the clock, so a delta could be
-    // left out of the stream and the cursor moved past it: the change
-    // made on another device never reached the client.
-    const ordered = [...rows].sort((a, b) => compareHlc(a.hlc, b.hlc));
-    const deltas = sinceHlc
-      ? ordered.filter((r) => compareHlc(r.hlc, sinceHlc) > 0)
-      : ordered;
+    // The changes are in the order the server gave them in, so the cursor
+    // of the last one is the last one in that order.
+    const deltas = rows;
 
     return {
       deltas: deltas.map((d) => ({
@@ -895,7 +960,15 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         deviceId: d.device_id,
         createdAt: d.created_at,
       })),
-      cursorHlc: deltas.length > 0 ? deltas[deltas.length - 1].hlc : sinceHlc ?? this.hlc.tick(),
+      // The cursor is the number of the last change that was delivered.
+      //
+      // It used to be the clock of the client that made it, and the clock
+      // of a device that was offline can be older than the one the cursor
+      // holds — so its change was never delivered to anybody.
+      cursorHlc:
+        deltas.length > 0
+          ? String(deltas[deltas.length - 1].seq)
+          : sinceSeq ?? '0',
     };
   }
 

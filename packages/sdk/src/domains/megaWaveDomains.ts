@@ -136,9 +136,16 @@ export function createMegaWaveDomains(transport: CraftTransport) {
         method: 'POST',
         body: JSON.stringify({ mutations }),
       }),
-    pull: (workspaceId = 'ws-studio-zero', sinceHlc?: string, limit = 100) => {
+    /**
+     * Reads the changes of a workspace that the client has not seen yet.
+     *
+     * The cursor is the number the server gave the last change, so a
+     * change that arrives late — a device that was offline pushes it — is
+     * still delivered.
+     */
+    pull: (workspaceId = 'ws-studio-zero', sinceSeq?: string, limit = 100) => {
       const qs = new URLSearchParams({ workspaceId, limit: String(limit) });
-      if (sinceHlc) qs.set('sinceHlc', sinceHlc);
+      if (sinceSeq) qs.set('sinceSeq', sinceSeq);
       return transport.requestJson<SyncPullResultDto>(`/api/sync/pull?${qs.toString()}`);
     },
   };
