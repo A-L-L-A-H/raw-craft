@@ -234,7 +234,13 @@ export async function registerDataPlaneRoutes(
       status: 'connected',
       workspaceId: workspaceFilter ?? 'all',
       subscribers: craftEventBus.getSubscriberCount() + 1,
-      recentEvents: craftEventBus.getRecent(10),
+      // The events that are sent are the events of the workspace the
+      // subscriber asked for.
+      //
+      // Every event was sent before, so a subscriber of one workspace saw
+      // the events of another — and with them the summary of what happened
+      // in it.
+      recentEvents: craftEventBus.getRecent(10, workspaceFilter),
       timestamp: new Date().toISOString(),
     });
 
