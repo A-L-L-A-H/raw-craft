@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { canRoleAccessWorld } from '../../packages/kernel/src/rbac.ts';
 import { CraftComputeBridge } from '../../packages/compute-bridge/src/index.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const EDGE_WORKER = path.join(ROOT, 'apps', 'edge-cloudflare', 'src', 'worker.ts');
 
 /**
  * The role is compared without regard to its case.
@@ -64,6 +66,24 @@ test('The names of the worlds are ordered by their bytes', async () => {
     result.scores.map((score) => score.worldSlug),
     ['Beta', 'Zeta', 'alpha'],
     'the order is the order of the bytes, the way the Rust engine orders it'
+  );
+});
+
+/**
+ * The number that is reported is the number that was written.
+ *
+ * The parser counted every span of the payload, while the store holds a
+ * bounded number of them — so a payload of more spans than the store
+ * holds was reported as accepted, and the spans that did not fit were
+ * dropped without a word.
+ */
+test('The number that is reported is the number that was written', () => {
+  const source = fs.readFileSync(EDGE_WORKER, 'utf8');
+
+  assert.match(
+    source,
+    /acceptedSpans: spans\.length/,
+    'the number that is reported is the number of the spans that were written'
   );
 });
 

@@ -294,7 +294,11 @@ export class CodingAgentOrchestrator {
       model: CODING_AGENT_MODEL,
       geminiConfigured: this.isGeminiConfigured(),
       providers,
-      workspaceRoot: this.sandbox.workspaceRoot,
+      // The path of the workspace is not here.
+      //
+      // It is the path of the machine — it carries the name of the user
+      // and the shape of the folders — and the snapshot is served to
+      // anybody who asks for it.
       tools: Object.keys(TOOL_SPECS),
       allowlistedChecks: this.sandbox.listAllowlistedChecks(),
       subAgents: Object.values(SUB_AGENT_REGISTRY).map((s) => ({
@@ -928,7 +932,34 @@ export class CodingAgentOrchestrator {
       if (!patch) continue;
       if (patch.status === 'applied') {
         const { absPath } = this.sandbox.resolveSafePath(patch.filePath);
-        if (patch.beforeContent === '' && patch.oldSnippet === '') {
+
+        // The rollback is refused when the file says something else than
+        // what the patch left there.
+        //
+        // It used to be written over whatever was there — so the work a
+        // person did after the patch was applied was lost without a word.
+        // The rollback of one patch refused it; the rollback of the batch
+        // did not.
+        if (fs.existsSync(absPath)) {
+          const liveContent = fs.readFileSync(absPath, 'utf8');
+          const liveHash = crypto.createHash('sha256').update(liveContent).digest('hex').slice(0, 16);
+          const expectedHash = crypto
+            .createHash('sha256')
+            .update(patch.afterContent ?? '')
+            .digest('hex')
+            .slice(0, 16);
+          if (liveHash !== expectedHash) {
+            throw new Error(
+              `The file '${patch.filePath}' changed after the patch was applied, so the rollback was refused.`
+            );
+          }
+        }
+
+        // Whether the file was there before the patch is remembered, so a
+        // rollback of a file that was empty leaves it empty instead of
+        // removing it.
+        const existedBefore = patch.fileExistedBefore ?? true;
+        if (!existedBefore) {
           if (fs.existsSync(absPath)) fs.unlinkSync(absPath);
         } else {
           fs.mkdirSync(path.dirname(absPath), { recursive: true });

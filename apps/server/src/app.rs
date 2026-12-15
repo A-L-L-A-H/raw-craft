@@ -136,6 +136,17 @@ impl Hooks for App {
             .await
             .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
 
+        // The contracts that are embedded here are the ones the manifest
+        // describes.
+        //
+        // The check was never made on this side — the Go control plane
+        // makes it, and the two planes read the same contracts. So a
+        // contract that had drifted was noticed by one plane and not by
+        // the other, and the core server went on answering from a
+        // contract that was not the one of the workspace.
+        craft_contracts::verify_bundle_integrity()
+            .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
+
         // The deadlines that were written in the old form are converted
         // here, when the server boots.
         //

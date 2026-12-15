@@ -207,12 +207,25 @@ test('Zod Gate 3: Live Fastify GET responses validate 100% against TypeScript Zo
       { routeKey: 'GET /api/compute/status', url: '/api/compute/status' },
       { routeKey: 'GET /api/desktop/harness', url: '/api/desktop/harness' },
       { routeKey: 'GET /api/audit/chain', url: '/api/audit/chain', auth: true },
-      { routeKey: 'GET /api/control-plane/agent/status', url: '/api/control-plane/agent/status' },
+      {
+        routeKey: 'GET /api/control-plane/agent/status',
+        url: '/api/control-plane/agent/status',
+        // The status carries the patches that are staged and the
+        // sessions, so the route asks the caller who it is.
+        auth: true,
+      },
       {
         routeKey: 'GET /api/control-plane/agent/pipelines',
         url: '/api/control-plane/agent/pipelines',
+        // The pipelines are the state of the workspace.
+        auth: true,
       },
-      { routeKey: 'GET /api/control-plane/agent/batches', url: '/api/control-plane/agent/batches' },
+      {
+        routeKey: 'GET /api/control-plane/agent/batches',
+        url: '/api/control-plane/agent/batches',
+        // The batches carry the diffs that were staged.
+        auth: true,
+      },
       {
         routeKey: 'GET /api/control-plane/explorer/tree',
         url: '/api/control-plane/explorer/tree?dir=contracts',
@@ -223,8 +236,18 @@ test('Zod Gate 3: Live Fastify GET responses validate 100% against TypeScript Zo
         url: '/api/control-plane/explorer/grep?q=fastify&dir=apps/api/src',
         auth: true,
       },
-      { routeKey: 'GET /api/control-plane/mcp/servers', url: '/api/control-plane/mcp/servers' },
-      { routeKey: 'GET /api/control-plane/skills', url: '/api/control-plane/skills' },
+      {
+        routeKey: 'GET /api/control-plane/mcp/servers',
+        url: '/api/control-plane/mcp/servers',
+        // The servers carry the addresses the agent talks to.
+        auth: true,
+      },
+      {
+        routeKey: 'GET /api/control-plane/skills',
+        url: '/api/control-plane/skills',
+        // The skills carry the instructions the agent follows.
+        auth: true,
+      },
       {
         routeKey: 'GET /api/control-plane/cartridges/catalog',
         url: '/api/control-plane/cartridges/catalog',
@@ -243,9 +266,20 @@ test('Zod Gate 3: Live Fastify GET responses validate 100% against TypeScript Zo
         url: '/api/control-plane/snapshot/export',
         auth: true,
       },
-      { routeKey: 'GET /api/control-plane/brain/dag', url: '/api/control-plane/brain/dag' },
+      {
+        routeKey: 'GET /api/control-plane/brain/dag',
+        url: '/api/control-plane/brain/dag',
+        // The graph of the brain is the state of the workspace, so the
+        // route asks the caller who it is.
+        auth: true,
+      },
       { routeKey: 'GET /api/control-plane/doctor', url: '/api/control-plane/doctor' },
-      { routeKey: 'GET /api/control-plane/agent/evals', url: '/api/control-plane/agent/evals' },
+      {
+        routeKey: 'GET /api/control-plane/agent/evals',
+        url: '/api/control-plane/agent/evals',
+        // The runs and the replays are the state of the workspace.
+        auth: true,
+      },
     ];
 
     for (const probe of getProbes) {

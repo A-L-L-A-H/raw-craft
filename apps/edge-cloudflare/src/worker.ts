@@ -683,7 +683,13 @@ export default {
         const parsed = parserEngine.ingestOtlpTraces(body);
         const spans = tempMem.listOtelSpans();
         if (spans.length > 0) await d1Store.saveOtelSpans(spans);
-        return json(parsed, 202);
+        // The number that is reported is the number that was written.
+        //
+        // The parser counted every span of the payload, while the store
+        // holds a bounded number of them — so a payload of more spans
+        // than the store holds was reported as accepted, and the spans
+        // that did not fit were dropped without a word.
+        return json({ acceptedSpans: spans.length }, 202);
       }
 
       if (request.method === 'POST' && url.pathname === '/v1/metrics') {

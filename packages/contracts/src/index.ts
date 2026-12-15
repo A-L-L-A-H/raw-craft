@@ -22,6 +22,9 @@ export const ENV_SCHEMA_CONTRACT = envSchemaJson;
 export const DESIGN_TOKENS_CONTRACT = designTokensJson;
 export const SCHEMA_VERSION_CONTRACT = schemaVersionJson;
 
+export { SKILL_CATEGORIES, type SkillCategory } from './skillCategories.ts';
+
+
 export {
   FASTIFY_API_ZOD_CONTRACTS,
   getFastifyZodContract,
