@@ -1003,8 +1003,10 @@ dependencies = [
 name = "craft-contracts"
 version = "4.0.0"
 dependencies = [
+ "hex",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "thiserror 2.0.21",
 ]
 
