@@ -70,8 +70,27 @@ impl Hooks for App {
             .await
             .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
 
+        // The tables of the accounts are the server's own, so the server
+        // creates them itself.
+        //
+        // They were only created by the command that seeds the demo
+        // operators, so a server that was started normally had no table
+        // of accounts at all — and every route of the accounts answered
+        // with a server error.
+        crate::db::seed::ensure_auth_tables(&ctx.db)
+            .await
+            .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
+
         let engine = crate::db::orm::OrmEngine::new(ctx.db.clone());
         crate::db::seed_models::seed_model_records(&engine)
+            .await
+            .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
+
+        // The demo operators are written, so the routes that read them
+        // have something to read. They used to be written only by the
+        // command that seeds them, so a server that was started normally
+        // offered a sign-in that could not succeed.
+        crate::db::seed::seed_demo_operators(&ctx.db)
             .await
             .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
 
