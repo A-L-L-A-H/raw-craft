@@ -59,14 +59,19 @@ pub async fn orm_search(
         .ok()
         .and_then(|model| model.world_slug.clone());
     if let Some(world) = world_slug.as_deref() {
-        let caller = resolve_caller(&ctx.db, &headers).await;
-        let role = caller
-            .as_ref()
-            .map(|caller| caller.role.as_str())
-            .unwrap_or("Operator");
-        let decision = craft_rbac::evaluate_access(role, world, craft_rbac::AccessMode::Read);
-        if !decision.allowed {
-            return Ok(refuse_world_read(role, world, &decision));
+        // The workspace of one operator on one machine has no role to
+        // check, and the operator may read every world of it. The data
+        // plane lets that operator read every world too.
+        if !crate::controllers::gate::is_solo_local() {
+            let caller = resolve_caller(&ctx.db, &headers).await;
+            let role = caller
+                .as_ref()
+                .map(|caller| caller.role.as_str())
+                .unwrap_or("Operator");
+            let decision = craft_rbac::evaluate_access(role, world, craft_rbac::AccessMode::Read);
+            if !decision.allowed {
+                return Ok(refuse_world_read(role, world, &decision));
+            }
         }
     }
 

@@ -67,7 +67,20 @@ const PRIVILEGED_WORLDS: Record<string, { rationale: string; authorityOwner: str
 
 const RESTRICTED_WORLDS: Record<
   string,
-  { rationale: string; authorityOwner: string; allowEngineerWrite?: boolean }
+  {
+    rationale: string;
+    authorityOwner: string;
+    allowEngineerWrite?: boolean;
+    /**
+     * The roles of the security operations team.
+     *
+     * The security operations team watches the security of the workspace,
+     * so it may read and change the worlds that hold the security of it —
+     * and nothing else. It has no business in the worlds that hold the
+     * money or the contracts of the company.
+     */
+    allowSecOps?: boolean;
+  }
 > = {
   'general-ledger': {
     rationale: 'Authoritative chart of accounts and period-close double-entry journal postings.',
@@ -87,22 +100,26 @@ const RESTRICTED_WORLDS: Record<
   },
   'risk-bastion': {
     rationale: 'Enterprise GRC control frameworks (SOC 2, ISO 27001), risk registers, and audit evidence.',
-    authorityOwner: 'GRC & Compliance Authority (Admin / Director)',
+    authorityOwner: 'GRC & Compliance Authority (Admin / Director / SecOps)',
+    allowSecOps: true,
   },
   'secops-watch': {
     rationale: 'SIEM incident response, vulnerability triage, and active containment playbooks.',
-    authorityOwner: 'Security Operations (Admin / Director / Engineer)',
+    authorityOwner: 'Security Operations (Admin / Director / Engineer / SecOps)',
     allowEngineerWrite: true,
+    allowSecOps: true,
   },
   'guardian-citadel': {
     rationale: 'Primary Security & Governance OS defining organization-wide access and risk controls.',
-    authorityOwner: 'Security Authority (Admin / Director / Engineer)',
+    authorityOwner: 'Security Authority (Admin / Director / Engineer / SecOps)',
     allowEngineerWrite: true,
+    allowSecOps: true,
   },
   'guardrail-gate': {
     rationale: 'Human-in-the-loop approval policies and execution budgets for autonomous agents.',
-    authorityOwner: 'AI Governance & Engineering (Admin / Director / Engineer)',
+    authorityOwner: 'AI Governance & Engineering (Admin / Director / Engineer / SecOps)',
     allowEngineerWrite: true,
+    allowSecOps: true,
   },
   'contract-chambers': {
     rationale: 'Executed MSAs, DPAs, redline negotiation history, and legal obligation tracking.',
@@ -121,6 +138,20 @@ const RESTRICTED_WORLDS: Record<
 const ALL_ROLES: readonly AuthRole[] = ['Admin', 'Director', 'Engineer', 'Operator'];
 const LEADERSHIP_ROLES: readonly AuthRole[] = ['Admin', 'Director'];
 const TECH_LEAD_ROLES: readonly AuthRole[] = ['Admin', 'Director', 'Engineer'];
+/**
+ * The roles of the security operations team.
+ *
+ * The role is in the contract of the access rules, so it is a role of the
+ * workspace — but it was in no list of any world, so the security
+ * operations team could read no world at all: not even the watchtower it
+ * is there to watch.
+ */
+const SECOPS_ROLES: readonly AuthRole[] = ['Admin', 'Director', 'SecOps'];
+/**
+ * The roles that may read and change the worlds of the security of the
+ * workspace.
+ */
+const SECURITY_ROLES: readonly AuthRole[] = ['Admin', 'Director', 'Engineer', 'SecOps'];
 
 export function getWorldAccessPolicy(worldSlug: string): WorldAccessPolicy {
   const priv = PRIVILEGED_WORLDS[worldSlug];
@@ -137,11 +168,12 @@ export function getWorldAccessPolicy(worldSlug: string): WorldAccessPolicy {
 
   const rest = RESTRICTED_WORLDS[worldSlug];
   if (rest) {
+    const writeRoles = rest.allowEngineerWrite ? TECH_LEAD_ROLES : LEADERSHIP_ROLES;
     return {
       worldSlug,
       sensitivity: 'restricted',
-      allowedReadRoles: TECH_LEAD_ROLES,
-      allowedWriteRoles: rest.allowEngineerWrite ? TECH_LEAD_ROLES : LEADERSHIP_ROLES,
+      allowedReadRoles: rest.allowSecOps ? SECURITY_ROLES : TECH_LEAD_ROLES,
+      allowedWriteRoles: rest.allowSecOps ? SECURITY_ROLES : writeRoles,
       rationale: rest.rationale,
       authorityOwner: rest.authorityOwner,
     };

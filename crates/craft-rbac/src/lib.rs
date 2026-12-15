@@ -156,6 +156,46 @@ mod tests {
         assert_eq!(decision.sensitivity, "standard");
     }
 
+    /// The security operations team may watch the security of the workspace.
+    ///
+    /// The role was in the contract of the access rules, but it was in no
+    /// list of any world — so the team could read no world at all, not even
+    /// the watchtower it is there to watch.
+    #[test]
+    fn the_security_team_may_watch_the_security_of_the_workspace() {
+        for world in [
+            "secops-watch",
+            "guardian-citadel",
+            "guardrail-gate",
+            "risk-bastion",
+        ] {
+            assert!(
+                evaluate_access("SecOps", world, AccessMode::Read).allowed,
+                "the security team may read '{world}'"
+            );
+            assert!(
+                evaluate_access("SecOps", world, AccessMode::Write).allowed,
+                "the security team may change '{world}'"
+            );
+        }
+    }
+
+    /// The security team has no business in the worlds that hold the money
+    /// or the contracts of the company.
+    #[test]
+    fn the_security_team_may_not_touch_the_money_or_the_contracts() {
+        for world in ["treasury", "payroll-mint", "boardroom", "legal-hall"] {
+            assert!(
+                !evaluate_access("SecOps", world, AccessMode::Read).allowed,
+                "the security team may not read '{world}'"
+            );
+            assert!(
+                !evaluate_access("SecOps", world, AccessMode::Write).allowed,
+                "the security team may not change '{world}'"
+            );
+        }
+    }
+
     #[test]
     fn an_unlisted_world_is_an_open_standard_workspace() {
         assert!(evaluate_access("Admin", "not-a-world", AccessMode::Read).allowed);

@@ -200,6 +200,14 @@
       "required": false,
       "default": "report",
       "description": "How a response contract drift is handled: 'off' disables the check, 'report' logs it, 'enforce' fails the response."
+    },
+    {
+      "key": "CRAFT_IDENTITY_MODE",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "solo-local",
+      "description": "The identity mode of the workspace: 'solo-local' lets the one operator of the machine change the workspace without signing in, 'auth-plugin' asks every write for a session. The Rust core server reads it, so both planes answer the same way."
     }
   ]
 }
