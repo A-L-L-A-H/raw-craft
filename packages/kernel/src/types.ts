@@ -304,7 +304,16 @@ export interface AuthUserRecord {
   id: string;
   email: string;
   name: string;
-  role: 'Admin' | 'Director' | 'Engineer' | 'Operator';
+  /**
+   * The role of the operator.
+   *
+   * The role of the security operations team is one of them: the contract
+   * of the access rules declares it, and the routes that only the security
+   * operations team may call — the audit chain, the webhooks of the edge —
+   * check for it. It was missing from the list, so a caller whose role
+   * came from the identity provider was a caller the types did not know.
+   */
+  role: 'Admin' | 'Director' | 'SecOps' | 'Engineer' | 'Operator';
   title: string;
   department: string;
   homeWorldSlug: WorldSlug;

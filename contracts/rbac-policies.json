@@ -358,15 +358,17 @@
       "allowedReadRoles": [
         "Admin",
         "Director",
-        "Engineer"
+        "Engineer",
+        "SecOps"
       ],
       "allowedWriteRoles": [
         "Admin",
         "Director",
-        "Engineer"
+        "Engineer",
+        "SecOps"
       ],
       "rationale": "Primary Security & Governance OS defining organization-wide access and risk controls.",
-      "authorityOwner": "Security Authority (Admin / Director / Engineer)"
+      "authorityOwner": "Security Authority (Admin / Director / Engineer / SecOps)"
     },
     {
       "worldSlug": "cloudworks",
@@ -705,15 +707,17 @@
       "allowedReadRoles": [
         "Admin",
         "Director",
-        "Engineer"
+        "Engineer",
+        "SecOps"
       ],
       "allowedWriteRoles": [
         "Admin",
         "Director",
-        "Engineer"
+        "Engineer",
+        "SecOps"
       ],
       "rationale": "Human-in-the-loop approval policies and execution budgets for autonomous agents.",
-      "authorityOwner": "AI Governance & Engineering (Admin / Director / Engineer)"
+      "authorityOwner": "AI Governance & Engineering (Admin / Director / Engineer / SecOps)"
     },
     {
       "worldSlug": "sandbox-loft",
@@ -1456,14 +1460,17 @@
       "allowedReadRoles": [
         "Admin",
         "Director",
-        "Engineer"
+        "Engineer",
+        "SecOps"
       ],
       "allowedWriteRoles": [
         "Admin",
-        "Director"
+        "Director",
+        "Engineer",
+        "SecOps"
       ],
       "rationale": "Enterprise GRC control frameworks (SOC 2, ISO 27001), risk registers, and audit evidence.",
-      "authorityOwner": "GRC & Compliance Authority (Admin / Director)"
+      "authorityOwner": "GRC & Compliance Authority (Admin / Director / SecOps)"
     },
     {
       "worldSlug": "secops-watch",
@@ -1471,15 +1478,17 @@
       "allowedReadRoles": [
         "Admin",
         "Director",
-        "Engineer"
+        "Engineer",
+        "SecOps"
       ],
       "allowedWriteRoles": [
         "Admin",
         "Director",
-        "Engineer"
+        "Engineer",
+        "SecOps"
       ],
       "rationale": "SIEM incident response, vulnerability triage, and active containment playbooks.",
-      "authorityOwner": "Security Operations (Admin / Director / Engineer)"
+      "authorityOwner": "Security Operations (Admin / Director / Engineer / SecOps)"
     },
     {
       "worldSlug": "compute-grid",
