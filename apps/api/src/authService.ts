@@ -42,6 +42,31 @@ function verifyPassword(password: string, stored: string): boolean {
   return crypto.timingSafeEqual(derived, storedBuf);
 }
 
+/**
+ * The deadline of a session, as a number of milliseconds.
+ *
+ * A deadline that cannot be read is zero, so the session it belongs to has
+ * passed and is refused.
+ */
+function parseDeadline(raw: string): number {
+  const trimmed = raw.trim();
+
+  // A number of milliseconds, however many digits it has.
+  if (/^\d+$/.test(trimmed)) {
+    const value = Number(trimmed);
+    if (!Number.isFinite(value) || value < 0) return 0;
+    // A number that small is before the year two thousand and one, in
+    // either reading — so the session it belongs to has passed, and it is
+    // refused.
+    if (value < 1_000_000_000_000) return 0;
+    return value;
+  }
+
+  // A date and a time, in the forms a date is written in.
+  const parsed = Date.parse(trimmed);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 function toAuthUser(row: RawUserRow): AuthUserRecord {
   return {
     id: row.id,
@@ -139,20 +164,32 @@ export class CraftAuthService {
       )
       .run(String(Date.now() + CraftAuthService.SESSION_TTL_MS));
 
-    // The deadline used to be a date and a time written as text, and it is
-    // a number of milliseconds now. The rows that hold the old form are
-    // converted, so a session that was written before the change is still
-    // read the same way.
+    // The deadline is a number of milliseconds now, and it used to be a
+    // date and a time written as text.
+    //
+    // Every row that does not hold the new form is converted, so a session
+    // that was written before the change is read the same way — and it is
+    // refused when it has passed.
+    //
+    // Only the dates that begin with a "T" were converted, so a deadline
+    // that held a number of fewer digits — or that held nothing a date
+    // could be read from — survived. The comparison was made on the text,
+    // and a number of twelve digits comes after a number of thirteen, so
+    // a session that had expired in the year 2000 was accepted for
+    // another eleven hours.
     const legacy = this.db
       .prepare(
         `SELECT "token", "expires_at" FROM "craft_sessions"
-         WHERE "expires_at" IS NOT NULL AND "expires_at" != '' AND "expires_at" LIKE '____-__-__T%'`
+         WHERE "expires_at" IS NOT NULL AND "expires_at" != ''`
       )
       .all() as Array<{ token: string; expires_at: string }>;
 
     for (const row of legacy) {
-      const parsed = Date.parse(row.expires_at);
-      if (Number.isNaN(parsed)) continue;
+      const raw = row.expires_at.trim();
+      // The form that is already right is left alone.
+      if (/^\d{13}$/.test(raw)) continue;
+
+      const parsed = parseDeadline(raw);
       this.db
         .prepare('UPDATE "craft_sessions" SET "expires_at" = ? WHERE "token" = ?')
         .run(String(parsed), row.token);
@@ -443,9 +480,15 @@ export class CraftAuthService {
     sessions: AuthSessionSummary[];
   } | null {
     if (!token) return null;
+    // The deadline is compared as a number.
+    //
+    // It used to be compared as text, and a number of twelve digits comes
+    // after a number of thirteen — so a session that had expired was
+    // accepted for another eleven hours.
     const sess = this.db
       .prepare(
-        'SELECT "user_id", "expires_at" FROM "craft_sessions" WHERE "token" = ? AND "expires_at" > ?'
+        `SELECT "user_id", "expires_at" FROM "craft_sessions"
+         WHERE "token" = ? AND CAST("expires_at" AS INTEGER) > CAST(? AS INTEGER)`
       )
       .get(token, String(Date.now())) as
       | { user_id: string; expires_at: string }
@@ -461,7 +504,7 @@ export class CraftAuthService {
       .prepare(
         `SELECT "token", "device_label", "created_at"
          FROM "craft_sessions"
-         WHERE "user_id" = ? AND "expires_at" > ?
+         WHERE "user_id" = ? AND CAST("expires_at" AS INTEGER) > CAST(? AS INTEGER)
          ORDER BY "created_at" DESC LIMIT 8`
       )
       .all(userRow.id, String(Date.now())) as Array<{

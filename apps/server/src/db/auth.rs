@@ -6,7 +6,7 @@
 
 use sea_orm::entity::prelude::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter};
 use sea_orm::DatabaseConnection;
-use sea_orm::{QueryOrder, QuerySelect};
+use sea_orm::{ConnectionTrait, QueryOrder, QuerySelect, Statement};
 use serde::Serialize;
 
 use crate::db::entities::craft_sessions::Entity as CraftSessions;
@@ -128,6 +128,79 @@ pub async fn issue_session(
     Ok(token)
 }
 
+/// Converts the deadlines that were written as a date and a time.
+///
+/// The deadline is a number of milliseconds now, and it used to be a date
+/// and a time written as text. The rows that hold the old form are
+/// converted, so a session that was written before the change is read the
+/// same way — and it is refused when it has passed, which it was not
+/// before: the comparison was made on the text, and a date that begins
+/// with a two came after a number that begins with a one.
+pub async fn normalize_session_deadlines(db: &DatabaseConnection) -> Result<usize, AuthError> {
+    let rows = db
+        .query_all(Statement::from_string(
+            db.get_database_backend(),
+            "SELECT \"token\", \"expires_at\" FROM \"craft_sessions\" WHERE \"expires_at\" IS NOT NULL AND \"expires_at\" != ''"
+                .to_string(),
+        ))
+        .await
+        .map_err(|_| AuthError::InvalidSession)?;
+
+    let mut converted = 0usize;
+    for row in rows {
+        let token: Option<String> = row.try_get_by("token").ok().flatten();
+        let raw: Option<String> = row.try_get_by("expires_at").ok().flatten();
+        let (Some(token), Some(raw)) = (token, raw) else {
+            continue;
+        };
+        let trimmed = raw.trim();
+        // The form that is already right is left alone.
+        if trimmed.len() == 13 && trimmed.bytes().all(|b| b.is_ascii_digit()) {
+            continue;
+        }
+        let millis = parse_deadline(trimmed);
+        db.execute(Statement::from_string(
+            db.get_database_backend(),
+            format!(
+                "UPDATE \"craft_sessions\" SET \"expires_at\" = '{millis}' WHERE \"token\" = '{}'",
+                token.replace('\'', "''")
+            ),
+        ))
+        .await
+        .map_err(|_| AuthError::InvalidSession)?;
+        converted += 1;
+    }
+    Ok(converted)
+}
+
+/// The deadline of a session, as a number of milliseconds.
+///
+/// A deadline that cannot be read is zero, so the session it belongs to has
+/// passed and is refused.
+fn parse_deadline(raw: &str) -> i64 {
+    let trimmed = raw.trim();
+
+    // A number of milliseconds, however many digits it has.
+    if !trimmed.is_empty() && trimmed.bytes().all(|b| b.is_ascii_digit()) {
+        let Ok(value) = trimmed.parse::<i64>() else {
+            return 0;
+        };
+        // A number that small is before the year two thousand and one, in
+        // either reading — so the session it belongs to has passed, and it
+        // is refused.
+        if value < 1_000_000_000_000 {
+            return 0;
+        }
+        return value;
+    }
+
+    // A date and a time, in the forms a date is written in.
+    match chrono::DateTime::parse_from_rfc3339(trimmed) {
+        Ok(parsed) => parsed.timestamp_millis(),
+        Err(_) => 0,
+    }
+}
+
 /// Reads the session a token refers to.
 ///
 /// A token that is unknown, expired or revoked resolves to nothing.
@@ -135,12 +208,33 @@ pub async fn read_session(
     db: &DatabaseConnection,
     token: &str,
 ) -> Result<Option<(String, String)>, AuthError> {
+    // The deadline is read the way it is written, so a session that was
+    // written before the change is refused when it has passed.
+    normalize_session_deadlines(db).await?;
     let now = now_millis().to_string();
-    let session = CraftSessions::find_by_id(token.to_string())
-        .filter(<CraftSessions as EntityTrait>::Column::ExpiresAt.gt(now))
-        .one(db)
+    // The deadline is compared as a number.
+    //
+    // It used to be compared as text, and a number of twelve digits comes
+    // after a number of thirteen — so a session that had expired was
+    // accepted for another eleven hours.
+    let session = db
+        .query_one(Statement::from_string(
+            db.get_database_backend(),
+            format!(
+                "SELECT \"token\" FROM \"craft_sessions\" WHERE \"token\" = '{}' AND CAST(\"expires_at\" AS INTEGER) > CAST({now} AS INTEGER)",
+                token.replace('\'', "''")
+            ),
+        ))
         .await
         .map_err(|_| AuthError::InvalidSession)?;
+
+    let session = match session {
+        Some(_) => CraftSessions::find_by_id(token.to_string())
+            .one(db)
+            .await
+            .map_err(|_| AuthError::InvalidSession)?,
+        None => None,
+    };
 
     Ok(session.map(|s| (s.user_id, s.token)))
 }
@@ -308,6 +402,101 @@ fn now_millis() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use sea_orm::Database;
+
+    /// A session whose deadline was written as a date and a time is
+    /// refused when it has passed.
+    ///
+    /// The deadline was compared as text, so a date that begins with a two
+    /// came after a number that begins with a one — and a session that had
+    /// passed an hour ago was accepted for another eleven hours.
+    #[tokio::test]
+    async fn a_session_that_has_passed_is_refused() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        connection
+            .execute(Statement::from_string(
+                connection.get_database_backend(),
+                "CREATE TABLE IF NOT EXISTS \"craft_sessions\" (
+                    \"token\" TEXT PRIMARY KEY,
+                    \"user_id\" TEXT NOT NULL,
+                    \"device_label\" TEXT NOT NULL DEFAULT 'Web Session',
+                    \"created_at\" TEXT NOT NULL,
+                    \"expires_at\" TEXT NOT NULL
+                )"
+                .to_string(),
+            ))
+            .await
+            .expect("the table is made");
+
+        // A deadline of an hour ago, written the old way.
+        let past = chrono::Utc::now() - chrono::Duration::hours(1);
+        connection
+            .execute(Statement::from_string(
+                connection.get_database_backend(),
+                format!(
+                    "INSERT INTO \"craft_sessions\" (\"token\", \"user_id\", \"device_label\", \"created_at\", \"expires_at\") VALUES ('tok-past', 'u1', 'D', 'now', '{}')",
+                    past.to_rfc3339()
+                ),
+            ))
+            .await
+            .expect("the session is written");
+
+        let read = read_session(&connection, "tok-past")
+            .await
+            .expect("the session is read");
+        assert!(
+            read.is_none(),
+            "a session that has passed is refused, whatever shape its deadline has"
+        );
+    }
+
+    /// A session whose deadline is still ahead is accepted.
+    #[tokio::test]
+    async fn a_session_that_is_still_good_is_accepted() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        connection
+            .execute(Statement::from_string(
+                connection.get_database_backend(),
+                "CREATE TABLE IF NOT EXISTS \"craft_sessions\" (
+                    \"token\" TEXT PRIMARY KEY,
+                    \"user_id\" TEXT NOT NULL,
+                    \"device_label\" TEXT NOT NULL DEFAULT 'Web Session',
+                    \"created_at\" TEXT NOT NULL,
+                    \"expires_at\" TEXT NOT NULL
+                )"
+                .to_string(),
+            ))
+            .await
+            .expect("the table is made");
+
+        let future = chrono::Utc::now() + chrono::Duration::hours(1);
+        connection
+            .execute(Statement::from_string(
+                connection.get_database_backend(),
+                format!(
+                    "INSERT INTO \"craft_sessions\" (\"token\", \"user_id\", \"device_label\", \"created_at\", \"expires_at\") VALUES ('tok-good', 'u1', 'D', 'now', '{}')",
+                    future.to_rfc3339()
+                ),
+            ))
+            .await
+            .expect("the session is written");
+
+        let read = read_session(&connection, "tok-good")
+            .await
+            .expect("the session is read");
+        assert!(read.is_some(), "a session that is still good is accepted");
+    }
 }
 
 #[cfg(test)]
