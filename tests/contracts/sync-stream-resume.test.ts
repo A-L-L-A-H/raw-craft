@@ -26,11 +26,36 @@ const HOOK = path.join(ROOT, 'apps', 'web', 'src', 'app', 'hooks', 'useCraftReal
 test('The frame of the changes carries the changes themselves', () => {
   const source = fs.readFileSync(ROUTE, 'utf8');
 
-  assert.match(source, /deltas: applied\.map\(/, 'the frame carries the changes');
+  assert.match(
+    source,
+    /deltas: ofThisWorkspace\.map\(/,
+    'the frame carries the changes'
+  );
   assert.match(
     source,
     /recordId: mutation\.recordId/,
     'and the record each change is about'
+  );
+});
+
+/**
+ * The frame carries the changes of one workspace only.
+ *
+ * It carried every change of the batch — so a subscriber of one workspace
+ * was handed the values of another workspace's records.
+ */
+test('The frame carries the changes of one workspace only', () => {
+  const source = fs.readFileSync(ROUTE, 'utf8');
+
+  assert.match(
+    source,
+    /const ofThisWorkspace = applied\.filter\([\s\S]*?mutation\.workspaceId === workspaceId/,
+    'the changes of the frame are of the workspace it names'
+  );
+  assert.match(
+    source,
+    /count: ofThisWorkspace\.length/,
+    'and the count is of those changes'
   );
 });
 
