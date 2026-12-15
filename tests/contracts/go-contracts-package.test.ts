@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -30,6 +31,42 @@ test('The shared Go package can be built', () => {
   assert.ok(
     fs.readdirSync(bundle).some((file) => file.endsWith('.json')),
     'and it holds the contracts'
+  );
+});
+
+/**
+ * The package is built, not only looked at.
+ *
+ * The gate only read the module file and the folder, so a package that
+ * could not be compiled passed — while its manifest promised the
+ * contracts of the workspace.
+ */
+test('The shared Go package really builds', () => {
+  const build = spawnSync('go', ['build', './...'], {
+    cwd: GO_PACKAGE,
+    encoding: 'utf8',
+  });
+
+  assert.equal(
+    build.status,
+    0,
+    `the package builds: ${build.stderr.slice(0, 600)}`
+  );
+});
+
+/**
+ * The bundle of the shared Go package is whole.
+ */
+test('The bundle of the shared Go package is whole', () => {
+  const test = spawnSync('go', ['test', './...'], {
+    cwd: GO_PACKAGE,
+    encoding: 'utf8',
+  });
+
+  assert.equal(
+    test.status,
+    0,
+    `the bundle of the package verifies: ${test.stdout.slice(0, 600)}${test.stderr.slice(0, 600)}`
   );
 });
 

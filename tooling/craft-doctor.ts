@@ -162,12 +162,21 @@ export function runCraftDoctor(options?: {
       const bridgeParity = checkControlPlaneRouteParity(rootDir);
       const dataPlaneParity = checkDataPlaneRouteParity(rootDir);
       const boundary = runArchitectureBoundaryCheck(rootDir);
+      // Every error of the boundary check that is about the contracts.
+      //
+      // The errors were filtered by a handful of words, and the words the
+      // check actually writes were not among them — so a core server that
+      // answered a route the contract does not name was reported as
+      // aligned.
       const contractErrors = boundary.errors.filter(
         (e) =>
           e.includes('Contract') ||
+          e.includes('contract') ||
           e.includes('API route parity') ||
-          e.includes('contract parity') ||
-          e.includes('Env contract violation')
+          e.includes('parity violation') ||
+          e.includes('Env contract violation') ||
+          e.includes('The core server answers') ||
+          e.includes('checksum drift')
       );
       if (contractErrors.length > 0) {
         return {

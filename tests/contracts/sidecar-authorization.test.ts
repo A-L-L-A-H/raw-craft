@@ -69,10 +69,13 @@ test('The two sides of the sidecar share the token', () => {
   const bridge = fs.readFileSync(BRIDGE, 'utf8');
 
   // The sidecar is given the token.
+  //
+  // The token is required — a sidecar with an empty token is a sidecar
+  // that asks nobody who it is.
   assert.match(
     compose,
-    /CRAFT_RUST_ENGINE_TOKEN: \$\{CRAFT_RUST_ENGINE_TOKEN:-\}/,
-    'the sidecar is given the token of the service'
+    /CRAFT_RUST_ENGINE_TOKEN: \$\{CRAFT_RUST_ENGINE_TOKEN:\?/,
+    'the sidecar is given the token of the service, and it has to be there'
   );
   assert.ok(
     (compose.match(/CRAFT_RUST_ENGINE_TOKEN/g) ?? []).length >= 2,
