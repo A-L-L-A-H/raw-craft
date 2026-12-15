@@ -9,7 +9,14 @@ export function registerSwarmRoutes(
 ): void {
   const { swarmOrchestrator, store, resolveCaller } = ctx;
 
-  fastify.get('/api/control-plane/agent/swarm', (_req, reply) => {
+  fastify.get('/api/control-plane/agent/swarm', (req, reply) => {
+    // The state of the swarm is the state of the workspace.
+    //
+    // It used to be served to anybody — so the runs of the swarm and the
+    // files they hold were read by anybody who asked.
+    if (!resolveCaller(req)) {
+      return reply.code(401).send({ error: 'Authentication required to read the swarm status.' });
+    }
     return reply.send(swarmOrchestrator.getStatusOverview());
   });
 
@@ -60,6 +67,10 @@ export function registerSwarmRoutes(
   });
 
   fastify.get('/api/control-plane/agent/swarm/:id', (req, reply) => {
+    // The blackboard of a run is the work of the lanes of it.
+    if (!resolveCaller(req)) {
+      return reply.code(401).send({ error: 'Authentication required to read the swarm run.' });
+    }
     const { id } = asParams(req);
     const details = swarmOrchestrator.getRunDetails(id);
     if (!details.run) {

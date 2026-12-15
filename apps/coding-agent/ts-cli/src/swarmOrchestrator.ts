@@ -2,6 +2,20 @@ import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { CodingToolSandbox } from './toolSandbox.ts';
 
+/**
+ * Reads a column of JSON, and answers nothing when it cannot be read.
+ *
+ * A row that was written half way must not take the whole read with it
+ * — the read is what the status of the swarm is made of.
+ */
+function safeParseJson<T>(raw: string): T | null {
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
 export type SwarmNodeRole = 'architect' | 'coder' | 'reviewer' | 'verifier';
 export type SwarmNodeStatus = 'pending' | 'running' | 'completed' | 'blocked' | 'failed';
 
@@ -128,6 +142,15 @@ export class SwarmDagOrchestrator {
         acquired_at TEXT NOT NULL,
         released_at TEXT
       );
+      -- A file is held by one lane at a time.
+      --
+      -- The lock was taken by reading and then writing — so two lanes
+      -- that asked for the same file at the same time both found it
+      -- free, and both took it. And the guard of the file was the one
+      -- thing that stopped two lanes from writing the same file.
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_swarm_file_lock_active
+        ON forge_swarm_file_locks (run_id, file_path)
+        WHERE status = 'active';
     `);
   }
 
@@ -182,12 +205,30 @@ export class SwarmDagOrchestrator {
     }
 
     if (!existing) {
-      this.db
-        .prepare(
-          `INSERT INTO forge_swarm_file_locks (id, file_path, run_id, worker_id, status, acquired_at)
-           VALUES (?, ?, ?, ?, 'active', ?)`
-        )
-        .run(`lck_${crypto.randomBytes(4).toString('hex')}`, normalized, runId, workerId, new Date().toISOString());
+      // The lock is taken by writing it, and the write is the one that
+      // decides.
+      //
+      // It used to be read and then written — so two lanes that asked
+      // for the same file at the same time both found it free, and both
+      // took it. And the guard of the file was the one thing that stopped
+      // two lanes from writing the same file.
+      try {
+        this.db
+          .prepare(
+            `INSERT INTO forge_swarm_file_locks (id, file_path, run_id, worker_id, status, acquired_at)
+             VALUES (?, ?, ?, ?, 'active', ?)`
+          )
+          .run(`lck_${crypto.randomBytes(4).toString('hex')}`, normalized, runId, workerId, new Date().toISOString());
+      } catch {
+        // Another lane took it first.
+        const holder = this.db
+          .prepare(
+            `SELECT worker_id FROM forge_swarm_file_locks
+             WHERE run_id = ? AND file_path = ? AND status = 'active' LIMIT 1`
+          )
+          .get(runId, normalized) as { worker_id: string } | undefined;
+        return { acquired: false, heldBy: holder?.worker_id };
+      }
     }
     return { acquired: true };
   }
@@ -237,7 +278,12 @@ export class SwarmDagOrchestrator {
       status: String(row.status) as SwarmRunRecord['status'],
       parallelismFactor: Number(row.parallelism_factor ?? 1),
       lockConflictsCount: Number(row.lock_conflicts_count ?? 0),
-      nodes: JSON.parse(String(row.dag_json ?? '[]')) as SwarmDagNode[],
+      // The column is read with a guard.
+      //
+      // It used to be parsed without one — so a row that was written
+      // half way made the read throw, and the read is what the status
+      // of the swarm is made of.
+      nodes: safeParseJson<SwarmDagNode[]>(String(row.dag_json ?? '[]')) ?? [],
       summary: String(row.summary ?? ''),
       startedAt: String(row.started_at),
       completedAt: row.completed_at ? String(row.completed_at) : undefined,
@@ -267,7 +313,7 @@ export class SwarmDagOrchestrator {
         role: String(r.role) as SwarmNodeRole,
         kind: String(r.kind) as SwarmBlackboardEntry['kind'],
         topic: String(r.topic),
-        payload: JSON.parse(String(r.payload_json ?? '{}')) as Record<string, unknown>,
+        payload: safeParseJson<Record<string, unknown>>(String(r.payload_json ?? '{}')) ?? {},
         createdAt: String(r.created_at),
       })),
       fileLocks: lockRows.map((r) => ({

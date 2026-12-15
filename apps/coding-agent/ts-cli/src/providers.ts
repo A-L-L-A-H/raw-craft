@@ -198,7 +198,13 @@ export async function executeDualProviderTurn(input: {
     return {
       text: response.text?.trim() ?? '',
       toolCalls: calls,
-      tokenCount: response.usageMetadata?.totalTokenCount ?? 520,
+      // The count of the tokens is the one the provider reported.
+      //
+      // It used to be a number of its own when the provider reported
+      // none — so the count of the tokens of a turn was a number that
+      // was never measured, and the dashboard of the workspace showed it
+      // as if it had been.
+      tokenCount: response.usageMetadata?.totalTokenCount ?? 0,
       rawGeminiContent: response.candidates?.[0]?.content,
     };
   }
@@ -344,6 +350,11 @@ export async function executeDualProviderTurn(input: {
   return {
     text: (choiceMsg?.content ?? '').trim(),
     toolCalls,
-    tokenCount: data.usage?.total_tokens ?? 480,
+    // The count of the tokens is the one the provider reported.
+    //
+    // It used to be a number of its own when the provider reported none
+    // — so the count of the tokens of a turn was a number that was never
+    // measured.
+    tokenCount: data.usage?.total_tokens ?? 0,
   };
 }
