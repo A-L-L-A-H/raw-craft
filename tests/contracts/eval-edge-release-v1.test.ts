@@ -325,7 +325,10 @@ test('Phase 2 Cloudflare Worker + D1ControlPlaneStore persists OIDC PKCE + revoc
               dependsOn: [],
               tags: ['d1', 'edge'],
               contentHash: 'abc123def456',
-              hlc: '2026-12-12T10:00:00.000Z#0001@node-a',
+              // The clock of the task is a clock of the protocol: the
+              // milliseconds of the time, a counter of four digits, and
+              // the device.
+              hlc: '1797079200000#0001@node-a',
               deviceId: 'node-a',
               updatedAt: '2026-12-12T10:00:00.000Z',
             },

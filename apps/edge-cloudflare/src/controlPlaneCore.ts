@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { CONTROL_PLANE_CONTRACT } from '@craft/contracts';
-import { compareHlc } from '@craft/sync-client';
+import { compareHlc, parseHlc } from '@craft/sync-client';
 
 export interface OidcAuthCodeRecord {
   code: string;
@@ -463,9 +463,37 @@ export async function deliverWebhook(
           'X-Craft-Signature-256': signature,
         },
         body: rawBody,
+        // The redirect is not followed on its own.
+        //
+        // An endpoint that answers with a redirect into the local machine
+        // was followed there, so the payload of the workspace was handed
+        // to a service that was never registered.
+        redirect: 'manual',
       });
     } catch {
       continue;
+    }
+
+    // A redirect is checked before it is followed, the way the address of
+    // the endpoint itself is checked.
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      if (!location) continue;
+      let target: URL;
+      try {
+        target = new URL(location, url);
+      } catch {
+        continue;
+      }
+      const check = validateSafeWebhookUrl(target.toString());
+      if (!check.ok) continue;
+      return deliverWebhook(
+        check.url.toString(),
+        eventType,
+        rawBody,
+        timestamp,
+        signature
+      );
     }
     if (response.ok) return { statusCode: response.status, delivered: true };
     // The endpoint answered and refused, so trying again would not help.
@@ -1076,6 +1104,15 @@ export class InMemoryControlPlaneStore implements ControlPlaneStore {
     let applied = 0;
     let ignoredStale = 0;
     for (const incoming of tasks) {
+      // A clock that is not a clock is refused.
+      //
+      // It used to be stored, so a task with a malformed clock came back
+      // in the pull and was handed to every client — while the Go plane
+      // refused it.
+      if (!parseHlc(incoming.hlc)) {
+        ignoredStale += 1;
+        continue;
+      }
       const existing = this.brainTasks.get(incoming.taskId);
       if (existing && compareHlc(incoming.hlc, existing.hlc) < 0) {
         ignoredStale += 1;
@@ -1089,9 +1126,15 @@ export class InMemoryControlPlaneStore implements ControlPlaneStore {
 
   pullBrainTasks(sinceHlc?: string): SyncedBrainTask[] {
     const all = Array.from(this.brainTasks.values());
-    if (!sinceHlc) return all.sort((a, b) => a.taskId.localeCompare(b.taskId));
-    return all
-      .filter((t) => compareHlc(t.hlc, sinceHlc) > 0)
-      .sort((a, b) => compareHlc(a.hlc, b.hlc));
+    // The tasks are ordered by their clock, whether there is a cursor or
+    // not.
+    //
+    // Without a cursor they were ordered by their name, so the same three
+    // tasks came back in a different order depending on which plane and
+    // which storage answered — and a client that applies them in the
+    // order it got them applies them in a different sequence each time.
+    const ordered = all.sort((a, b) => compareHlc(a.hlc, b.hlc));
+    if (!sinceHlc) return ordered;
+    return ordered.filter((t) => compareHlc(t.hlc, sinceHlc) > 0);
   }
 }
