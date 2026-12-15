@@ -2,6 +2,20 @@ import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { CodingToolSandbox } from './toolSandbox.ts';
 
+/**
+ * Reads a column of JSON, and answers nothing when it cannot be read.
+ *
+ * A row that was written half way must not take the whole read with it
+ * — the read is what the status of the swarm is made of.
+ */
+function safeParseJson<T>(raw: string): T | null {
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
 export type SwarmNodeRole = 'architect' | 'coder' | 'reviewer' | 'verifier';
 export type SwarmNodeStatus = 'pending' | 'running' | 'completed' | 'blocked' | 'failed';
 
@@ -264,7 +278,12 @@ export class SwarmDagOrchestrator {
       status: String(row.status) as SwarmRunRecord['status'],
       parallelismFactor: Number(row.parallelism_factor ?? 1),
       lockConflictsCount: Number(row.lock_conflicts_count ?? 0),
-      nodes: JSON.parse(String(row.dag_json ?? '[]')) as SwarmDagNode[],
+      // The column is read with a guard.
+      //
+      // It used to be parsed without one — so a row that was written
+      // half way made the read throw, and the read is what the status
+      // of the swarm is made of.
+      nodes: safeParseJson<SwarmDagNode[]>(String(row.dag_json ?? '[]')) ?? [],
       summary: String(row.summary ?? ''),
       startedAt: String(row.started_at),
       completedAt: row.completed_at ? String(row.completed_at) : undefined,
@@ -294,7 +313,7 @@ export class SwarmDagOrchestrator {
         role: String(r.role) as SwarmNodeRole,
         kind: String(r.kind) as SwarmBlackboardEntry['kind'],
         topic: String(r.topic),
-        payload: JSON.parse(String(r.payload_json ?? '{}')) as Record<string, unknown>,
+        payload: safeParseJson<Record<string, unknown>>(String(r.payload_json ?? '{}')) ?? {},
         createdAt: String(r.created_at),
       })),
       fileLocks: lockRows.map((r) => ({
