@@ -97,7 +97,7 @@ test('The sync stream carries the deltas the server writes', () => {
   );
   assert.match(
     source,
-    /broadcastSse\(\s*'sync\.delta'/,
+    /broadcastSse\(\s*'sync\.delta'/s,
     'the server writes the delta the client now listens for'
   );
 
@@ -105,7 +105,7 @@ test('The sync stream carries the deltas the server writes', () => {
   // another workspace is not told about it.
   assert.match(
     source,
-    /workspaceId\s*\}/,
+    /workspaceId,/,
     'the frame names the workspace of the change'
   );
 });

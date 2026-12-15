@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { craftQueryKeys, craftSdk, type CraftRealtimeDeltaEventDto } from '@craft/sdk';
 
@@ -62,17 +62,32 @@ export function useCraftRealtime(workspaceId: string): CraftRealtimeState {
     // It is a stream of its own, and nothing listened for it: the deltas
     // were written by the server and read by nobody, so a change that came
     // from another device never showed up on the screen.
-    const syncSub = craftSdk.streams.subscribeSyncEvents(workspaceId, {
-      onOpen: () => setConnected(true),
-      onError: () => setConnected(false),
-      onEvent: () => {
-        setEventsReceived((c) => c + 1);
-        void queryClient.invalidateQueries({
-          queryKey: craftQueryKeys.bootstrap(workspaceId),
-        });
-        void queryClient.invalidateQueries({ queryKey: craftQueryKeys.orm.all });
+    // The cursor of the changes the client has seen.
+    //
+    // The stream carried no cursor, so a client that lost the connection
+    // reconnected and received nothing — and every change that had been
+    // made in the meantime was lost to it for good.
+    const cursorRef = useRef<string | undefined>(undefined);
+
+    const syncSub = craftSdk.streams.subscribeSyncEvents(
+      workspaceId,
+      {
+        onOpen: () => setConnected(true),
+        onError: () => setConnected(false),
+        onEvent: (event) => {
+          setEventsReceived((c) => c + 1);
+          const cursor = event?.cursorHlc;
+          if (typeof cursor === 'string' && cursor) {
+            cursorRef.current = cursor;
+          }
+          void queryClient.invalidateQueries({
+            queryKey: craftQueryKeys.bootstrap(workspaceId),
+          });
+          void queryClient.invalidateQueries({ queryKey: craftQueryKeys.orm.all });
+        },
       },
-    });
+      cursorRef.current
+    );
 
     return () => {
       sub.close();

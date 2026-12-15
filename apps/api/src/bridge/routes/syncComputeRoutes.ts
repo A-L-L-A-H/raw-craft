@@ -85,10 +85,32 @@ export function registerSyncComputeRoutes(
     //
     // Every subscriber used to be told about every change, so a client of
     // one workspace was told that changes happened that it must not see.
-    for (const workspaceId of new Set(mutations.map((m) => m.workspaceId))) {
+    //
+    // The frame carries the changes themselves, not only the number of
+    // them: a subscriber that only knows how many changes happened cannot
+    // learn what changed, so it never converges on the data.
+    const applied = mutations.filter(
+      (mutation) =>
+        out.results.find((result) => result.mutationId === mutation.mutationId)
+          ?.outcome === 'applied'
+    );
+    for (const workspaceId of new Set(applied.map((m) => m.workspaceId))) {
       broadcastSse(
         'sync.delta',
-        { count: mutations.length, cursorHlc: out.cursorHlc, workspaceId },
+        {
+          count: applied.length,
+          cursorHlc: out.cursorHlc,
+          workspaceId,
+          deltas: applied.map((mutation) => ({
+            mutationId: mutation.mutationId,
+            model: mutation.model,
+            recordId: mutation.recordId,
+            op: mutation.op,
+            values: mutation.values ?? {},
+            hlc: mutation.hlc,
+            deviceId: mutation.deviceId,
+          })),
+        },
         workspaceId
       );
     }
@@ -137,12 +159,43 @@ export function registerSyncComputeRoutes(
       'Cache-Control': 'no-cache, no-transform',
       Connection: 'keep-alive',
     });
-    reply.raw.write(
-      `event: connected\ndata: ${JSON.stringify({ ok: true, contracts: getContractParitySummary() })}\n\n`
-    );
+
     // The subscriber is held with the workspace it asked for, so a change
     // of another workspace is never told to it.
     const subscriberWorkspace = queryStr(req, 'workspaceId');
+
+    reply.raw.write(
+      `event: connected\ndata: ${JSON.stringify({ ok: true, contracts: getContractParitySummary() })}\n\n`
+    );
+
+    // The changes that were made while the subscriber was away are sent
+    // to it now.
+    //
+    // The stream carried no cursor, so a client that lost the connection
+    // reconnected and received nothing — and every change that had been
+    // made in the meantime was lost to it for good.
+    const workspace = subscriberWorkspace ? workspaceOf(subscriberWorkspace) : null;
+    if (workspace?.ok) {
+      // The last event the client saw is the cursor, when the client
+      // sends it — the browser sends it again when it reconnects.
+      const lastEventId = req.headers['last-event-id'];
+      const cursor =
+        queryStr(req, 'sinceSeq') ??
+        queryStr(req, 'sinceHlc') ??
+        (typeof lastEventId === 'string' ? lastEventId : undefined);
+      const missed = store.pullLocalFirstDeltas(workspace.workspaceId, cursor, 500);
+      if (missed.deltas.length > 0) {
+        reply.raw.write(
+          `event: sync.delta\ndata: ${JSON.stringify({
+            count: missed.deltas.length,
+            cursorHlc: missed.cursorHlc,
+            workspaceId: workspace.workspaceId,
+            deltas: missed.deltas,
+          })}\n\n`
+        );
+      }
+    }
+
     sseClients.set(reply.raw, subscriberWorkspace);
     req.raw.on('close', () => {
       sseClients.delete(reply.raw);
