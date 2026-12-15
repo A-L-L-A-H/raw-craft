@@ -11,6 +11,7 @@ use craft_contracts::{load_forge_loom_contract, load_schema_version};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::time::{Duration, Instant};
+use tokio::sync::mpsc;
 
 /// How long the TUI waits for the gateway to answer.
 ///
@@ -269,12 +270,20 @@ impl AgentTuiState {
         }
     }
 
-    pub(crate) async fn ingest_sse_message(&mut self, msg: SseMessage) {
+    /// Takes a message of the stream and answers it.
+    ///
+    /// The state of the agent is asked for in a task of its own — so the
+    /// loop of the drawing is never held up by the answer of the gateway.
+    pub(crate) fn ingest_sse_message(
+        &mut self,
+        msg: SseMessage,
+        status_tx: &mpsc::Sender<AgentStatusUpdate>,
+    ) {
         match msg {
             SseMessage::Connected => {
                 self.sse_connected = true;
                 self.push_feed("sse: connected to /api/control-plane/agent/stream".to_string());
-                self.refresh_agent_status().await;
+                self.request_agent_status(status_tx);
             }
             SseMessage::ForgeEvent {
                 event_type,
@@ -286,7 +295,7 @@ impl AgentTuiState {
                     || summary.contains("batch.")
                     || summary.contains("pipeline.")
                 {
-                    self.refresh_agent_status().await;
+                    self.request_agent_status(status_tx);
                 }
             }
             SseMessage::Disconnected(reason) => {
@@ -296,40 +305,122 @@ impl AgentTuiState {
         }
     }
 
+    /// Asks the gateway for the state of the agent, and the answer is
+    /// taken out of the channel when it is there.
+    ///
+    /// The request is made in a task of its own.
+    ///
+    /// It used to be made in the loop of the drawing — so a gateway that
+    /// was slow or down left the interface frozen for as long as the
+    /// request waited, with no key to press and nothing to draw. And
+    /// every change of the stream asked again, so every change froze the
+    /// interface once more.
+    pub(crate) fn request_agent_status(&self, tx: &mpsc::Sender<AgentStatusUpdate>) {
+        let base = self.edge_url.trim_end_matches('/').to_string();
+        let tx = tx.clone();
+        tokio::spawn(async move {
+            let update = fetch_agent_status(&base).await;
+            let _ = tx.send(update).await;
+        });
+    }
+
+    /// Takes the answer of the gateway out of the channel, when it is
+    /// there.
+    pub(crate) fn apply_agent_status(&mut self, update: AgentStatusUpdate) {
+        if !update.status_line.is_empty() {
+            self.status_line = update.status_line;
+            self.sse_connected = update.sse_connected;
+        }
+        if let Some(patches) = update.staged_patches {
+            self.staged_patches = patches;
+            if !self.staged_patches.is_empty() && self.selected_patch >= self.staged_patches.len() {
+                self.selected_patch = 0;
+            }
+        }
+        if let Some(batches) = update.patch_batches {
+            self.patch_batches = batches;
+            if !self.patch_batches.is_empty() && self.selected_batch >= self.patch_batches.len() {
+                self.selected_batch = 0;
+            }
+        }
+        if let Some(pipes) = update.recent_pipelines {
+            self.recent_pipelines = pipes;
+        }
+        if let Some(mcps) = update.mcp_servers {
+            self.mcp_servers = mcps;
+        }
+        if let Some(skills) = update.skills {
+            self.skills = skills;
+        }
+        if let Some(catalog) = update.cartridge_catalog {
+            self.cartridge_catalog = catalog;
+            if !self.cartridge_catalog.is_empty()
+                && self.selected_cartridge >= self.cartridge_catalog.len()
+            {
+                self.selected_cartridge = 0;
+            }
+        }
+        if let Some(policy) = update.policy_summary {
+            self.policy_summary = policy;
+        }
+    }
+
+    /// Asks the gateway for the state of the agent, and waits for it.
+    ///
+    /// It is used where the state is asked for once, and not from the
+    /// loop of the drawing.
     pub(crate) async fn refresh_agent_status(&mut self) {
-        let client = reqwest::Client::builder()
-            .timeout(GATEWAY_TIMEOUT)
-            .build()
-            .unwrap_or_else(|_| reqwest::Client::new());
         let base = self.edge_url.trim_end_matches('/');
-        let status_url = format!("{base}/agent/status");
-        if let Ok(res) = client.get(status_url).send().await {
+        let update = fetch_agent_status(base).await;
+        self.apply_agent_status(update);
+    }
+}
+
+/// What the gateway answered about the state of the agent.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct AgentStatusUpdate {
+    pub(crate) status_line: String,
+    pub(crate) sse_connected: bool,
+    pub(crate) staged_patches: Option<Vec<Value>>,
+    pub(crate) patch_batches: Option<Vec<Value>>,
+    pub(crate) recent_pipelines: Option<Vec<Value>>,
+    pub(crate) mcp_servers: Option<Vec<Value>>,
+    pub(crate) skills: Option<Vec<Value>>,
+    pub(crate) cartridge_catalog: Option<Vec<Value>>,
+    pub(crate) policy_summary: Option<String>,
+}
+
+/// Asks the gateway for the state of the agent.
+async fn fetch_agent_status(base: &str) -> AgentStatusUpdate {
+    let mut update = AgentStatusUpdate::default();
+    let client = reqwest::Client::builder()
+        .timeout(GATEWAY_TIMEOUT)
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
+    let status_url = format!("{base}/agent/status");
+    match client.get(status_url).send().await {
+        Ok(res) if !res.status().is_success() => {
+            // The answer was refused, and it is said so.
+            //
+            // The lists were left as they were — so the interface
+            // showed nothing, which is the same as a workspace that has
+            // nothing waiting. So a person who was not let in was told
+            // that nothing was pending.
+            let status = res.status();
+            update.sse_connected = false;
+            update.status_line = format!("Agent status refused ({status})");
+        }
+        Ok(res) => {
             if let Ok(body) = res.json::<Value>().await {
-                if let Some(patches) = body.get("stagedPatches").and_then(Value::as_array) {
-                    self.staged_patches.clone_from(patches);
-                    if !self.staged_patches.is_empty()
-                        && self.selected_patch >= self.staged_patches.len()
-                    {
-                        self.selected_patch = 0;
-                    }
-                }
-                if let Some(batches) = body.get("patchBatches").and_then(Value::as_array) {
-                    self.patch_batches.clone_from(batches);
-                    if !self.patch_batches.is_empty()
-                        && self.selected_batch >= self.patch_batches.len()
-                    {
-                        self.selected_batch = 0;
-                    }
-                }
-                if let Some(pipes) = body.get("recentPipelines").and_then(Value::as_array) {
-                    self.recent_pipelines.clone_from(pipes);
-                }
-                if let Some(mcps) = body.get("mcpServers").and_then(Value::as_array) {
-                    self.mcp_servers.clone_from(mcps);
-                }
-                if let Some(skills) = body.get("skills").and_then(Value::as_array) {
-                    self.skills.clone_from(skills);
-                }
+                update.staged_patches =
+                    body.get("stagedPatches").and_then(Value::as_array).cloned();
+                update.patch_batches = body.get("patchBatches").and_then(Value::as_array).cloned();
+                update.recent_pipelines = body
+                    .get("recentPipelines")
+                    .and_then(Value::as_array)
+                    .cloned();
+                update.mcp_servers = body.get("mcpServers").and_then(Value::as_array).cloned();
+                update.skills = body.get("skills").and_then(Value::as_array).cloned();
                 if let Some(policy) = body.get("policy") {
                     let max_diff = policy
                         .get("maxDiffLinesPerPatch")
@@ -339,27 +430,29 @@ impl AgentTuiState {
                         .get("autoRollbackOnFail")
                         .and_then(Value::as_bool)
                         .unwrap_or(true);
-                    self.policy_summary = format!("maxDiff={max_diff} autoRollback={rollback}");
+                    update.policy_summary =
+                        Some(format!("maxDiff={max_diff} autoRollback={rollback}"));
                 }
             }
         }
-
-        // Sync offline starter cartridge marketplace catalog
-        let catalog_url = format!("{base}/cartridges/catalog");
-        if let Ok(res) = client.get(catalog_url).send().await {
-            if let Ok(body) = res.json::<Value>().await {
-                if let Some(catalog) = body.get("catalog").and_then(Value::as_array) {
-                    self.cartridge_catalog.clone_from(catalog);
-                    if !self.cartridge_catalog.is_empty()
-                        && self.selected_cartridge >= self.cartridge_catalog.len()
-                    {
-                        self.selected_cartridge = 0;
-                    }
-                }
-            }
+        Err(err) => {
+            // The gateway could not be reached, and it is said so.
+            update.sse_connected = false;
+            update.status_line = format!("Agent status unreachable: {err}");
         }
     }
 
+    // Sync offline starter cartridge marketplace catalog
+    let catalog_url = format!("{base}/cartridges/catalog");
+    if let Ok(res) = client.get(catalog_url).send().await {
+        if let Ok(body) = res.json::<Value>().await {
+            update.cartridge_catalog = body.get("catalog").and_then(Value::as_array).cloned();
+        }
+    }
+    update
+}
+
+impl AgentTuiState {
     /// Signs the interface in with the authorization code flow and PKCE S256.
     ///
     /// The interface used to depend on a token somebody had placed in the
