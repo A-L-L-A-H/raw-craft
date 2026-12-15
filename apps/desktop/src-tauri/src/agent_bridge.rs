@@ -36,6 +36,66 @@ pub struct DesktopAgentBridge {
     config: DesktopHarnessConfig,
 }
 
+/// Whether an address may be called.
+///
+/// Every other upstream of the workspace is guarded: a private address, a
+/// link-local one and the address of the metadata service are refused.
+/// The desktop bridge was not, so an address given through the
+/// configuration made the desktop call it — and hand back whatever it
+/// answered.
+fn is_safe_address(raw: &str) -> bool {
+    let Ok(url) = reqwest::Url::parse(raw.trim()) else {
+        return false;
+    };
+
+    // Only the secure schemes, and only the addresses of this machine.
+    match url.scheme() {
+        "http" | "https" => {}
+        _ => return false,
+    }
+
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    let host = host.trim_matches(|c| c == '[' || c == ']').to_lowercase();
+
+    // The machine itself is what the desktop talks to.
+    if host == "localhost" || host == "127.0.0.1" || host == "::1" {
+        return true;
+    }
+
+    // A name is refused, because it may answer with anything.
+    if host.parse::<std::net::IpAddr>().is_err() {
+        return false;
+    }
+
+    // An address that is not of this machine is refused.
+    match host.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(v4)) => {
+            !(v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.octets()[0] == 0
+                || v4 == std::net::Ipv4Addr::new(169, 254, 169, 254))
+        }
+        Ok(std::net::IpAddr::V6(v6)) => {
+            !(v6.is_loopback()
+                || v6.is_unspecified()
+                || (v6.segments()[0] & 0xfe00) == 0xfc00
+                || (v6.segments()[0] & 0xffc0) == 0xfe80
+                || v6.to_ipv4_mapped().is_some_and(|v4| {
+                    v4.is_loopback()
+                        || v4.is_private()
+                        || v4.is_link_local()
+                        || v4.octets()[0] == 0
+                        || v4 == std::net::Ipv4Addr::new(169, 254, 169, 254)
+                }))
+        }
+        Err(_) => false,
+    }
+}
+
 impl DesktopAgentBridge {
     #[must_use]
     pub fn new(config: DesktopHarnessConfig) -> Self {
@@ -54,16 +114,34 @@ impl DesktopAgentBridge {
         }
     }
 
+    /// The address of the control plane.
+    ///
+    /// An address that may not be called is refused, the way every other
+    /// upstream of the workspace is refused.
     #[must_use]
     pub fn control_plane_url(&self, path: &str) -> String {
         let base = self.config.gateway_base_url.trim_end_matches('/');
+        if !is_safe_address(base) {
+            return String::new();
+        }
         format!("{base}/api/control-plane{path}")
     }
 
+    /// The address of the compute sidecar.
     #[must_use]
     pub fn compute_url(&self, path: &str) -> String {
         let base = self.config.rust_compute_url.trim_end_matches('/');
+        if !is_safe_address(base) {
+            return String::new();
+        }
         format!("{base}{path}")
+    }
+
+    /// Whether the addresses of the bridge may be called.
+    #[must_use]
+    pub fn addresses_are_safe(&self) -> bool {
+        is_safe_address(self.config.gateway_base_url.trim_end_matches('/'))
+            && is_safe_address(self.config.rust_compute_url.trim_end_matches('/'))
     }
 
     #[must_use]

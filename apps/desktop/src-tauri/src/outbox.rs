@@ -5,6 +5,59 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+impl LocalOutboxItem {
+    /// Whether the mutation makes sense.
+    ///
+    /// The identifier, the workspace, the model and the record have to be
+    /// named, the action has to be one the protocol knows, the values have
+    /// to be JSON, and the clock has to be a clock.
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        if self.mutation_id.trim().is_empty()
+            || self.workspace_id.trim().is_empty()
+            || self.model.trim().is_empty()
+            || self.record_id.trim().is_empty()
+            || self.device_id.trim().is_empty()
+        {
+            return false;
+        }
+        if self.op != "upsert" && self.op != "delete" {
+            return false;
+        }
+        if serde_json::from_str::<serde_json::Value>(&self.values_json).is_err() {
+            return false;
+        }
+        is_valid_clock(&self.hlc)
+    }
+}
+
+/// Whether a clock is a clock.
+///
+/// The shape is the one the protocol declares: the milliseconds of the
+/// time, a counter of four digits, and the device.
+#[must_use]
+pub fn is_valid_clock(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    let Some((left, device)) = trimmed.split_once('@') else {
+        return false;
+    };
+    let Some((millis, counter)) = left.split_once('#') else {
+        return false;
+    };
+    if millis.len() != 13
+        || counter.len() != 4
+        || !millis.bytes().all(|b| b.is_ascii_digit())
+        || !counter.bytes().all(|b| b.is_ascii_digit())
+    {
+        return false;
+    }
+    !device.is_empty()
+        && device.len() <= 32
+        && device
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LocalOutboxItem {
@@ -55,7 +108,17 @@ impl LocalFirstDb {
         Ok(Self { conn })
     }
 
+    /// Puts a mutation in the queue.
+    ///
+    /// A mutation that does not make sense is refused, so it never reaches
+    /// the queue — and never stalls the drain of the queue with a change
+    /// the server cannot apply.
     pub fn enqueue_mutation(&self, item: &LocalOutboxItem) -> Result<(), rusqlite::Error> {
+        if !item.is_valid() {
+            return Err(rusqlite::Error::InvalidParameterName(
+                "the mutation is not a valid one".to_string(),
+            ));
+        }
         self.conn.execute(
             "INSERT OR REPLACE INTO sync_outbox
              (mutation_id, workspace_id, model, record_id, op, values_json, hlc, device_id, synced)
@@ -283,6 +346,92 @@ mod tests {
             Some("1740000000001#0001@desktop"),
             "the watermark is not reset by a call that carries no cursor"
         );
+
+        let _ = std::fs::remove_file(&path);
+    }
+
+    /// A mutation that does not make sense is refused.
+    ///
+    /// It used to be queued, and then replayed to the server where it
+    /// could not be applied — and it stalled the drain of the queue with
+    /// every other change of the workspace.
+    #[test]
+    fn a_mutation_that_does_not_make_sense_is_refused() {
+        let dir = std::env::temp_dir().join(format!("outbox-valid-probe-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("the folder is made");
+        let path = dir.join("outbox.sqlite");
+        let _ = std::fs::remove_file(&path);
+
+        let db = LocalFirstDb::open(&path).expect("the outbox opens");
+
+        for bad in [
+            LocalOutboxItem {
+                mutation_id: String::new(),
+                workspace_id: "ws-studio-zero".to_string(),
+                model: "craft.notification".to_string(),
+                record_id: "r-1".to_string(),
+                op: "upsert".to_string(),
+                values_json: "{}".to_string(),
+                hlc: "1740000000001#0001@desktop".to_string(),
+                device_id: "desktop".to_string(),
+            },
+            LocalOutboxItem {
+                mutation_id: "m-1".to_string(),
+                workspace_id: "ws-studio-zero".to_string(),
+                model: "craft.notification".to_string(),
+                record_id: "r-1".to_string(),
+                op: "not-an-op".to_string(),
+                values_json: "{}".to_string(),
+                hlc: "1740000000001#0001@desktop".to_string(),
+                device_id: "desktop".to_string(),
+            },
+            LocalOutboxItem {
+                mutation_id: "m-1".to_string(),
+                workspace_id: "ws-studio-zero".to_string(),
+                model: "craft.notification".to_string(),
+                record_id: "r-1".to_string(),
+                op: "upsert".to_string(),
+                values_json: "{{{ not json".to_string(),
+                hlc: "1740000000001#0001@desktop".to_string(),
+                device_id: "desktop".to_string(),
+            },
+            LocalOutboxItem {
+                mutation_id: "m-1".to_string(),
+                workspace_id: "ws-studio-zero".to_string(),
+                model: "craft.notification".to_string(),
+                record_id: "r-1".to_string(),
+                op: "upsert".to_string(),
+                values_json: "{}".to_string(),
+                hlc: "garbage".to_string(),
+                device_id: "desktop".to_string(),
+            },
+        ] {
+            assert!(
+                db.enqueue_mutation(&bad).is_err(),
+                "the mutation is refused: {:?}",
+                bad.mutation_id
+            );
+        }
+
+        assert_eq!(
+            db.pending_count().expect("the queue is read"),
+            0,
+            "nothing malformed is in the queue"
+        );
+
+        // A mutation that makes sense is queued.
+        db.enqueue_mutation(&LocalOutboxItem {
+            mutation_id: "m-good".to_string(),
+            workspace_id: "ws-studio-zero".to_string(),
+            model: "craft.notification".to_string(),
+            record_id: "r-good".to_string(),
+            op: "upsert".to_string(),
+            values_json: "{}".to_string(),
+            hlc: "1740000000001#0001@desktop".to_string(),
+            device_id: "desktop".to_string(),
+        })
+        .expect("the mutation is queued");
+        assert_eq!(db.pending_count().expect("the queue is read"), 1);
 
         let _ = std::fs::remove_file(&path);
     }
