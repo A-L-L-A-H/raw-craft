@@ -77,6 +77,17 @@ export function isAllowlistedCheckName(check: string): boolean {
 }
 
 /**
+ * The names of the checks of the allowlist.
+ *
+ * The list was written out again in the route that saves the policy —
+ * so a check of the allowlist was refused by the route, and a check of
+ * the route was refused by the sandbox.
+ */
+export function allowlistedCheckNames(): string[] {
+  return Object.keys(CHECK_ALLOWLIST);
+}
+
+/**
  * How many lines the change really touches.
  *
  * The preview of the change is cut short — a preview of five thousand

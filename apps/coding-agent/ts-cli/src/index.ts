@@ -47,6 +47,7 @@ import {
   type PipelineStageStatus,
 } from './forgeStore.ts';
 import { LocalMcpBroker, type McpJsonRpcRequest, type McpJsonRpcResponse } from './mcpBroker.ts';
+import { allowlistedCheckNames, isAllowlistedCheckName } from './toolSandbox.ts';
 import { PipelineOrchestrator, type LaunchPipelineInput } from './pipelineOrchestrator.ts';
 import { runCraftDoctor } from '../../../../tooling/craft-doctor.ts';
 import {
@@ -93,9 +94,11 @@ export {
   SwarmDagOrchestrator,
   buildPortableCartridgeFromStore,
   computeCartridgeChecksum,
+  allowlistedCheckNames,
   countDiffLines,
   evaluatePatchPolicy,
   executeDualProviderTurn,
+  isAllowlistedCheckName,
   getDualProvidersStatus,
   matchPolicyGlob,
   sealCartridgePack,
