@@ -764,3 +764,48 @@ sekarang diberikan server, dan sidecar meminta token layanan.
 | Test suite | 424 | 453 |
 | Lubang keamanan | — | 7 tertutup |
 | Gate | 36 | 44 |
+
+---
+
+# Wave 15 — Yang Boleh Dan Yang Tidak (2026-12-15)
+
+Gelombang kesembilan memakai dua agen audit paralel — marketplace +
+data plane, dan klien desktop/mobile. Dua puluh defect ditemukan, dan
+hampir semuanya membuat perubahan hilang tanpa jejak, atau satu pihak
+membaca milik pihak lain.
+
+Rinciannya ada di [`2026-12-15-wave-15-audit.md`](./2026-12-15-wave-15-audit.md).
+
+## Yang ditutup
+
+| Commit | Temuan |
+|---|---|
+| `fix(marketplace): a plugin may not grant itself the right to write` | Hak modul, lifecycle plugin, filter SDK, rate limit 429, kunci record per workspace |
+| `fix(marketplace): the bundle of the worlds is a plugin of its own` | Bundle bisa di-uninstall |
+| `fix(sync): a change that arrives late has to reach the device` | Kursor server, SSE per workspace, outbox per workspace, mutasi ditolak dicoba lagi |
+| `fix(desktop): the watermark belongs to the workspace` | Watermark dan queue per workspace |
+| `fix(sync): a client that lost the connection has to learn what it missed` | Frame membawa delta, stream bisa resume |
+
+## Gate baru (11)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/core-server-orm-parity.test.ts` | Filter ORM kedua plane sama artinya. |
+| `tests/contracts/core-server-counts-and-settings.test.ts` | Count dan settings sesuai kontrak. |
+| `tests/contracts/core-server-refusal-parity.test.ts` | Refusal sama status dan kode. |
+| `tests/contracts/core-server-seeding.test.ts` | Server mulai dengan record workspace. |
+| `tests/contracts/core-server-record-shape.test.ts` | Bentuk record sama antar plane. |
+| `tests/contracts/contract-shapes-agree.test.ts` | Setiap kontrak terbaca oleh crate. |
+| `tests/contracts/sync-idempotency.test.ts` | Retry tidak menerapkan dua kali. |
+| `tests/contracts/sync-tenant-scope.test.ts` | Sync tak keluar dari workspace. |
+| `tests/contracts/sync-stream-and-cursor.test.ts` | Kursor dan stream benar. |
+| `tests/contracts/sync-stream-resume.test.ts` | Client yang terputus belajar apa yang terlewat. |
+| `tests/contracts/marketplace-bundle-lifecycle.test.ts` | Bundle adalah plugin. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 424 | 475 |
+| Defect terbuka | 0 | 0 |
+| Gate | 36 | 51 |
