@@ -11,7 +11,7 @@ server:
 database:
   # The address of the database comes from the environment, so the same
   # configuration serves every place the server runs.
-  uri: ${DATABASE_URL}
+  uri: "{{ get_env(name='DATABASE_URL', default='${DATABASE_URL}') }}"
   enable_logging: false
   min_connections: 1
   max_connections: 16

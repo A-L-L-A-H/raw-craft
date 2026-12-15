@@ -13,6 +13,40 @@ use std::path::Path;
 
 use crate::db::migrator::Migrator;
 
+/// Makes the folder of the database, from the address in the
+/// environment.
+///
+/// The framework opens the database before any hook of the application
+/// runs, so this is called before the framework is started — otherwise a
+/// fresh clone, which has no such folder, could not start the server at
+/// all.
+pub fn ensure_database_folder_from_env() {
+    let database_url = std::env::var("DATABASE_URL").unwrap_or_default();
+    ensure_database_folder(&database_url);
+}
+
+/// Makes the folder of the database.
+///
+/// The database lives in a folder of its own, and the folder is not part
+/// of the workspace — a fresh clone has no such folder, and the server
+/// could not start at all.
+fn ensure_database_folder(database_uri: &str) {
+    let Some(path) = database_uri
+        .strip_prefix("sqlite://")
+        .and_then(|rest| rest.split('?').next())
+    else {
+        return;
+    };
+    if path.is_empty() || path == ":memory:" {
+        return;
+    }
+    if let Some(parent) = std::path::Path::new(path).parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct App;
 
@@ -31,6 +65,14 @@ impl Hooks for App {
         environment: &Environment,
         config: Config,
     ) -> Result<BootResult> {
+        // The folder of the database is made before the database is
+        // opened.
+        //
+        // The database lives in a folder of its own, and the folder is
+        // not part of the workspace — a fresh clone has no such folder,
+        // and the server could not start at all.
+        ensure_database_folder(&config.database.uri);
+
         create_app::<Self, Migrator>(mode, environment, config).await
     }
 
