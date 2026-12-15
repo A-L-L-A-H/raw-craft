@@ -643,3 +643,80 @@ Rinciannya ada di [`2026-12-14-wave-12-audit.md`](./2026-12-14-wave-12-audit.md)
 |---|---|---|
 | Test suite | 350 | 355 |
 | Boot failure | 3 | 0 |
+
+---
+
+# Wave 13 — Dua Plane, Satu Jawaban (2026-12-15)
+
+Gelombang ketujuh memakai dua agen audit paralel — protokol sinkronisasi
+dan antarmuka web — ditambah temuan langsung dari agen parity. Dua puluh
+defect ditemukan, dan hampir semuanya membuat perubahan hilang diam-diam.
+
+Rinciannya ada di [`2026-12-15-wave-13-audit.md`](./2026-12-15-wave-13-audit.md).
+
+## Yang ditutup
+
+### Parity kedua plane (10)
+
+| Commit | Temuan |
+|---|---|
+| `fix(core-server): a filter of a request has to mean what it says` | Filter ORM, kolom tak dikenal, koersi nilai, boolean |
+| `fix(core-server): the server has to report what it really holds` | Count tanpa workspace, default settings |
+| `fix(core-server): a refusal has to read the same whichever plane refused` | Status 401/403, kode `RBAC_FORBIDDEN`, gate baca |
+| `feat(core-server): the core server starts with the records of the workspace` | Seed dari kontrak |
+| `fix(core-server): a record has to read the same whichever plane answered` | Urutan field, bentuk record |
+
+### Kebenaran (4)
+
+| Commit | Temuan |
+|---|---|
+| `fix(sync): a record that was deleted has to stay deleted` | Tombstone bertahan |
+| `fix(rbac): the security team has to be able to watch the security` | `SecOps` punya akses ke world security |
+| `fix(core-server): the two planes have to ask the caller the same question` | Mode identity |
+| `fix(sync): a push that is retried must not be applied twice` | Idempotensi batch dan mutasi |
+| `fix(sync): the key of a push belongs to the workspace it was pushed for` | Kunci lintas workspace |
+
+### Antarmuka (10)
+
+| Commit | Temuan |
+|---|---|
+| `fix(web): moving a work item has to work` | `workspaceId` pada perpindahan tahap |
+| `fix(web): a change has to be seen by the view that shows it` | Filter di kunci, invalidasi yang benar |
+| `fix(web): the interface has to wait for the answer of the server` | Toast setelah jawaban, penolakan install |
+| `fix(ui): a label has to name the control it stands for` | Label/kontrol, nol yang dipilih |
+
+### Protokol sync (6)
+
+| Commit | Temuan |
+|---|---|
+| `fix(sync): the two engines have to order the clocks the same way` | Urutan byte, urutan stream |
+| `fix(sync): a change the server refused must not be lost` | Outbox, limit, validator mobile, watermark |
+
+## Gate baru (16)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/core-server-orm-parity.test.ts` | Filter ORM kedua plane sama artinya. |
+| `tests/contracts/core-server-counts-and-settings.test.ts` | Count dan settings sesuai kontrak. |
+| `tests/contracts/core-server-refusal-parity.test.ts` | Refusal sama status dan kode. |
+| `tests/contracts/core-server-seeding.test.ts` | Server mulai dengan record workspace. |
+| `tests/contracts/core-server-record-shape.test.ts` | Bentuk record sama antar plane. |
+| `tests/contracts/soft-delete-tombstone.test.ts` | Record terhapus tetap terhapus. |
+| `tests/contracts/security-team-access.test.ts` | Tim keamanan bisa mengawasi dunia security. |
+| `tests/contracts/identity-mode-parity.test.ts` | Kedua plane menanyakan hal yang sama. |
+| `tests/contracts/sync-idempotency.test.ts` | Retry tidak menerapkan dua kali. |
+| `tests/contracts/work-item-stage-move.test.ts` | Perpindahan tahap berhasil. |
+| `tests/contracts/query-key-filter-meaning.test.ts` | Filter masuk ke kunci cache. |
+| `tests/contracts/invalidation-reaches-the-view.test.ts` | Perubahan terlihat oleh view. |
+| `tests/contracts/toast-after-the-answer.test.ts` | Toast setelah jawaban server. |
+| `tests/contracts/label-and-zero-meaning.test.ts` | Label menamai kontrol; nol itu nilai. |
+| `tests/contracts/hlc-order-parity.test.ts` | Kedua engine mengurutkan jam sama. |
+| `tests/contracts/sync-outcome-honesty.test.ts` | Yang ditolak server tidak hilang. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 355 | 424 |
+| Defect terbuka | 0 | 0 |
+| Gate | 20 | 36 |
