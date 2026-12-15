@@ -58,11 +58,20 @@ export function ModelFormDialog({
   const [values, setValues] = useState<Record<string, string | number | boolean>>(() =>
     buildInitialState(model, initialRecord, defaults)
   );
+  /**
+   * The fields the person has filled in.
+   *
+   * A number that the person has not filled in holds the zero of the
+   * form, and a zero is a value the person may have chosen — so the two
+   * are told apart by whether the person has been in the field.
+   */
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
       setValues(buildInitialState(model, initialRecord, defaults));
+      setTouched({});
       setError(null);
     }
   }, [open, model, initialRecord, defaults]);
@@ -74,11 +83,16 @@ export function ModelFormDialog({
       // are not empty.
       //
       // A required number was checked the way a text is, so it was never
-      // reported as missing and the server refused it instead.
+      // reported as missing and the server refused it instead. And a zero
+      // the person chose was reported as missing, so a legitimate zero
+      // could not be saved at all.
       const empty =
         values[key] === '' ||
         values[key] === undefined ||
-        (def.type === 'integer' && values[key] === 0 && !def.default);
+        (def.type === 'integer' &&
+          values[key] === 0 &&
+          def.default === undefined &&
+          !touched[key]);
       if (def.required && empty) {
         setError(`"${def.label}" is required.`);
         return;
@@ -105,7 +119,12 @@ export function ModelFormDialog({
               name={key}
               def={def}
               value={values[key]}
-              onChange={(next) => setValues((prev) => ({ ...prev, [key]: next }))}
+              onChange={(next) => {
+                // The field is marked as filled in, so a zero the person
+                // chose is not read as a field that was never filled in.
+                setTouched((prev) => ({ ...prev, [key]: true }));
+                setValues((prev) => ({ ...prev, [key]: next }));
+              }}
             />
           ))}
         </div>

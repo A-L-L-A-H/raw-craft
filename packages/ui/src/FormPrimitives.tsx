@@ -29,7 +29,17 @@ export function CraftField({
   // clicking the label did nothing and a screen reader announced an
   // unlabelled field.
   const generatedId = React.useId();
-  const controlId = htmlFor ?? `craft-field-${generatedId}`;
+
+  // The label and the control have to name the same control.
+  //
+  // The identifier of the control the caller brought was kept on the
+  // control, while the label kept pointing at the one it had made — so
+  // clicking the label did nothing and a screen reader announced the
+  // field as unlabelled.
+  const childId = React.isValidElement(children)
+    ? (children.props as { id?: string }).id
+    : undefined;
+  const controlId = childId ?? htmlFor ?? `craft-field-${generatedId}`;
 
   return (
     <div className={`space-y-1.5 ${className}`}>
@@ -48,9 +58,7 @@ export function CraftField({
       </label>
       {/* The control carries the same identifier, so the label names it. */}
       {React.isValidElement(children)
-        ? React.cloneElement(children as React.ReactElement<{ id?: string }>, {
-            id: (children.props as { id?: string }).id ?? controlId,
-          })
+        ? React.cloneElement(children as React.ReactElement<{ id?: string }>, { id: controlId })
         : children}
       {error ? (
         <p role="alert" className="text-xs font-medium text-[var(--craft-status-fail)]">
@@ -179,10 +187,19 @@ export function CraftSwitch({
   disabled = false,
   id,
 }: CraftSwitchProps) {
+  // The label names the control even when the caller brings no
+  // identifier. It used to carry no `for` at all, so the text of the
+  // switch was loose text and a screen reader announced it as such.
+  const generatedId = React.useId();
+  const controlId = id ?? `craft-switch-${generatedId}`;
+
   return (
     <div className="flex items-center justify-between gap-4 py-1">
       <div className="min-w-0">
-        <label htmlFor={id} className="block text-sm font-semibold text-[var(--craft-text)]">
+        <label
+          htmlFor={controlId}
+          className="block text-sm font-semibold text-[var(--craft-text)]"
+        >
           {label}
         </label>
         {description ? (
@@ -190,7 +207,7 @@ export function CraftSwitch({
         ) : null}
       </div>
       <button
-        id={id}
+        id={controlId}
         type="button"
         role="switch"
         aria-checked={checked}
@@ -217,15 +234,21 @@ export function CraftCheckbox({
   id,
   ...props
 }: CraftCheckboxProps) {
+  // The label names the control even when the caller brings no
+  // identifier. It used to carry no `for` at all, so the text of the box
+  // was loose text and a screen reader announced it as such.
+  const generatedId = React.useId();
+  const controlId = id ?? `craft-checkbox-${generatedId}`;
+
   return (
     <label
-      htmlFor={id}
+      htmlFor={controlId}
       className={`inline-flex items-start gap-2.5 cursor-pointer select-none ${
         props.disabled ? 'opacity-55 cursor-not-allowed' : ''
       } ${className}`}
     >
       <input
-        id={id}
+        id={controlId}
         type="checkbox"
         className="mt-0.5 w-4 h-4 accent-signal border-[1.5px] border-[var(--craft-border)] rounded-[2px] cursor-pointer shrink-0"
         {...props}
