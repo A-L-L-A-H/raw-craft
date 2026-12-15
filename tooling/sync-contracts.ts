@@ -22,6 +22,13 @@ const GO_CONTRACT_BUNDLE_DIR = path.join(
   'contracts',
   'bundle'
 );
+/**
+ * The bundle of the shared Go package.
+ *
+ * The package declares that it embeds the contracts, so the bundle has to
+ * be there — otherwise it cannot be built at all.
+ */
+const SHARED_GO_CONTRACT_BUNDLE_DIR = path.join(ROOT, 'packages', 'go-contracts', 'bundle');
 
 const STATIC_CONTRACTS = [
   'sync-protocol.json',
@@ -161,6 +168,15 @@ export function syncContracts(): {
   const bundleFiles = [...Object.keys(checksums), 'schema-version.json'];
   for (const file of bundleFiles) {
     fs.copyFileSync(path.join(CONTRACTS_DIR, file), path.join(GO_CONTRACT_BUNDLE_DIR, file));
+  }
+
+  // And into the bundle of the shared Go package, which embeds them too.
+  //
+  // It did not, so the package could not be built at all — while its
+  // manifest promised the contracts of the workspace.
+  fs.mkdirSync(SHARED_GO_CONTRACT_BUNDLE_DIR, { recursive: true });
+  for (const file of bundleFiles) {
+    fs.copyFileSync(path.join(CONTRACTS_DIR, file), path.join(SHARED_GO_CONTRACT_BUNDLE_DIR, file));
   }
 
   return { checksums, totalWorlds: allSlugs.length, goSyncedFiles: bundleFiles.length };

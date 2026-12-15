@@ -165,7 +165,19 @@ export class AddonKernelRegistry {
       }
     }
 
-    for (const addon of this.addons.values()) {
+    // The extensions are applied in the order of the identifier of the
+    // add-on, not in the order they were registered.
+    //
+    // They used to be applied in the order of the registration, so two
+    // add-ons that extend the same model produced a different contract
+    // depending on which was registered first — and the contract is what
+    // the Rust core server reads its schema from. Registering an add-on
+    // again moved it to the end, which changed the contract with it.
+    const addonsInOrder = Array.from(this.addons.values()).sort((a, b) =>
+      a.id.localeCompare(b.id)
+    );
+
+    for (const addon of addonsInOrder) {
       for (const ext of addon.extensions ?? []) {
         const target = map.get(ext.inherit);
         if (!target) {
@@ -174,6 +186,18 @@ export class AddonKernelRegistry {
         if (ext.fields) {
           for (const [col, def] of Object.entries(ext.fields)) {
             assertSafeIdentifier(col, 'column');
+            // A field that is already there keeps its type.
+            //
+            // An extension used to change it silently, while the column
+            // in the database kept the old type — so the record was read
+            // as the new type and written as the old one, and the two
+            // never agreed.
+            const existing = target.fields[col];
+            if (existing && existing.type !== def.type) {
+              throw new Error(
+                `Add-On "${addon.id}" changes the type of "${ext.inherit}.${col}" from "${existing.type}" to "${def.type}".`
+              );
+            }
             target.fields[col] = def;
           }
         }

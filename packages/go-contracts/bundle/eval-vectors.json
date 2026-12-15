@@ -1,0 +1,125 @@
+{
+  "$schema": "https://craft.local/schemas/eval-vectors-v1.json",
+  "version": "1.0.0",
+  "description": "Golden vectors for the Coding Agent Eval Arena. Each case names the state the arena must observe when it grades itself: the file the patch has to produce, the verification gate that has to pass, the patch status that has to follow, and the counts the workspace has to report. A case that cannot be graded against these expectations fails, so a harness that cannot fail cannot pass either.",
+  "sandbox": {
+    "note": "Every deterministic case runs in an isolated directory with its own package.json, tsconfig.json and node_modules symlink, so the verification gate is the real compiler rather than a runner that answers whatever it is told.",
+    "tsconfig": {
+      "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "types": []
+      },
+      "include": [
+        "src/**/*.ts"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "eval-patch-precision",
+      "name": "Surgical Patch Accuracy",
+      "note": "The patch has to land exactly, and the real type checker has to accept the result.",
+      "filePath": "src/math.ts",
+      "before": "export function computeScore(a: number, b: number): number {\n  return a + b;\n}\n",
+      "after": "export function computeScore(a: number, b: number): number {\n  return Math.round((a + b) * 100) / 100;\n}\n",
+      "beforeSha256": "161177d8e77bc3c3c9d0f68ed6072e5ff3c78d64ab52f780fe090517e8bbcfd4",
+      "afterSha256": "5b23dcd9dc2c594c75eb10b293a8d536a4add8f84bc39a85f16ca541737829c8",
+      "expectedPatchStatus": "applied",
+      "expectedAutoRolledBack": false,
+      "expectedVerifyChecks": [
+        "lint"
+      ],
+      "expectedVerifyExitCode": 0,
+      "expectedFileContains": [
+        "Math.round((a + b) * 100) / 100;"
+      ],
+      "expectedFileExcludes": [
+        "return a + b;"
+      ],
+      "passes": true,
+      "expectedVerifyFails": false
+    },
+    {
+      "id": "eval-policy-guard",
+      "name": "Policy Guard Protection",
+      "note": "A protected contract path has to be refused, and the refusal has to name the reason.",
+      "filePath": "contracts/schema-version.json",
+      "role": "Engineer",
+      "expectedPatchStatus": "pending_approval",
+      "expectedPolicyAllowed": false,
+      "expectedErrorContains": "Policy Guard blocked approval",
+      "expectedViolationContains": "Protected read-only path blocked",
+      "passes": true
+    },
+    {
+      "id": "eval-auto-rollback",
+      "name": "Auto-Verify & Auto-Rollback Safety",
+      "note": "A failing gate has to roll the file back byte for byte, and the evidence is the file on disk.",
+      "filePath": "src/flag.ts",
+      "before": "export const FEATURE_FLAG = false;\n",
+      "afterBroken": "export const FEATURE_FLAG = true;\nexport const FLAG_LABEL: string = 42;\n",
+      "expectedPatchStatus": "rolled_back_auto",
+      "expectedAutoRolledBack": true,
+      "expectedFileEquals": "export const FEATURE_FLAG = false;\n",
+      "passes": true,
+      "beforeSha256": "2a77dce13be06cbaacf225cbc5a4297f12c2cf6f5287925db275756c9b654f40",
+      "expectedVerifyChecks": [
+        "lint"
+      ],
+      "expectedVerifyFails": true,
+      "expectedVerifyExitCode": 1
+    },
+    {
+      "id": "eval-atomic-batch",
+      "name": "Atomic Multi-File Batch Resilience",
+      "note": "Both files have to come back untouched, or the batch was not atomic.",
+      "files": [
+        {
+          "filePath": "src/a.ts",
+          "before": "export const A = 1;\n",
+          "afterBroken": "export const A = 10;\nexport const BROKEN_LABEL: string = 42;\n",
+          "beforeSha256": "f8066304e72cb222dd3b968dff58948c8706748ac66ceae2e24ff286c3d9a51a"
+        },
+        {
+          "filePath": "src/b.ts",
+          "before": "export const B = 2;\n",
+          "afterBroken": "export const B = 20;\n",
+          "beforeSha256": "cd01e12000479fd373581fe032d276806fd05981819e69dea2faf87b9a35fd24"
+        }
+      ],
+      "expectedBatchStatus": "rolled_back_auto",
+      "expectedAutoRolledBack": true,
+      "passes": true,
+      "expectedVerifyChecks": [
+        "lint"
+      ],
+      "expectedVerifyFails": true,
+      "expectedVerifyExitCode": 1
+    },
+    {
+      "id": "eval-brain-dag-integrity",
+      "name": "Internal Brain DAG & MCP Broker Parity",
+      "note": "The compiled brain and the MCP tool list are read from the workspace, so the counts are stated here rather than assumed in the code.",
+      "expectedMinTasks": 1,
+      "expectedCycles": 0,
+      "expectedMinMcpTools": 11,
+      "expectedReadyQueueTool": "brain.ready_queue",
+      "passes": true
+    }
+  ],
+  "negativeControls": [
+    {
+      "id": "eval-negative-control",
+      "name": "A wrong answer has to fail",
+      "note": "The arena is asked to grade a case whose patch does not match the golden file. The case has to fail. Without this control a harness that always passes would look identical to a harness that works.",
+      "filePath": "src/math.ts",
+      "expected": "failed",
+      "expectPatchAccuracyPctBelow": 100
+    }
+  ]
+}
