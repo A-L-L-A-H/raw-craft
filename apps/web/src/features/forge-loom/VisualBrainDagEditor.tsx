@@ -133,6 +133,10 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
     onSuccess: (res) => {
       setFormError(null);
       setSelectedId(res.task.id);
+      // The graph of the brain is read under the key of the control plane,
+      // so the key of the forge loom did not reach it — and the graph kept
+      // showing what it showed before the save.
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.brainDag() });
       void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Saved /brain/tasks/${res.task.id}.md & recompiled DAG (checksum ${res.index.checksum.slice(0, 10)}).`);
     },
@@ -147,6 +151,9 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
     onSuccess: (res) => {
       setFormError(null);
       resetForNewTask();
+      // The graph of the brain is read under the key of the control plane,
+      // so the key of the forge loom did not reach it.
+      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.brainDag() });
       void queryClient.invalidateQueries({ queryKey: craftQueryKeys.forgeLoom.all });
       onNotify(`Deleted /brain/tasks/${res.deletedId}.md and recompiled DAG.`);
     },

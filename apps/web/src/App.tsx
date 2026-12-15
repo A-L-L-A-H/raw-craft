@@ -498,11 +498,22 @@ function CraftShellLayout() {
     (packSlug: string) => {
       const pack = getIndustryPackBySlug(packSlug);
       if (!pack) return;
-      updateSettingsMutation.mutate({
-        industryPackSlug: pack.slug,
-        enabledWorlds: [...pack.requiredWorlds],
-      });
-      showToast(`Industry Pack → ${pack.name} (${pack.requiredWorlds.length} active Worlds).`);
+      // The toast is in the answer of the change, not before it. It used to
+      // be shown the moment the change was asked for, so the interface
+      // announced the new pack and its worlds even when the server refused
+      // the change — and then said the very opposite.
+      updateSettingsMutation.mutate(
+        {
+          industryPackSlug: pack.slug,
+          enabledWorlds: [...pack.requiredWorlds],
+        },
+        {
+          onSuccess: () =>
+            showToast(
+              `Industry Pack → ${pack.name} (${pack.requiredWorlds.length} active Worlds).`
+            ),
+        }
+      );
     },
     [showToast, updateSettingsMutation]
   );
@@ -630,8 +641,17 @@ function CraftShellLayout() {
     <I18nProvider
       initialLocale={settings?.locale}
       onLocaleChange={(nextLocale) => {
-        updateSettingsMutation.mutate({ locale: nextLocale });
-        showToast(`Language → ${nextLocale === 'id' ? 'Bahasa Indonesia' : 'English'}`);
+        // The toast is in the answer of the change, not before it, so the
+        // interface does not announce a language the server refused.
+        updateSettingsMutation.mutate(
+          { locale: nextLocale },
+          {
+            onSuccess: () =>
+              showToast(
+                `Language → ${nextLocale === 'id' ? 'Bahasa Indonesia' : 'English'}`
+              ),
+          }
+        );
       }}
     >
       <ShellContext.Provider

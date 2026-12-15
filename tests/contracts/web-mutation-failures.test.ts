@@ -98,8 +98,11 @@ test('The label of a field names the control it stands for', () => {
  *
  * It was checked the way a text is, so it was never reported as missing
  * and the server refused it instead.
+ *
+ * A zero the person has chosen is a value, though — it used to be
+ * reported as missing, so a legitimate zero could not be saved at all.
  */
-test('A required number is reported as missing', () => {
+test('A required number is reported as missing, and a chosen zero is not', () => {
   const source = fs.readFileSync(
     path.join(BLOCKS, 'model-views', 'ModelFormDialog.tsx'),
     'utf8'
@@ -107,8 +110,13 @@ test('A required number is reported as missing', () => {
 
   assert.match(
     source,
-    /def\.type === 'integer' && values\[key\] === 0/,
+    /def\.type === 'integer' &&\s*values\[key\] === 0 &&/,
     'a required number of zero is reported as missing'
+  );
+  assert.match(
+    source,
+    /!touched\[key\]/,
+    'a zero the person has chosen is not reported as missing'
   );
 });
 
