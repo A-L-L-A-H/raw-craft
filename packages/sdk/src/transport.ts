@@ -104,15 +104,83 @@ export class CraftTransport {
   }
 
   private async executeFetch(url: string, init?: RequestInit): Promise<Response> {
-    if (!this.timeoutMs || this.timeoutMs <= 0 || init?.signal) {
-      return this.fetchImpl(url, init);
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
-      return await this.fetchImpl(url, { ...init, signal: controller.signal });
-    } finally {
-      clearTimeout(timer);
+      if (!this.timeoutMs || this.timeoutMs <= 0 || init?.signal) {
+        return await this.fetchImpl(url, init);
+      }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+      try {
+        return await this.fetchImpl(url, { ...init, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch (err) {
+      // A network failure and a timeout are errors the caller can read.
+      //
+      // They used to be the raw error of the language, so a caller that
+      // catches the error of the client — which carries the status and the
+      // code — missed the most common failure of all.
+      throw this.toCraftError(err, url);
+    }
+  }
+
+  /**
+   * The error of the client, out of whatever the language threw.
+   *
+   * A network that is not there and a wait that ran out are both a
+   * failure of the request, and the caller reads them the same way it
+   * reads every other failure.
+   */
+  private toCraftError(err: unknown, route: string): CraftApiError {
+    if (err instanceof CraftApiError) return err;
+
+    const name = err instanceof Error ? err.name : '';
+    const message = err instanceof Error ? err.message : String(err);
+
+    if (name === 'AbortError' || /abort/i.test(message)) {
+      return new CraftApiError({
+        message: `The request timed out after ${this.timeoutMs}ms.`,
+        status: 408,
+        code: 'REQUEST_TIMEOUT',
+        route,
+      });
+    }
+
+    return new CraftApiError({
+      message: `The server could not be reached: ${message}`,
+      status: 0,
+      code: 'NETWORK_ERROR',
+      route,
+    });
+  }
+
+  /**
+   * The body of an answer that carries JSON.
+   *
+   * An answer with nothing in it — the 204 of a change that has been
+   * made — is not an error, and a body that is not JSON is an error the
+   * caller can read.
+   */
+  private async parseJson<T>(res: Response, route: string): Promise<T> {
+    if (res.status === 204 || res.status === 205) {
+      return undefined as T;
+    }
+
+    const text = await res.text();
+    if (!text.trim()) {
+      return undefined as T;
+    }
+
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new CraftApiError({
+        message: `The server answered with something that is not JSON (${res.status}).`,
+        status: res.status,
+        code: 'INVALID_JSON_RESPONSE',
+        route,
+      });
     }
   }
 
@@ -171,7 +239,7 @@ export class CraftTransport {
     if (!res.ok) {
       throw await this.parseError(res, path);
     }
-    return (await res.json()) as T;
+    return await this.parseJson<T>(res, path);
   }
 
   /**
@@ -207,7 +275,7 @@ export class CraftTransport {
     if (!res.ok) {
       throw await this.parseError(res, `${this.controlPlanePrefix}${cpPath}`);
     }
-    return (await res.json()) as T;
+    return await this.parseJson<T>(res, `${this.controlPlanePrefix}${cpPath}`);
   }
 
   async streamPostSse<TPayload, TDone>(

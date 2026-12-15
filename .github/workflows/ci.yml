@@ -161,6 +161,15 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version: 1.4.5
+      # The toolchain of Go, because a gate of the suite runs the
+      # compiler of Go on the shared packages.
+      #
+      # The job had no Go in it, so the gate asked for a program that was
+      # not there — and the failure it reported was a failure of the
+      # gate, not of the package.
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.23'
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Generate brand & vector assets
@@ -186,7 +195,11 @@ jobs:
           bun run contracts:sync
           # A contract that was changed without its manifest is a contract
           # whose checksum does not describe it.
-          git diff --exit-code -- contracts/ apps/control-plane/internal/contracts/bundle/
+          #
+          # The bundle of the shared Go package is checked as well — it
+          # embeds the contracts too, and a copy of it that had drifted
+          # was not reported.
+          git diff --exit-code -- contracts/ apps/control-plane/internal/contracts/bundle/ packages/go-contracts/bundle/
 
   rust-workspace:
     name: rust-workspace
@@ -270,6 +283,23 @@ jobs:
       - name: Run tests
         working-directory: apps/control-plane
         run: go test ./...
+      # Every Go package of the workspace is built, not only the control
+      # plane.
+      #
+      # The shared packages were never built, so one of them had no module
+      # declaration at all and nothing said so.
+      - name: Build the shared Go packages
+        working-directory: packages/go-contracts
+        run: |
+          set -euo pipefail
+          go build ./...
+          go test ./...
+      - name: Build the shared telemetry package
+        working-directory: packages/go-otel
+        run: |
+          set -euo pipefail
+          go build ./...
+          go vet ./...
 
   security:
     name: security

@@ -37,8 +37,13 @@ pub fn mobile_runtime_status() -> MobileRuntimeStatus {
         app_id: "@craft/mobile",
         platform: "tauri-v2-mobile",
         sdk_gate: "@craft/sdk",
-        local_first_sync: true,
-        sse_event_bus: true,
+        // The mobile client has neither of them.
+        //
+        // It was told that it had both, so anything that trusted the
+        // flags believed a client with no outbox, no way to push and no
+        // stream was a client that had all three.
+        local_first_sync: false,
+        sse_event_bus: false,
         bootstrap_route: "/api/bootstrap",
         sync_push_route: "/api/sync/push",
         sync_pull_route: "/api/sync/pull",

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -30,6 +31,77 @@ test('The shared Go package can be built', () => {
   assert.ok(
     fs.readdirSync(bundle).some((file) => file.endsWith('.json')),
     'and it holds the contracts'
+  );
+});
+
+/**
+ * Whether the toolchain of Go is here.
+ *
+ * The gate runs the compiler of Go, so it needs the compiler of Go. The
+ * job that runs this suite has no Go in it — so the gate asked for a
+ * program that is not there, and the failure it reported was a failure
+ * of the gate, not of the package.
+ */
+function goIsHere(): boolean {
+  const probe = spawnSync('go', ['version'], { encoding: 'utf8' });
+  return probe.status === 0;
+}
+
+/**
+ * The package is built, not only looked at.
+ *
+ * The gate only read the module file and the folder, so a package that
+ * could not be compiled passed — while its manifest promised the
+ * contracts of the workspace.
+ *
+ * The build of Go takes its time when it is cold, so the wait of it is
+ * named — the gate used to time out after five seconds and report a
+ * failure that was not one.
+ */
+test('The shared Go package really builds', { timeout: 300_000 }, () => {
+  if (!goIsHere()) {
+    assert.ok(
+      true,
+      'the toolchain of Go is not in this job — the job that has it builds the package'
+    );
+    return;
+  }
+
+  const build = spawnSync('go', ['build', './...'], {
+    cwd: GO_PACKAGE,
+    encoding: 'utf8',
+    timeout: 240_000,
+  });
+
+  assert.equal(
+    build.status,
+    0,
+    `the package builds: ${build.stderr.slice(0, 600)}`
+  );
+});
+
+/**
+ * The bundle of the shared Go package is whole.
+ */
+test('The bundle of the shared Go package is whole', { timeout: 300_000 }, () => {
+  if (!goIsHere()) {
+    assert.ok(
+      true,
+      'the toolchain of Go is not in this job — the job that has it verifies the bundle'
+    );
+    return;
+  }
+
+  const test = spawnSync('go', ['test', './...'], {
+    cwd: GO_PACKAGE,
+    encoding: 'utf8',
+    timeout: 240_000,
+  });
+
+  assert.equal(
+    test.status,
+    0,
+    `the bundle of the package verifies: ${test.stdout.slice(0, 600)}${test.stderr.slice(0, 600)}`
   );
 });
 

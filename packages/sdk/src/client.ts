@@ -458,6 +458,13 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+    /**
+     * Changes a work item.
+     *
+     * The workspace is named, because the server refuses a change that
+     * does not say which workspace it changes — and it used to be left
+     * out, so every change was refused.
+     */
     update: (
       id: string,
       payload: Partial<{
@@ -467,8 +474,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         kind: WorkItemRecord['kind'];
         assignee: string;
         destinationSlug: string;
-        workspaceId: string;
-      }>
+      }> & { workspaceId: string }
     ) =>
       transport.requestJson<{ item: WorkItemRecord }>(`/api/work-items/${encodeURIComponent(id)}`, {
         method: 'PATCH',
@@ -512,7 +518,14 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         `/api/notifications${qs}`
       );
     },
-    markRead: (id: string, workspaceId?: string) => {
+    /**
+     * Marks a notification as read.
+     *
+     * The workspace is named, because the server refuses a change that
+     * does not say which workspace it changes — and it used to be left
+     * out, so the notification was never marked as read.
+     */
+    markRead: (id: string, workspaceId: string) => {
       const encodedId = encodeURIComponent(id);
       const query = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : '';
       return transport.requestJson<{ ok: boolean }>(
