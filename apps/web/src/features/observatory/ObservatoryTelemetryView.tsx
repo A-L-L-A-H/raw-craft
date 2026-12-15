@@ -127,8 +127,16 @@ function mergeBrowserSpans(
     .concat(fresh)
     .map((s) => s.durationMs)
     .sort((a, b) => a - b);
+  // The ninety-fifth percentile is the value at the rank of the
+  // ninety-five per cent.
+  //
+  // The index used to be the number of the spans times ninety-five per
+  // cent — which is a rank that starts at one, and it was used as an
+  // index that starts at zero. So the value that was reported was one
+  // step higher than the percentile, and the smallest of them was the
+  // largest of all.
   const p95Idx =
-    durations.length > 0 ? Math.min(durations.length - 1, Math.floor(durations.length * 0.95)) : 0;
+    durations.length > 0 ? Math.min(durations.length - 1, Math.ceil(durations.length * 0.95) - 1) : 0;
 
   const merged = allSpans.concat(fresh);
   return {
