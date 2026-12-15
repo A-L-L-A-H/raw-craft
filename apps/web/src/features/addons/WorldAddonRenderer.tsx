@@ -294,6 +294,13 @@ export function WorldAddonRenderer({
     setInstallingPlugin(true);
     try {
       await onInstallWorldPlugin(addon.id);
+    } catch (err) {
+      // A refused install is told to the operator. It used to be an
+      // unhandled rejection, so the button returned to its idle state and
+      // the interface said nothing at all.
+      onNotify(
+        err instanceof Error ? err.message : 'The module could not be installed.'
+      );
     } finally {
       setInstallingPlugin(false);
     }
