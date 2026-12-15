@@ -15,6 +15,19 @@ function defaultWs(val: unknown): string {
   return typeof val === 'string' && val.trim() ? val.trim() : 'ws-studio-zero';
 }
 
+/**
+ * Whether a workspace is one of this workspace.
+ *
+ * The routes of the sync refuse a workspace that this workspace does not
+ * hold — so a record cannot be put into a workspace of its own making,
+ * where nothing could reach it. The routes of the ORM did not, so a
+ * caller could write into a workspace that does not exist and read the
+ * records of another one.
+ */
+function isKnownWorkspace(db: CraftDatabase, workspaceId: string): boolean {
+  return db.listWorkspaces().some((workspace) => workspace.id === workspaceId);
+}
+
 function asQuery(request: FastifyRequest): QueryRecord {
   return (request.query ?? {}) as QueryRecord;
 }
@@ -364,6 +377,18 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
           .code(400)
           .send({ error: 'workspaceId is required to read the records of this model.' });
       }
+      // The workspace has to be one of this workspace.
+      //
+      // The route of the sync refuses a workspace that does not exist —
+      // so a record cannot be put into a workspace of its own making.
+      // This route did not, so a caller could read the records of another
+      // workspace, and write into it.
+      if (workspaceId && !isKnownWorkspace(db, workspaceId)) {
+        return reply.code(403).send({
+          error: `The workspace "${workspaceId}" is not one of this workspace.`,
+          code: 'WORKSPACE_FORBIDDEN',
+        });
+      }
       const search = typeof query.search === 'string' ? query.search : undefined;
       const limit = typeof query.limit === 'string' ? Number(query.limit) : undefined;
       const filters: Record<string, string> = {};
@@ -414,6 +439,18 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       if (!enforceWorldRbac(request, reply, worldSlug, 'write', workspaceId)) {
         return;
       }
+      // The workspace has to be one of this workspace.
+      //
+      // The route of the sync refuses a workspace that does not exist —
+      // so a record cannot be put into a workspace of its own making.
+      // This route did not, so a caller could write into a workspace that
+      // does not exist, and into one that belongs to somebody else.
+      if (!isKnownWorkspace(db, workspaceId)) {
+        return reply.code(403).send({
+          error: `The workspace "${workspaceId}" is not one of this workspace.`,
+          code: 'WORKSPACE_FORBIDDEN',
+        });
+      }
       const data =
         body.values && typeof body.values === 'object'
           ? (body.values as Record<string, unknown>)
@@ -442,6 +479,13 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       const worldSlug = db.kernel.getWorldSlugForModel(params.model);
       if (!enforceWorldRbac(request, reply, worldSlug, 'write', workspaceId ?? 'ws-studio-zero')) {
         return;
+      }
+      // The workspace has to be one of this workspace.
+      if (workspaceId && !isKnownWorkspace(db, workspaceId)) {
+        return reply.code(403).send({
+          error: `The workspace "${workspaceId}" is not one of this workspace.`,
+          code: 'WORKSPACE_FORBIDDEN',
+        });
       }
       const data =
         body.values && typeof body.values === 'object'
@@ -483,6 +527,13 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       if (!enforceWorldRbac(request, reply, worldSlug, 'write', workspaceId ?? 'ws-studio-zero')) {
         return;
       }
+      // The workspace has to be one of this workspace.
+      if (workspaceId && !isKnownWorkspace(db, workspaceId)) {
+        return reply.code(403).send({
+          error: `The workspace "${workspaceId}" is not one of this workspace.`,
+          code: 'WORKSPACE_FORBIDDEN',
+        });
+      }
       // A record of a world the caller may not touch may not be removed
       // either.
       const existing = db.orm.read(params.model, params.id, workspaceId);
@@ -512,6 +563,13 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       const worldSlug = db.kernel.getWorldSlugForModel(params.model);
       if (!enforceWorldRbac(request, reply, worldSlug, 'write', workspaceId ?? 'ws-studio-zero')) {
         return;
+      }
+      // The workspace has to be one of this workspace.
+      if (workspaceId && !isKnownWorkspace(db, workspaceId)) {
+        return reply.code(403).send({
+          error: `The workspace "${workspaceId}" is not one of this workspace.`,
+          code: 'WORKSPACE_FORBIDDEN',
+        });
       }
       const result = db.orm.executeAction(
         params.model,
@@ -574,7 +632,15 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     if (destinationSlug && !enforceWorldRbac(request, reply, destinationSlug, 'read', workspaceId)) {
       return;
     }
-    return reply.send({ items: db.listWorkItems(workspaceId, destinationSlug) });
+    // The items of a world the caller may not read are not in the list.
+    //
+    // Only the world that was asked for was gated — so a caller that
+    // named no world was handed the items of every world, including the
+    // ones that are closed to their role.
+    const items = db
+      .listWorkItems(workspaceId, destinationSlug)
+      .filter((item) => canReadWorld(request, db, item.destinationSlug));
+    return reply.send({ items });
   });
 
   fastify.post('/api/work-items', (request, reply) => {

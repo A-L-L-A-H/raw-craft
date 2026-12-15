@@ -95,13 +95,20 @@ export function registerSyncComputeRoutes(
           ?.outcome === 'applied'
     );
     for (const workspaceId of new Set(applied.map((m) => m.workspaceId))) {
+      // The frame carries the changes of this workspace only.
+      //
+      // It carried every change of the batch — so a subscriber of one
+      // workspace was handed the values of another workspace's records.
+      const ofThisWorkspace = applied.filter(
+        (mutation) => mutation.workspaceId === workspaceId
+      );
       broadcastSse(
         'sync.delta',
         {
-          count: applied.length,
+          count: ofThisWorkspace.length,
           cursorHlc: out.cursorHlc,
           workspaceId,
-          deltas: applied.map((mutation) => ({
+          deltas: ofThisWorkspace.map((mutation) => ({
             mutationId: mutation.mutationId,
             model: mutation.model,
             recordId: mutation.recordId,
