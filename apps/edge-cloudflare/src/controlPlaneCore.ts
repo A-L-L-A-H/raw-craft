@@ -774,7 +774,6 @@ export class CraftControlPlaneEngine {
       : [];
 
     const deliveries: WebhookDeliveryRecord[] = [];
-    const masterSig = computeWebhookSignature(this.webhookMasterSecret, timestamp, rawBody);
 
     if (endpoints.length === 0) {
       const synthetic: WebhookDeliveryRecord = {
@@ -819,7 +818,13 @@ export class CraftControlPlaneEngine {
       }
     }
 
-    return { deliveries, signatureHeader: masterSig, timestamp };
+    // The signature of the master secret is not given to anybody.
+    //
+    // It used to be returned to the caller of the dispatch — and the
+    // inbound route checks the very same secret. So any caller of the
+    // dispatch could sign a webhook of its own, and the inbound route
+    // would take it as one that was really sent.
+    return { deliveries, signatureHeader: '', timestamp };
   }
 
   receiveInboundWebhook(input: {

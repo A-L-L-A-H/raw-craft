@@ -571,11 +571,6 @@ export default {
             ep.workspaceId === workspaceId &&
             (ep.events.includes('*') || ep.events.includes(body.eventType))
         );
-        const masterSig = computeWebhookSignature(
-          env.WEBHOOK_SIGNING_SECRET ?? engine.getMasterWebhookSecretForTesting(),
-          timestamp,
-          rawBody
-        );
         const deliveries: WebhookDeliveryRecord[] = [];
         if (endpoints.length === 0) {
           const synthetic: WebhookDeliveryRecord = {
@@ -642,7 +637,13 @@ export default {
             deliveries.push(del);
           }
         }
-        return json({ deliveries, signatureHeader: masterSig, timestamp }, 202);
+        // The signature of the master secret is not given to anybody.
+        //
+        // It used to be returned to the caller of the dispatch — and the
+        // inbound route checks the very same secret. So any caller of the
+        // dispatch could sign a webhook of its own, and the inbound route
+        // would take it as one that was really sent.
+        return json({ deliveries, signatureHeader: '', timestamp }, 202);
       }
 
       if (request.method === 'GET' && url.pathname === '/webhooks/deliveries') {

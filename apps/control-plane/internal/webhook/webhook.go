@@ -343,9 +343,10 @@ var dispatchClient = &http.Client{
 // registered, because the name may answer with something else the second
 // time it is asked.
 func guardedDialContext(ctx context.Context, network, address string) (net.Conn, error) {
-	host, _, err := net.SplitHostPort(address)
+	host, port, err := net.SplitHostPort(address)
 	if err != nil {
 		host = address
+		port = ""
 	}
 	if addr, parseErr := netip.ParseAddr(host); parseErr == nil {
 		if isBlockedAddress(addr) {
@@ -356,11 +357,26 @@ func guardedDialContext(ctx context.Context, network, address string) (net.Conn,
 		if resolveErr != nil {
 			return nil, resolveErr
 		}
+		if len(addrs) == 0 {
+			return nil, fmt.Errorf("the name %s answered with no address", host)
+		}
 		for _, addr := range addrs {
 			if isBlockedAddress(addr) {
 				return nil, fmt.Errorf("refused a connection to the blocked address %s", host)
 			}
 		}
+
+		// The name is not asked again.
+		//
+		// The name was resolved here and checked, and then the name was
+		// given to the dialer — which resolved it a second time, and the
+		// second answer may be a different one. So a name that answered
+		// with a public address the first time could answer with the
+		// loopback the second time, and the guard was passed twice over.
+		//
+		// The address that was checked is the one that is dialled.
+		dialer := &net.Dialer{Timeout: dispatchTimeout}
+		return dialer.DialContext(ctx, network, net.JoinHostPort(addrs[0].String(), port))
 	}
 
 	dialer := &net.Dialer{Timeout: dispatchTimeout}
@@ -463,7 +479,6 @@ func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([
 		"data":        payload,
 	})
 	rawBody := string(rawBytes)
-	masterSig := SignPayload(h.masterSecret, ts, rawBody)
 
 	h.mu.RLock()
 	targets := make([]Endpoint, 0, len(h.endpoints))
@@ -511,7 +526,13 @@ func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([
 		h.deliveries = h.deliveries[:200]
 	}
 	h.mu.Unlock()
-	return created, masterSig, ts
+	// The signature of the master secret is not given to anybody.
+	//
+	// It used to be returned to the caller of the dispatch — and the
+	// inbound route checks the very same secret. So any caller of the
+	// dispatch could sign a webhook of its own, and the inbound route
+	// would take it as one that was really sent.
+	return created, "", ts
 }
 
 func (h *Hub) ReceiveInbound(source, eventType, timestamp, sigHeader, rawBody string) (Delivery, error) {
@@ -532,6 +553,14 @@ func (h *Hub) ReceiveInbound(source, eventType, timestamp, sigHeader, rawBody st
 	}
 	h.mu.Lock()
 	h.deliveries = append([]Delivery{d}, h.deliveries...)
+	// The log of the deliveries is held.
+	//
+	// The route of the inbound is not authenticated, and the log grew
+	// without end — so anybody who could reach it could fill the memory
+	// of the machine.
+	if len(h.deliveries) > 200 {
+		h.deliveries = h.deliveries[:200]
+	}
 	h.mu.Unlock()
 	if !valid {
 		return d, errors.New("invalid HMAC-SHA256 webhook signature")
