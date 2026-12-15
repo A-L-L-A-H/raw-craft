@@ -96,10 +96,7 @@ fn embedded_contracts() -> Vec<(&'static str, &'static str)> {
 pub fn verify_bundle_integrity() -> Result<SchemaVersionContract, ContractError> {
     let manifest = load_schema_version()?;
 
-    let mut names: Vec<&str> = embedded_contracts()
-        .iter()
-        .map(|(name, _)| *name)
-        .collect();
+    let mut names: Vec<&str> = embedded_contracts().iter().map(|(name, _)| *name).collect();
     names.sort_unstable();
 
     let mut lines: Vec<String> = Vec::with_capacity(names.len());
