@@ -112,7 +112,7 @@ export function compareHlc(a: string, b: string): number {
  * does the same — otherwise the two engines answer the same question
  * differently and a write is lost.
  */
-function compareBytes(a: string, b: string): number {
+export function compareBytes(a: string, b: string): number {
   if (a === b) return 0;
   const bytesA = new TextEncoder().encode(a);
   const bytesB = new TextEncoder().encode(b);

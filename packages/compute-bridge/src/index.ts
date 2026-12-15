@@ -5,7 +5,7 @@ import {
   SCHEMA_VERSION_CONTRACT,
   WORKFLOWS_CONTRACT,
 } from '@craft/contracts';
-import { resolveSyncConflict, type SyncMergeDecision } from '@craft/sync-client';
+import { compareBytes, resolveSyncConflict, type SyncMergeDecision } from '@craft/sync-client';
 
 export type ComputeEngineSource = 'rust-compute' | 'ts-parity-fallback';
 
@@ -102,7 +102,15 @@ export interface ComputeHealthReport {
   rustUrlError: string | null;
   contractChecksum: string;
   remoteChecksum: string | null;
-  checksumAligned: boolean;
+  /**
+   * Whether the two checksums are the same.
+   *
+   * It is `null` when there was nothing to compare — when the sidecar was
+   * not reachable, there is no checksum of the sidecar, so there is no
+   * answer either. It used to say "aligned", which claimed a comparison
+   * that was never made.
+   */
+  checksumAligned: boolean | null;
   latencyMs: number;
   endpoints: ReadonlyArray<{ method: string; path: string; purpose: string }>;
 }
@@ -324,7 +332,12 @@ export class CraftComputeBridge {
       rustUrlError: this.rustUrlError,
       contractChecksum,
       remoteChecksum: null,
-      checksumAligned: true,
+      // There is no checksum of the sidecar to compare with, so there is
+      // no answer to give. It used to say "aligned", which claimed a
+      // comparison that was never made — and a client that trusted it
+      // believed the sidecar and the contracts agreed, when the sidecar
+      // was not even there.
+      checksumAligned: null,
       latencyMs,
       endpoints: this.listSupportedEndpoints(),
     };
@@ -490,7 +503,18 @@ export class CraftComputeBridge {
       }
     );
 
-    scores.sort((a, b) => b.riskScore - a.riskScore || a.worldSlug.localeCompare(b.worldSlug));
+    // The scores are ordered by the risk and then by the name of the
+    // world.
+    //
+    // The name is compared by its bytes, the way the Rust engine
+    // compares it. It used to be compared by the rules of the language,
+    // which put `'a'` before `'Z'` — while the bytes put `'Z'` first. So
+    // the same graph came back in a different order depending on which
+    // engine answered, and the client could not tell which world was the
+    // greatest bottleneck.
+    scores.sort(
+      (a, b) => b.riskScore - a.riskScore || compareBytes(a.worldSlug, b.worldSlug)
+    );
     return {
       engine: 'ts-parity-fallback',
       scores,
