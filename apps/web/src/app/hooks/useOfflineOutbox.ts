@@ -7,7 +7,17 @@ import {
 import { craftSdk } from '@craft/sdk';
 
 export function useOfflineOutbox(workspaceId: string) {
-  const outbox = useMemo(() => new CraftOfflineOutbox(`web-${workspaceId}`), [workspaceId]);
+  // The outbox belongs to the workspace, so the changes of another
+  // workspace are neither listed nor sent by it.
+  //
+  // The store of the outbox is shared by every workspace of the browser,
+  // so the outbox of one workspace listed the changes of another — and
+  // flushing it pushed the changes of the other workspace under this
+  // workspace's session.
+  const outbox = useMemo(
+    () => new CraftOfflineOutbox(`web-${workspaceId}`, workspaceId),
+    [workspaceId]
+  );
 
   const [online, setOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true

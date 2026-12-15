@@ -1,4 +1,4 @@
-import { HybridLogicalClock, type SyncMutation } from './index.ts';
+import { compareHlc, HybridLogicalClock, type SyncMutation } from './index.ts';
 
 export interface QueuedOutboxItem {
   mutation: SyncMutation;
@@ -49,8 +49,23 @@ export class CraftOfflineOutbox {
   private memoryOutbox = new Map<string, QueuedOutboxItem>();
   private memoryConflicts = new Map<string, SyncConflictItem>();
 
-  constructor(deviceId = 'web-client') {
+  /**
+   * The workspace the outbox belongs to.
+   *
+   * The store of the outbox is shared by every workspace of the browser,
+   * so the outbox of one workspace listed the changes of another — and
+   * flushing it pushed the changes of the other workspace under this
+   * workspace's session.
+   *
+   * The changes of a workspace are the changes of that workspace, so the
+   * outbox only holds and sends the changes of the workspace it belongs
+   * to.
+   */
+  private readonly workspaceId: string | undefined;
+
+  constructor(deviceId = 'web-client', workspaceId?: string) {
     this.hlc = new HybridLogicalClock(deviceId);
+    this.workspaceId = workspaceId?.trim() || undefined;
   }
 
   createMutation(input: {
@@ -97,11 +112,24 @@ export class CraftOfflineOutbox {
     return item;
   }
 
+  /**
+   * The changes that are waiting to be sent.
+   *
+   * Only the changes of the workspace the outbox belongs to, so a flush
+   * never pushes the changes of another workspace.
+   */
   async listPending(): Promise<QueuedOutboxItem[]> {
+    const ofThisWorkspace = (items: QueuedOutboxItem[]) =>
+      items
+        .filter(
+          (item) =>
+            this.workspaceId === undefined ||
+            item.mutation.workspaceId === this.workspaceId
+        )
+        .sort((a, b) => compareHlc(a.mutation.hlc, b.mutation.hlc));
+
     if (!hasIndexedDb()) {
-      return [...this.memoryOutbox.values()].sort((a, b) =>
-        a.mutation.hlc.localeCompare(b.mutation.hlc)
-      );
+      return ofThisWorkspace([...this.memoryOutbox.values()]);
     }
 
     const db = await openOutboxDb();
@@ -109,10 +137,7 @@ export class CraftOfflineOutbox {
       const tx = db.transaction(OUTBOX_STORE, 'readonly');
       const req = tx.objectStore(OUTBOX_STORE).getAll();
       req.onsuccess = () => {
-        const items = (req.result as QueuedOutboxItem[]).sort((a, b) =>
-          a.mutation.hlc.localeCompare(b.mutation.hlc)
-        );
-        resolve(items);
+        resolve(ofThisWorkspace(req.result as QueuedOutboxItem[]));
       };
       req.onerror = () => reject(req.error ?? new Error('Failed to list outbox'));
     });

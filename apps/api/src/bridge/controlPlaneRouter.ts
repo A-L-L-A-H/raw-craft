@@ -45,12 +45,31 @@ import { registerSwarmRoutes } from './routes/swarmRoutes.ts';
 export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDatabase) {
   const { store, engine } = createSqliteControlPlaneEngine(db.raw, db.orm);
   const edgeBridge = new HybridEdgeSyncBridge({ db: db.raw, store, engine });
-  const sseClients = new Set<ServerResponse>();
+  /**
+   * The subscribers of the stream of the changes.
+   *
+   * Every subscriber is held with the workspace it asked for, so a change
+   * of one workspace is only told to the subscribers of that workspace.
+   *
+   * They used to be held on their own, so every subscriber was told about
+   * every change — and a client of one workspace was told that changes
+   * happened that it must not see.
+   */
+  const sseClients = new Map<ServerResponse, string | undefined>();
   const brainHlc = new HybridLogicalClock('gateway-control-plane');
 
-  const broadcastSse = (event: string, data: unknown) => {
+  const broadcastSse = (event: string, data: unknown, workspaceId?: string) => {
     const frame = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-    for (const res of sseClients) {
+    for (const [res, subscriberWorkspace] of sseClients) {
+      // A subscriber of no workspace hears everything; a subscriber of a
+      // workspace hears only that workspace.
+      if (
+        workspaceId !== undefined &&
+        subscriberWorkspace !== undefined &&
+        subscriberWorkspace !== workspaceId
+      ) {
+        continue;
+      }
       try {
         res.write(frame);
       } catch {
@@ -288,7 +307,14 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
         timestamp: new Date().toISOString(),
       })}\n\n`
     );
-    sseClients.add(reply.raw);
+    // The subscriber is held with the workspace it asked for, so a change
+    // of another workspace is never told to it.
+    const query = (req.query ?? {}) as { workspaceId?: string };
+    const subscriberWorkspace =
+      typeof query.workspaceId === 'string' && query.workspaceId.trim()
+        ? query.workspaceId.trim()
+        : undefined;
+    sseClients.set(reply.raw, subscriberWorkspace);
     req.raw.on('close', () => {
       sseClients.delete(reply.raw);
     });

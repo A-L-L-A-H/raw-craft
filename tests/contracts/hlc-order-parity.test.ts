@@ -88,10 +88,21 @@ test('The two engines reach the same decision for the same input', () => {
 test('The stream of the changes is ordered the way the cursor is compared', () => {
   const source = fs.readFileSync(STORE, 'utf8');
 
+  // The cursor of a pull is the number the server gave the changes in.
+  //
+  // It used to be the clock of the client that made the change, and a
+  // device that was offline has a clock that can be older than the one
+  // the cursor holds — so its change was behind the cursor for ever and
+  // no device ever received it.
   assert.match(
     source,
-    /\.sort\(\(a, b\) => compareHlc\(a\.hlc, b\.hlc\)\)/,
-    'the rows are ordered by the comparison of the clock'
+    /ORDER BY seq ASC/,
+    'the changes are in the order the server gave them in'
+  );
+  assert.match(
+    source,
+    /AND seq > \?/,
+    'the pull asks for the changes that come after the cursor'
   );
 });
 

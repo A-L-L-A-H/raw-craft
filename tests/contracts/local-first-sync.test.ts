@@ -373,3 +373,102 @@ test('The same mutation id in another workspace is another mutation', async () =
     db.close();
   }
 });
+
+/**
+ * A change that arrives late is still delivered.
+ *
+ * The cursor of a pull used to be the clock of the client that made the
+ * change, and a device that was offline has a clock that can be older
+ * than the one the cursor holds — so its change was behind the cursor for
+ * ever and no device ever received it.
+ */
+test('A change that arrives late is still delivered', async () => {
+  const db = new CraftDatabase(':memory:');
+  const store = new SqliteControlPlaneStore(db.raw, db.orm);
+
+  try {
+    const workspaceId = 'ws-studio-zero';
+
+    // One device pushes, and reads what it has.
+    await store.applyLocalFirstMutations([
+      {
+        mutationId: 'late-1',
+        model: 'craft.notification',
+        recordId: 'late-a',
+        workspaceId,
+        op: 'upsert',
+        values: { title: 'A', body: 'b' },
+        hlc: '1740000000010#0001@deviceA',
+        deviceId: 'deviceA',
+        baseRev: 0,
+      },
+    ]);
+    const first = store.pullLocalFirstDeltas(workspaceId);
+    assert.equal(first.deltas.length, 1, 'the first change is delivered');
+
+    // Another device was offline, and its clock is older than the one the
+    // cursor holds.
+    await store.applyLocalFirstMutations([
+      {
+        mutationId: 'late-2',
+        model: 'craft.notification',
+        recordId: 'late-b',
+        workspaceId,
+        op: 'upsert',
+        values: { title: 'B', body: 'b' },
+        hlc: '1740000000005#0001@deviceB',
+        deviceId: 'deviceB',
+        baseRev: 0,
+      },
+    ]);
+
+    const second = store.pullLocalFirstDeltas(workspaceId, first.cursorHlc);
+    assert.equal(
+      second.deltas.length,
+      1,
+      'the change that arrived late is still delivered'
+    );
+    assert.equal(second.deltas[0]?.mutationId, 'late-2');
+  } finally {
+    db.close();
+  }
+});
+
+/**
+ * The cursor of a push is a cursor of a pull.
+ *
+ * It used to be the clock of the server, which is in another clock than
+ * the changes of the clients — so a client that stored it and pulled with
+ * it received nothing at all.
+ */
+test('The cursor of a push is a cursor of a pull', async () => {
+  const db = new CraftDatabase(':memory:');
+  const store = new SqliteControlPlaneStore(db.raw, db.orm);
+
+  try {
+    const workspaceId = 'ws-studio-zero';
+
+    const pushed = await store.applyLocalFirstMutations([
+      {
+        mutationId: 'push-cursor-1',
+        model: 'craft.notification',
+        recordId: 'push-cursor-a',
+        workspaceId,
+        op: 'upsert',
+        values: { title: 'A', body: 'b' },
+        hlc: '1740000000015#0001@deviceC',
+        deviceId: 'deviceC',
+        baseRev: 0,
+      },
+    ]);
+
+    const pulled = store.pullLocalFirstDeltas(workspaceId, pushed.cursorHlc);
+    assert.equal(
+      pulled.deltas.length,
+      0,
+      'the change that was just pushed is not delivered again'
+    );
+  } finally {
+    db.close();
+  }
+});

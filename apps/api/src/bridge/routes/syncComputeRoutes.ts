@@ -79,13 +79,29 @@ export function registerSyncComputeRoutes(
         : '';
 
     const out = await store.applyLocalFirstMutations(mutations, batchId);
-    broadcastSse('sync.delta', { count: mutations.length, cursorHlc: out.cursorHlc });
-    craftEventBus.publish({
-      type: 'sync:applied',
-      workspaceId: mutations[0]?.workspaceId ?? 'ws-studio-zero',
-      summary: `Applied ${mutations.length} local-first HLC mutation(s)`,
-      payload: { count: mutations.length, cursorHlc: out.cursorHlc },
-    });
+
+    // The change is told to the subscribers of the workspace it happened
+    // in, and to the subscribers of no workspace.
+    //
+    // Every subscriber used to be told about every change, so a client of
+    // one workspace was told that changes happened that it must not see.
+    for (const workspaceId of new Set(mutations.map((m) => m.workspaceId))) {
+      broadcastSse(
+        'sync.delta',
+        { count: mutations.length, cursorHlc: out.cursorHlc, workspaceId },
+        workspaceId
+      );
+    }
+
+    // And every workspace of the batch is told about its own change.
+    for (const workspaceId of new Set(mutations.map((m) => m.workspaceId))) {
+      craftEventBus.publish({
+        type: 'sync:applied',
+        workspaceId,
+        summary: `Applied ${mutations.length} local-first HLC mutation(s)`,
+        payload: { count: mutations.length, cursorHlc: out.cursorHlc },
+      });
+    }
     return reply.send(out);
   });
 
@@ -98,7 +114,12 @@ export function registerSyncComputeRoutes(
       });
     }
     const workspaceId = workspace.workspaceId;
-    const sinceHlc = queryStr(req, 'sinceHlc');
+    // The cursor is the number of the last change the client received.
+    //
+    // It used to be the clock of a client, and a device that was offline
+    // has a clock that can be older than the one the cursor holds — so
+    // its change was never delivered.
+    const sinceHlc = queryStr(req, 'sinceSeq') ?? queryStr(req, 'sinceHlc');
     // The limit is a number, and a limit that is not a number is the
     // default one.
     //
@@ -119,7 +140,10 @@ export function registerSyncComputeRoutes(
     reply.raw.write(
       `event: connected\ndata: ${JSON.stringify({ ok: true, contracts: getContractParitySummary() })}\n\n`
     );
-    sseClients.add(reply.raw);
+    // The subscriber is held with the workspace it asked for, so a change
+    // of another workspace is never told to it.
+    const subscriberWorkspace = queryStr(req, 'workspaceId');
+    sseClients.set(reply.raw, subscriberWorkspace);
     req.raw.on('close', () => {
       sseClients.delete(reply.raw);
     });
