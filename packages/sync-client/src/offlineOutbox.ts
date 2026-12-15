@@ -173,12 +173,21 @@ export class CraftOfflineOutbox {
     });
   }
 
+  /**
+   * Sends the pending mutations and keeps the ones the server refused.
+   *
+   * A mutation that the server refused to write is kept, so it is sent
+   * again — and the refusal is recorded as a conflict, so the person can
+   * see it. It used to be removed from the outbox whatever the answer
+   * was, so a change the server would not write was lost with no error
+   * and no conflict to show for it.
+   */
   async flush(
     pushFn: (mutations: SyncMutation[]) => Promise<{
       cursorHlc: string;
       results: Array<{
         mutationId: string;
-        outcome: 'applied' | 'ignored_stale' | 'conflict_review';
+        outcome: 'applied' | 'ignored_stale' | 'conflict_review' | 'rejected';
         winningHlc?: string;
         reason?: string;
       }>;
@@ -197,10 +206,19 @@ export class CraftOfflineOutbox {
 
     const byId = new Map(mutations.map((m) => [m.mutationId, m]));
     for (const res of resp.results) {
-      await this.removePending(res.mutationId);
       if (res.outcome === 'applied') {
+        await this.removePending(res.mutationId);
         applied += 1;
+      } else if (res.outcome === 'ignored_stale') {
+        // The server holds a newer value, so this one is of no use any
+        // more — it is dropped, and the refusal is not a conflict.
+        await this.removePending(res.mutationId);
+        ignored += 1;
       } else if (res.outcome === 'conflict_review') {
+        // The server wants the change looked at by a person. It is taken
+        // out of the queue and recorded as a conflict, so it is sent
+        // again only when the person has dealt with it.
+        await this.removePending(res.mutationId);
         conflicts += 1;
         const orig = byId.get(res.mutationId);
         if (orig) {
@@ -213,7 +231,24 @@ export class CraftOfflineOutbox {
           });
         }
       } else {
-        ignored += 1;
+        // The server refused to write the change. It stays in the queue,
+        // so it is sent again and it is not lost — and it is recorded as
+        // a conflict, so the person can see what happened to it.
+        //
+        // It used to be taken out of the queue whatever the answer was,
+        // so a change the server would not write was lost with no error
+        // and no conflict to show for it.
+        conflicts += 1;
+        const orig = byId.get(res.mutationId);
+        if (orig) {
+          await this.recordConflict({
+            id: `cfl_${res.mutationId}`,
+            mutation: orig,
+            winningHlc: res.winningHlc,
+            reason: res.reason ?? 'The server refused to write this change.',
+            detectedAt: new Date().toISOString(),
+          });
+        }
       }
     }
 
