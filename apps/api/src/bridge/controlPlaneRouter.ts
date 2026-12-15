@@ -17,7 +17,9 @@ import type { CraftDatabase } from '../db.ts';
 import {
   CodingAgentOrchestrator,
   SwarmDagOrchestrator,
+  allowlistedCheckNames,
   evaluatePatchPolicy,
+  isAllowlistedCheckName,
   type AgentSkillRecord,
   type AllowlistedCheckName,
   type DualProviderId,
@@ -356,14 +358,14 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
         inspectQuery?: string;
         pinnedFiles?: string[];
       };
-      const allowedSet = new Set<AllowlistedCheckName>([
-        'lint',
-        'boundaries',
-        'brain_verify',
-        'contracts_test',
-        'git_status',
-        'git_diff',
-      ]);
+      // The checks are the ones of the allowlist.
+      //
+      // The list was written out again here — so a check of the
+      // allowlist was refused by the route, and a check of the route
+      // was refused by the sandbox.
+      const allowedSet = new Set<AllowlistedCheckName>(
+        allowlistedCheckNames() as AllowlistedCheckName[]
+      );
       const checks = Array.isArray(body.checks)
         ? body.checks.filter((c): c is AllowlistedCheckName => allowedSet.has(c))
         : undefined;
@@ -987,9 +989,14 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
         typeof body.autoRollbackOnFail === 'boolean'
           ? body.autoRollbackOnFail
           : current.autoRollbackOnFail,
+      // The checks are the ones of the allowlist.
+      //
+      // The list was written out again here — so a check of the
+      // allowlist was refused by the route, and a check of the route
+      // was refused by the sandbox.
       autoVerifyChecks: Array.isArray(body.autoVerifyChecks)
         ? (body.autoVerifyChecks.filter((c) =>
-            ['lint', 'boundaries', 'brain_verify', 'contracts_test'].includes(String(c))
+            isAllowlistedCheckName(String(c))
           ) as AllowlistedCheckName[])
         : current.autoVerifyChecks,
     });
