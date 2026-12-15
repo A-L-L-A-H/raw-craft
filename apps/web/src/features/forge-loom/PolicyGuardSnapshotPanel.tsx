@@ -94,7 +94,12 @@ export function PolicyGuardSnapshotPanel({
       a.href = url;
       a.download = `craft-forge-snapshot-${snap.checksumSha256.slice(0, 10)}.json`;
       a.click();
-      URL.revokeObjectURL(url);
+      // The address is given back after the download has begun.
+      //
+      // It was given back at once — and a browser that is given the
+      // address back before the download has begun cancels it. So the
+      // file that was exported was never written.
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       onNotify(`Exported SHA-256 sealed snapshot (${snap.checksumSha256.slice(0, 14)}…).`);
     },
     onError: (err: Error) => onNotify(`Snapshot export failed: ${err.message}`),

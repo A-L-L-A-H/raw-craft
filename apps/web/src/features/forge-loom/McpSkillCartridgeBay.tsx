@@ -142,7 +142,12 @@ export function McpSkillCartridgeBay({
         anchor.href = url;
         anchor.download = `${pack.packId}.cartridge.json`;
         anchor.click();
-        URL.revokeObjectURL(url);
+        // The address is given back after the download has begun.
+        //
+        // It was given back at once — and a browser that is given the
+        // address back before the download has begun cancels it. So the
+        // file that was exported was never written.
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch {
         // Download optional in headless environments; JSON is already populated in drawer.
       }
