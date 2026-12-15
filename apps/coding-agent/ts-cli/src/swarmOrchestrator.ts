@@ -128,6 +128,15 @@ export class SwarmDagOrchestrator {
         acquired_at TEXT NOT NULL,
         released_at TEXT
       );
+      -- A file is held by one lane at a time.
+      --
+      -- The lock was taken by reading and then writing — so two lanes
+      -- that asked for the same file at the same time both found it
+      -- free, and both took it. And the guard of the file was the one
+      -- thing that stopped two lanes from writing the same file.
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_swarm_file_lock_active
+        ON forge_swarm_file_locks (run_id, file_path)
+        WHERE status = 'active';
     `);
   }
 
@@ -182,12 +191,30 @@ export class SwarmDagOrchestrator {
     }
 
     if (!existing) {
-      this.db
-        .prepare(
-          `INSERT INTO forge_swarm_file_locks (id, file_path, run_id, worker_id, status, acquired_at)
-           VALUES (?, ?, ?, ?, 'active', ?)`
-        )
-        .run(`lck_${crypto.randomBytes(4).toString('hex')}`, normalized, runId, workerId, new Date().toISOString());
+      // The lock is taken by writing it, and the write is the one that
+      // decides.
+      //
+      // It used to be read and then written — so two lanes that asked
+      // for the same file at the same time both found it free, and both
+      // took it. And the guard of the file was the one thing that stopped
+      // two lanes from writing the same file.
+      try {
+        this.db
+          .prepare(
+            `INSERT INTO forge_swarm_file_locks (id, file_path, run_id, worker_id, status, acquired_at)
+             VALUES (?, ?, ?, ?, 'active', ?)`
+          )
+          .run(`lck_${crypto.randomBytes(4).toString('hex')}`, normalized, runId, workerId, new Date().toISOString());
+      } catch {
+        // Another lane took it first.
+        const holder = this.db
+          .prepare(
+            `SELECT worker_id FROM forge_swarm_file_locks
+             WHERE run_id = ? AND file_path = ? AND status = 'active' LIMIT 1`
+          )
+          .get(runId, normalized) as { worker_id: string } | undefined;
+        return { acquired: false, heldBy: holder?.worker_id };
+      }
     }
     return { acquired: true };
   }
