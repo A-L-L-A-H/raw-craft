@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SKILL_CATEGORIES } from './skillCategories.ts';
 
 export type FastifyHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -1686,9 +1687,8 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       name: z.string().trim().min(1),
       instructionPrompt: z.string().trim().min(1),
       slug: z.string().optional(),
-      category: z
-        .enum(['architecture', 'security', 'verification', 'planning', 'ui-craft'])
-        .optional(),
+      // The categories are the ones the contract names.
+      category: z.enum(SKILL_CATEGORIES).optional(),
       version: z.string().optional(),
       description: z.string().optional(),
       requiredMcpUris: z.array(z.string()).optional(),

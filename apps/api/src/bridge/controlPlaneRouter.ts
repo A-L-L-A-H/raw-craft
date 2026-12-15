@@ -10,6 +10,7 @@ import {
   type BrainTaskUpsertInput,
 } from '@craft/brain-engine';
 import { defaultComputeBridge } from '@craft/compute-bridge';
+import { SKILL_CATEGORIES } from '@craft/contracts';
 import { HybridLogicalClock } from '@craft/sync-client';
 import type { SyncedBrainTask } from '../../../edge-cloudflare/src/controlPlaneCore.ts';
 import type { CraftDatabase } from '../db.ts';
@@ -794,11 +795,9 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
         id: `skill-${crypto.randomBytes(5).toString('hex')}`,
         slug,
         name,
+        // The categories are the ones the contract names.
         category:
-          body.category &&
-          ['architecture', 'security', 'verification', 'planning', 'ui-craft'].includes(body.category)
-            ? body.category
-            : 'architecture',
+          body.category && SKILL_CATEGORIES.includes(body.category) ? body.category : 'architecture',
         version: String(body.version || '1.0.0'),
         description: String(body.description || name).trim(),
         instructionPrompt,

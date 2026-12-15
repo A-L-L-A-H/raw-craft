@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { buildBrainIndex } from '../../../../packages/brain-engine/src/index.ts';
+import type { SkillCategory } from '../../../../packages/contracts/src/skillCategories.ts';
 import {
   buildPortableCartridgeFromStore,
   sealCartridgePack,
@@ -151,7 +152,7 @@ export interface AgentSkillRecord {
   id: string;
   slug: string;
   name: string;
-  category: 'architecture' | 'security' | 'verification' | 'planning' | 'ui-craft';
+  category: SkillCategory;
   version: string;
   description: string;
   instructionPrompt: string;

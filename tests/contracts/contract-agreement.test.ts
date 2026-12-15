@@ -109,6 +109,42 @@ test('The language of a workspace is one the workspace knows', () => {
 });
 
 /**
+ * The categories of a skill are named in one place.
+ *
+ * The list was written out again in four places — so a category that was
+ * added to one of them was not in the others, and a skill of that
+ * category was refused by the route and accepted by the store.
+ */
+test('The categories of a skill are named in one place', () => {
+  const server = fs.readFileSync(
+    path.join(ROOT, 'apps', 'api', 'src', 'bridge', 'controlPlaneRouter.ts'),
+    'utf8'
+  );
+  const sdk = fs.readFileSync(path.join(ROOT, 'packages', 'sdk', 'src', 'types.ts'), 'utf8');
+  const store = fs.readFileSync(
+    path.join(ROOT, 'apps', 'coding-agent', 'ts-cli', 'src', 'forgeStore.ts'),
+    'utf8'
+  );
+  const schemas = fs.readFileSync(SCHEMAS, 'utf8');
+
+  for (const [name, source] of [
+    ['the server', server],
+    ['the client', sdk],
+    ['the store', store],
+    ['the contract', schemas],
+  ] as const) {
+    assert.doesNotMatch(
+      source,
+      /'architecture'[\s\S]{0,80}'security'[\s\S]{0,80}'verification'/,
+      `${name} does not write the categories out again`
+    );
+  }
+
+  assert.match(schemas, /z\.enum\(SKILL_CATEGORIES\)/, 'the contract uses the list');
+  assert.match(server, /SKILL_CATEGORIES\.includes\(body\.category\)/, 'and so does the server');
+});
+
+/**
  * Every domain a task of the workspace carries is a domain the contract
  * names.
  *

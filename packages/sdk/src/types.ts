@@ -1,3 +1,5 @@
+import type { SkillCategory } from '@craft/contracts';
+
 export interface AddonSummary {
   id: string;
   name: string;
@@ -236,7 +238,7 @@ export interface AgentSkillDto {
   id: string;
   slug: string;
   name: string;
-  category: 'architecture' | 'security' | 'verification' | 'planning' | 'ui-craft';
+  category: SkillCategory;
   version: string;
   description: string;
   instructionPrompt: string;
