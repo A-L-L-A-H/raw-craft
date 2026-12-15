@@ -31,7 +31,12 @@ export function ModelCardGridView({ view, workspaceId, onNotify }: ModelCardGrid
   const deleteMut = useModelDelete(model?.name ?? '', workspaceId);
   const actionMut = useModelAction(model?.name ?? '', workspaceId);
 
-  const records = data?.records ?? [];
+  // The records are kept as they are, so the memo that reads them is not
+  // rebuilt on every render.
+  //
+  // The empty list was made anew every time, so the memo was never the
+  // same twice — and the work it was there to avoid was done anyway.
+  const records = useMemo(() => data?.records ?? [], [data?.records]);
   const inspectingRecord = useMemo(
     () => (inspectingId ? records.find((r) => r.id === inspectingId) ?? null : null),
     [records, inspectingId]

@@ -1139,8 +1139,13 @@ function DestinationPage() {
       : installedPlugins.some((p) => p.id === addon.id && p.enabled);
 
   useEffect(() => {
+    // The wing of the world is set when the world changes, so the first
+    // wing of the world that was opened is the one that is shown.
+    //
+    // The slug was in the list of the dependencies without being read, so
+    // the effect was run again for nothing.
     setActiveWing(firstWingId);
-  }, [slug, firstWingId]);
+  }, [firstWingId]);
 
   const healthQuery = useQuery({
     queryKey: craftQueryKeys.health(),
