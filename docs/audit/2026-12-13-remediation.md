@@ -809,3 +809,36 @@ Rinciannya ada di [`2026-12-15-wave-15-audit.md`](./2026-12-15-wave-15-audit.md)
 | Test suite | 424 | 475 |
 | Defect terbuka | 0 | 0 |
 | Gate | 36 | 51 |
+
+---
+
+# Wave 16 — Yang Diceritakan vs Yang Terjadi (2026-12-15)
+
+Gelombang kesepuluh memakai satu agen audit paralel — AI service,
+workflow engine, auth service, dan observability. Enam defect ditemukan,
+dan hampir semuanya tentang satu hal: sesuatu yang diceritakan berbeda
+dari sesuatu yang terjadi.
+
+Rinciannya ada di [`2026-12-15-wave-16-audit.md`](./2026-12-15-wave-16-audit.md).
+
+## Yang ditutup
+
+| Commit | Temuan |
+|---|---|
+| `fix(auth): a session that has passed is refused` | Deadline dibandingkan sebagai teks, bukan sebagai angka |
+| `fix(ai): what the agent says must be what happened` | Hand-off yang tak jadi, jawaban kosong, output parsial, dunia yang mati |
+
+## Gate baru (3)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/session-expiry-strict.test.ts` | Sesi kedaluwarsa ditolak, apa pun bentuknya. |
+| `tests/contracts/session-deadline-format.test.ts` | Batas dibandingkan sebagai angka. |
+| `tests/contracts/wave-16-truthfulness.test.ts` | Yang diceritakan = yang terjadi. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 479 | 489 |
+| Gate | 51 | 54 |
