@@ -15,7 +15,7 @@ import {
   type PolicyEvaluationResult,
   type PolicyGuardConfig,
 } from './policyGuard.ts';
-import type { CheckExecutionResult, StagedPatch } from './toolSandbox.ts';
+import { isAllowlistedCheckName, type CheckExecutionResult, type StagedPatch } from './toolSandbox.ts';
 
 export interface DurablePatchRecord extends Omit<StagedPatch, 'status'> {
   status: 'pending_approval' | 'applied' | 'rejected' | 'rolled_back' | 'rolled_back_auto';
@@ -727,9 +727,46 @@ export class ForgeDurableStore {
   }
 
   public savePolicy(policy: PolicyGuardConfig): PolicyGuardConfig {
+    // The rules of the guard are not taken away.
+    //
+    // They used to be replaced by whatever was saved — so a policy with
+    // no protected paths and no paths that need an administrator could
+    // be installed, and the guard was disarmed for the whole workspace.
+    // The rules of the default are kept, and the ones that are saved are
+    // added to them.
+    const protectedReadOnlyGlobs = Array.from(
+      new Set([
+        ...DEFAULT_POLICY_GUARD_CONFIG.protectedReadOnlyGlobs,
+        ...(policy.protectedReadOnlyGlobs ?? []),
+      ])
+    );
+    const adminOnlyWriteGlobs = Array.from(
+      new Set([
+        ...DEFAULT_POLICY_GUARD_CONFIG.adminOnlyWriteGlobs,
+        ...(policy.adminOnlyWriteGlobs ?? []),
+      ])
+    );
+    const allowedApprovalRoles = Array.from(
+      new Set([
+        ...DEFAULT_POLICY_GUARD_CONFIG.allowedApprovalRoles,
+        ...(policy.allowedApprovalRoles ?? []),
+      ])
+    );
+    // The checks that run are the ones that are saved.
+    //
+    // They are not the ones of the default with the ones of the saved
+    // added — because a check of the default may not make sense where
+    // the policy is saved: the checks of the default run the gates of
+    // the whole workspace, and a workspace of its own has gates of its
+    // own.
+    const autoVerifyChecks = Array.from(new Set(policy.autoVerifyChecks ?? []));
     const normalized: PolicyGuardConfig = {
       ...DEFAULT_POLICY_GUARD_CONFIG,
       ...policy,
+      protectedReadOnlyGlobs,
+      adminOnlyWriteGlobs,
+      allowedApprovalRoles,
+      autoVerifyChecks,
       maxDiffLinesPerPatch: Math.max(10, Math.min(2000, Number(policy.maxDiffLinesPerPatch) || 180)),
       updatedAt: new Date().toISOString(),
     };
@@ -962,6 +999,20 @@ export class ForgeDurableStore {
     }
 
     if (snapshot.payload.policy) {
+      // The checks that are named are the checks of the allowlist.
+      //
+      // The name of a check that is not there throws — and it throws
+      // after the file has been written. So a policy that named a check
+      // that was not there left the files changed and the patches still
+      // waiting for their approval.
+      const unknownChecks = (snapshot.payload.policy.autoVerifyChecks ?? []).filter(
+        (check) => !isAllowlistedCheckName(String(check))
+      );
+      if (unknownChecks.length > 0) {
+        throw new Error(
+          `The policy names checks that are not in the security allowlist: ${unknownChecks.join(', ')}.`
+        );
+      }
       this.savePolicy(snapshot.payload.policy);
     }
     let mcpCount = 0;

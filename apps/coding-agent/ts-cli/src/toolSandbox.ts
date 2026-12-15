@@ -35,6 +35,12 @@ export interface StagedPatch {
   oldSnippet: string;
   newSnippet: string;
   unifiedDiff: string;
+  /**
+   * How many lines the change really touches.
+   *
+   * The preview is cut short, so the count cannot be taken from it.
+   */
+  diffLineCount?: number;
   status: 'pending_approval' | 'applied' | 'rejected';
   createdAt: string;
   decidedAt: string | null;
@@ -60,6 +66,39 @@ export interface GrepMatch {
 /**
  * Generates a compact, readable unified diff preview between two text buffers.
  */
+/**
+ * Whether a name is a check of the allowlist.
+ *
+ * The check of a name that is not there throws — so a policy that names
+ * a check that is not there has to be refused before anything is written.
+ */
+export function isAllowlistedCheckName(check: string): boolean {
+  return Object.prototype.hasOwnProperty.call(CHECK_ALLOWLIST, check);
+}
+
+/**
+ * How many lines the change really touches.
+ *
+ * The preview of the change is cut short — a preview of five thousand
+ * lines is of no use to anybody — so the count of the change cannot be
+ * taken from it. It used to be taken from it — so the count never went
+ * past eighty, and the ceiling of the policy could never be reached.
+ */
+export function countChangedLines(before: string, after: string): number {
+  const beforeLines = before.split('\n');
+  const afterLines = after.split('\n');
+  const maxLen = Math.max(beforeLines.length, afterLines.length);
+  let changed = 0;
+  for (let i = 0; i < maxLen; i += 1) {
+    const b = beforeLines[i];
+    const a = afterLines[i];
+    if (b === a) continue;
+    if (b !== undefined) changed += 1;
+    if (a !== undefined) changed += 1;
+  }
+  return changed;
+}
+
 export function buildUnifiedDiff(filePath: string, before: string, after: string): string {
   const beforeLines = before.split('\n');
   const afterLines = after.split('\n');
@@ -149,7 +188,45 @@ export class CodingToolSandbox {
       this.assertNotProtected(realRel, relPath);
     }
 
+    // A symlink of its own is refused when it points out of the
+    // workspace.
+    //
+    // A symlink whose target does not exist yet could not be resolved —
+    // so it was taken as it was, and a write through it landed wherever
+    // the link pointed. So a staged patch could write outside the
+    // workspace, and the file that was created there was outside the
+    // sandbox of everything.
+    const leafLink = this.symlinkTargetOf(absPath);
+    if (leafLink !== null) {
+      const linkTarget = path.resolve(path.dirname(absPath), leafLink);
+      const resolvedTarget = this.realPathOf(linkTarget) ?? linkTarget;
+      const targetInside =
+        resolvedTarget === realRoot || resolvedTarget.startsWith(realRoot + path.sep);
+      if (!targetInside) {
+        throw new Error(
+          `Security violation: path '${relPath}' is a symlink to '${resolvedTarget}', which is outside the workspace root.`
+        );
+      }
+    }
+
     return { absPath, relPath: normalizedRel || '.' };
+  }
+
+  /**
+   * Where a path points, when the path is a symlink.
+   *
+   * The link is read with `lstat` and not with `stat` — `stat` follows
+   * the link, so a link whose target does not exist is said to be
+   * nothing at all.
+   */
+  private symlinkTargetOf(absPath: string): string | null {
+    try {
+      const info = fs.lstatSync(absPath);
+      return info.isSymbolicLink() ? fs.readlinkSync(absPath) : null;
+    } catch {
+      // The path is not there, so it is not a symlink.
+      return null;
+    }
   }
 
   /** The workspace root with every symlink resolved. */
@@ -366,6 +443,8 @@ export class CodingToolSandbox {
       oldSnippet: input.oldSnippet,
       newSnippet: input.newSnippet,
       unifiedDiff: buildUnifiedDiff(relPath, currentContent, nextContent),
+      // The count of the change, and not the count of the preview.
+      diffLineCount: countChangedLines(currentContent, nextContent),
       status: 'pending_approval',
       createdAt: new Date().toISOString(),
       decidedAt: null,
@@ -478,6 +557,19 @@ export class CodingToolSandbox {
         stderr: String(e.stderr ?? e.message ?? 'Check failed').trim().slice(0, 1500),
       };
     }
+  }
+
+  /**
+   * Whether a name is a check of the allowlist.
+   *
+   * The check of a name that is not on the allowlist throws — and the
+   * check runs after the file has been written. So a policy that names a
+   * check that is not there left the file changed and the patch still
+   * waiting for its approval. The name is checked before the file is
+   * written.
+   */
+  public isAllowlistedCheck(check: string): check is AllowlistedCheckName {
+    return Object.prototype.hasOwnProperty.call(CHECK_ALLOWLIST, check);
   }
 
   public listAllowlistedChecks(): Array<{ name: AllowlistedCheckName; label: string }> {
