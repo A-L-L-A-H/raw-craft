@@ -146,3 +146,127 @@ test('A stale local-first mutation is ignored and leaves the record alone', asyn
     db.close();
   }
 });
+
+/**
+ * A mutation that was already applied is not applied again.
+ *
+ * It used to be applied again, so the revision of the record rose
+ * without anything changing — and every device that compares the revision
+ * it holds saw a change that never happened.
+ */
+test('A mutation that was already applied is not applied again', async () => {
+  const db = new CraftDatabase(':memory:');
+  const store = new SqliteControlPlaneStore(db.raw, db.orm);
+
+  try {
+    const workspaceId = 'ws-studio-zero';
+    const recordId = 'sync-probe-4';
+
+    const mutation = {
+      mutationId: 'mut-probe-4',
+      model: 'craft.notification',
+      recordId,
+      workspaceId,
+      op: 'upsert' as const,
+      values: { title: 'Once', body: 'pushed twice' },
+      hlc: '1740000000001#0001@web',
+      deviceId: 'web',
+      baseRev: 0,
+    };
+
+    const first = await store.applyLocalFirstMutations([mutation]);
+    assert.equal(first.results[0].outcome, 'applied', 'the first push is applied');
+
+    const revisionOf = () =>
+      (
+        db.raw
+          .prepare('SELECT "sync_rev" FROM "craft_notifications" WHERE "id" = ?')
+          .get(recordId) as { sync_rev: number }
+      ).sync_rev;
+
+    const before = revisionOf();
+
+    // The client retries the push, because the answer never reached it.
+    const second = await store.applyLocalFirstMutations([mutation]);
+    assert.equal(
+      second.results[0].outcome,
+      'ignored_stale',
+      'the second push is not applied again'
+    );
+    assert.equal(
+      revisionOf(),
+      before,
+      'the revision of the record does not rise without a change'
+    );
+
+    const entries = db.raw
+      .prepare('SELECT COUNT(*) as c FROM local_first_sync_log')
+      .get() as { c: number };
+    assert.equal(entries.c, 1, 'the log holds the mutation once');
+  } finally {
+    db.close();
+  }
+});
+
+/**
+ * A batch that was pushed before is answered the same way.
+ *
+ * The protocol declares the header of the batch as the key of the
+ * idempotence of the push, but the header was never read — so a client
+ * that retried a push whose answer never reached it had its mutations
+ * applied a second time.
+ */
+test('A batch that was pushed before is answered the same way', async () => {
+  const db = new CraftDatabase(':memory:');
+  const store = new SqliteControlPlaneStore(db.raw, db.orm);
+
+  try {
+    const workspaceId = 'ws-studio-zero';
+    const recordId = 'sync-probe-5';
+    const batchId = 'batch-probe-5';
+
+    const mutation = {
+      mutationId: 'mut-probe-5',
+      model: 'craft.notification',
+      recordId,
+      workspaceId,
+      op: 'upsert' as const,
+      values: { title: 'Once', body: 'pushed as a batch' },
+      hlc: '1740000000001#0001@web',
+      deviceId: 'web',
+      baseRev: 0,
+    };
+
+    const first = await store.applyLocalFirstMutations([mutation], batchId);
+    assert.equal(first.results[0].outcome, 'applied', 'the first push is applied');
+
+    const revisionOf = () =>
+      (
+        db.raw
+          .prepare('SELECT "sync_rev" FROM "craft_notifications" WHERE "id" = ?')
+          .get(recordId) as { sync_rev: number }
+      ).sync_rev;
+    const before = revisionOf();
+
+    // The client retries the whole batch, because the answer never reached
+    // it. The answer is the one it was given the first time.
+    const second = await store.applyLocalFirstMutations([mutation], batchId);
+    assert.equal(
+      second.results[0].outcome,
+      'applied',
+      'the retry is answered the same way it was answered the first time'
+    );
+    assert.equal(
+      revisionOf(),
+      before,
+      'the revision of the record does not rise without a change'
+    );
+
+    const entries = db.raw
+      .prepare('SELECT COUNT(*) as c FROM local_first_sync_log')
+      .get() as { c: number };
+    assert.equal(entries.c, 1, 'the log holds the mutation once');
+  } finally {
+    db.close();
+  }
+});
