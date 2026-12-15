@@ -280,7 +280,12 @@ const WorkspaceSettingsFullResponseSchema = z.looseObject({
   enabledSubWorlds: z.array(z.string()).optional(),
   progressiveMode: z.enum(['focused', 'full-99']).optional(),
   focusMode: z.boolean(),
-  locale: z.string().optional(),
+  // The language is one the workspace knows.
+  //
+  // It used to be any text — so a language that is not one of them
+  // passed the contract, while the same shape elsewhere names the two
+  // the workspace has.
+  locale: z.enum(['en', 'id']).optional(),
   updatedAt: z.string(),
 });
 
@@ -1381,9 +1386,15 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       entries: z.array(
         z.looseObject({
           refCode: z.string(),
-          // An amount may arrive as a number or as an exact decimal string.
-          debitCents: z.union([z.number(), z.string()]),
-          creditCents: z.union([z.number(), z.string()]),
+          // An amount may arrive as a number or as an exact decimal
+          // string.
+          //
+          // The amount is a whole number of cents. It used to be any
+          // number — so a fraction of a cent passed the contract, while
+          // the Rust engine refused it and the fallback threw. So the
+          // three planes disagreed about the same request.
+          debitCents: z.union([z.number().int().safe(), z.string().regex(/^[+-]?\d+$/)]),
+          creditCents: z.union([z.number().int().safe(), z.string().regex(/^[+-]?\d+$/)]),
           currency: z.string(),
         })
       ),
@@ -1395,7 +1406,8 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       totalDebitCents: z.string(),
       totalCreditCents: z.string(),
       varianceCents: z.string(),
-      entryCount: z.number(),
+      // The count of the entries is a whole number.
+      entryCount: z.number().int().nonnegative(),
     }),
   },
   'POST /api/compute/workflow/plan': {
