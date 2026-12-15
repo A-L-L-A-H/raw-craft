@@ -913,7 +913,13 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
   // =========================================================================
   // 9. POLICY GUARD (RULES-AS-CODE) & OFFLINE SHA-256 WORKSPACE SNAPSHOTS
   // =========================================================================
-  fastify.get('/api/control-plane/policy', (_req, reply) => {
+  fastify.get('/api/control-plane/policy', (req, reply) => {
+    // The rules of the Policy Guard are the state of the workspace, so the
+    // caller has to say who it is — the way the Go control plane asks.
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply.code(401).send({ error: 'Authentication required.' });
+    }
     return reply.send({ policy: codingAgent.store.getPolicy() });
   });
 

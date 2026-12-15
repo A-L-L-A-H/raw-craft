@@ -85,6 +85,13 @@ const GO_CONTROL_PLANE_PREFIXES = [
   '/api/control-plane/v1/dx/summary',
   '/api/control-plane/v1/brain/sync/push',
   '/api/control-plane/v1/brain/sync/pull',
+  // The logs and the status of the brain are owned by the Go plane too, so
+  // they are handed over to it — the way the traces and the metrics are.
+  //
+  // They were answered here, so the store of the Go plane never held the
+  // logs that were sent through this plane.
+  '/api/control-plane/v1/logs',
+  '/api/control-plane/v1/brain/status',
 ];
 
 export function isGoControlPlaneOwnedPath(pathname: string): boolean {

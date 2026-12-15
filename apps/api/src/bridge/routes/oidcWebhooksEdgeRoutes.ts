@@ -246,7 +246,17 @@ export function registerOidcWebhooksEdgeRoutes(
     return reply.code(202).send(result);
   });
 
-  fastify.get('/api/control-plane/v1/dx/summary', (_req, reply) => {
+  fastify.get('/api/control-plane/v1/dx/summary', (req, reply) => {
+    // The summary of the state of the workspace is read by a caller that
+    // has to say who it is.
+    //
+    // The Go control plane refuses it without a caller, and the two planes
+    // answer the same address differently — so the state of the workspace
+    // leaked to whoever asked.
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply.code(401).send({ error: 'Authentication required.' });
+    }
     return reply.send({
       edgeUpstreamConfigured: Boolean(process.env.CRAFT_EDGE_URL),
       ...store.getDxSummary(),
@@ -292,12 +302,22 @@ export function registerOidcWebhooksEdgeRoutes(
   });
 
   fastify.get('/api/control-plane/v1/brain/sync/pull', (req, reply) => {
+    // The tasks of the brain are the state of the workspace, so the caller
+    // has to say who it is — the way the Go control plane asks.
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply.code(401).send({ error: 'Authentication required.' });
+    }
     const sinceHlc = queryStr(req, 'sinceHlc');
     const tasks = engine.syncBrainTasksPull(sinceHlc);
     return reply.send({ tasks, count: tasks.length });
   });
 
-  fastify.get('/api/control-plane/v1/brain/status', (_req, reply) => {
+  fastify.get('/api/control-plane/v1/brain/status', (req, reply) => {
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply.code(401).send({ error: 'Authentication required.' });
+    }
     const tasks = engine.syncBrainTasksPull();
     return reply.send({
       syncedTasksCount: tasks.length,

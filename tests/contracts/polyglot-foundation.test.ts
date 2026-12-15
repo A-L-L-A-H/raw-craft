@@ -132,13 +132,17 @@ test('Polyglot Gate E: Live HTTP Control Plane (OIDC PKCE, Webhooks HMAC, OTel D
     assert.equal(report.otelSpansAccepted, 2);
     assert.equal(report.otelMetricsAccepted, 2);
 
-    const pullBrainRes = await fetch(`${edgeBase}/v1/brain/sync/pull`);
+    // The tasks of the brain are the state of the workspace, so the caller
+    // has to say who it is — the way the Go control plane asks.
+    const adminLogin = db.auth.demoLogin('usr-mina');
+    const pullBrainRes = await fetch(`${edgeBase}/v1/brain/sync/pull`, {
+      headers: { Authorization: `Bearer ${adminLogin.token}` },
+    });
     assert.equal(pullBrainRes.status, 200);
     const pulledBrain = (await pullBrainRes.json()) as { count: number };
     assert.ok(pulledBrain.count >= 5);
 
     // 4. HMAC-SHA256 Webhook Registration (SSRF blocked, valid accepted, inbound signature verified)
-    const adminLogin = db.auth.demoLogin('usr-mina');
     const engLogin = db.auth.demoLogin('usr-kade');
 
     const engBlocked = await fetch(`${edgeBase}/webhooks/endpoints`, {
