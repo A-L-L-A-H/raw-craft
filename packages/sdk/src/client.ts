@@ -609,10 +609,15 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         onEvent: (event: Record<string, unknown>) => void;
         onOpen?: () => void;
         onError?: () => void;
-      }
+      },
+      sinceSeq?: string
     ): CraftStreamSubscription =>
       transport.subscribeEventSource<Record<string, unknown>>(
-        transport.resolveUrl(`/api/sync/stream?workspaceId=${encodeURIComponent(workspaceId)}`),
+        transport.resolveUrl(
+          `/api/sync/stream?workspaceId=${encodeURIComponent(workspaceId)}${
+            sinceSeq ? `&sinceSeq=${encodeURIComponent(sinceSeq)}` : ''
+          }`
+        ),
         {
           onMessage: handlers.onEvent,
           onOpen: handlers.onOpen,

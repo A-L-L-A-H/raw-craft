@@ -108,31 +108,44 @@ pub fn outbox_enqueue_mutation(
 }
 
 /// The mutations that have not been sent yet.
+///
+/// The queue may be narrowed to one workspace, because the changes of a
+/// workspace are the changes of that workspace — and the drain of one
+/// workspace must not consume the queue of another.
 #[tauri::command]
 pub fn outbox_list_pending(
     state: State<'_, DesktopState>,
     limit: Option<i64>,
+    workspace_id: Option<String>,
 ) -> Result<Value, String> {
     let path = default_outbox_path();
     state.with_outbox(&path, |db| {
         let items = db
-            .list_pending(limit.unwrap_or(50))
+            .list_pending(limit.unwrap_or(50), workspace_id.as_deref())
             .map_err(|e| format!("the outbox could not be read: {e}"))?;
         Ok(json!({ "items": items, "count": items.len() }))
     })
 }
 
 /// Marks mutations as sent.
+///
+/// The watermark belongs to the workspace of the changes, because the
+/// changes of one workspace are the changes of that workspace.
 #[tauri::command]
 pub fn outbox_mark_synced(
     state: State<'_, DesktopState>,
     item_ids: Vec<String>,
     cursor_hlc: Option<String>,
+    workspace_id: Option<String>,
 ) -> Result<Value, String> {
     let path = default_outbox_path();
     state.with_outbox(&path, |db| {
         let marked = db
-            .mark_synced(&item_ids, cursor_hlc.as_deref().unwrap_or_default())
+            .mark_synced(
+                &item_ids,
+                cursor_hlc.as_deref().unwrap_or_default(),
+                workspace_id.as_deref(),
+            )
             .map_err(|e| format!("the mutations could not be marked: {e}"))?;
         Ok(json!({ "marked": marked, "pending": db.pending_count().unwrap_or(0) }))
     })
