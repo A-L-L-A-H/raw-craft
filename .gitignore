@@ -24,3 +24,10 @@ apps/*/src-tauri/gen/
 # It was tracked, so the state of a machine was part of the history of
 # the workspace — and every run of the server changed it.
 apps/server/data/
+
+# The database of the local development.
+#
+# It was tracked, so the state of a machine was part of the history of
+# the workspace — and the secret scan of the history found what it holds.
+apps/api/data/
+data/
