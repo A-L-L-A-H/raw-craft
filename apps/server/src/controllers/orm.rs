@@ -4,6 +4,7 @@ use axum::extract::Query;
 use axum::http::HeaderMap;
 use axum::response::IntoResponse;
 use loco_rs::prelude::*;
+use sea_orm::DatabaseConnection;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -55,7 +56,7 @@ pub async fn orm_search(
     // policy before it reads anything; the core server did not, so a
     // caller who may not read the treasury could read it through the core
     // server.
-    let world_slug = OrmEngine::model(&model)
+    let world_slug = OrmEngine::<DatabaseConnection>::model(&model)
         .ok()
         .and_then(|model| model.world_slug.clone());
     if let Some(world) = world_slug.as_deref() {
@@ -93,7 +94,7 @@ pub async fn orm_search(
 
 /// The models the workspace keeps.
 pub async fn orm_models(_ctx: State<AppContext>) -> Result<Response> {
-    match OrmEngine::models() {
+    match OrmEngine::<DatabaseConnection>::models() {
         Ok(models) => {
             let summaries: Vec<Value> = models
                 .iter()

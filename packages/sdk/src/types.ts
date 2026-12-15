@@ -509,7 +509,11 @@ export interface ComputeStatusDto {
   rustReachable: boolean;
   rustUrl: string | null;
   contractChecksum: string;
-  checksumAligned: boolean;
+  /**
+   * Whether the two checksums are the same — `null` when there was
+   * nothing to compare, because the sidecar was not reachable.
+   */
+  checksumAligned: boolean | null;
   latencyMs: number;
   endpoints: Array<{ method: string; path: string; purpose: string }>;
   contracts: {

@@ -6,7 +6,7 @@
 //! touches the table it names.
 
 use craft_contracts::{load_models_contract, ModelContract, ModelFieldContract};
-use sea_orm::{ConnectionTrait, DatabaseConnection, DbErr, Statement, Value};
+use sea_orm::{ConnectionTrait, DatabaseConnection, DatabaseTransaction, DbErr, Statement, Value};
 use serde_json::{Map, Value as JsonValue};
 use thiserror::Error;
 
@@ -185,19 +185,122 @@ fn coerce_field_value(
     }
 }
 
-/// The engine that reads and writes the records of the workspace.
-#[derive(Debug)]
-pub struct OrmEngine {
-    connection: DatabaseConnection,
+/// The connection the engine writes through.
+///
+/// The engine works over the connection of the database and over the
+/// transaction of the database, so a hand-off can be written in one
+/// transaction. The database only offers its trait for the connection and
+/// for the transaction, so the four operations the engine needs are
+/// named here — and a borrow of either is a connection too.
+#[async_trait::async_trait]
+pub trait CraftConnection: Send + Sync {
+    /// The kind of the database behind the connection.
+    fn backend(&self) -> sea_orm::DbBackend;
+    /// Runs a statement that answers with rows.
+    async fn fetch_all(&self, statement: Statement) -> Result<Vec<sea_orm::QueryResult>, DbErr>;
+    /// Runs a statement that answers with one row.
+    async fn fetch_one(&self, statement: Statement) -> Result<Option<sea_orm::QueryResult>, DbErr>;
+    /// Runs a statement that changes the rows, and answers with how many
+    /// rows it changed.
+    async fn run(&self, statement: Statement) -> Result<u64, DbErr>;
 }
 
-impl OrmEngine {
+#[async_trait::async_trait]
+impl CraftConnection for DatabaseConnection {
+    fn backend(&self) -> sea_orm::DbBackend {
+        self.get_database_backend()
+    }
+
+    async fn fetch_all(&self, statement: Statement) -> Result<Vec<sea_orm::QueryResult>, DbErr> {
+        self.query_all(statement).await
+    }
+
+    async fn fetch_one(&self, statement: Statement) -> Result<Option<sea_orm::QueryResult>, DbErr> {
+        self.query_one(statement).await
+    }
+
+    async fn run(&self, statement: Statement) -> Result<u64, DbErr> {
+        Ok(self.execute(statement).await?.rows_affected())
+    }
+}
+
+#[async_trait::async_trait]
+impl CraftConnection for DatabaseTransaction {
+    fn backend(&self) -> sea_orm::DbBackend {
+        self.get_database_backend()
+    }
+
+    async fn fetch_all(&self, statement: Statement) -> Result<Vec<sea_orm::QueryResult>, DbErr> {
+        self.query_all(statement).await
+    }
+
+    async fn fetch_one(&self, statement: Statement) -> Result<Option<sea_orm::QueryResult>, DbErr> {
+        self.query_one(statement).await
+    }
+
+    async fn run(&self, statement: Statement) -> Result<u64, DbErr> {
+        Ok(self.execute(statement).await?.rows_affected())
+    }
+}
+
+#[async_trait::async_trait]
+impl CraftConnection for &DatabaseTransaction {
+    fn backend(&self) -> sea_orm::DbBackend {
+        (**self).backend()
+    }
+
+    async fn fetch_all(&self, statement: Statement) -> Result<Vec<sea_orm::QueryResult>, DbErr> {
+        (**self).fetch_all(statement).await
+    }
+
+    async fn fetch_one(&self, statement: Statement) -> Result<Option<sea_orm::QueryResult>, DbErr> {
+        (**self).fetch_one(statement).await
+    }
+
+    async fn run(&self, statement: Statement) -> Result<u64, DbErr> {
+        (**self).run(statement).await
+    }
+}
+
+/// The engine that reads and writes the records of the workspace.
+///
+/// The engine works over any connection of the database, so it can run
+/// inside a transaction as well as on the connection itself. A hand-off
+/// writes three records — the item, the event and the notification — and
+/// they have to arrive together or not at all: the item was moved, and
+/// no record of it existed, and the world that took it was never told.
+#[derive(Debug)]
+pub struct OrmEngine<C = DatabaseConnection>
+where
+    C: CraftConnection,
+{
+    connection: C,
+}
+
+impl OrmEngine<DatabaseConnection> {
     /// Creates an engine over a connection.
     #[must_use]
     pub fn new(connection: DatabaseConnection) -> Self {
         Self { connection }
     }
+}
 
+/// The engine over the transaction of the database.
+///
+/// The transaction of the database hands the work a borrow of the
+/// transaction, and the borrow is what the engine works over.
+impl<'a> OrmEngine<&'a DatabaseTransaction> {
+    /// Creates an engine over a borrow of a transaction.
+    #[must_use]
+    pub fn over(connection: &'a DatabaseTransaction) -> Self {
+        Self { connection }
+    }
+}
+
+impl<C> OrmEngine<C>
+where
+    C: CraftConnection,
+{
     /// The model of a name, as the contract records it.
     pub fn model(name: &str) -> Result<ModelContract, OrmError> {
         let contract = load_models_contract()?;
@@ -249,12 +352,9 @@ impl OrmEngine {
         sql: &str,
         params: Vec<Value>,
     ) -> Result<Vec<OrmRecord>, OrmError> {
-        let statement = Statement::from_sql_and_values(
-            self.connection.get_database_backend(),
-            sql.to_string(),
-            params,
-        );
-        let results = self.connection.query_all(statement).await?;
+        let statement =
+            Statement::from_sql_and_values(self.connection.backend(), sql.to_string(), params);
+        let results = self.connection.fetch_all(statement).await?;
         let mut records = Vec::new();
         for result in results {
             records.push(Self::project_row(model, &result));
@@ -441,9 +541,8 @@ impl OrmEngine {
             )
         };
 
-        let statement =
-            Statement::from_sql_and_values(self.connection.get_database_backend(), sql, params);
-        let result = self.connection.query_one(statement).await?;
+        let statement = Statement::from_sql_and_values(self.connection.backend(), sql, params);
+        let result = self.connection.fetch_one(statement).await?;
         let count = result
             .and_then(|row| row.try_get_by::<Option<i64>, _>("c").ok().flatten())
             .unwrap_or(0);
@@ -549,11 +648,7 @@ impl OrmEngine {
         // The values are bound to the statement, because the number of
         // columns is only known here.
         self.connection
-            .execute(bind_statement(
-                &sql,
-                &values,
-                self.connection.get_database_backend(),
-            ))
+            .run(bind_statement(&sql, &values, self.connection.backend()))
             .await?;
 
         self.read(model_name, &id, workspace_id)
@@ -608,11 +703,7 @@ impl OrmEngine {
                     }
 
                     self.connection
-                        .execute(bind_statement(
-                            &sql,
-                            &params,
-                            self.connection.get_database_backend(),
-                        ))
+                        .run(bind_statement(&sql, &params, self.connection.backend()))
                         .await?;
                 }
                 return self.read(model_name, id, workspace_id).await;
@@ -648,11 +739,7 @@ impl OrmEngine {
         }
 
         self.connection
-            .execute(bind_statement(
-                &sql,
-                &params,
-                self.connection.get_database_backend(),
-            ))
+            .run(bind_statement(&sql, &params, self.connection.backend()))
             .await?;
         self.read(model_name, id, workspace_id).await
     }
@@ -693,13 +780,9 @@ impl OrmEngine {
 
         let result = self
             .connection
-            .execute(bind_statement(
-                &sql,
-                &params,
-                self.connection.get_database_backend(),
-            ))
+            .run(bind_statement(&sql, &params, self.connection.backend()))
             .await?;
-        Ok(result.rows_affected() > 0)
+        Ok(result > 0)
     }
 
     /// Removes a record.
@@ -747,13 +830,9 @@ impl OrmEngine {
 
         let result = self
             .connection
-            .execute(bind_statement(
-                &sql,
-                &params,
-                self.connection.get_database_backend(),
-            ))
+            .run(bind_statement(&sql, &params, self.connection.backend()))
             .await?;
-        Ok(result.rows_affected() > 0)
+        Ok(result > 0)
     }
 
     /// Checks the values of a payload against the fields of the model.
@@ -927,12 +1006,23 @@ fn bind_statement(sql: &str, params: &[Value], backend: sea_orm::DatabaseBackend
 }
 
 /// A suffix that makes an identifier unique.
+///
+/// The suffix is made of the time and of a number that no two calls share.
+///
+/// The time alone was not enough: the clock of the system is not
+/// monotonic, and two calls in the same tick made the same identifier —
+/// so the second write of the two collided with the first, and the write
+/// was lost with a message about the database.
 fn unique_suffix() -> String {
+    use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    format!("{nanos:x}")
+    let sequence = COUNTER.fetch_add(1, Ordering::Relaxed);
+    format!("{nanos:x}{sequence:x}")
 }
 
 /// The current time, as the workspace records it.
@@ -1157,8 +1247,8 @@ mod tests {
     /// A model that the contract does not hold is refused.
     #[tokio::test]
     async fn refuses_an_unknown_model() {
-        assert!(OrmEngine::model("not.a.model").is_err());
-        assert!(OrmEngine::model("craft.workspace").is_ok());
+        assert!(OrmEngine::<DatabaseConnection>::model("not.a.model").is_err());
+        assert!(OrmEngine::<DatabaseConnection>::model("craft.workspace").is_ok());
     }
 
     /// A filter of a column the model does not declare is refused.
@@ -1321,7 +1411,7 @@ mod tests {
     /// The models of the workspace are all there.
     #[tokio::test]
     async fn holds_every_model_of_the_workspace() {
-        let models = OrmEngine::models().expect("the models are readable");
+        let models = OrmEngine::<DatabaseConnection>::models().expect("the models are readable");
         assert!(
             models.len() >= 120,
             "the workspace keeps a hundred and twenty models"
@@ -1744,5 +1834,37 @@ mod count_tests {
             .await
             .expect("the count is taken");
         assert_eq!(count, 1, "the workspace is counted");
+    }
+}
+
+#[cfg(test)]
+mod identity_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    /// Two records of the same model do not share an identifier.
+    ///
+    /// The identifier was made of the time alone, and the clock of the
+    /// system is not monotonic — so two writes in the same tick made the
+    /// same identifier, and the second write collided with the first and
+    /// was lost with a message about the database.
+    #[test]
+    fn two_records_do_not_share_an_identifier() {
+        let mut identifiers = std::collections::HashSet::new();
+        for _ in 0..1000 {
+            assert!(
+                identifiers.insert(unique_suffix()),
+                "no two identifiers are the same"
+            );
+        }
+    }
+
+    /// The identifier of a record holds the table it belongs to.
+    #[test]
+    fn the_identifier_of_a_record_holds_the_table_it_belongs_to() {
+        let identifier = format!("{}-{}", "work", unique_suffix());
+        assert!(identifier.starts_with("work-"), "it holds the table");
+        assert!(identifier.len() > "work-".len(), "and it is not empty");
     }
 }

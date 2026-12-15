@@ -11,6 +11,7 @@
 
 use crate::db::orm::{OrmEngine, OrmError};
 use craft_contracts::load_addons_contract;
+use sea_orm::DatabaseConnection;
 use serde_json::{Map, Value};
 
 /// What the seeding did.
@@ -43,7 +44,7 @@ pub async fn seed_model_records(engine: &OrmEngine) -> Result<SeedReport, OrmErr
         for batch in &addon.seeds {
             // A batch of a model the contract does not hold is skipped,
             // rather than stopping the server from starting.
-            let Ok(model) = OrmEngine::model(&batch.model) else {
+            let Ok(model) = OrmEngine::<DatabaseConnection>::model(&batch.model) else {
                 report.batches_skipped += 1;
                 continue;
             };

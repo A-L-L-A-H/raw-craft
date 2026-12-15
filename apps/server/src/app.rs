@@ -136,6 +136,16 @@ impl Hooks for App {
             .await
             .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
 
+        // The deadlines that were written in the old form are converted
+        // here, when the server boots.
+        //
+        // It used to happen on every lookup of a session — so a check of
+        // a session wrote to the table, and two readers of the same
+        // session raced each other.
+        crate::db::auth::normalize_session_deadlines(&ctx.db)
+            .await
+            .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
+
         Ok(())
     }
 

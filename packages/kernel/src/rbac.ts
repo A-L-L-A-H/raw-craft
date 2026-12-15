@@ -201,7 +201,19 @@ export function canRoleAccessWorld(
 
   const effectiveRole: AuthRole = role ?? 'Operator';
   const allowedList = mode === 'read' ? policy.allowedReadRoles : policy.allowedWriteRoles;
-  if (allowedList.includes(effectiveRole)) {
+  // The role is compared without regard to its case.
+  //
+  // The Rust engine compares it that way, and so does the compute bridge
+  // — but this side compared the texts as they were. So a role of
+  // `'admin'` was allowed here and refused there, and the same request
+  // was answered differently depending on which plane answered it. And
+  // the refusal was the stricter one, so a role that was written in
+  // another case was locked out of a world it belongs to.
+  if (
+    allowedList.some(
+      (allowed) => allowed.toLowerCase() === effectiveRole.toLowerCase()
+    )
+  ) {
     return { allowed: true, policy };
   }
 

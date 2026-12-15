@@ -1,5 +1,5 @@
 use crate::controllers::gate::{refuse_unauthenticated, refuse_write};
-use crate::db::orm::{OrmEngine, OrmSearchOptions};
+use crate::db::orm::{OrmEngine, OrmRecord, OrmSearchOptions};
 use axum::extract::Query;
 use axum::http::HeaderMap;
 use loco_rs::prelude::*;
@@ -403,7 +403,6 @@ pub async fn work_items_handoff(
     if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
         return Ok(refused);
     }
-    let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = workspace_of(&query);
 
     let target = payload
@@ -412,34 +411,6 @@ pub async fn work_items_handoff(
         .unwrap_or_default()
         .to_string();
 
-    // The item moves to the world that takes it.
-    let updated = engine
-        .write(
-            "craft.work_item",
-            &id,
-            &json!({ "destination_slug": target.clone() }),
-            Some(&workspace_id),
-        )
-        .await;
-
-    let item = match updated {
-        Ok(Some(item)) => item,
-        Ok(None) => {
-            return Ok(format::json(json!({
-                "error": format!("Work item '{id}' was not found."),
-                "code": "WORK_ITEM_NOT_FOUND",
-            }))?)
-        }
-        Err(err) => {
-            return Ok(format::json(json!({
-                "error": err.to_string(),
-                "code": "WORK_ITEM_HANDOFF_FAILED",
-            }))?)
-        }
-    };
-
-    // The hand-off is recorded on the Nexus and told to the world that takes
-    // the item, so the other side knows it happened.
     let summary = payload
         .get("summary")
         .and_then(Value::as_str)
@@ -450,54 +421,115 @@ pub async fn work_items_handoff(
         .and_then(Value::as_str)
         .unwrap_or("A")
         .to_string();
-    let from_world = item
-        .get("destination_slug")
-        .and_then(Value::as_str)
-        .unwrap_or("headquarters")
-        .to_string();
 
-    // The event and the notification are what the hand-off is recorded as.
+    // The hand-off is three writes: the item moves, the event records it
+    // and the notification tells the world that takes it.
     //
-    // Their failures used to be dropped, so the caller was told the hand-off
-    // happened while no record of it existed and the world it went to was
-    // never told.
-    let nexus_event = engine
-        .create(
-            "craft.nexus_event",
-            &json!({
-                "workspace_id": workspace_id,
-                "from_world_slug": from_world,
-                "to_world_slug": target,
-                "workflow_code": workflow_code,
-                "event_type": "work_item.handoff",
-                "summary": summary,
-            }),
-            Some(&workspace_id),
-        )
-        .await
-        .map_err(|err| Error::Message(format!("The hand-off was not recorded: {err}")))?;
+    // They happen together or not at all. They used to happen one after
+    // another with no transaction between them — so when the event could
+    // not be written, the item had already moved, no record of it
+    // existed, and the world it went to was never told. The caller was
+    // told the hand-off failed while the item was in the other world.
+    let outcome = ctx
+        .db
+        .transaction::<_, (OrmRecord, OrmRecord, OrmRecord), Error>(|txn| {
+            let engine = OrmEngine::over(txn);
+            let id = id.clone();
+            let target = target.clone();
+            let workspace_id = workspace_id.clone();
+            let summary = summary.clone();
+            let workflow_code = workflow_code.clone();
 
-    let notification = engine
-        .create(
-            "craft.notification",
-            &json!({
-                "workspace_id": workspace_id,
-                "destination_slug": target,
-                "title": "Work item handed over",
-                "body": summary,
-                "is_read": false,
-            }),
-            Some(&workspace_id),
-        )
-        .await
-        .map_err(|err| Error::Message(format!("The hand-off was not announced: {err}")))?;
+            Box::pin(async move {
+                // The item moves to the world that takes it.
+                let item = match engine
+                    .write(
+                        "craft.work_item",
+                        &id,
+                        &json!({ "destination_slug": target.clone() }),
+                        Some(&workspace_id),
+                    )
+                    .await
+                {
+                    Ok(Some(item)) => item,
+                    Ok(None) => {
+                        return Err(Error::Message(format!("Work item '{id}' was not found.")))
+                    }
+                    Err(err) => {
+                        return Err(Error::Message(format!(
+                            "The hand-off did not happen: {err}"
+                        )))
+                    }
+                };
 
-    Ok(format::json(json!({
-        "item": item,
-        "handoff": payload,
-        "nexusEventId": nexus_event.get("id").cloned().unwrap_or_default(),
-        "notificationId": notification.get("id").cloned().unwrap_or_default(),
-    }))?)
+                let from_world = item
+                    .get("destination_slug")
+                    .and_then(Value::as_str)
+                    .unwrap_or("headquarters")
+                    .to_string();
+
+                // The event and the notification are what the hand-off is
+                // recorded as.
+                let nexus_event = engine
+                    .create(
+                        "craft.nexus_event",
+                        &json!({
+                            "workspace_id": workspace_id,
+                            "from_world_slug": from_world,
+                            "to_world_slug": target,
+                            "workflow_code": workflow_code,
+                            "event_type": "work_item.handoff",
+                            "summary": summary,
+                        }),
+                        Some(&workspace_id),
+                    )
+                    .await
+                    .map_err(|err| {
+                        Error::Message(format!("The hand-off was not recorded: {err}"))
+                    })?;
+
+                let notification = engine
+                    .create(
+                        "craft.notification",
+                        &json!({
+                            "workspace_id": workspace_id,
+                            "destination_slug": target,
+                            "title": "Work item handed over",
+                            "body": summary,
+                            "is_read": false,
+                        }),
+                        Some(&workspace_id),
+                    )
+                    .await
+                    .map_err(|err| {
+                        Error::Message(format!("The hand-off was not announced: {err}"))
+                    })?;
+
+                Ok((item, nexus_event, notification))
+            })
+        })
+        .await;
+
+    match outcome {
+        Ok((item, nexus_event, notification)) => Ok(format::json(json!({
+            "item": item,
+            "handoff": payload,
+            "nexusEventId": nexus_event.get("id").cloned().unwrap_or_default(),
+            "notificationId": notification.get("id").cloned().unwrap_or_default(),
+        }))?),
+        Err(err) => {
+            let message = err.to_string();
+            let code = if message.contains("was not found") {
+                "WORK_ITEM_NOT_FOUND"
+            } else {
+                "WORK_ITEM_HANDOFF_FAILED"
+            };
+            Ok(format::json(json!({
+                "error": message,
+                "code": code,
+            }))?)
+        }
+    }
 }
 
 /// The notifications of a workspace.
