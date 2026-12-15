@@ -294,7 +294,11 @@ export class CodingAgentOrchestrator {
       model: CODING_AGENT_MODEL,
       geminiConfigured: this.isGeminiConfigured(),
       providers,
-      workspaceRoot: this.sandbox.workspaceRoot,
+      // The path of the workspace is not here.
+      //
+      // It is the path of the machine — it carries the name of the user
+      // and the shape of the folders — and the snapshot is served to
+      // anybody who asks for it.
       tools: Object.keys(TOOL_SPECS),
       allowlistedChecks: this.sandbox.listAllowlistedChecks(),
       subAgents: Object.values(SUB_AGENT_REGISTRY).map((s) => ({

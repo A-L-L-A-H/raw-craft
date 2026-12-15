@@ -429,7 +429,12 @@ export interface CodingAgentStatusDto {
   model: string;
   geminiConfigured: boolean;
   providers: DualProviderStatusDto[];
-  workspaceRoot: string;
+  /**
+   * The path of the workspace of the machine is not here.
+   *
+   * It carries the name of the user and the shape of the folders, and
+   * the status is served to anybody who asks for it.
+   */
   tools: string[];
   allowlistedChecks: Array<{ name: string; label: string }>;
   subAgents: Array<{

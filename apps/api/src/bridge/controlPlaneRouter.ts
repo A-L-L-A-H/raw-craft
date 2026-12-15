@@ -301,11 +301,23 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
   // =========================================================================
   // 6. CRAFT FORGE LOOM: CODING AGENT, SSE STREAM, AUTO-VERIFY & ROLLBACK
   // =========================================================================
-  fastify.get('/api/control-plane/agent/status', (_req, reply) => {
+  fastify.get('/api/control-plane/agent/status', (req, reply) => {
+    // The status carries the work of the workspace: the patches that are
+    // staged, the sessions, the skills and the servers.
+    //
+    // It used to be served to anybody — so the contents of the diffs
+    // that were waiting to be applied were read by anybody who asked.
+    if (!resolveCaller(req)) {
+      return reply.code(401).send({ error: 'Authentication required to read the agent status.' });
+    }
     return reply.send(codingAgent.getStatusSnapshot());
   });
 
   fastify.get('/api/control-plane/agent/stream', (req, reply) => {
+    // The stream carries the state of the agent.
+    if (!resolveCaller(req)) {
+      return reply.code(401).send({ error: 'Authentication required to watch the agent.' });
+    }
     reply.hijack();
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
@@ -528,7 +540,11 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
   });
 
   // === ATOMIC MULTI-FILE PATCH BATCHES ===
-  fastify.get('/api/control-plane/agent/batches', (_req, reply) => {
+  fastify.get('/api/control-plane/agent/batches', (req, reply) => {
+    // The batches carry the diffs that were staged.
+    if (!resolveCaller(req)) {
+      return reply.code(401).send({ error: 'Authentication required to read the patch batches.' });
+    }
     return reply.send({ batches: codingAgent.store.listPatchBatches(30) });
   });
 
@@ -720,7 +736,11 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
   // =========================================================================
   // 8. BUILT-IN STARTER MCP BROKER (JSON-RPC 2.0) & LOCAL SKILL MARKETPLACE
   // =========================================================================
-  fastify.get('/api/control-plane/mcp/servers', (_req, reply) => {
+  fastify.get('/api/control-plane/mcp/servers', (req, reply) => {
+    // The servers carry the addresses the agent talks to.
+    if (!resolveCaller(req)) {
+      return reply.code(401).send({ error: 'Authentication required to read the MCP servers.' });
+    }
     return reply.send({ servers: codingAgent.store.listMcpServers() });
   });
 
@@ -766,7 +786,11 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
     return reply.send(rpcRes);
   });
 
-  fastify.get('/api/control-plane/skills', (_req, reply) => {
+  fastify.get('/api/control-plane/skills', (req, reply) => {
+    // The skills carry the instructions the agent follows.
+    if (!resolveCaller(req)) {
+      return reply.code(401).send({ error: 'Authentication required to read the skills.' });
+    }
     return reply.send({ skills: codingAgent.store.listSkills() });
   });
 
@@ -1033,7 +1057,11 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
   // =========================================================================
   // 10. VISUAL BRAIN TASK DAG DIRECT MARKDOWN CRUD + LOCAL SYNC
   // =========================================================================
-  fastify.get('/api/control-plane/brain/dag', (_req, reply) => {
+  fastify.get('/api/control-plane/brain/dag', (req, reply) => {
+    // The graph of the brain carries the tasks of the workspace.
+    if (!resolveCaller(req)) {
+      return reply.code(401).send({ error: 'Authentication required to read the brain graph.' });
+    }
     try {
       const brainDir = path.resolve(process.cwd(), 'brain');
       const compiled = buildBrainIndex(brainDir);
@@ -1181,7 +1209,11 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
   // =========================================================================
   // 11. AUTONOMOUS 4-STAGE PIPELINE ORCHESTRATOR (WITH HITL CHECKPOINTS)
   // =========================================================================
-  fastify.get('/api/control-plane/agent/pipelines', (_req, reply) => {
+  fastify.get('/api/control-plane/agent/pipelines', (req, reply) => {
+    // The pipelines carry the work of the workspace.
+    if (!resolveCaller(req)) {
+      return reply.code(401).send({ error: 'Authentication required to read the pipelines.' });
+    }
     return reply.send({ pipelines: codingAgent.pipelines.listPipelines(25) });
   });
 
@@ -1290,7 +1322,11 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
   // =========================================================================
   // 13. CODING AGENT EVAL ARENA & DETERMINISTIC SESSION REPLAY (LOCAL SQLITE)
   // =========================================================================
-  fastify.get('/api/control-plane/agent/evals', (_req, reply) => {
+  fastify.get('/api/control-plane/agent/evals', (req, reply) => {
+    // The runs and the replays carry the work of the workspace.
+    if (!resolveCaller(req)) {
+      return reply.code(401).send({ error: 'Authentication required to read the evaluations.' });
+    }
     try {
       return reply.send({
         cases: codingAgent.evalArena.listCases(),
