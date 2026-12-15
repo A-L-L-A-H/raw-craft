@@ -120,10 +120,21 @@ export async function registerHttpHardening(
         !url.startsWith('/api/')
       );
     },
-    errorResponseBuilder: (_request, context) => ({
-      error: 'Too many requests. Please slow down and retry shortly.',
-      code: 'RATE_LIMIT_EXCEEDED',
-      retryAfter: context.after,
-    }),
+    // The refusal is an error with the status the client expects.
+    //
+    // It used to be a plain object, and the framework turned it into a
+    // server error — so a caller that was told to slow down was told the
+    // server had crashed, and the retry that waits for a 429 never ran.
+    errorResponseBuilder: (_request, context) => {
+      const error = new Error('Too many requests. Please slow down and retry shortly.') as Error & {
+        statusCode: number;
+        code: string;
+        retryAfter: string;
+      };
+      error.statusCode = context.statusCode;
+      error.code = 'RATE_LIMIT_EXCEEDED';
+      error.retryAfter = context.after;
+      return error;
+    },
   });
 }

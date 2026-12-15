@@ -741,7 +741,13 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         // held a value, and a device that was offline never learned that
         // the record had been deleted.
         this.orm?.unlink(model, mut.recordId, mut.workspaceId);
-        this.writeSyncMetadata(model, mut.recordId, mut, serverHlc, serverRev);
+        // The mark is written to the record of this workspace and of no
+        // other. A mutation that names the identifier of a record of
+        // another workspace is refused here, so it can never hide that
+        // record from its owner.
+        if (!this.writeSyncMetadata(model, mut.recordId, mut, serverHlc, serverRev)) {
+          return 'the record of the mutation is not one of this workspace';
+        }
       } else {
         if (exists) {
           this.orm?.write(model, mut.recordId, recordPayload, mut.workspaceId);
@@ -784,24 +790,44 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     mut: SyncMutation,
     serverHlc: string,
     serverRev: number
-  ): void {
+  ): boolean {
     const definition = this.orm?.getModelOrThrow(model);
-    if (!definition) return;
+    if (!definition) return false;
     const table = definition.tableName;
     const deletedAt = mut.op === 'delete' ? new Date().toISOString() : null;
-    this.db
-      .prepare(
-        `UPDATE "${table}"
+
+    // The record of a workspace is marked in that workspace and in no
+    // other.
+    //
+    // The mark was written to the record of the identifier alone, so a
+    // mutation that named the identifier of another workspace hid that
+    // record from its owner — while the ORM refused it and the answer
+    // said the mutation was applied.
+    const scoped = definition.workspaceScoped;
+    const statement = scoped
+      ? `UPDATE "${table}"
          SET "sync_hlc" = ?, "sync_rev" = ?, "sync_device_id" = ?,
              "sync_deleted_at" = COALESCE(?, "sync_deleted_at")
-         WHERE "id" = ?`
-      )
-      // The revision is the one the server assigned.
-      //
-      // It used to be the one the client believed the record had, so the
-      // revision of a record went backwards and a client that read it
-      // could make the merge kernel accept a stale write over a newer one.
-      .run(serverHlc, serverRev, mut.deviceId, deletedAt, recordId);
+         WHERE "id" = ? AND "workspace_id" = ?`
+      : `UPDATE "${table}"
+         SET "sync_hlc" = ?, "sync_rev" = ?, "sync_device_id" = ?,
+             "sync_deleted_at" = COALESCE(?, "sync_deleted_at")
+         WHERE "id" = ?`;
+
+    // The revision is the one the server assigned.
+    //
+    // It used to be the one the client believed the record had, so the
+    // revision of a record went backwards and a client that read it
+    // could make the merge kernel accept a stale write over a newer one.
+    const changed = scoped
+      ? this.db
+          .prepare(statement)
+          .run(serverHlc, serverRev, mut.deviceId, deletedAt, recordId, mut.workspaceId)
+      : this.db
+          .prepare(statement)
+          .run(serverHlc, serverRev, mut.deviceId, deletedAt, recordId);
+
+    return Number(changed.changes ?? 0) > 0;
   }
 
   pullLocalFirstDeltas(workspaceId: string, sinceHlc?: string, limit = 100) {

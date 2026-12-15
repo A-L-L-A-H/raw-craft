@@ -126,10 +126,12 @@ async function installSinglePlugin(
 
   // Verify SHA-256 & WebAssembly binary validity, then load into WASM host
   if (module) {
-    // The catalogue is shipped by the server, so the module keeps the
-    // capabilities it declares.
+    // Only the catalogue of the server is trusted, because the server
+    // ships it. A module that was uploaded names its own capabilities, so
+    // it is given none — otherwise an uploader granted itself the right
+    // to write the workspace by installing what it had uploaded.
     await wasmHost.registerVerifiedModule(pluginId, module.wasmBytes, module.sha256, {
-      trusted: true,
+      trusted: artifact !== undefined,
     });
   }
 
@@ -441,7 +443,15 @@ export function registerMarketplaceRoutes(
           // works the same way for a shipped and an uploaded plugin.
           const module = await resolvePluginModule(pluginId, db, wasmHost);
           if (module) {
-            await wasmHost.registerVerifiedModule(pluginId, module.wasmBytes, module.sha256);
+            // The catalogue of the server keeps the capabilities it
+            // declares; a module that was uploaded is given none.
+            //
+            // The capabilities used to be dropped whichever module it was,
+            // so a plugin that was disabled and enabled again was listed
+            // as active while every call of it was refused.
+            await wasmHost.registerVerifiedModule(pluginId, module.wasmBytes, module.sha256, {
+              trusted: artifact !== undefined,
+            });
           }
           if (artifact?.addonManifest) {
             db.kernel.registerAddon(artifact.addonManifest, { replace: true });
@@ -497,17 +507,26 @@ export function registerMarketplaceRoutes(
 
       const artifact = getMarketplaceArtifact(pluginId);
       const installedRecord = db.listInstalledPlugins().find((p) => p.id === pluginId);
+
+      // The record is removed first, and the module is unmounted only when
+      // the removal happened.
+      //
+      // The module used to be unmounted before the removal was tried, so a
+      // removal that was refused — a plugin of the kernel of the workspace
+      // — still unmounted the module. The plugin was then listed as
+      // installed and enabled, while every call of it was refused until
+      // the server was started again.
+      const removed = db.removeInstalledPlugin(pluginId, { purgeData });
+      if (!removed) {
+        return reply.code(404).send({ error: `Plugin "${pluginId}" is not installed.` });
+      }
+
       if (pluginId === LOCAL_AUTH_PLUGIN_ID) {
         unmountLocalAuthPlugin(db, purgeData);
       } else {
         unmountServerCompanionPlugin(pluginId, pluginHost);
       }
       wasmHost.unregisterModule(pluginId);
-
-      const removed = db.removeInstalledPlugin(pluginId, { purgeData });
-      if (!removed) {
-        return reply.code(404).send({ error: `Plugin "${pluginId}" is not installed.` });
-      }
 
       const removedWorldSlug = artifact?.worldSlug ?? installedRecord?.worldSlug ?? null;
       if (removedWorldSlug) {
