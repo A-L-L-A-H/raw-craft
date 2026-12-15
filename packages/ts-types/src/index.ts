@@ -223,6 +223,14 @@ export interface ObservabilityTracesResponse {
   activePlanes: string[];
   traces: OtelTraceGroup[];
   recentSpans: OtelSpanRecord[];
+  /**
+   * How many of the spans are not listed.
+   *
+   * The totals are counted over every span, while the traces and the
+   * recent spans are a view of them — so the two could disagree without
+   * anybody being told. This says how many are left out.
+   */
+  unlistedSpans?: number;
 }
 
 export type KnowledgeNodeKind =

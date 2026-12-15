@@ -269,11 +269,28 @@ export class WorkflowRunEngine {
         const prevStep = run.steps[idx - 1];
         committedEventSummary = `WF-${run.workflowCode} Step ${currentStep.stepOrder}: ${prevStep.worldName} → ${currentStep.worldName} (${currentStep.action})`;
         if (trackedWorkItemId) {
-          this.db.handoffWorkItem(trackedWorkItemId, currentStep.worldSlug, {
+          // The hand-off has to be reported as it happened.
+          //
+          // It used to be reported as committed even when the work item
+          // was gone, so the run said it had handed the work over and no
+          // hand-off had been made — and no event said so either.
+          const handed = this.db.handoffWorkItem(trackedWorkItemId, currentStep.worldSlug, {
             workspaceId: run.workspaceId,
             workflowCode: run.workflowCode,
             note: currentStep.action,
           });
+
+          if (!handed) {
+            committedEventSummary = null;
+            this.db.emitNexusEvent({
+              workspaceId: run.workspaceId,
+              fromWorldSlug: prevStep.worldSlug,
+              toWorldSlug: currentStep.worldSlug,
+              workflowCode: run.workflowCode,
+              eventType: 'workflow.step_failed',
+              summary: `WF-${run.workflowCode} Step ${currentStep.stepOrder}: the work item was not handed over.`,
+            });
+          }
         } else {
           this.db.emitNexusEvent({
             workspaceId: run.workspaceId,
