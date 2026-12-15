@@ -18,6 +18,7 @@ import { observatoryServerPlugin } from './observatoryPlugin.ts';
 import {
   CraftServerPluginHost,
   createRequestRbacHelpers,
+  extractBearerToken,
 } from './pluginHost.ts';
 import { signalTowerServerPlugin } from './signalTowerPlugin.ts';
 import { CraftWasmBackendHost, computeWasmSha256Hex } from './wasmRuntimeHost.ts';
@@ -63,13 +64,22 @@ export async function hydrateMarketplaceRuntime(
     if (!rec.enabled) continue;
     const artifact = getMarketplaceArtifact(rec.id);
     if (artifact) {
-      await wasmHost.registerVerifiedModule(artifact.id, artifact.wasmBytes, artifact.sha256);
+      // The catalogue is shipped by the server, so the module keeps the
+      // capabilities it declares.
+      await wasmHost.registerVerifiedModule(artifact.id, artifact.wasmBytes, artifact.sha256, {
+        trusted: true,
+      });
     } else {
       // A module that was uploaded is not in the catalogue, so its bytes are
       // read back from the database and put into the host again.
+      //
+      // It is not trusted: it names its own capabilities, and an uploader
+      // would have granted itself the right to write the workspace.
       const uploadedBytes = db.readInstalledPluginModule(rec.id);
       if (uploadedBytes) {
-        await wasmHost.registerVerifiedModule(rec.id, uploadedBytes, rec.sha256);
+        await wasmHost.registerVerifiedModule(rec.id, uploadedBytes, rec.sha256, {
+          trusted: false,
+        });
       }
     }
     mountServerCompanionPlugin(rec.id, pluginHost);
@@ -116,7 +126,11 @@ async function installSinglePlugin(
 
   // Verify SHA-256 & WebAssembly binary validity, then load into WASM host
   if (module) {
-    await wasmHost.registerVerifiedModule(pluginId, module.wasmBytes, module.sha256);
+    // The catalogue is shipped by the server, so the module keeps the
+    // capabilities it declares.
+    await wasmHost.registerVerifiedModule(pluginId, module.wasmBytes, module.sha256, {
+      trusted: true,
+    });
   }
 
   if (pluginId === LOCAL_AUTH_PLUGIN_ID) {
@@ -247,7 +261,13 @@ export function registerMarketplaceRoutes(
 
       // The host verifies the digest again and refuses a binary that is not
       // a valid WebAssembly module.
-      const module = await wasmHost.registerVerifiedModule(pluginId, wasmBytes, expectedSha256);
+      // The module is not trusted: it names its own capabilities, and an
+      // uploader would have granted itself the right to write the
+      // workspace and to publish on the bus. The right is given by the
+      // server, so an uploaded module starts with nothing.
+      const module = await wasmHost.registerVerifiedModule(pluginId, wasmBytes, expectedSha256, {
+        trusted: false,
+      });
 
       const worldSlug =
         typeof body.worldSlug === 'string' && body.worldSlug.trim()
@@ -400,7 +420,14 @@ export function registerMarketplaceRoutes(
         if (nextEnabled) {
           const artifact = getMarketplaceArtifact(pluginId);
           if (artifact) {
-            await wasmHost.registerVerifiedModule(artifact.id, artifact.wasmBytes, artifact.sha256);
+            // The catalogue is shipped by the server, so the module keeps
+            // the capabilities it declares.
+            await wasmHost.registerVerifiedModule(
+              artifact.id,
+              artifact.wasmBytes,
+              artifact.sha256,
+              { trusted: true }
+            );
           }
           mountLocalAuthPlugin(db, { seedDemoOperators: true });
         } else {
@@ -561,6 +588,25 @@ export function registerMarketplaceRoutes(
       return;
     }
 
+    // The caller is asked again about every call the module really
+    // makes.
+    //
+    // The intent was the only thing that was asked about, so a module
+    // that was asked for a read could write the workspace and publish on
+    // the bus — and the caller that was not signed in never heard of it.
+    const callerIsSignedIn = (): boolean => {
+      const identity = db.getIdentityStatus();
+      if (!identity.claimed) return true;
+      const token = extractBearerToken(request.headers.authorization);
+      return db.resolveSession(token) !== null;
+    };
+    const callerMayChange = (): boolean => {
+      const token = extractBearerToken(request.headers.authorization);
+      const session = db.resolveSession(token);
+      const role = session?.user.role ?? 'Operator';
+      return ['Admin', 'Director', 'Engineer', 'Operator'].includes(role);
+    };
+
     const mod = wasmHost.getModule(pluginId);
     if (!mod) {
       return reply.code(404).send({
@@ -593,6 +639,17 @@ export function registerMarketplaceRoutes(
           return db.getIdentityStatus().claimed ? 2 : 1;
         }
         return 1;
+      },
+      (sysOp) => {
+        // A call that changes the workspace needs a caller that may
+        // change it, and a caller that is signed in at all.
+        if (sysOp >= 300 && sysOp < 400) {
+          return callerIsSignedIn() && callerMayChange();
+        }
+        if (sysOp >= 200 && sysOp < 300) {
+          return callerIsSignedIn();
+        }
+        return true;
       });
 
       return reply.send({

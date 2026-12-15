@@ -1,6 +1,8 @@
 use axum::{
-    extract::Json,
+    extract::{Json, Request},
     http::{HeaderMap, StatusCode},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
     routing::{get, post},
     Router,
 };
@@ -116,19 +118,100 @@ async fn sync_merge(Json(req): Json<SyncMergeInput>) -> Json<Value> {
     Json(json!(resolve_sync_conflict(&req)))
 }
 
+/// The token of the service, when the environment names one.
+///
+/// The sidecar is a service of the workspace, so the plane that talks to
+/// it proves who it is with a token that the two share.
+fn service_token() -> Option<String> {
+    std::env::var("CRAFT_RUST_ENGINE_TOKEN")
+        .ok()
+        .map(|token| token.trim().to_string())
+        .filter(|token| !token.is_empty())
+}
+
+/// Refuses a caller that does not carry the token of the service.
+///
+/// The comparison is a constant time one, so a wrong token cannot be
+/// found by timing the answer.
+async fn require_service_token(headers: HeaderMap, request: Request, next: Next) -> Response {
+    let Some(expected) = service_token() else {
+        // The token is not named, so the sidecar is open. A deployment
+        // that names it closes the sidecar.
+        return next.run(request).await;
+    };
+
+    let presented = headers
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .map(|token| token.trim().to_string())
+        .unwrap_or_default();
+
+    if presented.is_empty() || !constant_time_eq(presented.as_bytes(), expected.as_bytes()) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            axum::Json(json!({
+                "error": "The token of the service is required.",
+            })),
+        )
+            .into_response();
+    }
+
+    next.run(request).await
+}
+
+/// Whether two texts are the same, without telling by the time.
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut difference = 0u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        difference |= x ^ y;
+    }
+    difference == 0
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt().with_target(false).init();
 
+    // The health is open: it says whether the sidecar is there, and
+    // nothing else. It names no secret and changes nothing.
+    //
+    // Every other route asks for the token of the service. The sidecar
+    // signs a payload and reads the access of a world, and it was open to
+    // anybody who could reach it — so anybody could have it sign a payload
+    // of their own.
+    let guarded = middleware::from_fn(require_service_token);
+
     let app = Router::new()
         .route("/compute/health", get(health))
-        .route("/compute/rbac/evaluate", post(rbac_eval))
-        .route("/compute/ledger/reconcile", post(ledger_reconcile))
-        .route("/compute/workflow/plan", post(workflow_plan))
-        .route("/compute/graph/analyze", post(graph_analyze))
-        .route("/compute/audit/hash", post(audit_hash))
-        .route("/compute/webhook/sign", post(webhook_sign))
-        .route("/compute/sync/merge", post(sync_merge));
+        .route(
+            "/compute/rbac/evaluate",
+            post(rbac_eval).layer(guarded.clone()),
+        )
+        .route(
+            "/compute/ledger/reconcile",
+            post(ledger_reconcile).layer(guarded.clone()),
+        )
+        .route(
+            "/compute/workflow/plan",
+            post(workflow_plan).layer(guarded.clone()),
+        )
+        .route(
+            "/compute/graph/analyze",
+            post(graph_analyze).layer(guarded.clone()),
+        )
+        .route(
+            "/compute/audit/hash",
+            post(audit_hash).layer(guarded.clone()),
+        )
+        .route(
+            "/compute/webhook/sign",
+            post(webhook_sign).layer(guarded.clone()),
+        )
+        .route("/compute/sync/merge", post(sync_merge).layer(guarded));
 
     let port: u16 = std::env::var("RUST_COMPUTE_PORT")
         .ok()

@@ -50,6 +50,21 @@ export interface RbacEvaluationResult {
   worldSlug: string;
   sensitivity: string;
   reason: string | null;
+  /**
+   * The policy that was applied.
+   *
+   * The Rust engine sends it, so a client can show why the world is
+   * closed — and the fallback sends it too, so the answer reads the same
+   * whichever engine answered.
+   */
+  policy?: {
+    worldSlug: string;
+    sensitivity: string;
+    allowedReadRoles: string[];
+    allowedWriteRoles: string[];
+    rationale: string;
+    authorityOwner: string;
+  };
 }
 
 export interface WorkflowPlanResult {
@@ -359,9 +374,16 @@ export class CraftComputeBridge {
       role: input.role,
       worldSlug: policy.worldSlug,
       sensitivity: policy.sensitivity,
+      // The reason reads the way the Rust engine reads it, so a refusal is
+      // explained in the same words whichever engine answered.
+      //
+      // It used to read differently, and the answer of a refusal depended
+      // on whether the sidecar happened to be running.
       reason: allowed
         ? null
-        : `Role "${input.role}" lacks ${input.mode} permission on "${policy.worldSlug}" (${policy.sensitivity} tier).`,
+        : `Role "${input.role}" is not authorized to ${input.mode === 'read' ? 'view records in' : 'modify or execute actions in'} "${policy.worldSlug}" (${policy.sensitivity.toUpperCase()} tier — requires ${allowedList.join(' or ')}).`,
+      // The policy is sent as well, the way the Rust engine sends it.
+      policy,
     };
   }
 
@@ -371,16 +393,28 @@ export class CraftComputeBridge {
     });
     if (remote) return { ...remote, engine: 'rust-compute' };
 
+    // The amounts are whole numbers of cents, and they are read as such.
+    //
+    // They used to be read through a float, so an amount beyond the safe
+    // range of a number lost its last digits — and a ledger whose
+    // difference was one cent was reported as balanced, while the Rust
+    // engine reported it as unbalanced. The verdict of a reconciliation
+    // depended on whether the sidecar happened to be running.
     let totalDebit = 0n;
     let totalCredit = 0n;
+    const normalized: string[] = [];
     for (const entry of entries) {
-      totalDebit += BigInt(Math.round(Number(entry.debitCents)));
-      totalCredit += BigInt(Math.round(Number(entry.creditCents)));
+      const debit = toCents(entry.debitCents);
+      const credit = toCents(entry.creditCents);
+      totalDebit += debit;
+      totalCredit += credit;
+      normalized.push(`${entry.refCode}:${debit}:${credit}:${entry.currency}`);
     }
     const variance = totalDebit - totalCredit;
-    const canonical = entries
-      .map((e) => `${e.refCode}:${e.debitCents}:${e.creditCents}:${e.currency}`)
-      .join('|');
+    // The checksum is made of the amounts as they were read, the way the
+    // Rust engine makes it — so the two planes give the same checksum for
+    // the same ledger, even when the amount was written as "01200".
+    const canonical = normalized.join('|');
     const checksum = crypto.createHash('sha256').update(canonical).digest('hex');
 
     return {
@@ -652,3 +686,24 @@ export class CraftComputeBridge {
 }
 
 export const defaultComputeBridge = new CraftComputeBridge();
+
+/**
+ * An amount of cents, as a whole number.
+ *
+ * The amount is read from its text, so an amount beyond the safe range of
+ * a number keeps every digit it has. A number of the language is only
+ * used when it is a whole number that the language can hold exactly.
+ */
+export function toCents(value: string | number): bigint {
+  if (typeof value === 'number') {
+    if (!Number.isSafeInteger(value)) {
+      throw new Error(`An amount must be a whole number of cents: ${String(value)}`);
+    }
+    return BigInt(value);
+  }
+  const text = String(value).trim();
+  if (!/^[+-]?\d+$/.test(text)) {
+    throw new Error(`An amount must be a whole number of cents: ${text}`);
+  }
+  return BigInt(text);
+}

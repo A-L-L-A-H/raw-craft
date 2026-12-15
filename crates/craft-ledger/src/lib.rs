@@ -2,7 +2,6 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
-use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
@@ -33,12 +32,30 @@ where
     #[derive(Deserialize)]
     #[serde(untagged)]
     enum Amount {
-        Number(i128),
+        /// A number of the JSON.
+        ///
+        /// It used to be read as an `i128` directly, and a number of the
+        /// JSON is a float as far as serde is concerned — so every amount
+        /// that was sent as a number was refused with a 422, and the
+        /// bridge fell back to the TypeScript engine without saying so.
+        Number(serde_json::Number),
         Text(String),
     }
 
     match Amount::deserialize(deserializer)? {
-        Amount::Number(value) => Ok(value),
+        Amount::Number(value) => {
+            if let Some(integer) = value.as_i64() {
+                return Ok(i128::from(integer));
+            }
+            if let Some(integer) = value.as_u64() {
+                return Ok(i128::from(integer));
+            }
+            // A number that is not a whole number is not an amount.
+            let text = value.to_string();
+            Err(D::Error::custom(format!(
+                "invalid amount '{text}': an amount is a whole number of cents"
+            )))
+        }
         Amount::Text(text) => text
             .trim()
             .parse::<i128>()
@@ -81,16 +98,21 @@ pub struct LedgerReconciliationResult {
 
 #[must_use]
 pub fn reconcile_double_entry(entries: &[LedgerEntryInput]) -> LedgerReconciliationResult {
-    let mut total_debit = Decimal::ZERO;
-    let mut total_credit = Decimal::ZERO;
+    // The totals are whole numbers of cents, and they are kept as such.
+    //
+    // They used to be kept as decimals, and a decimal cannot hold a whole
+    // number beyond ninety-six bits — so a ledger whose total was larger
+    // panicked the sidecar, and the client got an empty answer.
+    let mut total_debit: i128 = 0;
+    let mut total_credit: i128 = 0;
     let mut canonical = String::new();
 
     for (idx, entry) in entries.iter().enumerate() {
         if idx > 0 {
             canonical.push('|');
         }
-        total_debit += Decimal::from(entry.debit_cents);
-        total_credit += Decimal::from(entry.credit_cents);
+        total_debit = total_debit.saturating_add(entry.debit_cents);
+        total_credit = total_credit.saturating_add(entry.credit_cents);
         let _ = write!(
             canonical,
             "{}:{}:{}:{}",
@@ -98,29 +120,29 @@ pub fn reconcile_double_entry(entries: &[LedgerEntryInput]) -> LedgerReconciliat
         );
     }
 
-    let variance = total_debit - total_credit;
+    let variance = total_debit.saturating_sub(total_credit);
     let mut hasher = Sha256::new();
     hasher.update(canonical.as_bytes());
     let checksum = hex::encode(hasher.finalize());
 
     LedgerReconciliationResult {
         engine: "rust-compute".to_string(),
-        balanced: variance.is_zero(),
-        total_debit_cents: format_decimal(total_debit),
-        total_credit_cents: format_decimal(total_credit),
-        variance_cents: format_decimal(variance),
+        balanced: variance == 0,
+        total_debit_cents: format_cents(total_debit),
+        total_credit_cents: format_cents(total_credit),
+        variance_cents: format_cents(variance),
         entry_count: entries.len(),
         checksum,
     }
 }
 
-/// Renders a decimal as a plain integer string.
+/// Renders a whole number of cents as a plain integer string.
 ///
 /// The totals are exact; rendering them as a string keeps a ledger whose
 /// totals exceed the 64-bit range from being truncated to zero, which used to
 /// make a perfectly balanced ledger report as unbalanced.
-fn format_decimal(value: Decimal) -> String {
-    let rendered = value.trunc().to_string();
+fn format_cents(value: i128) -> String {
+    let rendered = value.to_string();
     if rendered == "-0" {
         "0".to_string()
     } else {
@@ -133,6 +155,63 @@ mod tests {
     use super::*;
     use craft_contracts::load_engine_parity_vectors;
     use std::str::FromStr;
+
+    /// An amount that is sent as a number is an amount.
+    ///
+    /// A number of the JSON is a float as far as serde is concerned, so
+    /// every amount that was sent as a number was refused with a 422 — and
+    /// the bridge fell back to the TypeScript engine without saying so.
+    #[test]
+    fn accepts_an_amount_that_is_sent_as_a_number() {
+        let entries: Vec<LedgerEntryInput> = serde_json::from_str(
+            r#"[
+                {"refCode":"A","debitCents":1200,"creditCents":0,"currency":"USD"},
+                {"refCode":"B","debitCents":0,"creditCents":1200,"currency":"USD"}
+            ]"#,
+        )
+        .expect("the entries are read");
+
+        let result = reconcile_double_entry(&entries);
+        assert!(result.balanced, "the ledger is balanced");
+        assert_eq!(result.total_debit_cents, "1200");
+        assert_eq!(result.total_credit_cents, "1200");
+        assert_eq!(result.variance_cents, "0");
+    }
+
+    /// A total beyond the range of a decimal is still a total.
+    ///
+    /// The totals used to be kept as decimals, and a decimal cannot hold a
+    /// whole number beyond ninety-six bits — so a ledger whose total was
+    /// larger panicked the sidecar, and the client got an empty answer.
+    #[test]
+    fn a_total_beyond_the_range_of_a_decimal_is_still_a_total() {
+        let huge = "79228162514264337593543950335";
+        let entries: Vec<LedgerEntryInput> = serde_json::from_str(&format!(
+            r#"[{{"refCode":"A","debitCents":"{huge}","creditCents":"0","currency":"USD"}}]"#
+        ))
+        .expect("the entries are read");
+
+        let result = reconcile_double_entry(&entries);
+        assert_eq!(result.total_debit_cents, huge);
+        assert_eq!(result.variance_cents, huge);
+        assert!(!result.balanced, "the ledger is not balanced");
+    }
+
+    /// A difference of one cent is a difference of one cent.
+    #[test]
+    fn a_difference_of_one_cent_is_a_difference() {
+        let entries: Vec<LedgerEntryInput> = serde_json::from_str(
+            r#"[
+                {"refCode":"A","debitCents":"9007199254740993","creditCents":"0","currency":"USD"},
+                {"refCode":"B","debitCents":"0","creditCents":"9007199254740992","currency":"USD"}
+            ]"#,
+        )
+        .expect("the entries are read");
+
+        let result = reconcile_double_entry(&entries);
+        assert!(!result.balanced, "the ledger is not balanced");
+        assert_eq!(result.variance_cents, "1", "the difference is one cent");
+    }
 
     fn entry(ref_code: &str, debit: &str, credit: &str) -> LedgerEntryInput {
         LedgerEntryInput {

@@ -53,10 +53,25 @@ export function verifyWasmSha256(bytes: Uint8Array, expectedSha256: string): boo
 export class CraftWasmBackendHost {
   private modules = new Map<string, VerifiedWasmModuleRecord>();
 
+  /**
+   * The capabilities a module is given.
+   *
+   * The module used to name its own capabilities, so an uploader granted
+   * itself the right to write the workspace and to publish on the bus.
+   * The right is now given by the server: a module that is uploaded
+   * starts with nothing, and only a module of the catalogue — which the
+   * server ships itself — keeps the capabilities it declares.
+   */
+  private grantedCapabilities(handle: CraftWasmInstanceHandle, trusted: boolean): number {
+    if (trusted) return handle.capabilities;
+    return 0;
+  }
+
   public async registerVerifiedModule(
     pluginId: string,
     wasmBytes: Uint8Array,
-    expectedSha256: string
+    expectedSha256: string,
+    options?: { trusted?: boolean }
   ): Promise<VerifiedWasmModuleRecord> {
     if (!verifyWasmSha256(wasmBytes, expectedSha256)) {
       throw new Error(`SHA-256 integrity verification failed for WASM plugin "${pluginId}".`);
@@ -79,7 +94,7 @@ export class CraftWasmBackendHost {
       sha256: expectedSha256.toLowerCase(),
       sizeBytes: wasmBytes.byteLength,
       abiVersion: handle.abiVersion,
-      capabilities: handle.capabilities,
+      capabilities: this.grantedCapabilities(handle, options?.trusted === true),
       descriptor: handle.descriptor,
       wasmBytes: new Uint8Array(wasmBytes),
     };
@@ -99,11 +114,24 @@ export class CraftWasmBackendHost {
     return Array.from(this.modules.values());
   }
 
+  /**
+   * Runs the intent of a module.
+   *
+   * The caller is asked about the intent, and the module is asked again
+   * about every call it really makes — because a module may run a call
+   * the intent did not name.
+   *
+   * The intent used to be the only thing that was asked about, so a
+   * module that was asked for a read could write the workspace and
+   * publish on the bus, and the caller that was not signed in never
+   * heard of it.
+   */
   public async invokeModuleIntent(
     pluginId: string,
     opcode: number,
     arg = 0,
-    onAuthorizedSyscall?: (opcode: number, arg: number) => number
+    onAuthorizedSyscall?: (opcode: number, arg: number) => number,
+    onSyscall?: (opcode: number, arg: number) => boolean
   ): Promise<{
     resultCode: number;
     syscall: { opcode: number; arg: number; authorized: boolean };
@@ -116,7 +144,10 @@ export class CraftWasmBackendHost {
 
     let lastSyscall = { opcode, arg, authorized: false };
     const handle = await instantiateCraftWasmBytes(mod.wasmBytes, (sysOp, sysArg) => {
-      const authorized = isOpcodePermitted(sysOp, mod.capabilities);
+      // The capability of the module is asked about first, and then the
+      // caller is asked about the call the module really makes.
+      const permitted = isOpcodePermitted(sysOp, mod.capabilities);
+      const authorized = permitted && (onSyscall ? onSyscall(sysOp, sysArg) : true);
       lastSyscall = { opcode: sysOp, arg: sysArg, authorized };
       if (!authorized) {
         return -403;

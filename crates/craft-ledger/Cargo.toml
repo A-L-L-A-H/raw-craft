@@ -9,8 +9,8 @@ authors.workspace = true
 [dependencies]
 craft-contracts.workspace = true
 hex.workspace = true
-rust_decimal.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sha2.workspace = true
 
 [lints]
