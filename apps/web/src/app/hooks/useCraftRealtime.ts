@@ -17,6 +17,14 @@ export function useCraftRealtime(workspaceId: string): CraftRealtimeState {
   const [connected, setConnected] = useState(false);
   const [lastEvent, setLastEvent] = useState<CraftRealtimeDeltaEventDto | null>(null);
   const [eventsReceived, setEventsReceived] = useState(0);
+  // The cursor of the changes the client has seen.
+  //
+  // It was made inside the effect — so it was made after the effect had
+  // already been given the cursor to send, and it was made anew every
+  // time the effect ran. So the cursor was never held: the stream always
+  // began from the beginning, and a change that had been made while the
+  // client was away was never sent to it.
+  const cursorRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     const sub = craftSdk.realtime.subscribeWorkspaceEvents(workspaceId, {
@@ -62,13 +70,6 @@ export function useCraftRealtime(workspaceId: string): CraftRealtimeState {
     // It is a stream of its own, and nothing listened for it: the deltas
     // were written by the server and read by nobody, so a change that came
     // from another device never showed up on the screen.
-    // The cursor of the changes the client has seen.
-    //
-    // The stream carried no cursor, so a client that lost the connection
-    // reconnected and received nothing — and every change that had been
-    // made in the meantime was lost to it for good.
-    const cursorRef = useRef<string | undefined>(undefined);
-
     const syncSub = craftSdk.streams.subscribeSyncEvents(
       workspaceId,
       {
