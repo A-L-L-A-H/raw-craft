@@ -16,7 +16,13 @@ pub(crate) fn spawn_sse_listener(edge_url: &str) -> mpsc::Receiver<SseMessage> {
     let stream_url = format!("{}/agent/stream", edge_url.trim_end_matches('/'));
 
     tokio::spawn(async move {
-        let client = reqwest::Client::new();
+        // The client waits for the gateway to be reached, but not for
+        // the stream to end — a stream that stays open is the point of
+        // it.
+        let client = reqwest::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(5))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         loop {
             match client.get(&stream_url).send().await {
                 Ok(mut resp) if resp.status().is_success() => {

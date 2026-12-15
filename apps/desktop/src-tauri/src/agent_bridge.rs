@@ -24,6 +24,12 @@ impl Default for DesktopHarnessConfig {
     }
 }
 
+/// How long the desktop waits for the gateway to answer.
+const GATEWAY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// How long the desktop waits for the gateway to be reached.
+const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
 #[derive(Debug)]
 pub struct DesktopAgentBridge {
     client: Client,
@@ -34,7 +40,16 @@ impl DesktopAgentBridge {
     #[must_use]
     pub fn new(config: DesktopHarnessConfig) -> Self {
         Self {
-            client: Client::new(),
+            // The client waits for the gateway.
+            //
+            // It used to wait for ever, so a gateway that was down left
+            // the window hanging with no answer and no way of knowing that
+            // it was waiting.
+            client: Client::builder()
+                .timeout(GATEWAY_TIMEOUT)
+                .connect_timeout(CONNECT_TIMEOUT)
+                .build()
+                .unwrap_or_else(|_| Client::new()),
             config,
         }
     }

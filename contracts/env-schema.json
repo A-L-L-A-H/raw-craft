@@ -18,20 +18,44 @@
       "purpose": "Cloudflare account identifier for Wrangler Worker/D1 deployment"
     },
     {
-      "key": "CLOUDFLARE_API_TOKEN",
-      "ownerPlane": "plane-edge",
-      "sensitivity": "secret",
-      "requiredInProd": false,
-      "inEnvExample": true,
-      "purpose": "Cloudflare API deployment token (CI/server only)"
-    },
-    {
       "key": "CRAFT_API_URL",
       "ownerPlane": "surface-web",
       "sensitivity": "internal",
       "requiredInProd": false,
       "inEnvExample": true,
       "purpose": "Next.js server-side rewrite target pointing to Fastify Data Plane"
+    },
+    {
+      "key": "CRAFT_BRAIN_DIR",
+      "sensitivity": "internal",
+      "inEnvExample": true,
+      "requiredInProd": false,
+      "default": "brain",
+      "description": "The folder of the index and the graph of the brain."
+    },
+    {
+      "key": "CRAFT_CARTRIDGE_SEAL_KEY",
+      "sensitivity": "secret",
+      "inEnvExample": true,
+      "required": false,
+      "default": "",
+      "description": "Key used to seal exported cartridge packs with HMAC-SHA256. Without it a pack is integrity-checked but not authenticated."
+    },
+    {
+      "key": "CRAFT_CONTRACT_DRIFT_MODE",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "0",
+      "description": "Set to 'enforce' to check every response against the Zod schema of the contract, and to report a drift instead of sending the answer as it is."
+    },
+    {
+      "key": "CRAFT_CONTRACT_DRIFT_MODE",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "report",
+      "description": "How a response contract drift is handled: 'off' disables the check, 'report' logs it, 'enforce' fails the response."
     },
     {
       "key": "CRAFT_CONTROL_PLANE_GO_URL",
@@ -42,6 +66,46 @@
       "purpose": "SSRF-validated upstream URL for isolated Go Control Plane microservice"
     },
     {
+      "key": "CRAFT_CONTROL_PLANE_PORT",
+      "sensitivity": "internal",
+      "inEnvExample": true,
+      "requiredInProd": false,
+      "default": "8080",
+      "description": "The port the Go control plane listens on."
+    },
+    {
+      "key": "CRAFT_CORE_SERVER_URL",
+      "ownerPlane": "plane-core",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": true,
+      "purpose": "Upstream URL for the Rust Core Server (default http://127.0.0.1:5150)"
+    },
+    {
+      "key": "CRAFT_CORS_ORIGINS",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "",
+      "description": "Comma-separated list of allowed browser origins for the Data Plane HTTP perimeter (CORS). Empty means same-origin only."
+    },
+    {
+      "key": "CRAFT_DB_PATH",
+      "sensitivity": "internal",
+      "inEnvExample": true,
+      "required": false,
+      "default": "data/craft.sqlite",
+      "description": "Filesystem path of the local SQLite Data Plane database file."
+    },
+    {
+      "key": "CRAFT_DESKTOP_DB",
+      "sensitivity": "internal",
+      "inEnvExample": true,
+      "requiredInProd": false,
+      "default": "craft-desktop.sqlite",
+      "description": "The path of the local database of the desktop client."
+    },
+    {
       "key": "CRAFT_EDGE_URL",
       "ownerPlane": "plane-data",
       "sensitivity": "internal",
@@ -50,12 +114,44 @@
       "purpose": "SSRF-validated upstream URL for Phase 2 Cloudflare Edge Control Plane sync"
     },
     {
+      "key": "CRAFT_HTTP_LOGS",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "0",
+      "description": "Set to 1 to emit structured JSON HTTP request telemetry logs (also enabled in production)."
+    },
+    {
+      "key": "CRAFT_IDENTITY_MODE",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "solo-local",
+      "description": "The identity mode of the workspace: 'solo-local' lets the one operator of the machine change the workspace without signing in, 'auth-plugin' asks every write for a session. The Rust core server reads it, so both planes answer the same way."
+    },
+    {
       "key": "CRAFT_INGEST_TOKEN",
       "ownerPlane": "plane-control",
       "sensitivity": "secret",
       "requiredInProd": true,
       "inEnvExample": true,
       "purpose": "Service-to-service Bearer token for telemetry and brain sync ingestion"
+    },
+    {
+      "key": "CRAFT_MCP_STDIO_TIMEOUT_MS",
+      "sensitivity": "internal",
+      "inEnvExample": true,
+      "requiredInProd": false,
+      "default": "15000",
+      "description": "How long the coding agent waits for a tool of the MCP to answer."
+    },
+    {
+      "key": "CRAFT_OIDC_ACCESS_TOKEN",
+      "sensitivity": "secret",
+      "inEnvExample": true,
+      "requiredInProd": false,
+      "default": "",
+      "description": "The token the coding agent signs in with, when it is given one."
     },
     {
       "key": "CRAFT_OPENAI_API_KEY",
@@ -82,6 +178,14 @@
       "purpose": "Model identifier for OpenAI-compatible inference endpoint"
     },
     {
+      "key": "CRAFT_RATE_LIMIT_MAX",
+      "sensitivity": "public",
+      "inEnvExample": true,
+      "required": false,
+      "default": "1200",
+      "description": "Maximum HTTP requests per window for the Data Plane rate limiter."
+    },
+    {
       "key": "CRAFT_RUST_ENGINE_TOKEN",
       "ownerPlane": "plane-core",
       "sensitivity": "secret",
@@ -98,20 +202,20 @@
       "purpose": "Upstream URL for Rust Compute Sidecar (default http://127.0.0.1:4000)"
     },
     {
-      "key": "CRAFT_CORE_SERVER_URL",
-      "ownerPlane": "plane-core",
+      "key": "DATABASE_URL",
       "sensitivity": "internal",
-      "requiredInProd": false,
       "inEnvExample": true,
-      "purpose": "Upstream URL for the Rust Core Server (default http://127.0.0.1:5150)"
+      "requiredInProd": false,
+      "default": "sqlite://data/craft.sqlite?mode=rwc",
+      "description": "The address of the database of the Rust core server."
     },
     {
-      "key": "OIDC_CLIENT_ID",
-      "ownerPlane": "plane-control",
-      "sensitivity": "public",
-      "requiredInProd": true,
-      "inEnvExample": true,
-      "purpose": "Default OIDC client identifier"
+      "key": "GEMINI_API_KEY",
+      "ownerPlane": "plane-data",
+      "sensitivity": "secret",
+      "requiredInProd": false,
+      "inEnvExample": false,
+      "purpose": "Platform-injected server-side Gemini API key (never exposed to browser)"
     },
     {
       "key": "OIDC_ISSUER",
@@ -130,84 +234,20 @@
       "purpose": "Server-side signing secret for HS256 JWT issuance"
     },
     {
+      "key": "RUST_COMPUTE_PORT",
+      "sensitivity": "internal",
+      "inEnvExample": true,
+      "requiredInProd": false,
+      "default": "4000",
+      "description": "The port the Rust compute sidecar listens on."
+    },
+    {
       "key": "WEBHOOK_SIGNING_SECRET",
       "ownerPlane": "plane-control",
       "sensitivity": "secret",
       "requiredInProd": true,
       "inEnvExample": true,
       "purpose": "Master HMAC-SHA256 signing secret for webhook dispatch and verification"
-    },
-    {
-      "key": "GEMINI_API_KEY",
-      "ownerPlane": "plane-data",
-      "sensitivity": "secret",
-      "requiredInProd": false,
-      "inEnvExample": false,
-      "purpose": "Platform-injected server-side Gemini API key (never exposed to browser)"
-    },
-    {
-      "key": "CRAFT_CORS_ORIGINS",
-      "sensitivity": "public",
-      "inEnvExample": true,
-      "required": false,
-      "default": "",
-      "description": "Comma-separated list of allowed browser origins for the Data Plane HTTP perimeter (CORS). Empty means same-origin only."
-    },
-    {
-      "key": "CRAFT_DB_PATH",
-      "sensitivity": "internal",
-      "inEnvExample": true,
-      "required": false,
-      "default": "data/craft.sqlite",
-      "description": "Filesystem path of the local SQLite Data Plane database file."
-    },
-    {
-      "key": "CRAFT_HTTP_LOGS",
-      "sensitivity": "public",
-      "inEnvExample": true,
-      "required": false,
-      "default": "0",
-      "description": "Set to 1 to emit structured JSON HTTP request telemetry logs (also enabled in production)."
-    },
-    {
-      "key": "CRAFT_RATE_LIMIT_MAX",
-      "sensitivity": "public",
-      "inEnvExample": true,
-      "required": false,
-      "default": "1200",
-      "description": "Maximum HTTP requests per window for the Data Plane rate limiter."
-    },
-    {
-      "key": "CRAFT_STRICT_RESPONSE_CHECK",
-      "sensitivity": "public",
-      "inEnvExample": true,
-      "required": false,
-      "default": "0",
-      "description": "Set to 1 to enforce bidirectional Zod response contract verification in production."
-    },
-    {
-      "key": "CRAFT_CARTRIDGE_SEAL_KEY",
-      "sensitivity": "secret",
-      "inEnvExample": true,
-      "required": false,
-      "default": "",
-      "description": "Key used to seal exported cartridge packs with HMAC-SHA256. Without it a pack is integrity-checked but not authenticated."
-    },
-    {
-      "key": "CRAFT_CONTRACT_DRIFT_MODE",
-      "sensitivity": "public",
-      "inEnvExample": true,
-      "required": false,
-      "default": "report",
-      "description": "How a response contract drift is handled: 'off' disables the check, 'report' logs it, 'enforce' fails the response."
-    },
-    {
-      "key": "CRAFT_IDENTITY_MODE",
-      "sensitivity": "public",
-      "inEnvExample": true,
-      "required": false,
-      "default": "solo-local",
-      "description": "The identity mode of the workspace: 'solo-local' lets the one operator of the machine change the workspace without signing in, 'auth-plugin' asks every write for a session. The Rust core server reads it, so both planes answer the same way."
     }
   ]
 }
