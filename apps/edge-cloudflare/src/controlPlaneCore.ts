@@ -284,6 +284,23 @@ export function validateRedirectUri(rawUri: string): boolean {
   }
 }
 
+/**
+ * Whether a redirect belongs to a client.
+ *
+ * The contract registers the redirects of every client, and a redirect
+ * that is not registered is a redirect to an address the workspace does
+ * not know — so the code of the authorization would be handed to it.
+ *
+ * The check used to look at the scheme alone, so any address that spoke
+ * https could receive the code of any client.
+ */
+export function redirectUriAllowed(clientId: string, rawUri: string): boolean {
+  const client = ALLOWED_CLIENTS.get(clientId);
+  if (!client) return false;
+  const registered = client.redirectUris ?? [];
+  return registered.includes(rawUri);
+}
+
 export function computePkceS256(codeVerifier: string): string {
   return base64UrlEncode(crypto.createHash('sha256').update(codeVerifier, 'utf8').digest());
 }
@@ -566,6 +583,13 @@ export class CraftControlPlaneEngine {
     if (!validateRedirectUri(input.redirectUri)) {
       throw new Error('Invalid redirect_uri scheme.');
     }
+    // The redirect has to be one the contract registers for this client.
+    //
+    // The scheme alone was checked, so any address that spoke https could
+    // receive the code of the authorization.
+    if (!redirectUriAllowed(input.clientId, input.redirectUri)) {
+      throw new Error('redirect_uri is not registered for this client');
+    }
     if ((input.codeChallengeMethod ?? 'S256') !== 'S256' || input.codeChallenge.length < 32) {
       throw new Error('PKCE S256 code_challenge is required.');
     }
@@ -696,9 +720,22 @@ export class CraftControlPlaneEngine {
       timestamp,
       data: input.payload,
     });
-    const endpoints = this.store
-      .listWebhookEndpoints(input.workspaceId)
-      .filter((ep) => ep.active && (ep.events.includes('*') || ep.events.includes(input.eventType)));
+    // The dispatch only reaches the endpoints of the workspace it names.
+    //
+    // A workspace that is not named used to reach every endpoint of the
+    // workspace, so the payload of one workspace was handed to the
+    // subscriber of another one.
+    const workspaceId = String(input.workspaceId ?? '').trim();
+    const endpoints = workspaceId
+      ? this.store
+          .listWebhookEndpoints(workspaceId)
+          .filter(
+            (ep) =>
+              ep.active &&
+              ep.workspaceId === workspaceId &&
+              (ep.events.includes('*') || ep.events.includes(input.eventType))
+          )
+      : [];
 
     const deliveries: WebhookDeliveryRecord[] = [];
     const masterSig = computeWebhookSignature(this.webhookMasterSecret, timestamp, rawBody);

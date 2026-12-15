@@ -11,7 +11,7 @@ server:
 database:
   # The database lives beside the server, in a folder of its own, so it
   # survives a restart of the server.
-  uri: sqlite://data/craft.sqlite?mode=rwc
+  uri: "{{ get_env(name='DATABASE_URL', default='sqlite://data/craft.sqlite?mode=rwc') }}"
   enable_logging: false
   # The pool of the database.
   #

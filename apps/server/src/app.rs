@@ -13,6 +13,40 @@ use std::path::Path;
 
 use crate::db::migrator::Migrator;
 
+/// Makes the folder of the database, from the address in the
+/// environment.
+///
+/// The framework opens the database before any hook of the application
+/// runs, so this is called before the framework is started — otherwise a
+/// fresh clone, which has no such folder, could not start the server at
+/// all.
+pub fn ensure_database_folder_from_env() {
+    let database_url = std::env::var("DATABASE_URL").unwrap_or_default();
+    ensure_database_folder(&database_url);
+}
+
+/// Makes the folder of the database.
+///
+/// The database lives in a folder of its own, and the folder is not part
+/// of the workspace — a fresh clone has no such folder, and the server
+/// could not start at all.
+fn ensure_database_folder(database_uri: &str) {
+    let Some(path) = database_uri
+        .strip_prefix("sqlite://")
+        .and_then(|rest| rest.split('?').next())
+    else {
+        return;
+    };
+    if path.is_empty() || path == ":memory:" {
+        return;
+    }
+    if let Some(parent) = std::path::Path::new(path).parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct App;
 
@@ -31,6 +65,14 @@ impl Hooks for App {
         environment: &Environment,
         config: Config,
     ) -> Result<BootResult> {
+        // The folder of the database is made before the database is
+        // opened.
+        //
+        // The database lives in a folder of its own, and the folder is
+        // not part of the workspace — a fresh clone has no such folder,
+        // and the server could not start at all.
+        ensure_database_folder(&config.database.uri);
+
         create_app::<Self, Migrator>(mode, environment, config).await
     }
 
@@ -70,8 +112,27 @@ impl Hooks for App {
             .await
             .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
 
+        // The tables of the accounts are the server's own, so the server
+        // creates them itself.
+        //
+        // They were only created by the command that seeds the demo
+        // operators, so a server that was started normally had no table
+        // of accounts at all — and every route of the accounts answered
+        // with a server error.
+        crate::db::seed::ensure_auth_tables(&ctx.db)
+            .await
+            .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
+
         let engine = crate::db::orm::OrmEngine::new(ctx.db.clone());
         crate::db::seed_models::seed_model_records(&engine)
+            .await
+            .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
+
+        // The demo operators are written, so the routes that read them
+        // have something to read. They used to be written only by the
+        // command that seeds them, so a server that was started normally
+        // offered a sign-in that could not succeed.
+        crate::db::seed::seed_demo_operators(&ctx.db)
             .await
             .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
 

@@ -423,10 +423,25 @@ pub fn load_workspace_registry() -> Result<WorkspaceRegistryContract, ContractEr
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UniverseWorld {
-    pub number: u32,
+    /// The number of the world, as the contract writes it.
+    ///
+    /// The contract writes the number as text — `"01"`, `"02"` — because
+    /// the number of a world is a label and not a quantity. It used to be
+    /// read as a number here, so the whole universe failed to read and
+    /// the route that reports the state of the workspace answered with a
+    /// server error, for ever.
+    pub number: String,
     pub slug: String,
     pub name: String,
     pub continent: String,
+    /// The category of the world.
+    ///
+    /// Only the primary worlds declare one, so it is read as the empty
+    /// text when it is not there. It was read as a field every world has
+    /// to have, so the seventy-two expansion worlds made the universe
+    /// unreadable — and the route that reports the state of the workspace
+    /// answered with a server error.
+    #[serde(default)]
     pub category: String,
 }
 
@@ -486,7 +501,21 @@ pub struct WorkspaceRegistryContract {
 pub struct WorkspaceEntry {
     pub id: String,
     pub path: String,
+    /// The category of the entry.
+    ///
+    /// Not every entry declares one — a package of types and a crate of
+    /// contracts do not have a kind of their own — so it is read as the
+    /// empty text when it is not there. It was read as a field every
+    /// entry has to have, so the registry of the workspace could not be
+    /// read at all.
+    #[serde(default)]
     pub category: String,
+    /// The runtime of the entry.
+    ///
+    /// Not every entry declares one — a package of types and a crate of
+    /// contracts do not run on their own — so it is read as the empty
+    /// text when it is not there.
+    #[serde(default)]
     pub runtime: String,
     pub owner: String,
     #[serde(default)]
@@ -533,6 +562,43 @@ mod tests {
             .expect("the workspace model is in the registry");
         assert_eq!(found.table_name, "craft_workspaces");
         assert!(found.fields.contains_key("name"));
+    }
+
+    /// Every contract of the workspace can be read.
+    ///
+    /// The universe wrote the number of a world as text — `"01"` — while
+    /// the struct here read it as a number, so the whole universe failed
+    /// to read. The route that reports the state of the workspace
+    /// answered with a server error, for ever, and nothing said so:
+    /// the contract was only read when that route was called.
+    ///
+    /// Every contract is read here, so a contract that cannot be read is
+    /// caught when the tests run and not when a person waits for a page.
+    #[test]
+    fn every_contract_of_the_workspace_can_be_read() {
+        load_schema_version().expect("the version is readable");
+        load_rbac_contract().expect("the rules of the access are readable");
+        load_workflows_contract().expect("the workflows are readable");
+        load_forge_loom_contract().expect("the forge loom is readable");
+        load_models_contract().expect("the models are readable");
+        load_addons_contract().expect("the add-ons are readable");
+        load_engine_parity_vectors().expect("the parity vectors are readable");
+        load_workspace_registry().expect("the registry is readable");
+        load_universe_contract().expect("the universe is readable");
+    }
+
+    /// The number of a world is a label, and it is read as one.
+    #[test]
+    fn the_number_of_a_world_is_read_as_it_is_written() {
+        let universe = load_universe_contract().expect("the universe is readable");
+        let first = universe
+            .primary_worlds
+            .first()
+            .expect("the universe holds worlds");
+        assert_eq!(
+            first.number, "01",
+            "the number of the first world is the text the contract writes"
+        );
     }
 
     #[test]

@@ -185,7 +185,12 @@ export async function runCodingAgentEdgeSync(options?: {
   // 1. Authenticate via OIDC PKCE S256
   const codeVerifier = crypto.randomBytes(32).toString('hex');
   const codeChallenge = computePkceS256(codeVerifier);
-  const redirectUri = 'http://localhost:4319/callback';
+  // The redirect is the one the contract registers for this client.
+  //
+  // It was an address that nothing listens on and that the contract does
+  // not register, so the control plane refused the authorization — the
+  // coding agent could never sign in.
+  const redirectUri = 'craft://callback';
 
   const { code } = await sdk.controlPlane.oidcAuthorize({
     clientId: 'craft-coding-agent-tui',

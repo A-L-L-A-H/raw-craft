@@ -66,11 +66,14 @@ func NewProvider(issuer string, signingKey []byte) *Provider {
 
 func (p *Provider) Discovery() map[string]any {
 	return map[string]any{
-		"issuer":                           p.issuer,
-		"authorization_endpoint":           p.issuer + "/oauth/authorize",
-		"token_endpoint":                   p.issuer + "/oauth/token",
-		"userinfo_endpoint":                p.issuer + "/oauth/userinfo",
-		"revocation_endpoint":              p.issuer + "/oauth/revoke",
+		"issuer":                 p.issuer,
+		"authorization_endpoint": p.issuer + "/oauth/authorize",
+		"token_endpoint":         p.issuer + "/oauth/token",
+		"userinfo_endpoint":      p.issuer + "/oauth/userinfo",
+		"revocation_endpoint":    p.issuer + "/oauth/revoke",
+		// The document says where a token may be asked about, so a
+		// resource server can find the endpoint the plane implements.
+		"introspection_endpoint":           p.issuer + "/oauth/introspect",
 		"jwks_uri":                         p.issuer + "/.well-known/jwks.json",
 		"response_types_supported":         []string{"code"},
 		"grant_types_supported":            []string{"authorization_code"},
@@ -111,14 +114,29 @@ func computePkceS256(verifier string) string {
 // The scheme has to be one the browser can be sent back to, and the
 // address has to be an absolute one, or the code would be handed to
 // whoever answered the request.
+//
+// The scheme of the workspace is allowed, because four of the five clients
+// of the contract register it — the mobile client, the desktop client,
+// the coding agent and the server gateway. It was refused here, so those
+// four clients could never obtain a code, while the edge worker handed
+// them one.
+//
+// The plain http is only allowed on the local machine, because the
+// address of the callback of a client of the contract is the loopback of
+// the machine that runs it.
 func validateRedirectURI(rawURI string) bool {
 	parsed, err := url.Parse(strings.TrimSpace(rawURI))
-	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+	if err != nil || parsed.Scheme == "" {
 		return false
 	}
 	switch strings.ToLower(parsed.Scheme) {
-	case "http", "https":
-		return true
+	case "craft":
+		return parsed.Opaque != "" || parsed.Host != "" || parsed.Path != ""
+	case "https":
+		return parsed.Host != ""
+	case "http":
+		host := parsed.Hostname()
+		return host == "localhost" || host == "127.0.0.1" || host == "::1"
 	default:
 		return false
 	}

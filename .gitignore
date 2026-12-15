@@ -18,3 +18,9 @@ brain/knowledge-graph.json
 # The schemas Tauri generates from the configuration of the application. They
 # are produced by the build script, so they are not kept in the repository.
 apps/*/src-tauri/gen/
+
+# The database of the local development of the Rust core server.
+#
+# It was tracked, so the state of a machine was part of the history of
+# the workspace — and every run of the server changed it.
+apps/server/data/
