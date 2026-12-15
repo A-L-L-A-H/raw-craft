@@ -39,10 +39,15 @@ class CraftRealtimeEventBus {
   private readonly maxRecent = 100;
 
   publish(input: Omit<CraftRealtimeEvent, 'eventId' | 'timestamp'>): CraftRealtimeEvent {
+    // The identity of the event and the moment of it are the ones of the
+    // bus.
+    //
+    // They were written before the rest, so a caller that named them
+    // took them over — and two events could carry the same identity.
     const event: CraftRealtimeEvent = {
+      ...input,
       eventId: `evt_${crypto.randomBytes(6).toString('hex')}`,
       timestamp: new Date().toISOString(),
-      ...input,
     };
     this.recent.push(event);
     if (this.recent.length > this.maxRecent) {
