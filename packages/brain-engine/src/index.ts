@@ -146,6 +146,12 @@ function asArray(v: string | string[] | undefined): string[] {
  * compared as moments. Comparing them as text made a date of the year win
  * over a moment of the same year, and the index reported a date where a
  * moment was expected.
+ *
+ * The moments are compared as moments too, and not as text. A moment that
+ * carries its milliseconds is newer than one that does not — but it is
+ * shorter as text, so the text said the older moment was the newer one.
+ * So the index reported a moment that was older than the task it was
+ * derived from.
  */
 function deriveGeneratedAt(tasks: BrainTaskRecord[], decisions: BrainDecisionRecord[]): string {
   const taskStamps = tasks
@@ -155,7 +161,9 @@ function deriveGeneratedAt(tasks: BrainTaskRecord[], decisions: BrainDecisionRec
   // The newest task decides the moment, so the index reports the same
   // shape the tasks carry.
   if (taskStamps.length > 0) {
-    return taskStamps.reduce((latest, stamp) => (stamp > latest ? stamp : latest));
+    return taskStamps.reduce((latest, stamp) =>
+      momentOf(stamp) > momentOf(latest) ? stamp : latest
+    );
   }
 
   // Without a dated task the newest decision decides it, and a date is
@@ -165,8 +173,22 @@ function deriveGeneratedAt(tasks: BrainTaskRecord[], decisions: BrainDecisionRec
     .filter((date): date is string => typeof date === 'string' && date.length > 0);
 
   if (decisionDates.length === 0) return '2026-12-12T00:00:00Z';
-  const newest = decisionDates.reduce((latest, date) => (date > latest ? date : latest));
+  const newest = decisionDates.reduce((latest, date) =>
+    momentOf(date) > momentOf(latest) ? date : latest
+  );
   return /T/.test(newest) ? newest : `${newest}T00:00:00.000Z`;
+}
+
+/**
+ * A moment, as the number of milliseconds since the epoch.
+ *
+ * A stamp that cannot be read is zero — so it never wins against a stamp
+ * that can be read, and the index never reports a moment that was not
+ * there.
+ */
+function momentOf(stamp: string): number {
+  const parsed = Date.parse(stamp);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function confinePath(baseDir: string, targetPath: string): string {
