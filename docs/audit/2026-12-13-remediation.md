@@ -720,3 +720,47 @@ Rinciannya ada di [`2026-12-15-wave-13-audit.md`](./2026-12-15-wave-13-audit.md)
 | Test suite | 355 | 424 |
 | Defect terbuka | 0 | 0 |
 | Gate | 20 | 36 |
+
+---
+
+# Wave 14 — Yang Bisa Ditembus (2026-12-15)
+
+Gelombang kedelapan memakai dua agen audit paralel — control plane Go +
+edge worker, dan Rust sidecar + marketplace/WASM. Dua puluh dua defect
+ditemukan, dan tujuh di antaranya adalah lubang keamanan: satu pihak bisa
+membaca atau menandatangani milik pihak lain.
+
+Rinciannya ada di [`2026-12-15-wave-14-audit.md`](./2026-12-15-wave-14-audit.md).
+
+## Yang ditutup
+
+| Commit | Temuan |
+|---|---|
+| `fix(core-server): the server has to answer when it is started` | Kontrak tak terbaca; tabel akun tak dibuat |
+| `fix(core-server): a fresh clone has to be able to start the server` | Folder database tak dibuat; state lokal di repo |
+| `fix(control-plane): the code of an authorization must not reach a stranger` | Redirect, introspeksi, scope dispatch, scheme `craft://` |
+| `fix(compute): the answer must not depend on whether the sidecar runs` | Ledger, graph, alasan refusal |
+
+Ditambah perubahan yang menyatu di commit yang sama: hak modul WASM
+sekarang diberikan server, dan sidecar meminta token layanan.
+
+## Gate baru (8)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/core-server-boot.test.ts` | Server boot dan semua route menjawab. |
+| `tests/contracts/contract-shapes-agree.test.ts` | Setiap kontrak terbaca oleh crate. |
+| `tests/contracts/edge-authorization-guards.test.ts` | Redirect, introspeksi, dan scope dispatch. |
+| `tests/contracts/control-plane-agreement.test.ts` | Dua control plane/sejawat. |
+| `tests/contracts/wasm-capability-trust.test.ts` | Hak modul diberikan server. |
+| `tests/contracts/sidecar-authorization.test.ts` | Sidecar minta token layanan. |
+| `tests/contracts/ledger-amount-parity.test.ts` | Amount sama di kedua engine. |
+| `tests/contracts/compute-bridge-parity.test.ts` | Jawaran kernel sama. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 424 | 453 |
+| Lubang keamanan | — | 7 tertutup |
+| Gate | 36 | 44 |
