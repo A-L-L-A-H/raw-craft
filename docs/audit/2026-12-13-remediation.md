@@ -842,3 +842,39 @@ Rinciannya ada di [`2026-12-15-wave-16-audit.md`](./2026-12-15-wave-16-audit.md)
 |---|---|---|
 | Test suite | 479 | 489 |
 | Gate | 51 | 54 |
+
+---
+
+# Wave 17 — Dua Plane, Satu Aturan (2026-12-15)
+
+Gelombang kesepuluh memakai dua agen audit paralel — kernel + pipeline
+kontrak, dan control plane Go + CLI agen. Sepuluh defect ditemukan, dan
+yang paling serius membuat route ORM generik melewati gate RBAC.
+
+Rinciannya ada di [`2026-12-16-wave-17-audit.md`](./2026-12-16-wave-17-audit.md).
+
+## Yang ditutup
+
+| Commit | Temuan |
+|---|---|
+| `fix(rbac): a record is read under the policy of the world it names` | Route ORM melewati gate RBAC |
+| `fix(control-plane): the state of the workspace is not read by anyone` | Route baca bocor; log & status tak diteruskan |
+| `fix(control-plane): the two planes have to agree` | Demo operator, urutan pull, backoff retry |
+| `fix(kernel): the model is the same whatever order the add-ons came in` | Urutan extension, konflik tipe, paket Go mati |
+
+## Gate baru (5)
+
+| Gate | Yang dijaga |
+|---|---|
+| `tests/contracts/orm-record-world-gate.test.ts` | Record mengikuti policy world-nya. |
+| `tests/contracts/control-plane-read-gate.test.ts` | State workspace butuh identitas. |
+| `tests/contracts/control-plane-parity.test.ts` | Dua plane control-plane sepakat. |
+| `tests/contracts/go-contracts-package.test.ts` | Paket Go bersama bisa dibuild. |
+| `packages/kernel/src/registry.test.ts` | Model sama apa pun urutannya. |
+
+## Angka
+
+| | Sebelumnya | Sekarang |
+|---|---|---|
+| Test suite | 489 | 501 |
+| Gate | 54 | 60 |
