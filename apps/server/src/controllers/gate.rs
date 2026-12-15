@@ -64,6 +64,25 @@ pub async fn resolve_caller(db: &DatabaseConnection, headers: &HeaderMap) -> Opt
 /// The roles that may change the workspace.
 const WRITE_ROLES: [&str; 4] = ["Admin", "Director", "Engineer", "Operator"];
 
+/// Whether the workspace runs as one operator on one machine.
+///
+/// In that mode the data plane lets the operator of the machine change the
+/// workspace without signing in, and the core server refused the same
+/// change — so the two planes answered the same request differently
+/// depending on which one answered it.
+///
+/// The mode is read from the environment, the same way the data plane
+/// decides it, so both planes answer the same way.
+#[must_use]
+pub fn is_solo_local() -> bool {
+    match std::env::var("CRAFT_IDENTITY_MODE") {
+        Ok(mode) => mode.trim().eq_ignore_ascii_case("solo-local"),
+        // The mode is not set, so the workspace runs the way it boots by
+        // default: as one operator on one machine.
+        Err(_) => true,
+    }
+}
+
 /// Whether the caller may change the workspace.
 ///
 /// The gate is about the caller's identity, not about the world they
@@ -91,6 +110,13 @@ pub async fn refuse_unauthenticated(
     db: &DatabaseConnection,
     headers: &HeaderMap,
 ) -> Option<Response> {
+    // The workspace of one operator on one machine has no session to ask
+    // for. The data plane lets that operator change the workspace without
+    // signing in, so the core server lets it too.
+    if is_solo_local() {
+        return None;
+    }
+
     match resolve_caller(db, headers).await {
         Some(caller) if may_write(&caller) => None,
         Some(caller) => Some(refuse_role(&caller.role)),
@@ -142,6 +168,12 @@ pub async fn refuse_write(
     headers: &HeaderMap,
     world_slug: &str,
 ) -> Option<Response> {
+    // The workspace of one operator on one machine has no session to ask
+    // for, and the operator may change every world of it.
+    if is_solo_local() {
+        return None;
+    }
+
     let Some(caller) = resolve_caller(db, headers).await else {
         return Some(refuse_unidentified());
     };
