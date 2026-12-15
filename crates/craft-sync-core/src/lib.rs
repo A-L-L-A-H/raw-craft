@@ -13,7 +13,11 @@ const PROTECTED_FINANCIAL_SLUGS: &[&str] = &[
     "tax-bureau",
     "payroll-mint",
     "identity-keep",
-    "threat-watch",
+    // The world that is watched is "secops-watch". It was written as
+    // "threat-watch" — a world that does not exist — so the protection
+    // was on nothing, and the world that is really watched was merged
+    // without a word.
+    "secops-watch",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

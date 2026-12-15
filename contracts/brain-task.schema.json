@@ -12,7 +12,7 @@
     "epicId": { "type": "string", "pattern": "^EPIC-[0-9]{2,4}$" },
     "domain": {
       "type": "string",
-      "enum": ["platform", "edge-cloudflare", "oidc-auth", "webhooks", "dx-otel", "coding-agent", "rust-compute", "local-first-sync", "world-os", "ui-craft"]
+      "enum": ["platform", "edge-cloudflare", "oidc-auth", "webhooks", "dx-otel", "coding-agent", "rust-compute", "local-first-sync", "world-os", "ui-craft", "control-plane"]
     },
     "worldSlug": { "type": "string" },
     "owner": { "type": "string" },
