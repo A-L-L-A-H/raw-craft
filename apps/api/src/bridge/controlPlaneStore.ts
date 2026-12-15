@@ -844,9 +844,17 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
 
     // The comparison is made again, because the text of a clock and the
     // order of a clock are not always the same.
+    //
+    // The rows are compared the same way the database compares them, and
+    // they are ordered the same way too — so the cursor of the last delta
+    // is the last delta in that order. It used to be ordered by the text
+    // while the cursor was compared by the clock, so a delta could be
+    // left out of the stream and the cursor moved past it: the change
+    // made on another device never reached the client.
+    const ordered = [...rows].sort((a, b) => compareHlc(a.hlc, b.hlc));
     const deltas = sinceHlc
-      ? rows.filter((r) => compareHlc(r.hlc, sinceHlc) > 0)
-      : rows;
+      ? ordered.filter((r) => compareHlc(r.hlc, sinceHlc) > 0)
+      : ordered;
 
     return {
       deltas: deltas.map((d) => ({
