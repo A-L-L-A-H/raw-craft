@@ -19,7 +19,17 @@ export function registerSyncComputeRoutes(
     }
     const body = req.body as { mutations?: SyncMutation[] };
     const mutations = Array.isArray(body.mutations) ? body.mutations : [];
-    const out = await store.applyLocalFirstMutations(mutations);
+
+    // The header of the batch is the key of the idempotence of the push,
+    // the way the protocol declares it. A client that retries a push whose
+    // answer never reached it is answered the same way it was answered the
+    // first time, instead of the mutations being applied a second time.
+    const batchId =
+      typeof req.headers['x-craft-sync-batch-id'] === 'string'
+        ? req.headers['x-craft-sync-batch-id'].trim()
+        : '';
+
+    const out = await store.applyLocalFirstMutations(mutations, batchId);
     broadcastSse('sync.delta', { count: mutations.length, cursorHlc: out.cursorHlc });
     craftEventBus.publish({
       type: 'sync:applied',

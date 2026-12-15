@@ -129,6 +129,12 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         outcome TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS local_first_sync_batches (
+        batch_id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL,
+        response_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS audit_hash_chain (
         seq INTEGER PRIMARY KEY AUTOINCREMENT,
         workspace_id TEXT NOT NULL,
@@ -510,7 +516,55 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     return mapped.filter((t) => compareHlc(t.hlc, sinceHlc) > 0);
   }
 
-  async applyLocalFirstMutations(mutations: SyncMutation[]) {
+  /**
+   * The answer of a batch that was pushed before.
+   *
+   * The protocol declares the header of the batch as the key of the
+   * idempotence of the push, so a client that retries a push whose answer
+   * never reached it is answered the same way it was answered the first
+   * time — instead of the mutations being applied a second time.
+   */
+  private replayBatch(batchId: string): string | null {
+    if (!batchId) return null;
+    const row = this.db
+      .prepare('SELECT response_json FROM local_first_sync_batches WHERE batch_id = ?')
+      .get(batchId) as { response_json: string } | undefined;
+    return row?.response_json ?? null;
+  }
+
+  /// Remembers the answer of a batch, so a retry is answered the same way.
+  private rememberBatch(batchId: string, workspaceId: string, response: unknown): void {
+    if (!batchId) return;
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO local_first_sync_batches
+         (batch_id, workspace_id, response_json, created_at)
+         VALUES (?, ?, ?, ?)`
+      )
+      .run(batchId, workspaceId, JSON.stringify(response), new Date().toISOString());
+  }
+
+  /**
+   * Applies a batch of mutations, and answers the same way when the same
+   * batch is pushed again.
+   */
+  async applyLocalFirstMutations(mutations: SyncMutation[], batchId?: string) {
+    // A batch that was pushed before is answered the same way it was
+    // answered the first time.
+    const replayed = this.replayBatch(batchId ?? '');
+    if (replayed) {
+      return JSON.parse(replayed) as {
+        results: Array<{
+          mutationId: string;
+          outcome: string;
+          serverHlc: string;
+          winningHlc: string;
+          reason: string;
+        }>;
+        cursorHlc: string;
+      };
+    }
+
     const results: Array<{
       mutationId: string;
       outcome: string;
@@ -520,6 +574,31 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     }> = [];
 
     for (const mut of mutations) {
+      // A mutation that was already applied is not applied a second time.
+      //
+      // It used to be applied again, so the revision of the record rose
+      // without anything changing — and every device that compares the
+      // revision it holds saw a change that never happened. The client
+      // that retried the push was told it had succeeded, which it had, but
+      // the record had been changed twice.
+      const already = this.db
+        .prepare(
+          'SELECT hlc, rev, outcome FROM local_first_sync_log WHERE mutation_id = ?'
+        )
+        .get(mut.mutationId) as
+        | { hlc: string; rev: number; outcome: string }
+        | undefined;
+      if (already) {
+        results.push({
+          mutationId: mut.mutationId,
+          outcome: 'ignored_stale',
+          serverHlc: this.hlc.tick(),
+          winningHlc: already.hlc,
+          reason: 'This mutation was already applied.',
+        });
+        continue;
+      }
+
       const existing = this.db
         .prepare(
           'SELECT hlc, rev FROM local_first_sync_log WHERE workspace_id = ? AND model = ? AND record_id = ? ORDER BY hlc DESC LIMIT 1'
@@ -598,7 +677,13 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       });
     }
 
-    return { results, cursorHlc: this.hlc.tick() };
+    const answer = { results, cursorHlc: this.hlc.tick() };
+    this.rememberBatch(
+      batchId ?? '',
+      mutations[0]?.workspaceId ?? 'ws-studio-zero',
+      answer
+    );
+    return answer;
   }
 
   /**

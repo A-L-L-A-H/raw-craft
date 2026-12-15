@@ -233,10 +233,15 @@ export function ExpansionWorldWorkspace({
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: WorkItemRecord['status'] }) =>
-      craftApi.updateWorkItemStatus(id, status),
+      // The workspace is named, because the server refuses a change that
+      // does not say which workspace it changes.
+      craftApi.updateWorkItemStatus(id, status, workspaceId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
     },
+    // A refused move is told to the operator, the way every other change
+    // of the workspace is.
+    onError: (err: Error) => onNotify(`Stage update failed: ${err.message}`),
   });
 
   const handoffMutation = useMutation({
