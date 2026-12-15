@@ -140,6 +140,7 @@ test('Single-gate @craft/sdk executes full Fastify 5 round-trips and returns str
       'harbor.sku',
       'ws-studio-zero',
       '',
+      '',
     ]);
     assert.deepEqual(craftQueryKeys.controlPlane.doctor(), ['craft', 'control-plane', 'doctor']);
   } finally {

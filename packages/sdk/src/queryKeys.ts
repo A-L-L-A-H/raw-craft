@@ -27,8 +27,28 @@ export const craftQueryKeys = {
     all: ['craft', 'orm'] as const,
     models: () => ['craft', 'orm', 'models'] as const,
     model: (model: string) => ['craft', 'orm', model] as const,
-    search: (model: string, workspaceId: string, search?: string) =>
-      ['craft', 'orm', model, workspaceId, search ?? ''] as const,
+    /**
+     * The key of a search of the records of a model.
+     *
+     * The filters are part of the key, because they are part of the
+     * question. They were left out, so two searches that asked for
+     * different records shared one cache entry — and the filter of the
+     * group changed nothing on screen.
+     */
+    search: (
+      model: string,
+      workspaceId: string,
+      search?: string,
+      filters?: Record<string, string | number | boolean>
+    ) =>
+      [
+        'craft',
+        'orm',
+        model,
+        workspaceId,
+        search ?? '',
+        filters ? stableFiltersKey(filters) : '',
+      ] as const,
   },
   workItems: {
     all: ['craft', 'work-items'] as const,
@@ -103,3 +123,18 @@ export const craftQueryKeys = {
     auditChain: () => ['craft', 'compute', 'audit-chain'] as const,
   },
 } as const;
+
+/**
+ * The filters of a search, as one part of a key.
+ *
+ * The parts are sorted, so two searches that ask for the same records in
+ * a different order share one cache entry.
+ */
+export function stableFiltersKey(
+  filters: Record<string, string | number | boolean>
+): string {
+  return Object.keys(filters)
+    .sort()
+    .map((name) => `${name}=${String(filters[name])}`)
+    .join('&');
+}

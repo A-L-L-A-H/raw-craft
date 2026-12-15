@@ -267,7 +267,12 @@ export function WebhookHubPanel({
     onSuccess: (res) => {
       setFormError(null);
       setLastSecret(res.signingSecret);
-      void queryClient.invalidateQueries({ queryKey: craftQueryKeys.controlPlane.webhooks() });
+      // The list is read under the key of the workspace, so the key
+      // without a workspace did not reach it — and the endpoint that was
+      // just registered was not listed.
+      void queryClient.invalidateQueries({
+        queryKey: craftQueryKeys.controlPlane.webhooks(workspaceId),
+      });
       onNotify(`Registered HTTPS webhook endpoint ${res.endpoint.url}`);
     },
     onError: (err: Error) => {

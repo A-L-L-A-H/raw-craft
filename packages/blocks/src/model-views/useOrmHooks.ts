@@ -8,7 +8,10 @@ export function useModelRecords(
 ) {
   const sdk = useCraftSdk();
   return useQuery({
-    queryKey: craftQueryKeys.orm.search(model!, workspaceId, opts?.search),
+    // The filters are part of the key, because they are part of the
+    // question — they were left out, so a filter of the group changed
+    // nothing on screen.
+    queryKey: craftQueryKeys.orm.search(model!, workspaceId, opts?.search, opts?.filters),
     queryFn: () =>
       sdk.orm.search(model!, {
         workspaceId,
