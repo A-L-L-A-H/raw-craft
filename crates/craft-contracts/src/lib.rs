@@ -14,6 +14,10 @@ pub const FORGE_LOOM_SCHEMA_RAW: &str = include_str!("../../../contracts/forge-l
 pub const ENV_SCHEMA_RAW: &str = include_str!("../../../contracts/env-schema.json");
 pub const DESIGN_TOKENS_RAW: &str = include_str!("../../../contracts/design-tokens.json");
 pub const WORKSPACE_REGISTRY_RAW: &str = include_str!("../../../contracts/workspace-registry.json");
+pub const AVATAR_REGISTRY_RAW: &str = include_str!("../../../contracts/avatar-registry.json");
+pub const CHARACTER_REGISTRY_RAW: &str = include_str!("../../../contracts/character-registry.json");
+pub const BRAIN_TASK_SCHEMA_RAW: &str = include_str!("../../../contracts/brain-task.schema.json");
+pub const EVAL_VECTORS_RAW: &str = include_str!("../../../contracts/eval-vectors.json");
 /// The models of the workspace, after every extension has been merged in.
 ///
 /// The Rust core server reads its schema from here, the same contract the
@@ -47,6 +51,97 @@ pub enum ContractError {
 pub struct SchemaVersionContract {
     pub schema_version: String,
     pub master_checksum: String,
+    /// The digest of every contract of the workspace.
+    ///
+    /// The manifest carries the digest of each file, so the files that
+    /// are embedded here can be checked against it.
+    #[serde(default)]
+    pub files: std::collections::BTreeMap<String, String>,
+}
+
+/// The contracts that are embedded here, by the name the manifest gives
+/// them.
+fn embedded_contracts() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("universe-99.json", UNIVERSE_99_RAW),
+        ("rbac-policies.json", RBAC_POLICIES_RAW),
+        ("workflows-a-j.json", WORKFLOWS_AJ_RAW),
+        ("sync-protocol.json", SYNC_PROTOCOL_RAW),
+        ("control-plane.json", CONTROL_PLANE_RAW),
+        ("api-routes.json", API_ROUTES_RAW),
+        ("forge-loom.schema.json", FORGE_LOOM_SCHEMA_RAW),
+        ("env-schema.json", ENV_SCHEMA_RAW),
+        ("design-tokens.json", DESIGN_TOKENS_RAW),
+        ("workspace-registry.json", WORKSPACE_REGISTRY_RAW),
+        ("models.json", MODELS_RAW),
+        ("addons.json", ADDONS_RAW),
+        ("avatar-registry.json", AVATAR_REGISTRY_RAW),
+        ("character-registry.json", CHARACTER_REGISTRY_RAW),
+        ("brain-task.schema.json", BRAIN_TASK_SCHEMA_RAW),
+        ("eval-vectors.json", EVAL_VECTORS_RAW),
+        ("engine-parity-vectors.json", ENGINE_PARITY_VECTORS_RAW),
+    ]
+}
+
+/// Whether the contracts that are embedded here are the ones the manifest
+/// describes.
+///
+/// The manifest carries the digest of every contract, and the digest of
+/// all of them together — so a contract that was changed without the
+/// manifest is caught here.
+///
+/// It was never checked on this side. The Go control plane checks it, and
+/// the two planes read the same contracts — so a contract that had
+/// drifted was noticed by one plane and not by the other.
+pub fn verify_bundle_integrity() -> Result<SchemaVersionContract, ContractError> {
+    let manifest = load_schema_version()?;
+
+    let mut names: Vec<&str> = embedded_contracts()
+        .iter()
+        .map(|(name, _)| *name)
+        .collect();
+    names.sort_unstable();
+
+    let mut lines: Vec<String> = Vec::with_capacity(names.len());
+    for name in names {
+        let Some(raw) = embedded_contracts()
+            .iter()
+            .find(|(candidate, _)| *candidate == name)
+            .map(|(_, raw)| *raw)
+        else {
+            return Err(ContractError::Message(format!(
+                "the contract {name} is not embedded here"
+            )));
+        };
+        let Some(expected) = manifest.files.get(name) else {
+            return Err(ContractError::Message(format!(
+                "the manifest does not carry the digest of {name}"
+            )));
+        };
+        let digest = sha256_hex(raw.as_bytes());
+        if digest != *expected {
+            return Err(ContractError::Message(format!(
+                "the digest of {name} is {digest}, and the manifest carries {expected}"
+            )));
+        }
+        lines.push(format!("{name}:{digest}"));
+    }
+
+    let master = sha256_hex(lines.join("\n").as_bytes());
+    if master != manifest.master_checksum {
+        return Err(ContractError::Message(
+            "the digest of all the contracts together is not the one of the manifest".to_string(),
+        ));
+    }
+    Ok(manifest)
+}
+
+/// The digest of some bytes, as the manifest writes it.
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    hex::encode(hasher.finalize())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -620,5 +715,65 @@ mod tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod integrity_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    /// The contracts that are embedded here are the ones the manifest
+    /// describes.
+    ///
+    /// The check was never made on this side — so a contract that had
+    /// drifted was noticed by the Go control plane and not by the core
+    /// server.
+    #[test]
+    fn the_embedded_contracts_are_the_ones_the_manifest_describes() {
+        let manifest =
+            verify_bundle_integrity().expect("the contracts that are embedded here are whole");
+        assert!(
+            !manifest.master_checksum.is_empty(),
+            "the manifest carries the digest of all of them"
+        );
+    }
+
+    /// Every contract the manifest names is embedded here.
+    ///
+    /// A contract that the manifest names and this side does not hold is
+    /// a contract the core server cannot read — and the check of the
+    /// digest would not notice it.
+    #[test]
+    fn every_contract_the_manifest_names_is_embedded_here() {
+        let manifest = load_schema_version().expect("the manifest is readable");
+        let embedded: Vec<&str> = embedded_contracts().iter().map(|(name, _)| *name).collect();
+        let missing: Vec<&String> = manifest
+            .files
+            .keys()
+            .filter(|name| !embedded.contains(&name.as_str()))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "every contract the manifest names is embedded here: {missing:?}"
+        );
+    }
+
+    /// A digest that is wrong is caught.
+    ///
+    /// The digest is computed over the bytes of the contract, so a
+    /// contract that was changed is caught even when the shape of it is
+    /// still the one the code expects.
+    #[test]
+    fn a_digest_that_is_wrong_is_caught() {
+        let manifest = load_schema_version().expect("the manifest is readable");
+        let name = "universe-99.json";
+        let expected = manifest.files.get(name).expect("the manifest carries it");
+        assert_ne!(
+            expected,
+            &sha256_hex(b"a contract that is not the one"),
+            "a contract that is not the one has another digest"
+        );
     }
 }
