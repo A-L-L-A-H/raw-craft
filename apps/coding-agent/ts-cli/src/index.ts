@@ -283,10 +283,17 @@ export async function runCodingAgentEdgeSync(options?: {
           value: durationMs,
           unit: 'ms',
         },
+        // The count of the tokens is the count that was measured.
+        //
+        // The metric carried a number of its own — so the dashboard of
+        // the workspace showed a count of tokens that was never
+        // measured, and it was the same number every time. This path
+        // does not run a turn of the provider, so it has no count to
+        // report — and it says so.
         {
           serviceName: 'craft-coding-agent',
           name: 'agent.tokens.total',
-          value: 1480,
+          value: 0,
           unit: 'tokens',
         },
       ],
