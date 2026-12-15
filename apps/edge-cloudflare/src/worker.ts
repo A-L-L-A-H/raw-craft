@@ -513,7 +513,21 @@ export default {
       }
 
       if (request.method === 'GET' && url.pathname === '/webhooks/endpoints') {
+        // The endpoints are of one workspace.
+        //
+        // Without a workspace the list was of every workspace — so a
+        // caller of one workspace read the addresses of the webhooks of
+        // every other workspace.
         const ws = url.searchParams.get('workspaceId') ?? undefined;
+        if (!ws) {
+          return json(
+            {
+              error: 'bad_request',
+              message: 'A workspace is required to list the webhook endpoints.',
+            },
+            400
+          );
+        }
         const endpoints = d1Store
           ? (await d1Store.listWebhookEndpoints(ws)).map(({ secretCipher: _c, ...ep }) => ep)
           : engine.store.listWebhookEndpoints(ws).map(({ secret: _s, ...ep }) => ep);
@@ -556,11 +570,6 @@ export default {
             ep.active &&
             ep.workspaceId === workspaceId &&
             (ep.events.includes('*') || ep.events.includes(body.eventType))
-        );
-        const masterSig = computeWebhookSignature(
-          env.WEBHOOK_SIGNING_SECRET ?? engine.getMasterWebhookSecretForTesting(),
-          timestamp,
-          rawBody
         );
         const deliveries: WebhookDeliveryRecord[] = [];
         if (endpoints.length === 0) {
@@ -628,13 +637,33 @@ export default {
             deliveries.push(del);
           }
         }
-        return json({ deliveries, signatureHeader: masterSig, timestamp }, 202);
+        // The signature of the master secret is not given to anybody.
+        //
+        // It used to be returned to the caller of the dispatch — and the
+        // inbound route checks the very same secret. So any caller of the
+        // dispatch could sign a webhook of its own, and the inbound route
+        // would take it as one that was really sent.
+        return json({ deliveries, signatureHeader: '', timestamp }, 202);
       }
 
       if (request.method === 'GET' && url.pathname === '/webhooks/deliveries') {
+        // The deliveries are of one workspace.
+        //
+        // They were of every workspace — so a caller of one workspace read
+        // the whole body of the deliveries of every other workspace.
+        const ws = url.searchParams.get('workspaceId') ?? undefined;
+        if (!ws) {
+          return json(
+            {
+              error: 'bad_request',
+              message: 'A workspace is required to list the webhook deliveries.',
+            },
+            400
+          );
+        }
         const deliveries = d1Store
-          ? await d1Store.listWebhookDeliveries(50)
-          : engine.store.listWebhookDeliveries(50);
+          ? await d1Store.listWebhookDeliveries(50, ws)
+          : engine.store.listWebhookDeliveries(50, ws);
         return json({ deliveries });
       }
 

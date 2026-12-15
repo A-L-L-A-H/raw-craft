@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { getContractParitySummary } from '@craft/contracts';
 import type { SyncedBrainTask } from '../../../../edge-cloudflare/src/controlPlaneCore.ts';
+import { getRawBody } from '../rawBody.ts';
 import {
   asParams,
   getBearer,
@@ -143,7 +144,17 @@ export function registerOidcWebhooksEdgeRoutes(
     if (!caller) {
       return reply.code(401).send({ error: 'Authentication required.' });
     }
+    // The endpoints are of one workspace.
+    //
+    // Without a workspace the list was of every workspace — so a caller
+    // of one workspace read the addresses of the webhooks of every other
+    // workspace.
     const workspaceId = queryStr(req, 'workspaceId');
+    if (!workspaceId) {
+      return reply
+        .code(400)
+        .send({ error: 'A workspace is required to list the webhook endpoints.' });
+    }
     return reply.send({
       endpoints: store.listWebhookEndpoints(workspaceId).map(({ secret: _s, ...ep }) => ep),
     });
@@ -171,7 +182,13 @@ export function registerOidcWebhooksEdgeRoutes(
   fastify.post('/api/control-plane/webhooks/inbound/:source', (req, reply) => {
     try {
       const source = String(asParams(req).source || 'external');
-      const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
+      // The signature is checked over the bytes that arrived.
+      //
+      // It used to be checked over a body that had been parsed and written
+      // out again — so the bytes the sender signed were not the bytes
+      // that were checked, and any whitespace in the body made the two
+      // differ. So a webhook that was signed properly was refused.
+      const rawBody = getRawBody(req);
       const del = engine.receiveInboundWebhook({
         source,
         eventType: String(req.headers['x-craft-event'] ?? 'external.webhook'),
@@ -190,7 +207,17 @@ export function registerOidcWebhooksEdgeRoutes(
     if (!caller) {
       return reply.code(401).send({ error: 'Authentication required.' });
     }
-    return reply.send({ deliveries: store.listWebhookDeliveries(50) });
+    // The deliveries are of one workspace.
+    //
+    // They were of every workspace — so a caller of one workspace read
+    // the whole body of the deliveries of every other workspace.
+    const workspaceId = queryStr(req, 'workspaceId');
+    if (!workspaceId) {
+      return reply
+        .code(400)
+        .send({ error: 'A workspace is required to list the webhook deliveries.' });
+    }
+    return reply.send({ deliveries: store.listWebhookDeliveries(50, workspaceId) });
   });
 
   // The introspection of a token.
@@ -199,6 +226,29 @@ export function registerOidcWebhooksEdgeRoutes(
   // implemented, so a resource server had no way of asking whether a token
   // is still good.
   fastify.post('/api/control-plane/oauth/introspect', (req, reply) => {
+    // The introspection says whether a token is good, so it is an
+    // oracle: anybody who has seen a token could learn whether it is
+    // still good, and who it belongs to.
+    //
+    // The edge worker refuses this without a caller and without a
+    // privileged role, and the Go control plane refuses it outright — so
+    // this side was the only one that answered, and it answered
+    // everybody.
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply
+        .code(401)
+        .send({ error: 'unauthorized', message: 'Authentication required to introspect a token.' });
+    }
+    if (!['Admin', 'Director', 'SecOps'].includes(caller.role)) {
+      return reply
+        .code(403)
+        .send({
+          error: 'forbidden',
+          message: 'Admin, Director, or SecOps role required to introspect a token.',
+        });
+    }
+
     const body = req.body as { token?: string };
     const token = String(body?.token ?? '').trim();
     if (!token) {

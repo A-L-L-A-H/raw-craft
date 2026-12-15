@@ -93,10 +93,17 @@ func (s *Server) authenticate(r *http.Request) (*oidc.Claims, bool) {
 		return nil, false
 	}
 	if s.cfg.IngestToken != "" && subtle.ConstantTimeCompare([]byte(tok), []byte(s.cfg.IngestToken)) == 1 {
+		// The token of the ingest is a service, and a service is not an
+		// administrator.
+		//
+		// It used to be given the role of an administrator — so anybody
+		// who held the shared token could register webhooks and ask
+		// whether a token was good. The edge worker gives the very same
+		// token the role of a service, so the two planes have to agree.
 		return &oidc.Claims{
 			Sub:  "service:craft-gateway",
 			Name: "CRAFT Gateway Service",
-			Role: "Admin",
+			Role: "Service",
 		}, true
 	}
 	claims, err := s.oidc.VerifyJWT(tok)
@@ -152,14 +159,35 @@ func (s *Server) registerRoutes() {
 			schemaVer = sv.SchemaVersion
 			masterChecksum = sv.MasterChecksum
 		}
+		// The secrets that are not there are named.
+		//
+		// The server invents a secret when the environment names none — so
+		// every restart invalidates every token and every signature of a
+		// webhook, and the subscriber cannot check the signature of the
+		// delivery. The health used to say "ok" all the same, so nothing
+		// said so.
+		//
+		// The edge worker reports the very same thing the same way.
+		missingSecrets := []string{}
+		if len(s.cfg.OidcSigningKey) == 0 {
+			missingSecrets = append(missingSecrets, "OIDC_SIGNING_KEY")
+		}
+		if len(s.cfg.WebhookSigningSecret) == 0 {
+			missingSecrets = append(missingSecrets, "WEBHOOK_SIGNING_SECRET")
+		}
+		status := "ok"
+		if len(missingSecrets) > 0 {
+			status = "degraded"
+		}
 		writeJSON(w, http.StatusOK, map[string]any{
-			"status":         "ok",
+			"status":         status,
 			"plane":          "control-plane",
 			"runtime":        "go",
 			"issuer":         s.cfg.OidcIssuer,
 			"schemaVersion":  schemaVer,
 			"masterChecksum": masterChecksum,
 			"contractsValid": contractsValid,
+			"missingSecrets": missingSecrets,
 			"capabilities":   []string{"oidc-pkce", "hmac-webhooks", "otel-ingest", "hlc-brain-sync", "openapi-3.1"},
 		})
 	})

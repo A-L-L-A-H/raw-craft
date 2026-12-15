@@ -64,6 +64,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       CREATE TABLE IF NOT EXISTS cp_webhook_deliveries (
         id TEXT PRIMARY KEY,
         endpoint_id TEXT,
+        workspace_id TEXT NOT NULL DEFAULT '',
         direction TEXT NOT NULL,
         source TEXT NOT NULL,
         event_type TEXT NOT NULL,
@@ -190,6 +191,16 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         'ALTER TABLE cp_webhook_deliveries ADD COLUMN delivered INTEGER NOT NULL DEFAULT 0'
       );
     }
+    // The delivery belongs to a workspace.
+    //
+    // It did not, so the list of the deliveries could not be narrowed to
+    // one workspace — and a caller of one workspace read the whole body
+    // of the deliveries of every other workspace.
+    if (!deliveryColumns.some((c) => c.name === 'workspace_id')) {
+      this.db.exec(
+        'ALTER TABLE cp_webhook_deliveries ADD COLUMN workspace_id TEXT NOT NULL DEFAULT \'\''
+      );
+    }
   }
 
   saveAuthCode(rec: OidcAuthCodeRecord): void {
@@ -271,12 +282,13 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     this.db
       .prepare(
         `INSERT OR REPLACE INTO cp_webhook_deliveries
-         (id, endpoint_id, direction, source, event_type, signature_valid, status_code, delivered, payload_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         (id, endpoint_id, workspace_id, direction, source, event_type, signature_valid, status_code, delivered, payload_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         del.id,
         del.endpointId ?? null,
+        del.workspaceId ?? '',
         del.direction,
         del.source,
         del.eventType,
@@ -288,12 +300,25 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       );
   }
 
-  listWebhookDeliveries(limit = 50): WebhookDeliveryRecord[] {
-    const rows = this.db
-      .prepare('SELECT * FROM cp_webhook_deliveries ORDER BY created_at DESC LIMIT ?')
-      .all(limit) as Array<{
+  listWebhookDeliveries(limit = 50, workspaceId?: string): WebhookDeliveryRecord[] {
+    // The deliveries are of one workspace.
+    //
+    // They were of every workspace — so a caller of one workspace read
+    // the whole body of the deliveries of every other workspace.
+    const rows = (
+      workspaceId
+        ? this.db
+            .prepare(
+              'SELECT * FROM cp_webhook_deliveries WHERE workspace_id = ? ORDER BY created_at DESC LIMIT ?'
+            )
+            .all(workspaceId, limit)
+        : this.db
+            .prepare('SELECT * FROM cp_webhook_deliveries ORDER BY created_at DESC LIMIT ?')
+            .all(limit)
+    ) as Array<{
       id: string;
       endpoint_id: string | null;
+      workspace_id: string;
       direction: 'outbound' | 'inbound';
       source: string;
       event_type: string;
@@ -306,6 +331,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     return rows.map((r) => ({
       id: r.id,
       endpointId: r.endpoint_id,
+      workspaceId: r.workspace_id,
       direction: r.direction,
       source: r.source,
       eventType: r.event_type,

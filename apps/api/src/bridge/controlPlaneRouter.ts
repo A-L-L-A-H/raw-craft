@@ -39,10 +39,21 @@ import {
 import { registerOidcWebhooksEdgeRoutes } from './routes/oidcWebhooksEdgeRoutes.ts';
 import { registerSyncComputeRoutes } from './routes/syncComputeRoutes.ts';
 import { registerSwarmRoutes } from './routes/swarmRoutes.ts';
+import { registerRawBodyCapture } from './rawBody.ts';
 
 
 
 export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDatabase) {
+  // The bytes of the body that arrived are kept, because a webhook is
+  // signed over them.
+  //
+  // The hook runs before the parser of the body, so it sees the bytes as
+  // they arrived — whichever parser reads them. The parser of the
+  // framework is used as it is: it was replaced here, and a second parser
+  // of the same kind was refused by the framework — so the router could
+  // not keep the bytes on its own.
+  registerRawBodyCapture(fastify);
+
   const { store, engine } = createSqliteControlPlaneEngine(db.raw, db.orm);
   const edgeBridge = new HybridEdgeSyncBridge({ db: db.raw, store, engine });
   /**

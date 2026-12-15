@@ -143,7 +143,15 @@ func validateRedirectURI(rawURI string) bool {
 }
 
 func (p *Provider) IssueAuthorizationCode(clientID, redirectURI, challenge, method, scope string, user Principal) (string, error) {
-	if strings.TrimSpace(clientID) == "" || strings.TrimSpace(redirectURI) == "" {
+	// The values are trimmed once, and the trimmed ones are kept.
+	//
+	// They used to be trimmed for the check and the raw ones were stored —
+	// so a code that was issued for a padded client id could never be
+	// redeemed, because the redemption compared the texts as they were.
+	clientID = strings.TrimSpace(clientID)
+	redirectURI = strings.TrimSpace(redirectURI)
+	challenge = strings.TrimSpace(challenge)
+	if clientID == "" || redirectURI == "" {
 		return "", errors.New("clientId and redirectUri are required")
 	}
 	if method != "" && method != "S256" {
@@ -156,7 +164,7 @@ func (p *Provider) IssueAuthorizationCode(clientID, redirectURI, challenge, meth
 	}
 	// Only a client the contract declares may be authorized, so a code can
 	// never be issued for a client that was made up.
-	client, allowed := contracts.AllowedOidcClient(strings.TrimSpace(clientID))
+	client, allowed := contracts.AllowedOidcClient(clientID)
 	if !allowed {
 		return "", errors.New("unknown OIDC client_id " + clientID)
 	}
@@ -190,6 +198,7 @@ func (p *Provider) IssueAuthorizationCode(clientID, redirectURI, challenge, meth
 
 	code := "craft_code_" + randomHex(16)
 	p.mu.Lock()
+	p.sweepExpiredLocked()
 	p.codes[code] = authCodeRecord{
 		Code:          code,
 		ClientID:      clientID,
@@ -291,8 +300,32 @@ func (p *Provider) VerifyJWT(token string) (*Claims, error) {
 	if err := json.Unmarshal(rawPayload, &claims); err != nil {
 		return nil, errors.New("invalid JWT claims JSON")
 	}
+	// The deadline has to be there.
+	//
+	// It used to be checked against the clock, and a token without one
+	// compared as a moment that has passed — so a token that carried no
+	// deadline at all was refused by accident, not by rule.
+	if claims.Exp <= 0 {
+		return nil, errors.New("JWT has no deadline")
+	}
 	if time.Now().Unix() >= claims.Exp {
 		return nil, errors.New("JWT expired")
+	}
+
+	// The issuer has to be this one.
+	//
+	// It used to be checked never — so a token that was signed with the
+	// same key for another issuer was taken as one of this issuer.
+	if claims.Iss != p.issuer {
+		return nil, errors.New("JWT was issued by another issuer")
+	}
+
+	// The audience has to be a client the contract declares.
+	//
+	// It used to be checked never — so a token that was signed with the
+	// same key for another audience was taken as one of this audience.
+	if _, allowed := contracts.AllowedOidcClient(strings.TrimSpace(claims.Aud)); !allowed {
+		return nil, errors.New("JWT was issued for another audience")
 	}
 
 	p.mu.RLock()
@@ -306,6 +339,37 @@ func (p *Provider) VerifyJWT(token string) (*Claims, error) {
 
 func (p *Provider) Revoke(jti string) {
 	p.mu.Lock()
+	p.sweepRevokedLocked()
 	p.revoked[jti] = time.Now().UTC()
 	p.mu.Unlock()
+}
+
+// sweepExpiredLocked throws away the codes that have passed.
+//
+// The codes used to be thrown away only when they were redeemed — so the
+// map grew with every authorization, and a flood of them grew it without
+// end.
+//
+// The caller holds the lock.
+func (p *Provider) sweepExpiredLocked() {
+	now := time.Now()
+	for code, record := range p.codes {
+		if now.After(record.ExpiresAt) {
+			delete(p.codes, code)
+		}
+	}
+}
+
+// sweepRevokedLocked throws away the tokens that were revoked long ago.
+//
+// They used to be kept for ever — so the map grew with every revocation.
+//
+// The caller holds the lock.
+func (p *Provider) sweepRevokedLocked() {
+	cutoff := time.Now().Add(-24 * time.Hour)
+	for jti, revokedAt := range p.revoked {
+		if revokedAt.Before(cutoff) {
+			delete(p.revoked, jti)
+		}
+	}
 }

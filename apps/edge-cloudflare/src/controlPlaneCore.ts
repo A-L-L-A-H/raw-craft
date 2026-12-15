@@ -43,6 +43,14 @@ export interface WebhookEndpointRecord {
 export interface WebhookDeliveryRecord {
   id: string;
   endpointId?: string | null;
+  /**
+   * The workspace the delivery belongs to.
+   *
+   * It did not, so the deliveries could not be narrowed to one workspace
+   * — and a caller of one workspace read the whole body of the
+   * deliveries of every other workspace.
+   */
+  workspaceId?: string;
   direction: 'outbound' | 'inbound';
   source: string;
   eventType: string;
@@ -118,7 +126,7 @@ export interface ControlPlaneStore {
   saveWebhookEndpoint(ep: WebhookEndpointRecord): void;
   listWebhookEndpoints(workspaceId?: string): WebhookEndpointRecord[];
   saveWebhookDelivery(del: WebhookDeliveryRecord): void;
-  listWebhookDeliveries(limit?: number): WebhookDeliveryRecord[];
+  listWebhookDeliveries(limit?: number, workspaceId?: string): WebhookDeliveryRecord[];
   saveOtelSpans(spans: OtelSpanRecord[]): void;
   /**
    * Every span that was recorded.
@@ -766,12 +774,12 @@ export class CraftControlPlaneEngine {
       : [];
 
     const deliveries: WebhookDeliveryRecord[] = [];
-    const masterSig = computeWebhookSignature(this.webhookMasterSecret, timestamp, rawBody);
 
     if (endpoints.length === 0) {
       const synthetic: WebhookDeliveryRecord = {
         id: `whd_${crypto.randomUUID().slice(0, 12)}`,
         endpointId: null,
+        workspaceId: input.workspaceId,
         direction: 'outbound',
         source: 'craft-control-plane',
         eventType: input.eventType,
@@ -795,6 +803,7 @@ export class CraftControlPlaneEngine {
         const del: WebhookDeliveryRecord = {
           id: `whd_${crypto.randomUUID().slice(0, 12)}`,
           endpointId: ep.id,
+          workspaceId: input.workspaceId,
           direction: 'outbound',
           source: ep.url,
           eventType: input.eventType,
@@ -809,7 +818,13 @@ export class CraftControlPlaneEngine {
       }
     }
 
-    return { deliveries, signatureHeader: masterSig, timestamp };
+    // The signature of the master secret is not given to anybody.
+    //
+    // It used to be returned to the caller of the dispatch — and the
+    // inbound route checks the very same secret. So any caller of the
+    // dispatch could sign a webhook of its own, and the inbound route
+    // would take it as one that was really sent.
+    return { deliveries, signatureHeader: '', timestamp };
   }
 
   receiveInboundWebhook(input: {
@@ -1044,8 +1059,15 @@ export class InMemoryControlPlaneStore implements ControlPlaneStore {
     if (this.deliveries.length > 200) this.deliveries.length = 200;
   }
 
-  listWebhookDeliveries(limit = 50): WebhookDeliveryRecord[] {
-    return this.deliveries.slice(0, limit);
+  listWebhookDeliveries(limit = 50, workspaceId?: string): WebhookDeliveryRecord[] {
+    // The deliveries are of one workspace.
+    //
+    // They were of every workspace — so a caller of one workspace read
+    // the whole body of the deliveries of every other workspace.
+    const ofThisWorkspace = workspaceId
+      ? this.deliveries.filter((delivery) => delivery.workspaceId === workspaceId)
+      : this.deliveries;
+    return ofThisWorkspace.slice(0, limit);
   }
 
   saveOtelSpans(spans: OtelSpanRecord[]): void {

@@ -175,12 +175,14 @@ test('Zod Gate 3: Live Fastify GET responses validate 100% against TypeScript Zo
       },
       {
         routeKey: 'GET /api/control-plane/webhooks/endpoints',
-        url: '/api/control-plane/webhooks/endpoints',
+        // The endpoints are of one workspace, so the list names it.
+        url: '/api/control-plane/webhooks/endpoints?workspaceId=ws-studio-zero',
         auth: true,
       },
       {
         routeKey: 'GET /api/control-plane/webhooks/deliveries',
-        url: '/api/control-plane/webhooks/deliveries',
+        // The deliveries are of one workspace, so the list names it.
+        url: '/api/control-plane/webhooks/deliveries?workspaceId=ws-studio-zero',
         auth: true,
       },
       {
