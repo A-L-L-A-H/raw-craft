@@ -355,6 +355,35 @@ export function registerMarketplaceRoutes(
         }
 
         db.resyncSchemaAndSeeds();
+
+        // The bundle is a plugin of its own, and it is written as one.
+        //
+        // It used to be written only as the plugins it holds, so the
+        // catalogue reported it as installed while there was no record of
+        // it — and it could neither be uninstalled nor toggled.
+        const bundleArtifact = getMarketplaceArtifact(UNIVERSE_99_BUNDLE_ID);
+        const bundleRecord = db.persistInstalledPlugin({
+          id: UNIVERSE_99_BUNDLE_ID,
+          name: bundleArtifact?.name ?? 'Full 99-World Universe Bundle',
+          version: bundleArtifact?.version ?? '1.0.0',
+          kind: 'bundle',
+          worldSlug: null,
+          enabled: true,
+          coreProtected: false,
+          sha256: bundleArtifact?.sha256 ?? '',
+          sizeBytes: bundleArtifact?.wasmBytes?.byteLength ?? 0,
+          wasmBytes: bundleArtifact?.wasmBytes,
+          source: 'catalog',
+        });
+        if (bundleArtifact) {
+          await wasmHost.registerVerifiedModule(
+            UNIVERSE_99_BUNDLE_ID,
+            bundleArtifact.wasmBytes,
+            bundleArtifact.sha256,
+            { trusted: true }
+          );
+        }
+
         const currentSettings = db.getWorkspaceSettings(workspaceId);
         const settings = db.updateWorkspaceSettings(workspaceId, {
           enabledWorlds: Array.from(new Set([...currentSettings.enabledWorlds, ...newPrimaryWorlds])),
@@ -371,7 +400,7 @@ export function registerMarketplaceRoutes(
         });
 
         return reply.code(201).send({
-          installed: installedRecords[0] ?? null,
+          installed: bundleRecord,
           installedCount: installedRecords.length,
           settings,
           identity: db.getIdentityStatus(),
