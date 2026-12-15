@@ -29,6 +29,14 @@ pub(crate) fn spawn_sse_listener(edge_url: &str) -> mpsc::Receiver<SseMessage> {
                     let _ = tx.send(SseMessage::Connected).await;
                     let mut buf = String::new();
                     let mut current_event = String::from("message");
+                    // The lines of the data of the frame that is being read.
+                    //
+                    // A frame whose data is spread over several lines is
+                    // one frame, and the lines are joined with a newline.
+                    // Every line used to be a frame of its own — so the
+                    // data of the frame was torn into pieces, and the
+                    // summary that was shown was of a piece of it.
+                    let mut data_lines: Vec<String> = Vec::new();
 
                     while let Ok(Some(chunk)) = resp.chunk().await {
                         let text = String::from_utf8_lossy(&chunk);
@@ -41,8 +49,12 @@ pub(crate) fn spawn_sse_listener(edge_url: &str) -> mpsc::Receiver<SseMessage> {
                             if let Some(ev) = line.strip_prefix("event:") {
                                 current_event = ev.trim().to_string();
                             } else if let Some(data_raw) = line.strip_prefix("data:") {
-                                let payload = data_raw.trim();
-                                let summary = summarize_sse_payload(&current_event, payload);
+                                data_lines.push(data_raw.trim().to_string());
+                            } else if line.is_empty() && !data_lines.is_empty() {
+                                // The frame ends at the empty line.
+                                let payload = data_lines.join("\n");
+                                data_lines.clear();
+                                let summary = summarize_sse_payload(&current_event, &payload);
                                 let _ = tx
                                     .send(SseMessage::ForgeEvent {
                                         event_type: current_event.clone(),
@@ -51,6 +63,22 @@ pub(crate) fn spawn_sse_listener(edge_url: &str) -> mpsc::Receiver<SseMessage> {
                                     .await;
                             }
                         }
+                    }
+
+                    // What is left is the last frame of a stream that
+                    // ended without the empty line that ends a frame.
+                    //
+                    // It used to be dropped — so the last change of the
+                    // workspace was never told to the interface.
+                    if !data_lines.is_empty() {
+                        let payload = data_lines.join("\n");
+                        let summary = summarize_sse_payload(&current_event, &payload);
+                        let _ = tx
+                            .send(SseMessage::ForgeEvent {
+                                event_type: current_event.clone(),
+                                summary,
+                            })
+                            .await;
                     }
                     let _ = tx
                         .send(SseMessage::Disconnected(
