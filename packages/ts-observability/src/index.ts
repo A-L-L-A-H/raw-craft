@@ -159,6 +159,13 @@ export class CraftTelemetryCollector {
       if (traces.length >= limit) break;
     }
 
+    const recentSpans = source.slice(0, Math.min(100, Math.max(20, limit * 2)));
+    const listed = new Set<string>();
+    for (const trace of traces) {
+      for (const span of trace.spans) listed.add(span.spanId);
+    }
+    for (const span of recentSpans) listed.add(span.spanId);
+
     return {
       totalSpans,
       errorSpans,
@@ -166,7 +173,13 @@ export class CraftTelemetryCollector {
       p95LatencyMs,
       activePlanes: Array.from(activePlanesSet),
       traces,
-      recentSpans: source.slice(0, Math.min(100, Math.max(20, limit * 2))),
+      recentSpans,
+      // How many of the spans are not listed.
+      //
+      // The totals are counted over every span, while the traces and the
+      // recent spans are a view of them — so the two could disagree
+      // without anybody being told how many were left out.
+      unlistedSpans: Math.max(0, totalSpans - listed.size),
     };
   }
 }

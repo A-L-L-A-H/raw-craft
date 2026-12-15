@@ -361,6 +361,14 @@ const ObservabilityTracesResponseSchema = z.looseObject({
   activePlanes: z.array(z.string()),
   traces: z.array(OtelTraceGroupSchema),
   recentSpans: z.array(OtelSpanRecordSchema),
+  /**
+   * How many of the spans are not listed.
+   *
+   * The totals are counted over every span, while the traces and the
+   * recent spans are a view of them — so the two could disagree without
+   * anybody being told. This says how many are left out.
+   */
+  unlistedSpans: z.number().int().nonnegative().optional(),
 });
 
 /** The answer to an ingest: how many of the offered spans were kept. */

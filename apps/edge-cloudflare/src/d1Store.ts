@@ -419,6 +419,30 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
   }
 
   async getDxSummary() {
+    // The summary is counted from every span, not from the ones that are
+    // shown.
+    //
+    // It used to be counted from the last two hundred, so the numbers were
+    // smaller the more spans there were — and the store in memory counted
+    // them all, so the same workspace reported two different numbers
+    // depending on where its spans were held.
+    const counted = await this.d1
+      .prepare(
+        `SELECT COUNT(*) AS total_spans,
+                SUM(CASE WHEN status_code = 'ERROR' THEN 1 ELSE 0 END) AS error_spans,
+                COALESCE(AVG(duration_ms), 0) AS avg_latency_ms,
+                SUM(CASE WHEN operation_name LIKE 'agent.turn%' THEN 1 ELSE 0 END) AS agent_turns,
+                SUM(CASE WHEN operation_name LIKE 'agent.tool%' THEN 1 ELSE 0 END) AS tool_invocations
+         FROM otel_spans`
+      )
+      .first<{
+        total_spans: number;
+        error_spans: number;
+        avg_latency_ms: number;
+        agent_turns: number;
+        tool_invocations: number;
+      }>();
+
     const res = await this.d1
       .prepare('SELECT * FROM otel_spans ORDER BY recorded_at DESC LIMIT 200')
       .all<{
@@ -433,16 +457,14 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
       }>();
 
     const spanRows = res.results ?? [];
-    const totalSpans = spanRows.length;
-    const errorSpans = spanRows.filter((s) => s.status_code === 'ERROR').length;
+    const totalSpans = Number(counted?.total_spans ?? spanRows.length);
+    const errorSpans = Number(counted?.error_spans ?? 0);
     const avgLatencyMs =
       totalSpans > 0
-        ? Math.round((spanRows.reduce((a, s) => a + s.duration_ms, 0) / totalSpans) * 100) / 100
+        ? Math.round(Number(counted?.avg_latency_ms ?? 0) * 100) / 100
         : 0;
-    const agentTurns = spanRows.filter((s) => s.operation_name.startsWith('agent.turn')).length;
-    const toolInvocations = spanRows.filter((s) =>
-      s.operation_name.startsWith('agent.tool')
-    ).length;
+    const agentTurns = Number(counted?.agent_turns ?? 0);
+    const toolInvocations = Number(counted?.tool_invocations ?? 0);
 
     const tokenRow = await this.d1
       .prepare(
@@ -450,7 +472,10 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
       )
       .first<{ total: number }>();
 
-    const servicesActive = Array.from(new Set(spanRows.map((s) => s.service_name)));
+    const services = await this.d1
+      .prepare('SELECT DISTINCT service_name FROM otel_spans')
+      .all<{ service_name: string }>();
+    const servicesActive = (services.results ?? []).map((row) => row.service_name);
     return {
       totalSpans,
       errorSpans,

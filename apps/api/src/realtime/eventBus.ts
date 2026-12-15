@@ -65,8 +65,19 @@ class CraftRealtimeEventBus {
     };
   }
 
-  getRecent(limit = 20): CraftRealtimeEvent[] {
-    return this.recent.slice(-limit);
+  /**
+   * The events that were published lately.
+   *
+   * They may be narrowed to one workspace, because the events of a
+   * workspace are the events of that workspace — and a subscriber of one
+   * workspace must not see the events of another.
+   */
+  getRecent(limit = 20, workspaceId?: string): CraftRealtimeEvent[] {
+    const wanted = workspaceId?.trim();
+    const ofWorkspace = wanted
+      ? this.recent.filter((event) => event.workspaceId === wanted)
+      : this.recent;
+    return ofWorkspace.slice(-limit);
   }
 
   getSubscriberCount(): number {

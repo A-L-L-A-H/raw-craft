@@ -434,24 +434,50 @@ export class CraftAiService {
     });
 
     let fullText = '';
-    for await (const chunk of responseStream) {
-      const piece = chunk.text ?? '';
-      if (piece) {
-        fullText += piece;
-        onChunk(piece);
+    let failure: Error | null = null;
+    try {
+      for await (const chunk of responseStream) {
+        const piece = chunk.text ?? '';
+        if (piece) {
+          fullText += piece;
+          onChunk(piece);
+        }
       }
+    } catch (err) {
+      failure = err instanceof Error ? err : new Error(String(err));
     }
 
     const finishedAt = new Date().toISOString();
-    raw
-      .prepare(
-        `INSERT INTO ai_messages (id, session_id, role, content, created_at)
-         VALUES (?, ?, 'assistant', ?, ?)`
-      )
-      .run(`aim-${crypto.randomUUID().slice(0, 8)}`, sessionId, fullText, finishedAt);
+
+    // What was written before the failure is kept.
+    //
+    // It used to be lost: the answer was written only after the stream
+    // ended without a failure, so a provider that died half way through
+    // left the beginning of the answer in nobody's hands — while the
+    // browser had already shown it.
+    if (fullText) {
+      raw
+        .prepare(
+          `INSERT INTO ai_messages (id, session_id, role, content, created_at)
+           VALUES (?, ?, 'assistant', ?, ?)`
+        )
+        .run(`aim-${crypto.randomUUID().slice(0, 8)}`, sessionId, fullText, finishedAt);
+    }
     raw
       .prepare(`UPDATE ai_sessions SET updated_at = ? WHERE id = ?`)
       .run(finishedAt, sessionId);
+
+    // A failure is reported as a failure.
+    if (failure) {
+      throw failure;
+    }
+
+    // An answer that says nothing is not an answer, and it used to be
+    // stored as one — so the interface showed a conversation that had
+    // finished, with nothing in it.
+    if (!fullText.trim()) {
+      throw new Error('The model answered with nothing.');
+    }
 
     return {
       sessionId,
@@ -676,7 +702,15 @@ export class CraftAiService {
       case 'activate_world_addon': {
         const slug = String(validated.args.worldSlug);
         const settings = this.db.getWorkspaceSettings(row.workspace_id);
-        if (!settings.enabledWorlds.includes(slug)) {
+        // The world is looked for in both lists.
+        //
+        // Only the primary worlds were looked for, so the world of an
+        // expansion was never found — and the change was made anyway,
+        // which for a world that was already on meant turning it off.
+        const alreadyActive =
+          settings.enabledWorlds.includes(slug) ||
+          (settings.enabledSubWorlds ?? []).includes(slug);
+        if (!alreadyActive) {
           this.db.toggleWorldAddon(row.workspace_id, slug);
           executionResult = `Activated World blueprint "${slug}" in workspace.`;
         } else {
