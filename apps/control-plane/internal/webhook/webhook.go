@@ -371,6 +371,17 @@ func guardedDialContext(ctx context.Context, network, address string) (net.Conn,
 // given up on.
 const dispatchAttempts = 3
 
+// dispatchBackoff is the wait before the first retry.
+//
+// The attempts used to follow each other with no wait at all, so an
+// endpoint that was down was hammered three times in twenty milliseconds
+// — which turns one outage into a burst against the subscriber, and
+// defeats the point of trying again.
+const dispatchBackoff = 250 * time.Millisecond
+
+// dispatchMaxBackoff caps the wait between two attempts.
+const dispatchMaxBackoff = 2 * time.Second
+
 // deliver posts a payload to an endpoint and reports what the endpoint
 // answered.
 //
@@ -392,6 +403,11 @@ func deliver(ep Endpoint, eventType, rawBody, timestamp, signature string) (int,
 
 		res, err := client.Do(req)
 		if err != nil {
+			// The wait grows with every attempt, so the subscriber is
+			// given room to come back.
+			if attempt < dispatchAttempts-1 {
+				time.Sleep(backoffFor(attempt))
+			}
 			continue
 		}
 		// The body has to be drained, or the connection is not released.
@@ -406,8 +422,25 @@ func deliver(ep Endpoint, eventType, rawBody, timestamp, signature string) (int,
 			// help.
 			return res.StatusCode, true
 		}
+		// The endpoint is down or busy, so the wait grows before the next
+		// attempt.
+		if attempt < dispatchAttempts-1 {
+			time.Sleep(backoffFor(attempt))
+		}
 	}
 	return lastStatus, false
+}
+
+// backoffFor is how long to wait before the attempt that follows.
+func backoffFor(attempt int) time.Duration {
+	wait := dispatchBackoff
+	for i := 0; i < attempt; i++ {
+		wait *= 2
+		if wait >= dispatchMaxBackoff {
+			return dispatchMaxBackoff
+		}
+	}
+	return wait
 }
 
 func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([]Delivery, string, string) {

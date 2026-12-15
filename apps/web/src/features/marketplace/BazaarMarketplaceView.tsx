@@ -162,7 +162,9 @@ export function BazaarMarketplaceView({
     },
   });
 
-  const catalog = catalogQuery.data?.catalog ?? [];
+  // The list is kept as it is, so the memo that reads it is not rebuilt
+  // on every render.
+  const catalog = useMemo(() => catalogQuery.data?.catalog ?? [], [catalogQuery.data?.catalog]);
 
   // A new filter starts at the first page again, so the operator is never
   // left on an empty page of a list that just shrank.

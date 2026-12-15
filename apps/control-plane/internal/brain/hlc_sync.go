@@ -64,8 +64,15 @@ func (s *SyncStore) Pull(sinceHLC string) []SyncedTask {
 			out = append(out, t)
 		}
 	}
+	// The tasks are ordered by their clock.
+	//
+	// They used to be ordered by the text of the clock, and the text is
+	// not the clock: 'Z' comes before 'a' by the text and after it by the
+	// clock. So the two planes handed the tasks back in a different order,
+	// and a client that applies them in that order applied them in a
+	// different sequence depending on which plane answered.
 	sort.Slice(out, func(i, j int) bool {
-		return out[i].HLC > out[j].HLC
+		return CompareHlc(out[i].HLC, out[j].HLC) < 0
 	})
 	return out
 }

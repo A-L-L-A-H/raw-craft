@@ -85,7 +85,9 @@ export function WorldAddonRenderer({
   onEmitNexusEvent,
 }: WorldAddonRendererProps) {
   const addon = craftKernel.getAddonByWorldSlug(world.slug);
-  const views = addon?.views ?? [];
+  // The views are kept as they are, so the memo that reads them is not
+  // rebuilt on every render.
+  const views = useMemo(() => addon?.views ?? [], [addon?.views]);
   const [installingPlugin, setInstallingPlugin] = useState(false);
 
   const primarySlots = useMemo<readonly PluginSlotSpec[]>(() => {
@@ -137,7 +139,7 @@ export function WorldAddonRenderer({
 
   useEffect(() => {
     setLocalTab(activeWing ?? defaultTabId);
-  }, [world.slug, activeWing, defaultTabId]);
+  }, [activeWing, defaultTabId]);
 
   const handleTabChange = (tabId: string) => {
     setLocalTab(tabId);

@@ -1,0 +1,77 @@
+{
+  "version": "1.0.0",
+  "owner": "platform-architecture",
+  "description": "Canonical Character Registry for CRAFT 99 Bellum Universe mascots, crew archetypes, and operator personas.",
+  "characters": [
+    {
+      "id": "char-rocksoul",
+      "slug": "rocksoul",
+      "displayName": "Rocksoul",
+      "role": "Operations Commander",
+      "archetype": "commander",
+      "biography": "Veteran industrial navigator anchoring CRAFT Headquarters and cross-continent mission dispatch.",
+      "homeWorldSlug": "headquarters",
+      "svgAssetPath": "/assets/illustrations/characters/rocksoul.svg",
+      "pngAssetPath": "/assets/illustrations/characters/rocksoul.png",
+      "accentToken": "signalOrange",
+      "selectableAsOperatorAvatar": true,
+      "active": true
+    },
+    {
+      "id": "char-muthenroshi",
+      "slug": "muthenroshi",
+      "displayName": "Muthenroshi",
+      "role": "Chief Systems Mentor",
+      "archetype": "strategist",
+      "biography": "Archival systems sage overseeing Governance Citadel, ledger reconciliation, and contract invariants.",
+      "homeWorldSlug": "guardian-citadel",
+      "svgAssetPath": "/assets/illustrations/characters/muthenroshi.svg",
+      "pngAssetPath": "/assets/illustrations/characters/muthenroshi.png",
+      "accentToken": "acidYellow",
+      "selectableAsOperatorAvatar": true,
+      "active": true
+    },
+    {
+      "id": "char-rocks-mascot",
+      "slug": "rocks-mascot",
+      "displayName": "Rocks Mascot",
+      "role": "Foundry & Logistics Lead",
+      "archetype": "builder",
+      "biography": "Heavy-duty workshop mascot coordinating Build Foundry runs, SKU restocks, and freight handoffs.",
+      "homeWorldSlug": "mission-yard",
+      "svgAssetPath": "/assets/illustrations/characters/rocks-mascot.svg",
+      "pngAssetPath": "/assets/illustrations/characters/rocks-mascot.png",
+      "accentToken": "signalOrange",
+      "selectableAsOperatorAvatar": true,
+      "active": true
+    },
+    {
+      "id": "char-craft-bot",
+      "slug": "craft-bot",
+      "displayName": "Craft Bot",
+      "role": "Autonomous Telemetry Agent",
+      "archetype": "dispatcher",
+      "biography": "CRT-visored autonomous unit streaming OTel traces, Forge Loom patches, and deterministic workflow pulses.",
+      "homeWorldSlug": "crew-district",
+      "svgAssetPath": "/assets/illustrations/characters/craft-bot.svg",
+      "pngAssetPath": "/assets/illustrations/characters/craft-bot.png",
+      "accentToken": "acidYellow",
+      "selectableAsOperatorAvatar": true,
+      "active": true
+    },
+    {
+      "id": "char-craft-cat",
+      "slug": "craft-cat",
+      "displayName": "Craft Cat",
+      "role": "Signal Relay Courier",
+      "archetype": "courier",
+      "biography": "Nimble edge relay scout carrying HLC brain sync envelopes and webhook dispatches across all 99 Worlds.",
+      "homeWorldSlug": "signal-tower",
+      "svgAssetPath": "/assets/illustrations/characters/craft-cat.svg",
+      "pngAssetPath": "/assets/illustrations/characters/craft-cat.png",
+      "accentToken": "statusInfo",
+      "selectableAsOperatorAvatar": true,
+      "active": true
+    }
+  ]
+}

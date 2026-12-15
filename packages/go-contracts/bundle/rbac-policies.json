@@ -1,0 +1,1758 @@
+{
+  "version": "4.2.0",
+  "roles": [
+    "Admin",
+    "Director",
+    "SecOps",
+    "Engineer",
+    "Operator"
+  ],
+  "tiers": [
+    "standard",
+    "restricted",
+    "privileged"
+  ],
+  "policies": [
+    {
+      "worldSlug": "headquarters",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "mission-yard",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "garage",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "crew-district",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "workshop",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "circuit-lab",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "signal-tower",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "archive",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "portal-gate",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "exchange",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "treasury",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Primary Finance OS vault coordinating ledger close, AR/AP, and liquidity.",
+      "authorityOwner": "Finance Leadership (Admin / Director)"
+    },
+    {
+      "worldSlug": "people-commons",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "market-square",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "commerce-harbor",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "service-quarter",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "supply-yard",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "product-foundry",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "town-square",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "observatory",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "guardian-citadel",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "SecOps"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "SecOps"
+      ],
+      "rationale": "Primary Security & Governance OS defining organization-wide access and risk controls.",
+      "authorityOwner": "Security Authority (Admin / Director / Engineer / SecOps)"
+    },
+    {
+      "worldSlug": "cloudworks",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "operations-plant",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "legal-hall",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Primary Legal & Contract OS holding canonical enterprise legal obligations.",
+      "authorityOwner": "General Counsel (Admin / Director)"
+    },
+    {
+      "worldSlug": "bazaar",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "academy",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "research-lab",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "network",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "strategy-hall",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "boardroom",
+      "sensitivity": "privileged",
+      "allowedReadRoles": [
+        "Admin",
+        "Director"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Governs legal entity bylaws, board resolutions, and executive voting records.",
+      "authorityOwner": "Corporate Secretary & Executives (Admin / Director)"
+    },
+    {
+      "worldSlug": "capital-desk",
+      "sensitivity": "privileged",
+      "allowedReadRoles": [
+        "Admin",
+        "Director"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Holds cap table instruments, M&A term sheets, and board-confidential investor filings.",
+      "authorityOwner": "Executive Capital Committee (Admin / Director)"
+    },
+    {
+      "worldSlug": "sprint-yard",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "portfolio-bridge",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "capacity-dock",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "repo-vault",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "test-bench",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "release-dock",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "agent-foundry",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "orchestration-bay",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "eval-arena",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "guardrail-gate",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "SecOps"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "SecOps"
+      ],
+      "rationale": "Human-in-the-loop approval policies and execution budgets for autonomous agents.",
+      "authorityOwner": "AI Governance & Engineering (Admin / Director / Engineer / SecOps)"
+    },
+    {
+      "worldSlug": "sandbox-loft",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "component-mill",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "trigger-relay",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "process-weaver",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "rpa-forge",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "model-registry",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "inference-meter",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "spec-library",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "wiki-commons",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "api-gateway",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "sync-conduit",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "lead-foundry",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "deal-desk",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "revenue-ledger",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "general-ledger",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Authoritative chart of accounts and period-close double-entry journal postings.",
+      "authorityOwner": "Controller & Treasury (Admin / Director)"
+    },
+    {
+      "worldSlug": "billing-mint",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Customer invoicing, recurring subscription revenue recognition, and AP clearing.",
+      "authorityOwner": "Revenue Operations & Finance (Admin / Director)"
+    },
+    {
+      "worldSlug": "fpa-vault",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Annual operating budgets, departmental headcount allocations, and cashflow forecasts.",
+      "authorityOwner": "FP&A Office (Admin / Director)"
+    },
+    {
+      "worldSlug": "tax-bureau",
+      "sensitivity": "privileged",
+      "allowedReadRoles": [
+        "Admin",
+        "Director"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Manages statutory corporate tax filings, VAT remittances, and fixed asset depreciation.",
+      "authorityOwner": "Corporate Tax Controller (Admin / Director)"
+    },
+    {
+      "worldSlug": "talent-harbor",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "onboarding-hall",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "payroll-mint",
+      "sensitivity": "privileged",
+      "allowedReadRoles": [
+        "Admin",
+        "Director"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Contains employee salaries, tax withholdings, and disbursement batches.",
+      "authorityOwner": "Finance & People Leadership (Admin / Director)"
+    },
+    {
+      "worldSlug": "growth-commons",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "campaign-stage",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "brand-studio",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "attribution-yard",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "storefront-pier",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "order-wharf",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "point-of-sale",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "ticket-desk",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "field-dispatch",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "success-lounge",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "procurement-quay",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "warehouse-grid",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "freight-yard",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "roadmap-loft",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "plm-forge",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "broadcast-hall",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "data-lakehouse",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "metric-atlas",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "forecast-dome",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "lineage-lens",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "identity-keep",
+      "sensitivity": "privileged",
+      "allowedReadRoles": [
+        "Admin",
+        "Director"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Controls SSO identity federation, privileged PAM elevation, and root key custody.",
+      "authorityOwner": "Security & IAM Authority (Admin / Director)"
+    },
+    {
+      "worldSlug": "risk-bastion",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "SecOps"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "SecOps"
+      ],
+      "rationale": "Enterprise GRC control frameworks (SOC 2, ISO 27001), risk registers, and audit evidence.",
+      "authorityOwner": "GRC & Compliance Authority (Admin / Director / SecOps)"
+    },
+    {
+      "worldSlug": "secops-watch",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "SecOps"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "SecOps"
+      ],
+      "rationale": "SIEM incident response, vulnerability triage, and active containment playbooks.",
+      "authorityOwner": "Security Operations (Admin / Director / Engineer / SecOps)"
+    },
+    {
+      "worldSlug": "compute-grid",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "storage-vault",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "mesh-exchange",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "aiops-deck",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "production-floor",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "maintenance-bay",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "quality-foundry",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "contract-chambers",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "Executed MSAs, DPAs, redline negotiation history, and legal obligation tracking.",
+      "authorityOwner": "Legal Counsel (Admin / Director)"
+    },
+    {
+      "worldSlug": "privacy-court",
+      "sensitivity": "restricted",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director"
+      ],
+      "rationale": "GDPR/CCPA data subject requests, regulatory filings, and registered IP protection.",
+      "authorityOwner": "Legal & Privacy Officer (Admin / Director)"
+    },
+    {
+      "worldSlug": "extension-exchange",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "template-market",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "certification-hall",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "experiment-chamber",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "patent-forge",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    },
+    {
+      "worldSlug": "partner-portal",
+      "sensitivity": "standard",
+      "allowedReadRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "allowedWriteRoles": [
+        "Admin",
+        "Director",
+        "Engineer",
+        "Operator"
+      ],
+      "rationale": "Open operational workspace accessible to all workspace operators.",
+      "authorityOwner": "Workspace Team (All Roles)"
+    }
+  ]
+}

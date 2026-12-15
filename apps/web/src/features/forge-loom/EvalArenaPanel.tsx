@@ -83,10 +83,18 @@ export function EvalArenaPanel({
     },
   });
 
-  const cases = evalsQuery.data?.cases ?? [];
-  const runs = evalsQuery.data?.runs ?? [];
-  const replays = evalsQuery.data?.replays ?? [];
-  const scorecard = evalsQuery.data?.scorecard ?? [];
+  // The lists are kept as they are, so the memo that reads them is not
+  // rebuilt on every render.
+  //
+  // The empty list was made anew every time, so the memo was never the
+  // same twice — and the work it was there to avoid was done anyway.
+  const cases = useMemo(() => evalsQuery.data?.cases ?? [], [evalsQuery.data?.cases]);
+  const runs = useMemo(() => evalsQuery.data?.runs ?? [], [evalsQuery.data?.runs]);
+  const replays = useMemo(() => evalsQuery.data?.replays ?? [], [evalsQuery.data?.replays]);
+  const scorecard = useMemo(
+    () => evalsQuery.data?.scorecard ?? [],
+    [evalsQuery.data?.scorecard]
+  );
 
   const filteredRuns = useMemo(() => {
     if (providerFilter === 'all') return runs;

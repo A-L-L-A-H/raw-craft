@@ -33,7 +33,12 @@ export function VisualBrainDagEditor({ onNotify, onDispatchTask }: VisualBrainDa
     queryFn: () => craftApi.getBrainDag(),
   });
 
-  const tasks = dagQuery.data?.index.tasks ?? [];
+  // The tasks are kept as they are, so the memo that reads them is not
+  // rebuilt on every render.
+  const tasks = useMemo(
+    () => dagQuery.data?.index.tasks ?? [],
+    [dagQuery.data?.index.tasks]
+  );
   const graph = dagQuery.data?.graph;
   const readySet = new Set(graph?.readyQueue ?? []);
 

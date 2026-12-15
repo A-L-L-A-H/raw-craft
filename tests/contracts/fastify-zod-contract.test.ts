@@ -183,12 +183,23 @@ test('Zod Gate 3: Live Fastify GET responses validate 100% against TypeScript Zo
         url: '/api/control-plane/webhooks/deliveries',
         auth: true,
       },
-      { routeKey: 'GET /api/control-plane/v1/dx/summary', url: '/api/control-plane/v1/dx/summary' },
+      {
+        routeKey: 'GET /api/control-plane/v1/dx/summary',
+        url: '/api/control-plane/v1/dx/summary',
+        // The summary of the state of the workspace is read by a caller
+        // that has to say who it is, the way the Go control plane asks.
+        auth: true,
+      },
       {
         routeKey: 'GET /api/control-plane/v1/brain/sync/pull',
         url: '/api/control-plane/v1/brain/sync/pull',
+        auth: true,
       },
-      { routeKey: 'GET /api/control-plane/v1/brain/status', url: '/api/control-plane/v1/brain/status' },
+      {
+        routeKey: 'GET /api/control-plane/v1/brain/status',
+        url: '/api/control-plane/v1/brain/status',
+        auth: true,
+      },
       { routeKey: 'GET /api/control-plane/edge/status', url: '/api/control-plane/edge/status' },
       { routeKey: 'GET /api/sync/pull', url: '/api/sync/pull?workspaceId=ws-studio-zero' },
       { routeKey: 'GET /api/compute/status', url: '/api/compute/status' },
@@ -220,7 +231,11 @@ test('Zod Gate 3: Live Fastify GET responses validate 100% against TypeScript Zo
         routeKey: 'GET /api/control-plane/cartridges/export',
         url: '/api/control-plane/cartridges/export',
       },
-      { routeKey: 'GET /api/control-plane/policy', url: '/api/control-plane/policy' },
+      {
+        routeKey: 'GET /api/control-plane/policy',
+        url: '/api/control-plane/policy',
+        auth: true,
+      },
       {
         routeKey: 'GET /api/control-plane/snapshot/export',
         url: '/api/control-plane/snapshot/export',

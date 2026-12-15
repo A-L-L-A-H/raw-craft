@@ -106,6 +106,38 @@ func (s *Server) authenticate(r *http.Request) (*oidc.Claims, bool) {
 	return claims, true
 }
 
+// demoOperator is the operator of a demo account of the workspace.
+//
+// They are the same ones the TypeScript plane seeds, so a client that
+// signs in as a demo operator is the same operator on both planes.
+func demoOperator(id string) (oidc.Principal, bool) {
+	switch id {
+	case "usr-mina":
+		return oidc.Principal{
+			ID:    "usr-mina",
+			Email: "mina@craft.os",
+			Name:  "Mina Kobayashi",
+			Role:  "Admin",
+		}, true
+	case "usr-taro":
+		return oidc.Principal{
+			ID:    "usr-taro",
+			Email: "taro@craft.os",
+			Name:  "Taro Nakamura",
+			Role:  "Director",
+		}, true
+	case "usr-kade":
+		return oidc.Principal{
+			ID:    "usr-kade",
+			Email: "kade@craft.os",
+			Name:  "Kade Rivera",
+			Role:  "Engineer",
+		}, true
+	default:
+		return oidc.Principal{}, false
+	}
+}
+
 func isPrivilegedRole(role string) bool {
 	return role == "Admin" || role == "Director" || role == "SecOps"
 }
@@ -140,25 +172,51 @@ func (s *Server) registerRoutes() {
 		writeJSON(w, http.StatusOK, s.oidc.JWKS())
 	})
 	s.mux.HandleFunc("POST /api/control-plane/oauth/authorize", func(w http.ResponseWriter, r *http.Request) {
-		claims, ok := s.authenticate(r)
-		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required to authorize OIDC client"})
-			return
-		}
 		var req struct {
 			ClientID            string `json:"clientId"`
 			RedirectURI         string `json:"redirectUri"`
 			CodeChallenge       string `json:"codeChallenge"`
 			CodeChallengeMethod string `json:"codeChallengeMethod"`
 			Scope               string `json:"scope"`
+			DemoUserID          string `json:"demoUserId"`
 		}
 		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
 			return
 		}
+
+		// The caller is a token, or a demo operator.
+		//
+		// The TypeScript plane accepts a demo operator for the bootstrap of
+		// the workspace, and the coding agent uses it — so the Go plane
+		// accepts it too. It did not, so the agent could never obtain a
+		// code from the plane that is deployed on its own, and every sync
+		// of the agent failed with a refusal it could not act on.
+		var principal oidc.Principal
+		ok := false
+		if claims, found := s.authenticate(r); found {
+			principal = oidc.Principal{
+				ID:    claims.Sub,
+				Email: claims.Email,
+				Name:  claims.Name,
+				Role:  claims.Role,
+			}
+			ok = true
+		}
+		if !ok && req.DemoUserID != "" {
+			if demo, found := demoOperator(req.DemoUserID); found {
+				principal = demo
+				ok = true
+			}
+		}
+		if !ok {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required to authorize OIDC client"})
+			return
+		}
+
 		code, err := s.oidc.IssueAuthorizationCode(
 			req.ClientID, req.RedirectURI, req.CodeChallenge, req.CodeChallengeMethod, req.Scope,
-			oidc.Principal{ID: claims.Sub, Email: claims.Email, Name: claims.Name, Role: claims.Role},
+			principal,
 		)
 		if err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})

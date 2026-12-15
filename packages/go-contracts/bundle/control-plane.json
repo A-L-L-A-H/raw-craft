@@ -1,0 +1,171 @@
+{
+  "version": "1.0.0",
+  "name": "CRAFT Cloudflare Edge Control Plane Contract",
+  "deploymentTarget": "cloudflare-workers-d1-kv",
+  "primaryRole": "Centralized OIDC Auth, HMAC Webhook Hub, OpenTelemetry DX Tracker, and Coding Agent Brain Task Sync",
+  "oidc": {
+    "issuerEnvVar": "OIDC_ISSUER",
+    "grantTypesSupported": [
+      "authorization_code",
+      "refresh_token",
+      "client_credentials"
+    ],
+    "codeChallengeMethodsSupported": [
+      "S256"
+    ],
+    "signingAlgorithms": [
+      "HS256",
+      "EdDSA"
+    ],
+    "scopesSupported": [
+      "openid",
+      "profile",
+      "email",
+      "craft:role",
+      "craft:workspaces",
+      "craft:brain:read",
+      "craft:brain:write",
+      "craft:otel:write",
+      "craft:webhooks:manage",
+      "craft:sync"
+    ],
+    "clients": [
+      {
+        "clientId": "craft-coding-agent-tui",
+        "type": "public-pkce",
+        "allowedScopes": [
+          "openid",
+          "profile",
+          "craft:role",
+          "craft:brain:read",
+          "craft:brain:write",
+          "craft:otel:write"
+        ],
+        "redirectUris": [
+          "http://localhost:5173/auth/callback",
+          "craft://callback"
+        ]
+      },
+      {
+        "clientId": "craft-desktop-tauri",
+        "type": "public-pkce",
+        "allowedScopes": [
+          "openid",
+          "profile",
+          "email",
+          "craft:role",
+          "craft:workspaces",
+          "craft:sync"
+        ],
+        "redirectUris": [
+          "http://localhost:1420/auth/callback",
+          "craft://callback"
+        ]
+      },
+      {
+        "clientId": "craft-mobile-tauri",
+        "type": "public-pkce",
+        "allowedScopes": [
+          "openid",
+          "profile",
+          "email",
+          "craft:role",
+          "craft:workspaces",
+          "craft:sync"
+        ],
+        "redirectUris": [
+          "craft://callback"
+        ]
+      },
+      {
+        "clientId": "craft-web-os",
+        "type": "public-pkce",
+        "allowedScopes": [
+          "openid",
+          "profile",
+          "email",
+          "craft:role",
+          "craft:workspaces",
+          "craft:brain:read",
+          "craft:webhooks:manage"
+        ],
+        "redirectUris": [
+          "http://localhost:3000/auth/callback",
+          "https://app.craft.bellum.workers.dev/auth/callback"
+        ]
+      },
+      {
+        "clientId": "craft-server-gateway",
+        "type": "confidential",
+        "allowedScopes": [
+          "craft:sync",
+          "craft:webhooks:manage",
+          "craft:otel:write",
+          "craft:brain:read",
+          "craft:brain:write"
+        ],
+        "redirectUris": [
+          "http://localhost:3000/api/control-plane/auth/callback",
+          "craft://callback"
+        ]
+      }
+    ],
+    "endpoints": {
+      "discovery": "/.well-known/openid-configuration",
+      "jwks": "/.well-known/jwks.json",
+      "authorize": "/oauth/authorize",
+      "token": "/oauth/token",
+      "userinfo": "/oauth/userinfo",
+      "introspect": "/oauth/introspect",
+      "revoke": "/oauth/revoke"
+    }
+  },
+  "webhooks": {
+    "signatureHeader": "X-Craft-Signature-256",
+    "timestampHeader": "X-Craft-Timestamp",
+    "timestampFormat": "unix-epoch-seconds",
+    "maxReplaySkewSeconds": 300,
+    "ssrfProtection": "block-private-loopback-linklocal",
+    "events": [
+      "brain.task.synced",
+      "brain.task.completed",
+      "agent.session.completed",
+      "dx.alert.build_failed",
+      "oidc.session.revoked",
+      "world.ledger.settled",
+      "world.workflow.executed"
+    ],
+    "endpoints": {
+      "register": "POST /webhooks/endpoints",
+      "list": "GET /webhooks/endpoints",
+      "inbound": "POST /webhooks/inbound/:source",
+      "deliveries": "GET /webhooks/deliveries",
+      "dispatch": "POST /webhooks/dispatch"
+    }
+  },
+  "otelDxTracker": {
+    "protocol": "OTLP/HTTP-JSON",
+    "endpoints": {
+      "traces": "POST /v1/traces",
+      "metrics": "POST /v1/metrics",
+      "logs": "POST /v1/logs",
+      "dxSummary": "GET /v1/dx/summary"
+    },
+    "trackedSignals": [
+      "agent.turn.duration_ms",
+      "agent.tool.invocation",
+      "agent.tokens.total",
+      "ci.pipeline.duration_ms",
+      "ci.lint.pass_rate",
+      "sync.delta.latency_ms",
+      "brain.task.cycle_time_hours"
+    ]
+  },
+  "brainSync": {
+    "endpoints": {
+      "push": "POST /v1/brain/sync/push",
+      "pull": "GET /v1/brain/sync/pull",
+      "status": "GET /v1/brain/status"
+    }
+  }
+}
