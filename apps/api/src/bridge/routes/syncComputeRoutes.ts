@@ -43,7 +43,13 @@ export function registerSyncComputeRoutes(
   fastify.get('/api/sync/pull', (req, reply) => {
     const workspaceId = String(asQuery(req).workspaceId ?? 'ws-studio-zero');
     const sinceHlc = queryStr(req, 'sinceHlc');
-    const limit = Number(asQuery(req).limit ?? 100);
+    // The limit is a number, and a limit that is not a number is the
+    // default one.
+    //
+    // It used to be passed as it was, so a limit of "abc" reached the
+    // database as nothing and the request failed with a server error.
+    const asked = Number(asQuery(req).limit ?? 100);
+    const limit = Number.isFinite(asked) ? asked : 100;
     return reply.send(store.pullLocalFirstDeltas(workspaceId, sinceHlc, limit));
   });
 

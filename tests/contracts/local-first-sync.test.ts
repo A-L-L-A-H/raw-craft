@@ -270,3 +270,106 @@ test('A batch that was pushed before is answered the same way', async () => {
     db.close();
   }
 });
+
+/**
+ * The key of a batch belongs to the workspace it was pushed for.
+ *
+ * The batch alone was the key, so a client that pushed the same batch
+ * id for another workspace was answered the answer of the first
+ * workspace — and the mutations of the second workspace were never
+ * written, while the answer said they were applied.
+ */
+test('The same batch id in another workspace is another batch', async () => {
+  const db = new CraftDatabase(':memory:');
+  const store = new SqliteControlPlaneStore(db.raw, db.orm);
+
+  try {
+    const batchId = 'batch-probe-6';
+    const mutationOf = (workspaceId: string) => ({
+      mutationId: 'mut-probe-6',
+      model: 'craft.notification',
+      recordId: `rec-probe-6-${workspaceId}`,
+      workspaceId,
+      op: 'upsert' as const,
+      values: { title: `For ${workspaceId}`, body: 'pushed as a batch' },
+      hlc: '1740000000001#0001@web',
+      deviceId: 'web',
+      baseRev: 0,
+    });
+
+    await store.applyLocalFirstMutations([mutationOf('ws-studio-zero')], batchId);
+    const other = await store.applyLocalFirstMutations(
+      [mutationOf('ws-foundry-nine')],
+      batchId
+    );
+
+    assert.equal(
+      other.results[0].outcome,
+      'applied',
+      'the batch of another workspace is applied'
+    );
+
+    const record = db.orm.read(
+      'craft.notification',
+      'rec-probe-6-ws-foundry-nine',
+      'ws-foundry-nine'
+    );
+    assert.ok(record, 'the record of the other workspace is written');
+    assert.equal(record.title, 'For ws-foundry-nine', 'and it is the right one');
+  } finally {
+    db.close();
+  }
+});
+
+/**
+ * The key of a mutation belongs to the workspace it was pushed for.
+ *
+ * The mutation alone was the key, so the same mutation id in another
+ * workspace was taken for a repeat — and the record of that workspace
+ * was never written, while the answer said it was applied.
+ */
+test('The same mutation id in another workspace is another mutation', async () => {
+  const db = new CraftDatabase(':memory:');
+  const store = new SqliteControlPlaneStore(db.raw, db.orm);
+
+  try {
+    const mutationOf = (workspaceId: string) => ({
+      mutationId: 'mut-probe-7',
+      model: 'craft.notification',
+      recordId: `rec-probe-7-${workspaceId}`,
+      workspaceId,
+      op: 'upsert' as const,
+      values: { title: `For ${workspaceId}`, body: 'pushed twice' },
+      hlc: '1740000000001#0001@web',
+      deviceId: 'web',
+      baseRev: 0,
+    });
+
+    const first = await store.applyLocalFirstMutations([mutationOf('ws-studio-zero')]);
+    assert.equal(first.results[0].outcome, 'applied', 'the first push is applied');
+
+    const other = await store.applyLocalFirstMutations([mutationOf('ws-foundry-nine')]);
+    assert.equal(
+      other.results[0].outcome,
+      'applied',
+      'the same mutation id in another workspace is applied'
+    );
+
+    const record = db.orm.read(
+      'craft.notification',
+      'rec-probe-7-ws-foundry-nine',
+      'ws-foundry-nine'
+    );
+    assert.ok(record, 'the record of the other workspace is written');
+
+    // And the repeat in the same workspace is still refused.
+    const repeat = await store.applyLocalFirstMutations([mutationOf('ws-studio-zero')]);
+    assert.equal(
+      repeat.results[0].outcome,
+      'ignored_stale',
+      'the repeat in the same workspace is not applied again'
+    );
+  } finally {
+    db.close();
+  }
+});

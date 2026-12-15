@@ -102,6 +102,12 @@ impl LocalFirstDb {
         Ok(items)
     }
 
+    /// Marks the mutations as sent and moves the watermark.
+    ///
+    /// The watermark is only moved when there is one to move to, and only
+    /// when something was actually marked. It used to be written whatever
+    /// it held, so a caller that passed no cursor reset the watermark to
+    /// nothing — and the device pulled every change again, for ever.
     pub fn mark_synced(
         &self,
         mutation_ids: &[String],
@@ -114,10 +120,14 @@ impl LocalFirstDb {
                 params![id],
             )?;
         }
-        self.conn.execute(
-            "INSERT OR REPLACE INTO sync_state (key, value) VALUES ('last_cursor_hlc', ?1)",
-            params![cursor_hlc],
-        )?;
+
+        let cursor = cursor_hlc.trim();
+        if !cursor.is_empty() && updated > 0 {
+            self.conn.execute(
+                "INSERT OR REPLACE INTO sync_state (key, value) VALUES ('last_cursor_hlc', ?1)",
+                params![cursor],
+            )?;
+        }
         Ok(updated)
     }
 
@@ -159,5 +169,62 @@ impl LocalFirstDb {
             device_id: device_id.to_string(),
         };
         hlc.format()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    /// The watermark is not reset by a call that carries no cursor.
+    ///
+    /// It used to be written whatever it held, so a caller that passed no
+    /// cursor reset the watermark to nothing — and the device pulled every
+    /// change again, for ever.
+    #[test]
+    fn an_empty_cursor_does_not_reset_the_watermark() {
+        let dir = std::env::temp_dir().join(format!("outbox-probe-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("the folder is made");
+        let path = dir.join("outbox.sqlite");
+        let _ = std::fs::remove_file(&path);
+
+        let db = LocalFirstDb::open(&path).expect("the outbox opens");
+        db.enqueue_mutation(&LocalOutboxItem {
+            mutation_id: "m-1".to_string(),
+            workspace_id: "ws-studio-zero".to_string(),
+            model: "craft.notification".to_string(),
+            record_id: "r-1".to_string(),
+            op: "upsert".to_string(),
+            values_json: "{}".to_string(),
+            hlc: "1740000000001#0001@desktop".to_string(),
+            device_id: "desktop".to_string(),
+        })
+        .expect("the mutation is queued");
+
+        db.mark_synced(&["m-1".to_string()], "1740000000001#0001@desktop")
+            .expect("the mutation is marked");
+        assert_eq!(
+            db.stats()
+                .expect("the status is read")
+                .last_cursor_hlc
+                .as_deref(),
+            Some("1740000000001#0001@desktop"),
+            "the watermark is the one that was given"
+        );
+
+        // A call that carries no cursor leaves it where it was.
+        db.mark_synced(&[], "").expect("the call is carried out");
+        assert_eq!(
+            db.stats()
+                .expect("the status is read")
+                .last_cursor_hlc
+                .as_deref(),
+            Some("1740000000001#0001@desktop"),
+            "the watermark is not reset by a call that carries no cursor"
+        );
+
+        let _ = std::fs::remove_file(&path);
     }
 }

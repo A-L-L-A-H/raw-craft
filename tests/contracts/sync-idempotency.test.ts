@@ -57,8 +57,8 @@ test('A mutation that was already applied is not applied again', () => {
 
   assert.match(
     source,
-    /FROM local_first_sync_log WHERE mutation_id = \?/,
-    'the store looks for the mutation before it applies it'
+    /FROM local_first_sync_log WHERE workspace_id = \? AND mutation_id = \?/,
+    'the store looks for the mutation in its own workspace before it applies it'
   );
   assert.match(
     source,
@@ -76,5 +76,33 @@ test('The protocol declares the header of the batch', () => {
     protocol.endpoints.push.idempotencyKeyHeader,
     'X-Craft-Sync-Batch-Id',
     'the protocol declares the header of the batch'
+  );
+});
+
+/**
+ * The key of a batch belongs to the workspace it was pushed for.
+ *
+ * The batch alone was the key, so a client that pushed the same batch
+ * id for another workspace was answered the answer of the first
+ * workspace — and the mutations of the second workspace were never
+ * written, while the answer said they were applied.
+ */
+test('The key of a batch holds the workspace it was pushed for', () => {
+  const source = fs.readFileSync(STORE, 'utf8');
+
+  assert.match(
+    source,
+    /WHERE batch_key = \?/,
+    'the batch is looked for by its key, which holds the workspace'
+  );
+  assert.match(
+    source,
+    /batch_key TEXT PRIMARY KEY/,
+    'the key of the batch is the workspace and the batch together'
+  );
+  assert.match(
+    source,
+    /workspace_id = \? AND mutation_id = \?/,
+    'the mutation is looked for in its own workspace'
   );
 });

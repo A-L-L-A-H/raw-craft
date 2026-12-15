@@ -84,15 +84,45 @@ export function parseHlc(raw: string): ParsedHlc | null {
   };
 }
 
+/**
+ * The order of two clocks.
+ *
+ * The device id is compared by its bytes, the way the Rust engine
+ * compares it. It used to be compared by the rules of the language, which
+ * are not the rules of the bytes — so `'a'` came before `'Z'` here and
+ * after it there. The same mutation was therefore applied by one engine
+ * and silently dropped by the other, and the write was lost.
+ */
 export function compareHlc(a: string, b: string): number {
   const pa = parseHlc(a);
   const pb = parseHlc(b);
-  if (!pa && !pb) return a.localeCompare(b);
+  if (!pa && !pb) return compareBytes(a, b);
   if (!pa) return -1;
   if (!pb) return 1;
   if (pa.physicalMs !== pb.physicalMs) return pa.physicalMs - pb.physicalMs;
   if (pa.counter !== pb.counter) return pa.counter - pb.counter;
-  return pa.deviceId.localeCompare(pb.deviceId);
+  return compareBytes(pa.deviceId, pb.deviceId);
+}
+
+/**
+ * The order of two texts, by their bytes.
+ *
+ * The rules of the language would put `'a'` before `'Z'`; the bytes put
+ * `'Z'` before `'a'`. The Rust engine compares the bytes, so this side
+ * does the same — otherwise the two engines answer the same question
+ * differently and a write is lost.
+ */
+function compareBytes(a: string, b: string): number {
+  if (a === b) return 0;
+  const bytesA = new TextEncoder().encode(a);
+  const bytesB = new TextEncoder().encode(b);
+  const shared = Math.min(bytesA.length, bytesB.length);
+  for (let index = 0; index < shared; index += 1) {
+    if (bytesA[index] !== bytesB[index]) {
+      return bytesA[index] < bytesB[index] ? -1 : 1;
+    }
+  }
+  return bytesA.length === bytesB.length ? 0 : bytesA.length < bytesB.length ? -1 : 1;
 }
 
 const PROTECTED_SLUGS = new Set<string>(

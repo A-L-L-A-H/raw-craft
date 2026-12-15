@@ -150,7 +150,7 @@
     ]
   },
   "hlcMerge": {
-    "note": "The two engines parsed an HLC differently, so a malformed value was accepted by one and rejected by the other. Both now use the same strict format, and the same decision table.",
+    "note": "The two engines parsed an HLC differently, so a malformed value was accepted by one and rejected by the other. Both now use the same strict format, and the same decision table. The device id is compared by its bytes on both sides \u2014 it used to be compared by the rules of the language on one side and by its bytes on the other, so the same mutation was applied by one engine and silently dropped by the other.",
     "cases": [
       {
         "name": "a newer incoming HLC wins",
@@ -193,6 +193,27 @@
         "incomingHlc": "also-not-an-hlc",
         "outcome": "ignored_stale",
         "winningHlc": "not-an-hlc"
+      },
+      {
+        "name": "a device id is compared by its bytes, not by the rules of the language",
+        "currentHlc": "1740000000000#0001@web",
+        "incomingHlc": "1740000000000#0001@Web",
+        "outcome": "ignored_stale",
+        "winningHlc": "1740000000000#0001@web"
+      },
+      {
+        "name": "an upper-case device id comes before a lower-case one",
+        "currentHlc": "1740000000000#0001@Z",
+        "incomingHlc": "1740000000000#0001@a",
+        "outcome": "applied",
+        "winningHlc": "1740000000000#0001@a"
+      },
+      {
+        "name": "a lower-case device id comes after an upper-case one",
+        "currentHlc": "1740000000000#0001@a",
+        "incomingHlc": "1740000000000#0001@Z",
+        "outcome": "ignored_stale",
+        "winningHlc": "1740000000000#0001@a"
       }
     ]
   }

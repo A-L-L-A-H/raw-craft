@@ -130,7 +130,8 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         created_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS local_first_sync_batches (
-        batch_id TEXT PRIMARY KEY,
+        batch_key TEXT PRIMARY KEY,
+        batch_id TEXT NOT NULL,
         workspace_id TEXT NOT NULL,
         response_json TEXT NOT NULL,
         created_at TEXT NOT NULL
@@ -524,11 +525,19 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
    * never reached it is answered the same way it was answered the first
    * time — instead of the mutations being applied a second time.
    */
-  private replayBatch(batchId: string): string | null {
+  private replayBatch(batchId: string, workspaceId: string): string | null {
     if (!batchId) return null;
+    // The key of the batch is the batch and the workspace together.
+    //
+    // The batch alone was the key, so a client that pushed the same batch
+    // id for another workspace was answered the answer of the first
+    // workspace — and the mutations of the second workspace were never
+    // written, while the answer said they were applied.
     const row = this.db
-      .prepare('SELECT response_json FROM local_first_sync_batches WHERE batch_id = ?')
-      .get(batchId) as { response_json: string } | undefined;
+      .prepare(
+        'SELECT response_json FROM local_first_sync_batches WHERE batch_key = ?'
+      )
+      .get(`${workspaceId}\u0000${batchId}`) as { response_json: string } | undefined;
     return row?.response_json ?? null;
   }
 
@@ -538,10 +547,16 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     this.db
       .prepare(
         `INSERT OR REPLACE INTO local_first_sync_batches
-         (batch_id, workspace_id, response_json, created_at)
-         VALUES (?, ?, ?, ?)`
+         (batch_key, batch_id, workspace_id, response_json, created_at)
+         VALUES (?, ?, ?, ?, ?)`
       )
-      .run(batchId, workspaceId, JSON.stringify(response), new Date().toISOString());
+      .run(
+        `${workspaceId}\u0000${batchId}`,
+        batchId,
+        workspaceId,
+        JSON.stringify(response),
+        new Date().toISOString()
+      );
   }
 
   /**
@@ -551,7 +566,10 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
   async applyLocalFirstMutations(mutations: SyncMutation[], batchId?: string) {
     // A batch that was pushed before is answered the same way it was
     // answered the first time.
-    const replayed = this.replayBatch(batchId ?? '');
+    const replayed = this.replayBatch(
+      batchId ?? '',
+      mutations[0]?.workspaceId ?? 'ws-studio-zero'
+    );
     if (replayed) {
       return JSON.parse(replayed) as {
         results: Array<{
@@ -583,9 +601,9 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       // the record had been changed twice.
       const already = this.db
         .prepare(
-          'SELECT hlc, rev, outcome FROM local_first_sync_log WHERE mutation_id = ?'
+          'SELECT hlc, rev, outcome FROM local_first_sync_log WHERE workspace_id = ? AND mutation_id = ?'
         )
-        .get(mut.mutationId) as
+        .get(mut.workspaceId, mut.mutationId) as
         | { hlc: string; rev: number; outcome: string }
         | undefined;
       if (already) {
@@ -826,9 +844,17 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
 
     // The comparison is made again, because the text of a clock and the
     // order of a clock are not always the same.
+    //
+    // The rows are compared the same way the database compares them, and
+    // they are ordered the same way too — so the cursor of the last delta
+    // is the last delta in that order. It used to be ordered by the text
+    // while the cursor was compared by the clock, so a delta could be
+    // left out of the stream and the cursor moved past it: the change
+    // made on another device never reached the client.
+    const ordered = [...rows].sort((a, b) => compareHlc(a.hlc, b.hlc));
     const deltas = sinceHlc
-      ? rows.filter((r) => compareHlc(r.hlc, sinceHlc) > 0)
-      : rows;
+      ? ordered.filter((r) => compareHlc(r.hlc, sinceHlc) > 0)
+      : ordered;
 
     return {
       deltas: deltas.map((d) => ({
