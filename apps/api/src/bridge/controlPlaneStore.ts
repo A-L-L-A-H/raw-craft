@@ -13,7 +13,7 @@ import {
   type WebhookDeliveryRecord,
   type WebhookEndpointRecord,
 } from '../../../edge-cloudflare/src/controlPlaneCore.ts';
-import { compareHlc, HybridLogicalClock, type SyncMutation } from '@craft/sync-client';
+import { compareHlc, HybridLogicalClock, parseHlc, type SyncMutation } from '@craft/sync-client';
 import { defaultComputeBridge } from '@craft/compute-bridge';
 
 /**
@@ -450,8 +450,49 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
   }
 
   getDxSummary() {
+    // The summary is counted from every span, not from the ones that are
+    // shown.
+    //
+    // It used to be counted from the last two hundred, so the numbers were
+    // smaller the more spans there were — and the store in D1 counted them
+    // all, so the same workspace reported two different numbers depending
+    // on which plane answered.
+    const counted = this.db
+      .prepare(
+        `SELECT COUNT(*) AS total_spans,
+                SUM(CASE WHEN status_code = 'ERROR' THEN 1 ELSE 0 END) AS error_spans,
+                COALESCE(AVG(duration_ms), 0) AS avg_latency_ms,
+                SUM(CASE WHEN operation_name LIKE 'agent.turn%' THEN 1 ELSE 0 END) AS agent_turns,
+                SUM(CASE WHEN operation_name LIKE 'agent.tool%' THEN 1 ELSE 0 END) AS tool_invocations
+         FROM cp_otel_spans`
+      )
+      .get() as {
+      total_spans: number;
+      error_spans: number;
+      avg_latency_ms: number;
+      agent_turns: number;
+      tool_invocations: number;
+    };
+    const totalSpans = Number(counted?.total_spans ?? 0);
+    const errorSpans = Number(counted?.error_spans ?? 0);
+    const avgLatencyMs = Math.round(Number(counted?.avg_latency_ms ?? 0) * 100) / 100;
+    const agentTurns = Number(counted?.agent_turns ?? 0);
+    const toolInvocations = Number(counted?.tool_invocations ?? 0);
+    const tokenRow = this.db
+      .prepare("SELECT COALESCE(SUM(metric_value), 0) AS total FROM cp_otel_metrics WHERE metric_name = 'agent.tokens.total'")
+      .get() as { total: number };
+    const servicesActive = Array.from(
+      new Set(
+        (
+          this.db
+            .prepare('SELECT DISTINCT service_name FROM cp_otel_spans ORDER BY service_name')
+            .all() as Array<{ service_name: string }>
+        ).map((row) => row.service_name)
+      )
+    );
+    // The spans that are shown are the recent ones.
     const spanRows = this.db
-      .prepare('SELECT * FROM cp_otel_spans ORDER BY recorded_at DESC LIMIT 200')
+      .prepare('SELECT * FROM cp_otel_spans ORDER BY recorded_at DESC LIMIT 20')
       .all() as Array<{
       span_id: string;
       trace_id: string;
@@ -462,20 +503,6 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       attributes_json: string;
       recorded_at: string;
     }>;
-    const totalSpans = spanRows.length;
-    const errorSpans = spanRows.filter((s) => s.status_code === 'ERROR').length;
-    const avgLatencyMs =
-      totalSpans > 0
-        ? Math.round((spanRows.reduce((a, s) => a + s.duration_ms, 0) / totalSpans) * 100) / 100
-        : 0;
-    const agentTurns = spanRows.filter((s) => s.operation_name.startsWith('agent.turn')).length;
-    const toolInvocations = spanRows.filter((s) =>
-      s.operation_name.startsWith('agent.tool')
-    ).length;
-    const tokenRow = this.db
-      .prepare("SELECT COALESCE(SUM(metric_value), 0) AS total FROM cp_otel_metrics WHERE metric_name = 'agent.tokens.total'")
-      .get() as { total: number };
-    const servicesActive = Array.from(new Set(spanRows.map((s) => s.service_name)));
     return {
       totalSpans,
       errorSpans,
@@ -485,7 +512,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       toolInvocations,
       totalTokens: Number(tokenRow?.total ?? 0),
       servicesActive,
-      recentSpans: spanRows.slice(0, 20).map((r) => ({
+      recentSpans: spanRows.map((r) => ({
         spanId: r.span_id,
         traceId: r.trace_id,
         serviceName: r.service_name,
@@ -508,6 +535,16 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     for (const t of tasks) {
+      // A task with a malformed clock is refused.
+      //
+      // It used to be stored — so a task with a malformed clock came back
+      // in the pull and was handed to every client — while the store in
+      // memory and the store in D1 refused it, and the Go plane refused
+      // it too.
+      if (!parseHlc(t.hlc)) {
+        ignoredStale += 1;
+        continue;
+      }
       const existing = getStmt.get(t.taskId) as { hlc: string } | undefined;
       if (existing && compareHlc(t.hlc, existing.hlc) < 0) {
         ignoredStale += 1;
@@ -534,8 +571,15 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
   }
 
   pullBrainTasks(sinceHlc?: string): SyncedBrainTask[] {
+    // The tasks are ordered by their clock, and the clock is compared as
+    // a number.
+    //
+    // The order was left to the database, which compares the clocks as
+    // text — and a counter of five digits comes before a counter of four.
+    // So the tasks came back in the wrong order, and a newer task was
+    // overwritten by an older one.
     const rows = this.db
-      .prepare('SELECT * FROM cp_brain_tasks ORDER BY hlc ASC')
+      .prepare('SELECT * FROM cp_brain_tasks')
       .all() as Array<{
       task_id: string;
       title: string;
@@ -566,6 +610,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       deviceId: r.device_id,
       updatedAt: r.updated_at,
     }));
+    mapped.sort((a, b) => compareHlc(a.hlc, b.hlc));
     if (!sinceHlc) return mapped;
     return mapped.filter((t) => compareHlc(t.hlc, sinceHlc) > 0);
   }
@@ -632,12 +677,35 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
    * batch is pushed again.
    */
   async applyLocalFirstMutations(mutations: SyncMutation[], batchId?: string) {
+    // A batch is of one workspace.
+    //
+    // The key of the batch was the batch and the workspace of its first
+    // mutation together — so a batch that spanned two workspaces was
+    // keyed by the first one. A later push of the same batch id with only
+    // the other workspace's mutations was answered the answer of the
+    // first batch: the mutations were never written, and the answer said
+    // they were applied.
+    const workspaces = Array.from(
+      new Set(mutations.map((mutation) => mutation.workspaceId))
+    );
+    if (workspaces.length > 1) {
+      return {
+        results: mutations.map((mutation) => ({
+          mutationId: mutation.mutationId,
+          outcome: 'rejected',
+          serverHlc: '',
+          winningHlc: '',
+          reason:
+            'A batch is of one workspace, and this batch names more than one.',
+        })),
+        cursorHlc: '',
+      };
+    }
+    const workspaceId = workspaces[0] ?? 'ws-studio-zero';
+
     // A batch that was pushed before is answered the same way it was
     // answered the first time.
-    const replayed = this.replayBatch(
-      batchId ?? '',
-      mutations[0]?.workspaceId ?? 'ws-studio-zero'
-    );
+    const replayed = this.replayBatch(batchId ?? '', workspaceId);
     if (replayed) {
       return JSON.parse(replayed) as {
         results: Array<{
@@ -691,11 +759,25 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         continue;
       }
 
-      const existing = this.db
+      // The newest change of the record is the one that is read.
+      //
+      // The order was left to the database, which compares the clocks as
+      // text — and a counter of five digits comes before a counter of
+      // four. So the newest change was not always the one that was read,
+      // and the revision that was compared against was the wrong one.
+      const existingRows = this.db
         .prepare(
-          'SELECT hlc, rev FROM local_first_sync_log WHERE workspace_id = ? AND model = ? AND record_id = ? ORDER BY hlc DESC LIMIT 1'
+          'SELECT hlc, rev FROM local_first_sync_log WHERE workspace_id = ? AND model = ? AND record_id = ?'
         )
-        .get(mut.workspaceId, mut.model, mut.recordId) as { hlc: string; rev: number } | undefined;
+        .all(mut.workspaceId, mut.model, mut.recordId) as Array<{
+        hlc: string;
+        rev: number;
+      }>;
+      const existing = existingRows.reduce<
+        { hlc: string; rev: number } | undefined
+      >((newest, row) =>
+        !newest || compareHlc(row.hlc, newest.hlc) > 0 ? row : newest,
+      undefined);
 
       const worldSlug = mut.model.startsWith('bellum.')
         ? mut.model.slice('bellum.'.length).replace(/_/g, '-')
@@ -742,11 +824,25 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       // holds.
       const seq = this.nextSequence();
 
+      // The log is written again when the mutation is applied.
+      //
+      // It used to be written only when there was no row for the
+      // mutation — so a mutation that was refused and then fixed kept the
+      // row of the refusal. And the pull only reads the rows that were
+      // applied — so the change was written on the server and was never
+      // delivered to the other devices.
       this.db
         .prepare(
-          `INSERT OR IGNORE INTO local_first_sync_log
+          `INSERT INTO local_first_sync_log
            (mutation_id, workspace_id, model, record_id, op, values_json, hlc, rev, device_id, outcome, created_at, seq)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(workspace_id, mutation_id) DO UPDATE SET
+             outcome = excluded.outcome,
+             rev = excluded.rev,
+             hlc = excluded.hlc,
+             seq = excluded.seq,
+             values_json = excluded.values_json,
+             created_at = excluded.created_at`
         )
         .run(
           mut.mutationId || `mut_${crypto.randomUUID()}`,
@@ -788,13 +884,9 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       .prepare(
         'SELECT COALESCE(MAX(seq), 0) AS seq FROM local_first_sync_log WHERE workspace_id = ?'
       )
-      .get(mutations[0]?.workspaceId ?? 'ws-studio-zero') as { seq: number };
+      .get(workspaceId) as { seq: number };
     const answer = { results, cursorHlc: String(lastSeq?.seq ?? 0) };
-    this.rememberBatch(
-      batchId ?? '',
-      mutations[0]?.workspaceId ?? 'ws-studio-zero',
-      answer
-    );
+    this.rememberBatch(batchId ?? '', workspaceId, answer);
     return answer;
   }
 
