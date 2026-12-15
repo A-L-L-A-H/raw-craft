@@ -4,10 +4,74 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"math"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
+
+// spanStatus reads the state of a span.
+//
+// The standard form of OTLP/JSON carries the state as a number, and the
+// number of an error is two. The form this package used to read carried
+// it as a text, so the number was not read at all — and every span of an
+// error was recorded as a success.
+func spanStatus(sp map[string]any) string {
+	st, ok := sp["status"].(map[string]any)
+	if !ok {
+		return "OK"
+	}
+	switch code := st["code"].(type) {
+	case float64:
+		if code == 2 {
+			return "ERROR"
+		}
+	case string:
+		if code == "ERROR" || code == "STATUS_CODE_ERROR" {
+			return "ERROR"
+		}
+	}
+	return "OK"
+}
+
+// spanDurationMs reads how long a span took.
+//
+// The standard form of OTLP/JSON carries the start and the end as
+// nanoseconds, and the end is not always there — so the length is read
+// from the two of them when there is no length of its own.
+func spanDurationMs(sp map[string]any) float64 {
+	if dur, ok := sp["durationMs"].(float64); ok && dur != 0 {
+		return math.Round(dur*100) / 100
+	}
+	start, hasStart := unixNano(sp["startTimeUnixNano"])
+	end, hasEnd := unixNano(sp["endTimeUnixNano"])
+	if hasStart && hasEnd && end >= start {
+		return math.Round((float64(end-start)/1e6)*100) / 100
+	}
+	return 0
+}
+
+// unixNano reads a number of nanoseconds, which the standard carries as a
+// string because it does not fit in a number of 64 bits.
+func unixNano(raw any) (uint64, bool) {
+	switch value := raw.(type) {
+	case float64:
+		if value < 0 {
+			return 0, false
+		}
+		return uint64(value), true
+	case string:
+		parsed, err := strconv.ParseUint(strings.TrimSpace(value), 10, 64)
+		if err != nil {
+			return 0, false
+		}
+		return parsed, true
+	case uint64:
+		return value, true
+	default:
+		return 0, false
+	}
+}
 
 type SpanRecord struct {
 	SpanID        string  `json:"spanId"`
@@ -95,13 +159,8 @@ func (c *Collector) IngestTraces(payload map[string]any) int {
 				if opName == "" {
 					opName = "craft.span"
 				}
-				dur, _ := sp["durationMs"].(float64)
-				statusCode := "OK"
-				if st, ok := sp["status"].(map[string]any); ok {
-					if code, ok := st["code"].(string); ok && code == "ERROR" {
-						statusCode = "ERROR"
-					}
-				}
+				dur := spanDurationMs(sp)
+				statusCode := spanStatus(sp)
 				ingested = append(ingested, SpanRecord{
 					SpanID:        spanID,
 					TraceID:       traceID,

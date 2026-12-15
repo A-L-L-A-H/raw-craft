@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/craft-universe/craft-control-plane/internal/config"
 	"github.com/craft-universe/craft-control-plane/internal/contracts"
@@ -190,10 +191,43 @@ func TestTheIntrospectionOfATokenAnswers(t *testing.T) {
 		t.Errorf("the introspection answered %d to an anonymous caller, expected 401", anonRec.Code)
 	}
 
+	// The token of the ingest is a service, and a service may not ask
+	// whether a token is good.
+	//
+	// It used to be given the role of an administrator — so anybody who
+	// held the shared token could reach the oracle.
+	serviceReq := httptest.NewRequest(http.MethodPost, "/api/control-plane/oauth/introspect", strings.NewReader(`{"token":"not-a-token"}`))
+	serviceReq.Header.Set("Content-Type", "application/json")
+	serviceReq.Header.Set("Authorization", "Bearer test-ingest-bearer-token")
+	serviceRec := httptest.NewRecorder()
+	handler.ServeHTTP(serviceRec, serviceReq)
+
+	if serviceRec.Code != http.StatusForbidden {
+		t.Errorf("the introspection answered %d to the token of the ingest, expected 403", serviceRec.Code)
+	}
+
+	// A caller that is an administrator may ask.
+	provider := oidc.NewProvider("https://control-test.craft.dev", []byte("test-signing-key-256bit-verified"))
+	adminToken, err := provider.SignJWT(oidc.Claims{
+		Iss:   "https://control-test.craft.dev",
+		Sub:   "usr-admin",
+		Aud:   "craft-web-os",
+		Jti:   "jti-admin",
+		Email: "admin@craft.dev",
+		Name:  "Admin",
+		Role:  "Admin",
+		Scope: "openid craft:role",
+		Iat:   time.Now().Unix(),
+		Exp:   time.Now().Add(time.Hour).Unix(),
+	})
+	if err != nil {
+		t.Fatalf("the token of the administrator could not be signed: %v", err)
+	}
+
 	// A token that is not there is not active.
 	req := httptest.NewRequest(http.MethodPost, "/api/control-plane/oauth/introspect", strings.NewReader(`{"token":"not-a-token"}`))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer test-ingest-bearer-token")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -211,7 +245,7 @@ func TestTheIntrospectionOfATokenAnswers(t *testing.T) {
 	// A token without one is refused, because there is nothing to report.
 	req = httptest.NewRequest(http.MethodPost, "/api/control-plane/oauth/introspect", strings.NewReader(`{}`))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer test-ingest-bearer-token")
+	req.Header.Set("Authorization", "Bearer "+adminToken)
 	rec = httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {

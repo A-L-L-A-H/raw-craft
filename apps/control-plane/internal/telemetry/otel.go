@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -402,6 +403,13 @@ func (c *Collector) Summary() map[string]any {
 	for s := range services {
 		svcList = append(svcList, s)
 	}
+	// The names are ordered.
+	//
+	// The map of the services is not ordered, and the list was made of
+	// its keys as they came — so the same workspace answered with a
+	// different order every time, and a client that compares the answers
+	// saw a change that was not one.
+	sort.Strings(svcList)
 	recentLimit := 20
 	if len(c.spans) < recentLimit {
 		recentLimit = len(c.spans)
