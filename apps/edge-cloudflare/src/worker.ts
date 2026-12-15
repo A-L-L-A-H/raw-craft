@@ -513,7 +513,21 @@ export default {
       }
 
       if (request.method === 'GET' && url.pathname === '/webhooks/endpoints') {
+        // The endpoints are of one workspace.
+        //
+        // Without a workspace the list was of every workspace — so a
+        // caller of one workspace read the addresses of the webhooks of
+        // every other workspace.
         const ws = url.searchParams.get('workspaceId') ?? undefined;
+        if (!ws) {
+          return json(
+            {
+              error: 'bad_request',
+              message: 'A workspace is required to list the webhook endpoints.',
+            },
+            400
+          );
+        }
         const endpoints = d1Store
           ? (await d1Store.listWebhookEndpoints(ws)).map(({ secretCipher: _c, ...ep }) => ep)
           : engine.store.listWebhookEndpoints(ws).map(({ secret: _s, ...ep }) => ep);
@@ -632,9 +646,23 @@ export default {
       }
 
       if (request.method === 'GET' && url.pathname === '/webhooks/deliveries') {
+        // The deliveries are of one workspace.
+        //
+        // They were of every workspace — so a caller of one workspace read
+        // the whole body of the deliveries of every other workspace.
+        const ws = url.searchParams.get('workspaceId') ?? undefined;
+        if (!ws) {
+          return json(
+            {
+              error: 'bad_request',
+              message: 'A workspace is required to list the webhook deliveries.',
+            },
+            400
+          );
+        }
         const deliveries = d1Store
-          ? await d1Store.listWebhookDeliveries(50)
-          : engine.store.listWebhookDeliveries(50);
+          ? await d1Store.listWebhookDeliveries(50, ws)
+          : engine.store.listWebhookDeliveries(50, ws);
         return json({ deliveries });
       }
 

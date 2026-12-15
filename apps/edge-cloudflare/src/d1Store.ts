@@ -42,7 +42,7 @@ export interface AsyncControlPlaneStore {
     workspaceId?: string
   ): Promise<Array<Omit<WebhookEndpointRecord, 'secret'> & { secretCipher: string }>>;
   saveWebhookDelivery(del: WebhookDeliveryRecord): Promise<void>;
-  listWebhookDeliveries(limit?: number): Promise<WebhookDeliveryRecord[]>;
+  listWebhookDeliveries(limit?: number, workspaceId?: string): Promise<WebhookDeliveryRecord[]>;
   saveOtelSpans(spans: OtelSpanRecord[]): Promise<void>;
   saveOtelMetrics(metrics: OtelMetricRecord[]): Promise<void>;
   saveOtelLogs(logs: OtelLogRecord[]): Promise<void>;
@@ -279,12 +279,13 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
     await this.d1
       .prepare(
         `INSERT OR REPLACE INTO webhook_deliveries
-         (id, endpoint_id, direction, source, event_type, signature_valid, status_code, delivered, payload_json, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         (id, endpoint_id, workspace_id, direction, source, event_type, signature_valid, status_code, delivered, payload_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .bind(
         del.id,
         del.endpointId ?? null,
+        del.workspaceId ?? '',
         del.direction,
         del.source,
         del.eventType,
@@ -297,27 +298,42 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
       .run();
   }
 
-  async listWebhookDeliveries(limit = 50): Promise<WebhookDeliveryRecord[]> {
+  async listWebhookDeliveries(
+    limit = 50,
+    workspaceId?: string
+  ): Promise<WebhookDeliveryRecord[]> {
     const safeLimit = Math.min(200, Math.max(1, limit));
-    const res = await this.d1
-      .prepare('SELECT * FROM webhook_deliveries ORDER BY created_at DESC LIMIT ?')
-      .bind(safeLimit)
-      .all<{
-        id: string;
-        endpoint_id: string | null;
-        direction: 'outbound' | 'inbound';
-        source: string;
-        event_type: string;
-        signature_valid: number;
-        status_code: number;
-        delivered: number;
-        payload_json: string;
-        created_at: string;
-      }>();
+    // The deliveries are of one workspace.
+    //
+    // They were of every workspace — so a caller of one workspace read
+    // the whole body of the deliveries of every other workspace.
+    const statement = workspaceId
+      ? this.d1
+          .prepare(
+            'SELECT * FROM webhook_deliveries WHERE workspace_id = ? ORDER BY created_at DESC LIMIT ?'
+          )
+          .bind(workspaceId, safeLimit)
+      : this.d1
+          .prepare('SELECT * FROM webhook_deliveries ORDER BY created_at DESC LIMIT ?')
+          .bind(safeLimit);
+    const res = await statement.all<{
+      id: string;
+      endpoint_id: string | null;
+      workspace_id: string;
+      direction: 'outbound' | 'inbound';
+      source: string;
+      event_type: string;
+      signature_valid: number;
+      status_code: number;
+      delivered: number;
+      payload_json: string;
+      created_at: string;
+    }>();
 
     return (res.results ?? []).map((r) => ({
       id: r.id,
       endpointId: r.endpoint_id,
+      workspaceId: r.workspace_id,
       direction: r.direction,
       source: r.source,
       eventType: r.event_type,
