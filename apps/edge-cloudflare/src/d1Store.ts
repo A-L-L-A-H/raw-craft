@@ -1,4 +1,4 @@
-import { compareHlc } from '@craft/sync-client';
+import { compareHlc, parseHlc } from '@craft/sync-client';
 import type {
   OidcAuthCodeRecord,
   OidcTokenClaims,
@@ -478,6 +478,16 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
     let ignoredStale = 0;
 
     for (const t of tasks) {
+      // A clock that is not a clock is refused.
+      //
+      // It used to be stored, so a task with a malformed clock came back
+      // in the pull and was handed to every client — while the Go plane
+      // refused it.
+      if (!parseHlc(t.hlc)) {
+        ignoredStale += 1;
+        continue;
+      }
+
       const existing = await this.d1
         .prepare('SELECT hlc FROM brain_synced_tasks WHERE task_id = ?')
         .bind(t.taskId)
@@ -551,7 +561,14 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
       updatedAt: r.updated_at,
     }));
 
-    if (!sinceHlc) return mapped;
-    return mapped.filter((t) => compareHlc(t.hlc, sinceHlc) > 0);
+    // The tasks are ordered by their clock, whether there is a cursor or
+    // not.
+    //
+    // The order of the database is the order of the text, and the order of
+    // the text is not the order of the clock — so the same three tasks
+    // came back in a different order depending on which storage answered.
+    const ordered = mapped.sort((a, b) => compareHlc(a.hlc, b.hlc));
+    if (!sinceHlc) return ordered;
+    return ordered.filter((t) => compareHlc(t.hlc, sinceHlc) > 0);
   }
 }

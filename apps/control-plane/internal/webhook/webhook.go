@@ -1,13 +1,17 @@
 package webhook
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"math"
+	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -65,6 +69,10 @@ func randomHex(n int) string {
 
 // ValidateSafeWebhookURL enforces HTTPS and rejects loopback, RFC1918 private networks,
 // link-local cloud metadata addresses (169.254.169.254), and internal domains.
+//
+// The name is resolved and every address it answers with is checked, so a
+// name that points at the local machine — or at the metadata service — is
+// refused even though it does not look like an address at all.
 func ValidateSafeWebhookURL(raw string) error {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
@@ -77,12 +85,149 @@ func ValidateSafeWebhookURL(raw string) error {
 	if host == "" || host == "localhost" || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
 		return errors.New("blocked localhost or internal hostname for webhook")
 	}
+
+	// An address that is written in another base is an address too.
+	//
+	// "2130706433" and "0x7f000001" are the loopback written as a number,
+	// and the parser of the address refused them — so they were treated as
+	// names, and the name was never resolved.
 	if addr, parseErr := netip.ParseAddr(host); parseErr == nil {
-		if addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast() || addr.IsUnspecified() {
+		if isBlockedAddress(addr) {
 			return errors.New("blocked private, loopback, or link-local IP address for webhook")
+		}
+		return nil
+	}
+	if numericAddress(host) != nil {
+		return errors.New("blocked private, loopback, or link-local IP address for webhook")
+	}
+
+	// The name is resolved, and every address it answers with is checked.
+	//
+	// A name that answers with the loopback — or with the address of the
+	// metadata service — was accepted, and the delivery reached it.
+	//
+	// A name that does not answer is not refused here: the machine that
+	// registers an endpoint may have no network at that moment, and the
+	// connection is checked again when the delivery is made — which is
+	// where it has to be checked anyway, because a name may answer with
+	// something else the next time it is asked.
+	addrs, resolveErr := net.DefaultResolver.LookupNetIP(context.Background(), "ip", host)
+	if resolveErr == nil {
+		for _, addr := range addrs {
+			if isBlockedAddress(addr) {
+				return errors.New("blocked private, loopback, or link-local IP address for webhook")
+			}
 		}
 	}
 	return nil
+}
+
+// isBlockedAddress tells whether an address is one the workspace may not
+// reach from the outside.
+func isBlockedAddress(addr netip.Addr) bool {
+	if addr.IsLoopback() ||
+		addr.IsPrivate() ||
+		addr.IsLinkLocalUnicast() ||
+		addr.IsLinkLocalMulticast() ||
+		addr.IsUnspecified() ||
+		addr.IsMulticast() {
+		return true
+	}
+	// The IPv4 address of the metadata service of the cloud, written in
+	// every base it can be written in.
+	if addr.Is4() {
+		v4 := addr.As4()
+		if v4[0] == 169 && v4[1] == 254 {
+			return true
+		}
+	}
+	return false
+}
+
+// numericAddress reads an address that was written as a number.
+//
+// "2130706433" is 127.0.0.1 in base ten, "0x7f000001" is it in base
+// sixteen, and "017700000001" is it in base eight. The parser of the
+// address refused all of them, so they were treated as names — and a name
+// was never resolved.
+//
+// The short form is read too: "127.1" is 127.0.0.1.
+func numericAddress(host string) *netip.Addr {
+	trimmed := strings.TrimSpace(host)
+	if trimmed == "" {
+		return nil
+	}
+
+	// The short form: the parts are the first, the second and the rest.
+	if parts := strings.Split(trimmed, "."); len(parts) > 1 && len(parts) <= 4 {
+		numbers := make([]uint64, 0, len(parts))
+		for _, part := range parts {
+			value, err := strconv.ParseUint(part, 10, 64)
+			if err != nil {
+				numbers = nil
+				break
+			}
+			numbers = append(numbers, value)
+		}
+		if numbers != nil {
+			if addr, ok := shortAddress(numbers); ok {
+				return &addr
+			}
+		}
+	}
+
+	base := 10
+	switch {
+	case strings.HasPrefix(trimmed, "0x"), strings.HasPrefix(trimmed, "0X"):
+		base = 16
+		trimmed = trimmed[2:]
+	case len(trimmed) > 1 && trimmed[0] == '0':
+		base = 8
+		trimmed = trimmed[1:]
+	}
+	value, err := strconv.ParseUint(trimmed, base, 64)
+	if err != nil {
+		return nil
+	}
+	if value > math.MaxUint32 {
+		return nil
+	}
+	addr := netip.AddrFrom4([4]byte{
+		byte(value >> 24),
+		byte(value >> 16),
+		byte(value >> 8),
+		byte(value),
+	})
+	return &addr
+}
+
+// shortAddress reads the short form of an IPv4 address.
+//
+// "127.1" is 127.0.0.1, and "10.1" is 10.0.0.1.
+func shortAddress(parts []uint64) (netip.Addr, bool) {
+	var octets [4]byte
+	switch len(parts) {
+	case 2:
+		if parts[0] > math.MaxUint16 || parts[1] > math.MaxUint16 {
+			return netip.Addr{}, false
+		}
+		octets = [4]byte{byte(parts[0] >> 8), byte(parts[0]), byte(parts[1] >> 8), byte(parts[1])}
+	case 3:
+		if parts[0] > math.MaxUint8 || parts[1] > math.MaxUint8 || parts[2] > math.MaxUint16 {
+			return netip.Addr{}, false
+		}
+		octets = [4]byte{byte(parts[0]), byte(parts[1]), byte(parts[2] >> 8), byte(parts[2])}
+	case 4:
+		for index, part := range parts {
+			if part > math.MaxUint8 {
+				return netip.Addr{}, false
+			}
+			octets[index] = byte(part)
+		}
+	default:
+		return netip.Addr{}, false
+	}
+	return netip.AddrFrom4(octets), true
 }
 
 func SignPayload(secret []byte, timestamp, rawBody string) string {
@@ -170,7 +315,57 @@ const dispatchTimeout = 10 * time.Second
 //
 // It is a variable so a test may trust the certificate of a server of its
 // own. In production it is the ordinary client.
-var dispatchClient = &http.Client{Timeout: dispatchTimeout}
+//
+// The connection is checked as it is made: the name is resolved again, and
+// the address it answers with is refused if it is one the workspace may
+// not reach. The name was checked when the endpoint was registered, but a
+// name can answer with something else the next time it is asked.
+//
+// Every redirect is checked the same way, so an endpoint that answers with
+// a redirect into the local machine is not followed there.
+var dispatchClient = &http.Client{
+	Timeout: dispatchTimeout,
+	Transport: &http.Transport{
+		DialContext: guardedDialContext,
+	},
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 5 {
+			return errors.New("too many redirects")
+		}
+		return ValidateSafeWebhookURL(req.URL.String())
+	},
+}
+
+// guardedDialContext refuses a connection to an address the workspace may
+// not reach from the outside.
+//
+// The address is checked here and not only when the endpoint was
+// registered, because the name may answer with something else the second
+// time it is asked.
+func guardedDialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		host = address
+	}
+	if addr, parseErr := netip.ParseAddr(host); parseErr == nil {
+		if isBlockedAddress(addr) {
+			return nil, fmt.Errorf("refused a connection to the blocked address %s", host)
+		}
+	} else {
+		addrs, resolveErr := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+		if resolveErr != nil {
+			return nil, resolveErr
+		}
+		for _, addr := range addrs {
+			if isBlockedAddress(addr) {
+				return nil, fmt.Errorf("refused a connection to the blocked address %s", host)
+			}
+		}
+	}
+
+	dialer := &net.Dialer{Timeout: dispatchTimeout}
+	return dialer.DialContext(ctx, network, address)
+}
 
 // dispatchAttempts is how many times a delivery is tried before it is
 // given up on.

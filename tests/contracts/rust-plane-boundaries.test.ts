@@ -157,9 +157,26 @@ test('Every route of the manifest is answered by the process that owns it', () =
   }
 
   const sidecarRoutes = new Set<string>();
-  for (const m of sidecar.matchAll(/\.route\("([^"]+)",\s*(get|post)\(/g)) {
-    const method = m[2] === 'get' ? 'GET' : 'POST';
-    sidecarRoutes.add(`${method} ${m[1]}`);
+  // The route may carry a layer on it, and the formatter may write it on
+  // several lines — so every call of `.route(` is read, up to its closing
+  // parenthesis.
+  const routeCalls = sidecar.matchAll(/\.route\(/g);
+  for (const call of routeCalls) {
+    let depth = 0;
+    let end = call.index;
+    for (; end < sidecar.length; end += 1) {
+      if (sidecar[end] === '(') depth += 1;
+      else if (sidecar[end] === ')') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    const body = sidecar.slice(call.index, end + 1);
+    const path = /"(\/compute\/[^"]+)"/.exec(body)?.[1];
+    if (!path) continue;
+    const method = /\bget\(/.test(body) ? 'get' : /\bpost\(/.test(body) ? 'post' : null;
+    if (!method) continue;
+    sidecarRoutes.add(`${method.toUpperCase()} ${path}`);
   }
 
   for (const process of manifest.processes) {

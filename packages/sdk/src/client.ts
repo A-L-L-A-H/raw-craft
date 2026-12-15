@@ -311,14 +311,30 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     listModels: () => transport.requestJson<{ models: ModelDefinition[] }>('/api/orm/models'),
     search: (
       model: string,
-      params?: { workspaceId?: string; search?: string; filters?: Record<string, string> }
+      params?: {
+        workspaceId?: string;
+        search?: string;
+        /**
+         * The filters of the search.
+         *
+         * A value of "false" or of "0" is a filter, so the values are not
+         * only text.
+         */
+        filters?: Record<string, string | number | boolean>;
+      }
     ) => {
       const query = new URLSearchParams();
       if (params?.workspaceId) query.set('workspaceId', params.workspaceId);
       if (params?.search) query.set('search', params.search);
       if (params?.filters) {
         for (const [k, v] of Object.entries(params.filters)) {
-          if (v) query.set(k, v);
+          // A filter of "false" or of "0" is a filter.
+          //
+          // It used to be dropped, because a value that is not true was
+          // taken for no value — so a search for the records that are not
+          // read returned every record of the model.
+          if (v === undefined || v === null || v === '') continue;
+          query.set(k, String(v));
         }
       }
       const qs = query.toString();
@@ -341,15 +357,28 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         `/api/orm/${encodeURIComponent(model)}/${encodeURIComponent(id)}?workspaceId=${encodeURIComponent(workspaceId)}`,
         { method: 'DELETE' }
       ),
+    /**
+     * Runs a declarative action on a record.
+     *
+     * The workspace is named, because the server refuses a change that does
+     * not say which workspace it changes — and it used to be left out, so
+     * every action of a record of a workspace was refused.
+     */
     action: (
       model: string,
       id: string,
       actionName: string,
-      payload: Record<string, unknown> = {}
+      payload: Record<string, unknown> = {},
+      workspaceId?: string
     ) =>
       transport.requestJson<{ record: OrmRecord; nexusEvent?: OrmRecord; notification?: OrmRecord }>(
         `/api/orm/${encodeURIComponent(model)}/${encodeURIComponent(id)}/action/${encodeURIComponent(actionName)}`,
-        { method: 'POST', body: JSON.stringify(payload) }
+        {
+          method: 'POST',
+          body: JSON.stringify(
+            workspaceId ? { ...payload, workspaceId } : { ...payload }
+          ),
+        }
       ),
   };
 

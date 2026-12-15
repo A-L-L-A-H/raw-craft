@@ -99,8 +99,28 @@ fn sql_default_literal(field: &ModelFieldContract) -> String {
 }
 
 /// The columns of a table, in the order they are declared.
+/// The key of the table of a model.
+///
+/// The identifier of a record is only unique inside its workspace. It used
+/// to be the key of the table on its own, so two workspaces could not hold
+/// a record of the same identifier — and the second one was refused when
+/// it was written.
+fn primary_key(model: &ModelContract) -> &'static str {
+    if model.workspace_scoped {
+        "PRIMARY KEY (\"id\", \"workspace_id\")"
+    } else {
+        "PRIMARY KEY (\"id\")"
+    }
+}
+
 fn column_definitions(model: &ModelContract) -> Result<Vec<String>, SchemaSyncError> {
-    let mut defs = vec!["\"id\" TEXT PRIMARY KEY".to_string()];
+    // The identifier of a record is only unique inside its workspace.
+    //
+    // It used to be the key of the table on its own, so two workspaces
+    // could not hold a record of the same identifier — and the second one
+    // was refused when it was written. The key of the table is the
+    // identifier and the workspace together.
+    let mut defs = vec!["\"id\" TEXT NOT NULL".to_string()];
     if model.workspace_scoped {
         defs.push("\"workspace_id\" TEXT NOT NULL".to_string());
     }
@@ -171,8 +191,9 @@ pub async fn sync_declarative_models(
             db.execute(Statement::from_string(
                 db.get_database_backend(),
                 format!(
-                    "CREATE TABLE IF NOT EXISTS \"{table}\" ({})",
-                    defs.join(", ")
+                    "CREATE TABLE IF NOT EXISTS \"{table}\" ({}, {})",
+                    defs.join(", "),
+                    primary_key(model)
                 ),
             ))
             .await?;
@@ -254,7 +275,7 @@ mod tests {
             .expect("the workspace model is in the contract");
 
         let defs = column_definitions(model).expect("the columns are safe");
-        assert!(defs.iter().any(|d| d.contains("\"id\" TEXT PRIMARY KEY")));
+        assert!(defs.iter().any(|d| d.contains("\"id\" TEXT NOT NULL")));
         assert!(defs
             .iter()
             .any(|d| d.contains("\"created_at\" TEXT NOT NULL")));
@@ -308,6 +329,50 @@ mod integration_tests {
         assert!(
             scoped.iter().any(|c| c == "workspace_id"),
             "a scoped model carries the scope column"
+        );
+    }
+
+    /// The identifier of a record is only unique inside its workspace.
+    ///
+    /// It used to be the key of the table on its own, so two workspaces
+    /// could not hold a record of the same identifier — and the second one
+    /// was refused when it was written.
+    #[tokio::test]
+    async fn the_key_of_a_record_is_the_identifier_and_the_workspace() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        sync_declarative_models(&connection)
+            .await
+            .expect("the schema is created");
+
+        let contract = load_models_contract().expect("the contract is readable");
+        let scoped = contract
+            .models
+            .iter()
+            .find(|m| m.workspace_scoped)
+            .expect("the contract holds a scoped model");
+        let defs = column_definitions(scoped).expect("the columns are safe");
+        let key = primary_key(scoped);
+        assert_eq!(
+            key, "PRIMARY KEY (\"id\", \"workspace_id\")",
+            "the key of a scoped model holds the workspace"
+        );
+        assert!(
+            defs.iter()
+                .any(|d| d.contains("\"workspace_id\" TEXT NOT NULL")),
+            "the scope column is there"
+        );
+
+        let unscoped = contract
+            .models
+            .iter()
+            .find(|m| !m.workspace_scoped)
+            .expect("the contract holds a model that belongs to no workspace");
+        assert_eq!(
+            primary_key(unscoped),
+            "PRIMARY KEY (\"id\")",
+            "a model that belongs to no workspace keeps the identifier alone"
         );
     }
 

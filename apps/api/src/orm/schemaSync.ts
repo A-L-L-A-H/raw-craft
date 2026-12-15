@@ -98,7 +98,13 @@ function syncSingleModel(
   let addedColumns = 0;
 
   if (existingCols.length === 0) {
-    const colDefs: string[] = ['"id" TEXT PRIMARY KEY'];
+    // The identifier of a record is only unique inside its workspace.
+    //
+    // It used to be the key of the table on its own, so two workspaces
+    // could not hold a record of the same identifier — and the second one
+    // was refused when it was written. The key of the table is the
+    // identifier and the workspace together.
+    const colDefs: string[] = ['"id" TEXT NOT NULL'];
     if (model.workspaceScoped) {
       colDefs.push('"workspace_id" TEXT NOT NULL');
     }
@@ -112,7 +118,13 @@ function syncSingleModel(
       colDefs.push(`"${assertSafeIdentifier(meta.name, 'column')}" ${meta.sqlType}`);
     }
 
-    db.exec(`CREATE TABLE IF NOT EXISTS "${table}" (${colDefs.join(', ')});`);
+    // The key of the table is the identifier and the workspace together.
+    const primaryKey = model.workspaceScoped
+      ? 'PRIMARY KEY ("id", "workspace_id")'
+      : 'PRIMARY KEY ("id")';
+    db.exec(
+      `CREATE TABLE IF NOT EXISTS "${table}" (${colDefs.join(', ')}, ${primaryKey});`
+    );
     if (model.workspaceScoped) {
       db.exec(
         `CREATE INDEX IF NOT EXISTS "idx_${table}_ws" ON "${table}" ("workspace_id");`

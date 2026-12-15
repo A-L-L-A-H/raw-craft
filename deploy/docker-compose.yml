@@ -7,6 +7,9 @@ services:
     environment:
       RUST_COMPUTE_PORT: "4000"
       RUST_LOG: info
+      # The sidecar asks for the token of the service, so the plane that
+      # talks to it proves who it is.
+      CRAFT_RUST_ENGINE_TOKEN: ${CRAFT_RUST_ENGINE_TOKEN:-}
     volumes:
       - ..:/workspace
     ports:
@@ -74,6 +77,8 @@ services:
       NODE_ENV: production
       PORT: "3000"
       CRAFT_RUST_ENGINE_URL: http://server-rust:4000
+      # The same token, so the data plane may talk to the sidecar.
+      CRAFT_RUST_ENGINE_TOKEN: ${CRAFT_RUST_ENGINE_TOKEN:-}
       CRAFT_CORE_SERVER_URL: http://core-server-rust:5150
       CRAFT_CONTROL_PLANE_GO_URL: http://control-plane-go:8080
       CRAFT_EDGE_URL: ${CRAFT_EDGE_URL:-}

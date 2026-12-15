@@ -115,7 +115,8 @@ pub fn resolve_sync_conflict(input: &SyncMergeInput) -> SyncMergeDecision {
                     outcome: "conflict_review".to_string(),
                     winning_hlc: input.current_hlc.clone(),
                     reason: format!(
-                        "Protected domain rejected stale revision {base_rev} < {}; requires server reconciliation.",
+                        "Financial/Privileged domain \"{}\" rejected stale revision {base_rev} < {}; requires server reconciliation.",
+                        input.world_slug.as_deref().unwrap_or("protected"),
                         input.current_rev
                     ),
                 };
