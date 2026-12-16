@@ -15,8 +15,63 @@ fn query_string(query: &HashMap<String, String>, name: &str) -> Option<String> {
 }
 
 /// The workspace a request is about.
-fn workspace_of(query: &HashMap<String, String>) -> String {
+///
+/// The body of a request names the workspace as well as the query does —
+/// and the body is the one that carries the work. So the body is read
+/// first, and the query is the one that is read when the body names
+/// none.
+///
+/// It used to be the query alone — so the workspace of a body was
+/// thrown away, and the record was written in the workspace of the
+/// machine. So a caller that named a workspace in the body had its
+/// record written in another workspace, and it read that other
+/// workspace when it came back for it.
+fn workspace_of(query: &HashMap<String, String>, body: Option<&Value>) -> String {
+    if let Some(body) = body {
+        if let Some(named) = body.get("workspaceId").and_then(Value::as_str) {
+            if !named.trim().is_empty() {
+                return named.trim().to_string();
+            }
+        }
+    }
     query_string(query, "workspaceId").unwrap_or_else(|| "ws-studio-zero".to_string())
+}
+
+/// Whether a workspace is one of this workspace.
+///
+/// The name of a workspace is only a name — a caller may write any name
+/// at all. So the name is checked against the workspaces that exist, and
+/// a name that is of no workspace is refused. Without that check a
+/// caller could put a record into a workspace of its own making — a
+/// workspace where nothing else reaches, so the record was written and
+/// nobody ever saw it.
+async fn workspace_exists(ctx: &AppContext, workspace_id: &str) -> bool {
+    let engine = OrmEngine::new(ctx.db.clone());
+    // The record is read by its own key — the way every other record is.
+    //
+    // It was searched for by a filter of "id" — but "id" is not a field
+    // the model declares, so the search was refused and every workspace
+    // was of no workspace. So the guard refused the workspaces that are
+    // there as well.
+    match engine.read("craft.workspace", workspace_id, None).await {
+        Ok(Some(_)) => true,
+        Ok(None) | Err(_) => false,
+    }
+}
+
+/// The refusal of a workspace that is of no workspace.
+fn refuse_unknown_workspace(workspace_id: &str) -> Response {
+    format::json(json!({
+        "error": format!("The workspace \"{workspace_id}\" is not one of this workspace."),
+        "code": "WORKSPACE_FORBIDDEN",
+    }))
+    .unwrap_or_else(|_| {
+        (
+            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(json!({ "error": "The refusal could not be written." })),
+        )
+            .into_response()
+    })
 }
 
 /// The workspaces of the workspace.
@@ -39,6 +94,16 @@ pub async fn settings_get(
     Path(id): Path<String>,
     State(ctx): State<AppContext>,
 ) -> Result<Response> {
+    // The settings are of a workspace that is there.
+    //
+    // They were not — so reading the settings of a workspace that is of
+    // no workspace made them. So a caller could bring a workspace of its
+    // own making into being by asking for its settings, and every
+    // record of it would be a record of a workspace that nothing else
+    // reaches.
+    if !workspace_exists(&ctx, &id).await {
+        return Ok(refuse_unknown_workspace(&id));
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let options = OrmSearchOptions {
         workspace_id: Some(id.clone()),
@@ -96,6 +161,13 @@ pub async fn settings_patch(
 ) -> Result<Response> {
     if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
         return Ok(refused);
+    }
+    // The settings are of a workspace that is there.
+    //
+    // They were not — so a caller could change the settings of a
+    // workspace of its own making.
+    if !workspace_exists(&ctx, &id).await {
+        return Ok(refuse_unknown_workspace(&id));
     }
     let engine = OrmEngine::new(ctx.db.clone());
 
@@ -182,9 +254,13 @@ pub async fn nexus_list(
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
 ) -> Result<Response> {
+    let workspace_id = workspace_of(&query, None);
+    if !workspace_exists(&ctx, &workspace_id).await {
+        return Ok(refuse_unknown_workspace(&workspace_id));
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let options = OrmSearchOptions {
-        workspace_id: Some(workspace_of(&query)),
+        workspace_id: Some(workspace_id),
         limit: query_string(&query, "limit").and_then(|v| v.parse().ok()),
         ..OrmSearchOptions::default()
     };
@@ -209,7 +285,10 @@ pub async fn nexus_emit(
         return Ok(refused);
     }
     let engine = OrmEngine::new(ctx.db.clone());
-    let workspace_id = workspace_of(&query);
+    let workspace_id = workspace_of(&query, Some(&payload));
+    if !workspace_exists(&ctx, &workspace_id).await {
+        return Ok(refuse_unknown_workspace(&workspace_id));
+    }
 
     let mut values = serde_json::Map::new();
     for (column, key) in [
@@ -245,7 +324,10 @@ pub async fn work_items_list(
     Query(query): RequestQuery,
 ) -> Result<Response> {
     let engine = OrmEngine::new(ctx.db.clone());
-    let workspace_id = workspace_of(&query);
+    let workspace_id = workspace_of(&query, None);
+    if !workspace_exists(&ctx, &workspace_id).await {
+        return Ok(refuse_unknown_workspace(&workspace_id));
+    }
 
     let mut filters: Vec<(String, Value)> = Vec::new();
     if let Some(destination) = query_string(&query, "destinationSlug") {
@@ -286,7 +368,10 @@ pub async fn work_items_create(
         return Ok(refused);
     }
     let engine = OrmEngine::new(ctx.db.clone());
-    let workspace_id = workspace_of(&query);
+    let workspace_id = workspace_of(&query, Some(&body));
+    if !workspace_exists(&ctx, &workspace_id).await {
+        return Ok(refuse_unknown_workspace(&workspace_id));
+    }
 
     let mut values = serde_json::Map::new();
     for (column, key) in [
@@ -329,7 +414,10 @@ pub async fn work_items_patch(
         return Ok(refused);
     }
     let engine = OrmEngine::new(ctx.db.clone());
-    let workspace_id = workspace_of(&query);
+    let workspace_id = workspace_of(&query, Some(&body));
+    if !workspace_exists(&ctx, &workspace_id).await {
+        return Ok(refuse_unknown_workspace(&workspace_id));
+    }
 
     let mut values = serde_json::Map::new();
     for (column, key) in [
@@ -374,7 +462,10 @@ pub async fn work_items_delete(
         return Ok(refused);
     }
     let engine = OrmEngine::new(ctx.db.clone());
-    let workspace_id = workspace_of(&query);
+    let workspace_id = workspace_of(&query, None);
+    if !workspace_exists(&ctx, &workspace_id).await {
+        return Ok(refuse_unknown_workspace(&workspace_id));
+    }
 
     match engine
         .unlink("craft.work_item", &id, Some(&workspace_id))
@@ -403,7 +494,10 @@ pub async fn work_items_handoff(
     if let Some(refused) = refuse_unauthenticated(&ctx.db, &headers).await {
         return Ok(refused);
     }
-    let workspace_id = workspace_of(&query);
+    let workspace_id = workspace_of(&query, Some(&payload));
+    if !workspace_exists(&ctx, &workspace_id).await {
+        return Ok(refuse_unknown_workspace(&workspace_id));
+    }
 
     let target = payload
         .get("toWorldSlug")
@@ -537,9 +631,13 @@ pub async fn notifications_list(
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
 ) -> Result<Response> {
+    let workspace_id = workspace_of(&query, None);
+    if !workspace_exists(&ctx, &workspace_id).await {
+        return Ok(refuse_unknown_workspace(&workspace_id));
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let options = OrmSearchOptions {
-        workspace_id: Some(workspace_of(&query)),
+        workspace_id: Some(workspace_id),
         limit: query_string(&query, "limit").and_then(|v| v.parse().ok()),
         ..OrmSearchOptions::default()
     };
@@ -564,7 +662,10 @@ pub async fn notifications_read(
         return Ok(refused);
     }
     let engine = OrmEngine::new(ctx.db.clone());
-    let workspace_id = workspace_of(&query);
+    let workspace_id = workspace_of(&query, None);
+    if !workspace_exists(&ctx, &workspace_id).await {
+        return Ok(refuse_unknown_workspace(&workspace_id));
+    }
 
     match engine
         .write(
@@ -597,7 +698,10 @@ pub async fn notifications_read_all(
         return Ok(refused);
     }
     let engine = OrmEngine::new(ctx.db.clone());
-    let workspace_id = workspace_of(&query);
+    let workspace_id = workspace_of(&query, None);
+    if !workspace_exists(&ctx, &workspace_id).await {
+        return Ok(refuse_unknown_workspace(&workspace_id));
+    }
 
     let options = OrmSearchOptions {
         workspace_id: Some(workspace_id.clone()),
