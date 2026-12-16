@@ -32,6 +32,21 @@ function defaultWs(val: unknown): string {
   return typeof val === 'string' && val.trim() ? val.trim() : 'ws-studio-zero';
 }
 
+/**
+ * The workspace a caller may reach.
+ *
+ * The Bazaar installs a module into a workspace and enables the worlds of
+ * it — so the name of the workspace has to be one that is there. Without
+ * that check a caller could put a module into a workspace of its own
+ * making, and the settings of that workspace would be written — so the
+ * workspace came into being by asking for the Bazaar of it, and every
+ * record of it would be a record of a workspace that nothing else
+ * reaches.
+ */
+function isKnownWorkspace(db: CraftDatabase, workspaceId: string): boolean {
+  return db.listWorkspaces().some((workspace) => workspace.id === workspaceId);
+}
+
 function mountServerCompanionPlugin(
   addonId: string,
   pluginHost: CraftServerPluginHost
@@ -223,6 +238,17 @@ export function registerMarketplaceRoutes(
       const wasmBase64 = typeof body.wasmBase64 === 'string' ? body.wasmBase64.trim() : '';
       const expectedSha256 = typeof body.sha256 === 'string' ? body.sha256.trim().toLowerCase() : '';
       const workspaceId = defaultWs(body.workspaceId);
+      // The workspace has to be one of this workspace.
+      //
+      // The Bazaar did not ask — so a caller could put a module into a
+      // workspace of its own making, and the settings of that workspace
+      // would be written.
+      if (!isKnownWorkspace(db, workspaceId)) {
+        return reply.code(403).send({
+          error: `The workspace "${workspaceId}" is not one of this workspace.`,
+          code: 'WORKSPACE_FORBIDDEN',
+        });
+      }
 
       if (!pluginId) {
         return reply.code(400).send({ error: 'pluginId is required.' });
@@ -330,6 +356,13 @@ export function registerMarketplaceRoutes(
       const body = (request.body ?? {}) as { pluginId?: unknown; workspaceId?: unknown };
       const pluginId = typeof body.pluginId === 'string' ? body.pluginId.trim() : '';
       const workspaceId = defaultWs(body.workspaceId);
+      // The workspace has to be one of this workspace.
+      if (!isKnownWorkspace(db, workspaceId)) {
+        return reply.code(403).send({
+          error: `The workspace "${workspaceId}" is not one of this workspace.`,
+          code: 'WORKSPACE_FORBIDDEN',
+        });
+      }
       if (!pluginId) {
         return reply.code(400).send({ error: 'pluginId is required.' });
       }
@@ -437,6 +470,13 @@ export function registerMarketplaceRoutes(
       const body = (request.body ?? {}) as { enabled?: unknown; workspaceId?: unknown };
       const pluginId = String(params.pluginId ?? '').trim();
       const workspaceId = defaultWs(body.workspaceId);
+      // The workspace has to be one of this workspace.
+      if (!isKnownWorkspace(db, workspaceId)) {
+        return reply.code(403).send({
+          error: `The workspace "${workspaceId}" is not one of this workspace.`,
+          code: 'WORKSPACE_FORBIDDEN',
+        });
+      }
       const existing = db.listInstalledPlugins().find((p) => p.id === pluginId);
       if (!existing) {
         return reply.code(404).send({ error: `Plugin "${pluginId}" is not installed.` });
@@ -533,6 +573,13 @@ export function registerMarketplaceRoutes(
       const pluginId = String(params.pluginId ?? '').trim();
       const purgeData = query.purgeData === 'true' || query.purgeData === true;
       const workspaceId = defaultWs(query.workspaceId);
+      // The workspace has to be one of this workspace.
+      if (!isKnownWorkspace(db, workspaceId)) {
+        return reply.code(403).send({
+          error: `The workspace "${workspaceId}" is not one of this workspace.`,
+          code: 'WORKSPACE_FORBIDDEN',
+        });
+      }
 
       const artifact = getMarketplaceArtifact(pluginId);
       const installedRecord = db.listInstalledPlugins().find((p) => p.id === pluginId);
@@ -628,6 +675,20 @@ export function registerMarketplaceRoutes(
     const arg = Number(body.arg ?? 0);
     const workspaceId = defaultWs(body.workspaceId);
 
+    // The call that changes the workspace needs a caller that may change
+    // it, and the route asks for it before it does anything else.
+    if (opcode >= 300 && !enforceMutationAuth(request, reply)) {
+      return;
+    }
+
+    // The workspace has to be one of this workspace.
+    if (!isKnownWorkspace(db, workspaceId)) {
+      return reply.code(403).send({
+        error: `The workspace "${workspaceId}" is not one of this workspace.`,
+        code: 'WORKSPACE_FORBIDDEN',
+      });
+    }
+
     if (!Number.isFinite(opcode)) {
       return reply.code(400).send({ error: 'Numeric opcode is required.' });
     }
@@ -639,10 +700,6 @@ export function registerMarketplaceRoutes(
     // plugin as it was.
     if (!Number.isFinite(arg)) {
       return reply.code(400).send({ error: 'Numeric arg is required.' });
-    }
-
-    if (opcode >= 300 && !enforceMutationAuth(request, reply)) {
-      return;
     }
 
     // The caller is asked again about every call the module really
