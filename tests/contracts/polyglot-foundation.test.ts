@@ -241,7 +241,11 @@ test('Polyglot Gate E: Live HTTP Control Plane (OIDC PKCE, Webhooks HMAC, OTel D
     });
     assert.equal(syncPushRes.status, 200);
 
-    const syncPullRes = await fetch(`${base}/api/sync/pull?workspaceId=ws-studio-zero`);
+    const syncPullRes = await fetch(`${base}/api/sync/pull?workspaceId=ws-studio-zero`, {
+      // The changes are the state of the workspace, so the route asks the
+      // caller who it is.
+      headers: { Authorization: `Bearer ${adminLogin.token}` },
+    });
     assert.equal(syncPullRes.status, 200);
     const pulled = (await syncPullRes.json()) as { deltas: Array<{ mutationId: string }> };
     assert.ok(pulled.deltas.some((d) => d.mutationId === 'mut-offline-001'));

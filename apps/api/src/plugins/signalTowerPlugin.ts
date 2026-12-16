@@ -25,7 +25,15 @@ function asParams(request: FastifyRequest): ParamsRecord {
 export const signalTowerServerPlugin: CraftServerPlugin = {
   id: 'plugin.signal_tower',
   addonId: 'addon.signal_tower',
-  registerRoutes: ({ fastify, db, kernel, eventBus, enforceWorldRbac, enforceMutationAuth }) => {
+  registerRoutes: ({
+    fastify,
+    db,
+    kernel,
+    eventBus,
+    enforceWorldRbac,
+    enforceMutationAuth,
+    enforceReadAuth,
+  }) => {
     const aiService = new CraftAiService(db);
 
     const ensureMounted = (reply: import('fastify').FastifyReply): boolean => {
@@ -50,6 +58,11 @@ export const signalTowerServerPlugin: CraftServerPlugin = {
 
       fastify.get('/api/ai/sessions', (request, reply) => {
         if (!ensureMounted(reply)) return;
+        // The sessions carry the words the people of the workspace said.
+        //
+        // The route asked nobody — so anybody who could reach the server
+        // read them: the whole of every conversation of the workspace.
+        if (!enforceReadAuth(request, reply)) return;
         const query = asQuery(request);
         const workspaceId = defaultWs(query.workspaceId);
         return reply.send({ sessions: aiService.listSessions(workspaceId) });
@@ -103,6 +116,13 @@ export const signalTowerServerPlugin: CraftServerPlugin = {
 
       fastify.get('/api/ai/proposals', (request, reply) => {
         if (!ensureMounted(reply)) return;
+        // The proposals carry the task the agent was given and the
+        // arguments of the tool it asked for — so they carry the work of
+        // the workspace, and what was read for it.
+        //
+        // The route asked nobody — so anybody who could reach the server
+        // read them.
+        if (!enforceReadAuth(request, reply)) return;
         const query = asQuery(request);
         const workspaceId = defaultWs(query.workspaceId);
         return reply.send({ proposals: aiService.listProposals(workspaceId) });

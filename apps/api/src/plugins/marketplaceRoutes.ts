@@ -201,7 +201,7 @@ export function registerMarketplaceRoutes(
   pluginHost.bindRoutes(signalTowerServerPlugin);
   pluginHost.bindRoutes(observatoryServerPlugin);
 
-  const { enforceMutationAuth } = createRequestRbacHelpers(db);
+  const { enforceMutationAuth, enforceReadAuth } = createRequestRbacHelpers(db);
 
   fastify.get('/api/marketplace/catalog', (_request, reply) => {
     const catalog = listMarketplaceCatalog(db);
@@ -645,6 +645,12 @@ export function registerMarketplaceRoutes(
   fastify.get('/api/plugins/:pluginId/wasm/bundle', (request, reply) => {
     const params = (request.params ?? {}) as { pluginId?: string };
     const pluginId = String(params.pluginId ?? '').trim();
+    // The module is the code the workspace runs, and the capabilities it
+    // was given — so it is the state of the workspace.
+    //
+    // The route asked nobody — so anybody who could reach the server
+    // fetched it: the bytes of every module that was installed.
+    if (!enforceReadAuth(request, reply)) return;
     const mod = wasmHost.getModule(pluginId);
     if (!mod) {
       return reply.code(404).send({

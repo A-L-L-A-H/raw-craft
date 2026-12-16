@@ -18,7 +18,7 @@ export function registerSyncComputeRoutes(
   fastify: FastifyInstance,
   ctx: ControlPlaneBridgeContext
 ): void {
-  const { store, sseClients, broadcastSse, resolveCaller } = ctx;
+  const { store, sseClients, broadcastSse, resolveCaller, resolveStreamCaller } = ctx;
 
   /**
    * The workspace a caller may reach.
@@ -126,6 +126,14 @@ export function registerSyncComputeRoutes(
   });
 
   fastify.get('/api/sync/pull', (req, reply) => {
+    // The changes are the state of the workspace.
+    //
+    // The route asked nobody — so anybody who could reach the server
+    // pulled them: every change of the workspace, and the values of it.
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply.code(401).send({ error: 'Authentication required to pull the changes.' });
+    }
     const workspace = workspaceOf(asQuery(req).workspaceId);
     if (!workspace.ok) {
       return reply.code(403).send({
@@ -151,6 +159,17 @@ export function registerSyncComputeRoutes(
   });
 
   fastify.get('/api/sync/stream', (req, reply) => {
+    // The stream carries the changes of the workspace.
+    //
+    // The route asked nobody — so anybody who could reach the server
+    // listened to it, and was told every change of the workspace and the
+    // values of it.
+    const caller = resolveStreamCaller(req);
+    if (!caller) {
+      return reply
+        .code(401)
+        .send({ error: 'Authentication required to listen to the changes.' });
+    }
     reply.hijack();
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',

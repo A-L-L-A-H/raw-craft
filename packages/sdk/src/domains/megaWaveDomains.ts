@@ -190,7 +190,7 @@ export function createMegaWaveDomains(transport: CraftTransport) {
         onError?: () => void;
       }
     ): CraftStreamSubscription => {
-      const url = transport.resolveUrl(
+      const url = transport.resolveStreamUrl(
         `/api/events/stream?workspaceId=${encodeURIComponent(workspaceId)}`
       );
       return transport.subscribeEventSource<CraftRealtimeDeltaEventDto>(url, {

@@ -138,7 +138,7 @@ function readPriority(value: unknown): WorkItemRecord['priority'] | undefined {
 
 export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase): void {
   const workflowEngine = new WorkflowRunEngine(db);
-  const { enforceWorldRbac, enforceMutationAuth } = createRequestRbacHelpers(db);
+  const { enforceWorldRbac, enforceMutationAuth, enforceReadAuth } = createRequestRbacHelpers(db);
 
   fastify.addHook('onResponse', async (request, reply) => {
     const method = request.method.toUpperCase();
@@ -351,6 +351,8 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     // workspace makes them. So the route brought a workspace of the
     // caller's own making into being by asking for its add-ons.
     if (refuseUnknownWorkspace(db, workspaceId, reply)) return;
+    // The add-ons that are on are the state of the workspace.
+    if (!enforceReadAuth(request, reply)) return;
     const settings = db.getWorkspaceSettings(workspaceId);
     const enabledSet = new Set(settings.enabledWorlds);
     const addons = db.kernel.listAddons().map((a) => ({
@@ -624,7 +626,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   /* === WORKSPACE, WORK ITEM, NEXUS & NOTIFICATION FACADES === */
-  fastify.get('/api/workspaces', (_request, reply) => {
+  fastify.get('/api/workspaces', (request, reply) => {
+    // The workspaces are the state of the workspace.
+    if (!enforceReadAuth(request, reply)) return;
     return reply.send({ workspaces: db.listWorkspaces() });
   });
 
@@ -637,6 +641,8 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     // bring a workspace of its own making into being, and every record
     // of it would be a record of a workspace that nothing else reaches.
     if (refuseUnknownWorkspace(db, params.id, reply)) return;
+    // And they are the state of the workspace.
+    if (!enforceReadAuth(request, reply)) return;
     return reply.send({ settings: db.getWorkspaceSettings(params.id) });
   });
 
@@ -679,6 +685,11 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     // workspace of its own making, and a work item of it would be a
     // work item that no workspace reaches.
     if (refuseUnknownWorkspace(db, workspaceId, reply)) return;
+    // The items of the workspace are the state of the workspace.
+    //
+    // The route asked nobody — so anybody who could reach the server read
+    // them: the title of every work item, and the world it belongs to.
+    if (!enforceReadAuth(request, reply)) return;
     const destinationSlug =
       typeof query.destinationSlug === 'string' ? query.destinationSlug : undefined;
     if (destinationSlug && !enforceWorldRbac(request, reply, destinationSlug, 'read', workspaceId)) {
@@ -828,6 +839,8 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     const workspaceId = defaultWs(query.workspaceId);
     // The counts are of a workspace that is there.
     if (refuseUnknownWorkspace(db, workspaceId, reply)) return;
+    // And they are the state of the workspace.
+    if (!enforceReadAuth(request, reply)) return;
     const items = db.listWorkItems(workspaceId);
     const itemCounts: Record<string, number> = {};
     for (const item of items) {
@@ -847,6 +860,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     const workspaceId = defaultWs(query.workspaceId);
     // The events are of a workspace that is there.
     if (refuseUnknownWorkspace(db, workspaceId, reply)) return;
+    // And they are the state of the workspace — the summary of every
+    // hand-off that happened in it.
+    if (!enforceReadAuth(request, reply)) return;
     const limit = typeof query.limit === 'string' ? Number(query.limit) : 25;
     return reply.send({
       events: db.listNexusEvents(workspaceId, Number.isFinite(limit) ? limit : 25),
@@ -885,6 +901,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     const workspaceId = defaultWs(query.workspaceId);
     // The notifications are of a workspace that is there.
     if (refuseUnknownWorkspace(db, workspaceId, reply)) return;
+    // And they are the state of the workspace — the text of every
+    // notification of it.
+    if (!enforceReadAuth(request, reply)) return;
     return reply.send({ notifications: db.listNotifications(workspaceId) });
   });
 
@@ -928,6 +947,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     const workspaceId = defaultWs(query.workspaceId);
     // The runs are of a workspace that is there.
     if (refuseUnknownWorkspace(db, workspaceId, reply)) return;
+    // And they are the state of the workspace — every step of every run
+    // that happened in it.
+    if (!enforceReadAuth(request, reply)) return;
     return reply.send({ runs: workflowEngine.listRuns(workspaceId) });
   });
 

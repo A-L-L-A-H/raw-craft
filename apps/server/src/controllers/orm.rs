@@ -1,5 +1,6 @@
 use crate::controllers::gate::{
-    refuse_unauthenticated, refuse_unknown_workspace, resolve_caller, workspace_exists,
+    refuse_unauthenticated, refuse_unauthenticated_read, refuse_unknown_workspace, resolve_caller,
+    workspace_exists,
 };
 use crate::db::orm::{OrmEngine, OrmError, OrmSearchOptions};
 use axum::extract::Query;
@@ -51,6 +52,10 @@ pub async fn orm_search(
     Query(query): RequestQuery,
     headers: HeaderMap,
 ) -> Result<Response> {
+    // The records are the state of the workspace.
+    if let Some(refused) = refuse_unauthenticated_read(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
 
     // The records of a model belong to a world, and the access policy of
