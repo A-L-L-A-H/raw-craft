@@ -403,6 +403,23 @@ function sanitizeTaskId(rawId: string): string {
 }
 
 /**
+ * A value that goes into the front of a file as one line.
+ *
+ * The title was flattened — but the other fields were not. So a field
+ * that carried a line break carried a field of its own into the front of
+ * the file: an owner of "agent\nstatus: done" wrote a task that was
+ * read back as done. So a caller could write a field that was not
+ * asked for, and the file said it.
+ *
+ * Every field that goes into the front of the file is flattened here.
+ */
+function frontmatterValue(raw: string): string {
+  return String(raw ?? '')
+    .replace(/\r?\n/g, ' ')
+    .trim();
+}
+
+/**
  * Creates or updates a Brain Task Markdown file with strict cycle validation and
  * automatic deterministic recompilation of `brain/index.json` and `brain/graph.json`.
  */
@@ -415,14 +432,14 @@ export function upsertBrainTaskMarkdown(
   fs.mkdirSync(tasksDir, { recursive: true });
 
   const id = sanitizeTaskId(input.id);
-  const title = String(input.title || '').trim();
+  const title = frontmatterValue(input.title);
   if (!title) throw new Error('Brain task title is required.');
 
   const status: BrainTaskStatus = VALID_STATUSES.has(input.status) ? input.status : 'backlog';
   const priority: BrainTaskPriority = VALID_PRIORITIES.has(input.priority) ? input.priority : 'P2';
-  const domain = String(input.domain || 'platform').trim() || 'platform';
-  const worldSlug = String(input.worldSlug || 'mission-yard').trim() || 'mission-yard';
-  const owner = String(input.owner || 'coding-agent').trim() || 'coding-agent';
+  const domain = frontmatterValue(input.domain) || 'platform';
+  const worldSlug = frontmatterValue(input.worldSlug) || 'mission-yard';
+  const owner = frontmatterValue(input.owner) || 'coding-agent';
   const dependsOn = Array.from(
     new Set(
       (input.dependsOn ?? [])
@@ -431,7 +448,7 @@ export function upsertBrainTaskMarkdown(
     )
   );
   const tags = Array.from(
-    new Set((input.tags ?? []).map((t) => String(t).trim()).filter(Boolean))
+    new Set((input.tags ?? []).map((t) => frontmatterValue(t)).filter(Boolean))
   );
 
   // Pre-validate DAG cycle safety before touching disk
@@ -458,7 +475,7 @@ export function upsertBrainTaskMarkdown(
   const md = [
     '---',
     `id: ${id}`,
-    `title: ${title.replace(/\r?\n/g, ' ')}`,
+    `title: ${title}`,
     `status: ${status}`,
     `priority: ${priority}`,
     `domain: ${domain}`,

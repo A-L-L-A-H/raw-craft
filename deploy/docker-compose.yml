@@ -73,7 +73,12 @@ services:
     command: go run ./cmd/control-plane
     environment:
       CRAFT_CONTROL_PLANE_PORT: "8080"
-      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8080/api/control-plane}
+      # The issuer is the address the clients are told to reach the
+      # control plane at, so it has to be the address of this deployment.
+      # The default was the address of the machine — so a deployment that
+      # forgot to set it issued tokens that named an address nobody could
+      # reach, and every client that checked the issuer refused them.
+      OIDC_ISSUER: ${OIDC_ISSUER:?OIDC_ISSUER must be set to the public address of this deployment}
       OIDC_SIGNING_KEY: ${OIDC_SIGNING_KEY:?OIDC_SIGNING_KEY must be set}
       WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SIGNING_SECRET:?WEBHOOK_SIGNING_SECRET must be set}
       CRAFT_INGEST_TOKEN: ${CRAFT_INGEST_TOKEN:?CRAFT_INGEST_TOKEN must be set}
@@ -103,7 +108,10 @@ services:
       CRAFT_CONTROL_PLANE_GO_URL: http://control-plane-go:8080
       CRAFT_EDGE_URL: ${CRAFT_EDGE_URL:-}
       CRAFT_INGEST_TOKEN: ${CRAFT_INGEST_TOKEN:?CRAFT_INGEST_TOKEN must be set}
-      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      # The same issuer as the control plane — so a token the control
+      # plane issues is accepted by the data plane, and a token the data
+      # plane issues names the same issuer.
+      OIDC_ISSUER: ${OIDC_ISSUER:?OIDC_ISSUER must be set to the public address of this deployment}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     volumes:
       - ..:/workspace
