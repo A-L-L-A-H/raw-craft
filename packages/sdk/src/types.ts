@@ -529,7 +529,25 @@ export interface ComputeStatusDto {
     totalWorlds: number;
     workflowsCount: number;
   };
-  auditChainHead: { id: string; action: string; entryHash: string; createdAt: string } | null;
+  auditChainHead: AuditChainEntryDto | null;
+}
+
+/**
+ * One entry of the chain of the audit.
+ *
+ * The names are the names of the contract.
+ */
+export interface AuditChainEntryDto {
+  id: string;
+  seq: number;
+  workspaceId: string;
+  actorId: string;
+  action: string;
+  target: string;
+  payload: string;
+  entryHash: string;
+  prevHash: string;
+  createdAt: string;
 }
 
 export interface ComputeKernelBenchmarkDto {

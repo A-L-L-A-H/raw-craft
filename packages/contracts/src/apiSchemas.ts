@@ -22,6 +22,24 @@ export interface FastifyZodRouteContract {
 
 const AnyRecord = z.record(z.string(), z.unknown());
 const NonEmptyId = z.string().trim().min(1);
+/**
+ * One entry of the chain of the audit.
+ *
+ * The names are the names of the contract — so a panel that reads the
+ * chain reads the fields that are there, and not nothing at all.
+ */
+const AuditChainEntrySchema = z.object({
+  id: z.string(),
+  seq: z.number().int().nonnegative(),
+  workspaceId: z.string(),
+  actorId: z.string(),
+  action: z.string(),
+  target: z.string(),
+  payload: z.string(),
+  entryHash: z.string(),
+  prevHash: z.string(),
+  createdAt: z.string(),
+});
 const WorkspaceQuery = z.looseObject({
   workspaceId: z.string().trim().min(1).optional(),
 });
@@ -1361,12 +1379,16 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
   'GET /api/compute/status': {
     method: 'GET',
     path: '/api/compute/status',
+    query: z.object({ workspaceId: z.string().trim().min(1).optional() }),
     response: z.looseObject({
       mode: z.string(),
       activeEngine: z.string(),
       rustReachable: z.boolean(),
       contractChecksum: z.string(),
       contracts: AnyRecord,
+      // The head of the chain of the audit — the names are the names of
+      // the contract.
+      auditChainHead: AuditChainEntrySchema.nullable(),
     }),
   },
   'POST /api/compute/rbac/evaluate': {
@@ -1453,7 +1475,11 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
   'GET /api/audit/chain': {
     method: 'GET',
     path: '/api/audit/chain',
-    response: z.object({ entries: z.array(AnyRecord) }),
+    query: z.object({
+      workspaceId: z.string().trim().min(1).optional(),
+      limit: z.union([z.string(), z.number()]).optional(),
+    }),
+    response: z.object({ entries: z.array(AuditChainEntrySchema) }),
   },
 
   /* === FORGE LOOM WORKBENCH, AGENT, PATCHES, BATCHES, EXPLORER, MCP, SKILLS, EVALS (43) === */

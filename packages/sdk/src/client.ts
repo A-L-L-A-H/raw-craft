@@ -1178,25 +1178,31 @@ export function createCraftSdk(config?: CraftSdkConfig) {
   };
 
   const compute = {
-    getStatus: () => transport.requestJson<ComputeStatusDto>('/api/compute/status'),
+    getStatus: (workspaceId: string) =>
+      transport.requestJson<ComputeStatusDto>(
+        `/api/compute/status?workspaceId=${encodeURIComponent(workspaceId)}`
+      ),
     runBenchmark: () =>
       transport.requestJson<ComputeParityBenchmarkDto>('/api/compute/benchmark', {
         method: 'POST',
       }),
     getDesktopHarness: () =>
       transport.requestJson<DesktopHarnessManifestDto>('/api/desktop/harness'),
-    listAuditChain: () =>
+    listAuditChain: (workspaceId: string) =>
       transport.requestJson<{
         entries: Array<{
           id: string;
+          seq: number;
+          workspaceId: string;
           actorId: string;
           action: string;
           target: string;
+          payload: string;
           entryHash: string;
           prevHash: string;
           createdAt: string;
         }>;
-      }>('/api/audit/chain'),
+      }>(`/api/audit/chain?workspaceId=${encodeURIComponent(workspaceId)}`),
     evaluateRbac: (payload: { role: string; worldSlug: string; mode: 'read' | 'write' }) =>
       transport.requestJson<RbacEvaluationDto>('/api/compute/rbac/evaluate', {
         method: 'POST',

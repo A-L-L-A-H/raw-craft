@@ -119,9 +119,9 @@ export const craftQueryKeys = {
   },
   compute: {
     all: ['craft', 'compute'] as const,
-    status: () => ['craft', 'compute', 'status'] as const,
+    status: (workspaceId: string) => ['craft', 'compute', 'status', workspaceId] as const,
     desktopHarness: () => ['craft', 'compute', 'desktop-harness'] as const,
-    auditChain: () => ['craft', 'compute', 'audit-chain'] as const,
+    auditChain: (workspaceId: string) => ['craft', 'compute', 'audit-chain', workspaceId] as const,
   },
 } as const;
 

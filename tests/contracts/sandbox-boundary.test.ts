@@ -46,6 +46,39 @@ test('A symlink that points out of the workspace is refused', () => {
 });
 
 /**
+ * A symlink of a folder that points out of the workspace is refused.
+ *
+ * The link was checked at the leaf — but a path whose folder is a link
+ * that points out of the workspace never reaches the leaf. So the file
+ * under it was outside the workspace, and the guard of the workspace let
+ * it through.
+ */
+test('A symlink of a folder that points out of the workspace is refused', () => {
+  const root = workspace();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'craft-outside-'));
+
+  try {
+    // A real file outside the workspace.
+    fs.writeFileSync(path.join(outside, 'secret.txt'), 'SECRET\n', 'utf8');
+    // A link inside the workspace that points to the folder outside it.
+    fs.symlinkSync(outside, path.join(root, 'escape'), 'dir');
+
+    const sandbox = new CodingToolSandbox(root);
+
+    for (const target of ['escape/secret.txt', 'escape']) {
+      assert.throws(
+        () => sandbox.resolveSafePath(target),
+        /resolves outside the workspace root|symlink to .* outside the workspace root/,
+        `${target} is refused — it is outside the workspace`
+      );
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+/**
  * A symlink that stays inside the workspace is allowed.
  *
  * The guard is about the workspace and not about the symlink — so a

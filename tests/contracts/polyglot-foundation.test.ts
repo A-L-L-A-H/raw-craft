@@ -264,11 +264,14 @@ test('Polyglot Gate E: Live HTTP Control Plane (OIDC PKCE, Webhooks HMAC, OTel D
     assert.equal(rec.balanced, true);
     assert.equal(rec.varianceCents, '0');
 
-    const auditRes = await fetch(`${base}/api/audit/chain`, {
-      headers: { Authorization: `Bearer ${adminLogin.token}` },
-    });
+    const auditRes = await fetch(
+      `${base}/api/audit/chain?workspaceId=ws-studio-zero`,
+      {
+        headers: { Authorization: `Bearer ${adminLogin.token}` },
+      }
+    );
     assert.equal(auditRes.status, 200);
-    const auditJson = (await auditRes.json()) as { entries: Array<{ entry_hash: string }> };
+    const auditJson = (await auditRes.json()) as { entries: Array<{ entryHash: string }> };
     assert.ok(auditJson.entries.length >= 2);
 
     // Direct Compute Bridge unit check

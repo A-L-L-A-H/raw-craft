@@ -210,8 +210,33 @@ export function registerSyncComputeRoutes(
   });
 
   // 2. POLYGLOT COMPUTE BRIDGE & HASH-CHAINED AUDIT LEDGER
-  fastify.get('/api/compute/status', async (_req, reply) => {
+  fastify.get('/api/compute/status', async (req, reply) => {
     const health = await defaultComputeBridge.checkHealth();
+    // The head of the chain of the audit is read by a caller that has to
+    // say who it is.
+    //
+    // It was read for anybody — so the head of the chain was handed to
+    // anybody: who acted, on what, and what they wrote. And the route
+    // is not a route of the state of a workspace — so it answered with
+    // the chain of every workspace.
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply
+        .code(401)
+        .send({ error: 'Authentication required to read the status of the compute bridge.' });
+    }
+    // The workspace the head of the chain is read of.
+    //
+    // Without a workspace the head was of every workspace — so a caller
+    // of one workspace read the last entry of the chain of every other
+    // workspace.
+    const workspace = workspaceOf(asQuery(req).workspaceId);
+    if (!workspace.ok) {
+      return reply.code(403).send({
+        error: workspace.reason,
+        code: 'SYNC_TENANT_FORBIDDEN',
+      });
+    }
     return reply.send({
       mode: health.mode,
       activeEngine: health.activeEngine,
@@ -223,7 +248,7 @@ export function registerSyncComputeRoutes(
       latencyMs: health.latencyMs,
       endpoints: health.endpoints,
       contracts: getContractParitySummary(),
-      auditChainHead: store.listAuditEntries(1)[0] ?? null,
+      auditChainHead: store.listAuditEntries(1, workspace.workspaceId)[0] ?? null,
     });
   });
 
@@ -299,6 +324,18 @@ export function registerSyncComputeRoutes(
     if (!caller || !['Admin', 'Director', 'SecOps'].includes(caller.role)) {
       return reply.code(403).send({ error: 'Audit chain requires Admin, Director, or SecOps role.' });
     }
+    // The chain is the chain of one workspace.
+    //
+    // It was the chain of every workspace — so a caller of one workspace
+    // read the whole body of the chain of every other workspace: who
+    // acted, on what, and what they wrote.
+    const workspace = workspaceOf(asQuery(req).workspaceId);
+    if (!workspace.ok) {
+      return reply.code(403).send({
+        error: workspace.reason,
+        code: 'SYNC_TENANT_FORBIDDEN',
+      });
+    }
     // The limit is a number, and a limit that is not a number is the
     // default one.
     //
@@ -307,6 +344,6 @@ export function registerSyncComputeRoutes(
     // error instead of answering with the default page.
     const asked = Number(asQuery(req).limit ?? 100);
     const limit = Number.isFinite(asked) ? Math.min(200, Math.max(1, asked)) : 100;
-    return reply.send({ entries: store.listAuditEntries(limit) });
+    return reply.send({ entries: store.listAuditEntries(limit, workspace.workspaceId) });
   });
 }
