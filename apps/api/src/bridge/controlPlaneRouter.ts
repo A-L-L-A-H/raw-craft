@@ -308,6 +308,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
           'outbox_list_pending',
           'outbox_mark_synced',
           'forge_fetch_agent_status',
+          'forge_sign_in',
           'forge_dispatch_pipeline',
           'forge_resume_pipeline',
           'forge_run_doctor',

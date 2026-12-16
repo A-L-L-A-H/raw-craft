@@ -409,7 +409,7 @@ export function runCraftDoctor(options?: {
 
       return {
         status: 'pass',
-        summary: '7/7 Rust Compute Sidecar endpoints aligned with TS bridge; Desktop Tauri v2 (18 commands, Batches + Cartridges + Pipeline) & local CSP verified.',
+        summary: '7/7 Rust Compute Sidecar endpoints aligned with TS bridge; Desktop Tauri v2 (19 commands, Batches + Cartridges + Pipeline) & local CSP verified.',
         remediation: 'No action required.',
       };
     })

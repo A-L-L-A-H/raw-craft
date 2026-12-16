@@ -1,6 +1,7 @@
 //! CRAFT Local-First Desktop Harness Core (Tauri v2 + SQLite Outbox + HLC + Forge Loom Bridge).
 
 pub mod agent_bridge;
+pub mod auth;
 pub mod commands;
 pub mod outbox;
 
@@ -22,6 +23,7 @@ pub const DESKTOP_HARNESS_COMMANDS: &[&str] = &[
     "outbox_list_pending",
     "outbox_mark_synced",
     "forge_fetch_agent_status",
+    "forge_sign_in",
     "forge_dispatch_pipeline",
     "forge_resume_pipeline",
     "forge_run_doctor",
@@ -72,6 +74,7 @@ pub fn run() {
             commands::outbox_list_pending,
             commands::outbox_mark_synced,
             commands::forge_fetch_agent_status,
+            commands::forge_sign_in,
             commands::forge_dispatch_pipeline,
             commands::forge_resume_pipeline,
             commands::forge_run_doctor,
