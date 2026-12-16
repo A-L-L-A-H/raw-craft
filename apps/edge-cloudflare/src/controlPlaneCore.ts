@@ -460,6 +460,15 @@ export function verifyWebhookSignature(params: {
  * behave the same way.
  */
 /**
+ * How many spans a request may carry.
+ *
+ * The data plane and the Go plane hold the same number — so a payload
+ * that is refused by one is refused by the others, and a payload that
+ * is held by one is held by them.
+ */
+const MAX_SPANS_PER_REQUEST = 500;
+
+/**
  * How many redirects a delivery follows.
  *
  * It used to follow them without a bound — so an endpoint that answers
@@ -994,7 +1003,13 @@ export class CraftControlPlaneEngine {
     if (records.length > 0) {
       this.store.saveOtelSpans(records);
     }
-    return { acceptedSpans: records.length };
+    // The number that is reported is the number that was written.
+    //
+    // It used to be the number that arrived — so a payload of more spans
+    // than the store holds was reported as accepted, and the spans that
+    // did not fit were dropped without a word. The Go plane and the data
+    // plane report the same way, and they hold the same number.
+    return { acceptedSpans: Math.min(records.length, MAX_SPANS_PER_REQUEST) };
   }
 
   ingestOtlpMetrics(body: {
@@ -1025,7 +1040,12 @@ export class CraftControlPlaneEngine {
     if (list.length > 0) {
       this.store.saveOtelMetrics(list);
     }
-    return { acceptedMetrics: list.length };
+    // The number that is reported is the number that was written.
+    //
+    // It used to be the number that arrived — so a payload of more
+    // metrics than the store holds was reported as accepted, and the
+    // metrics that did not fit were dropped without a word.
+    return { acceptedMetrics: Math.min(list.length, MAX_SPANS_PER_REQUEST) };
   }
 
   /**
@@ -1083,7 +1103,8 @@ export class CraftControlPlaneEngine {
     if (records.length > 0) {
       this.store.saveOtelLogs(records);
     }
-    return { acceptedLogs: records.length };
+    // The number that is reported is the number that was written.
+    return { acceptedLogs: Math.min(records.length, MAX_SPANS_PER_REQUEST) };
   }
 
   syncBrainTasksPush(tasks: SyncedBrainTask[]) {
