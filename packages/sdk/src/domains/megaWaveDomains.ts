@@ -43,7 +43,15 @@ export interface SyncPushResultDto {
   cursorHlc: string;
   results: Array<{
     mutationId: string;
-    outcome: 'applied' | 'ignored_stale' | 'conflict_review';
+    /**
+     * What the server did with the mutation.
+     *
+     * The server refuses a mutation too — so the list holds it, and a
+     * client that reads it can say what happened. It was left out of the
+     * list — so a client that read the answer of the server could not
+     * say what the server had done.
+     */
+    outcome: 'applied' | 'ignored_stale' | 'conflict_review' | 'rejected';
     /** The clock the server gave the record. */
     serverHlc?: string;
     /** The revision that won the conflict, which the client records. */

@@ -1328,9 +1328,15 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
       results: z.array(
         z.looseObject({
           mutationId: z.string(),
-          outcome: z.string(),
+          // The outcomes the server gives.
+          //
+          // The contract used to take any text — so a new outcome of the
+          // server would pass the contract, and a client that reads the
+          // answer could not know what to do with it.
+          outcome: z.enum(['applied', 'ignored_stale', 'conflict_review', 'rejected']),
           serverHlc: z.string(),
-          reason: z.string(),
+          reason: z.string().optional(),
+          winningHlc: z.string().optional(),
         })
       ),
     }),
