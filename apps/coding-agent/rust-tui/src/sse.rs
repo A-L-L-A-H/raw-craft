@@ -1,4 +1,5 @@
 use serde_json::Value;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 use tokio::sync::mpsc;
 
@@ -9,11 +10,30 @@ pub(crate) enum SseMessage {
     Disconnected(String),
 }
 
+/// The token the listener names the caller with.
+///
+/// The interface signs in while it is running — so the token is not there
+/// when the listener begins, and it is there a moment later. So the
+/// listener reads it every time it opens the stream, and it opens the
+/// stream again when the stream it had was refused.
+pub(crate) type SharedAccessToken = Arc<RwLock<Option<String>>>;
+
 /// Spawns a non-blocking Tokio task that consumes `/api/control-plane/agent/stream`
 /// using chunked HTTP reads and forwards parsed SSE frames over a bounded channel.
-pub(crate) fn spawn_sse_listener(edge_url: &str) -> mpsc::Receiver<SseMessage> {
+///
+/// The token of the caller travels in the address of the stream, the way
+/// it travels in the address of the authorization of the OAuth flow — a
+/// stream is opened by a client that may be a browser, and a browser
+/// sends no header of its own.
+///
+/// It used to travel nowhere — so the stream was refused, and the panel
+/// of the live stream never showed a thing.
+pub(crate) fn spawn_sse_listener(
+    edge_url: &str,
+    access_token: SharedAccessToken,
+) -> mpsc::Receiver<SseMessage> {
     let (tx, rx) = mpsc::channel(64);
-    let stream_url = format!("{}/agent/stream", edge_url.trim_end_matches('/'));
+    let edge_url = edge_url.to_string();
 
     tokio::spawn(async move {
         // The client waits for the gateway to be reached, but not for
@@ -24,6 +44,23 @@ pub(crate) fn spawn_sse_listener(edge_url: &str) -> mpsc::Receiver<SseMessage> {
             .build()
             .unwrap_or_else(|_| reqwest::Client::new());
         loop {
+            // The address is built every time — so the token the
+            // interface signed in with is the token the stream is opened
+            // with, and a stream that was refused before the sign-in is
+            // opened again after it.
+            let token = access_token
+                .read()
+                .ok()
+                .and_then(|held| held.clone())
+                .filter(|token| !token.trim().is_empty());
+            let stream_url = match token {
+                Some(token) => format!(
+                    "{}/agent/stream?access_token={}",
+                    edge_url.trim_end_matches('/'),
+                    token.trim()
+                ),
+                None => format!("{}/agent/stream", edge_url.trim_end_matches('/')),
+            };
             match client.get(&stream_url).send().await {
                 Ok(mut resp) if resp.status().is_success() => {
                     let _ = tx.send(SseMessage::Connected).await;

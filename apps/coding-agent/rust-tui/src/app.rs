@@ -150,6 +150,12 @@ pub(crate) struct AgentTuiState {
     pub(crate) spans: Vec<CraftSpanRecord>,
     /// The token the interface holds.
     pub(crate) auth: SessionAuth,
+    /// The token the listener of the stream names the caller with.
+    ///
+    /// The interface signs in while it is running — so the token is not
+    /// there when the listener begins, and it is there a moment later.
+    /// So the listener reads it from here every time it opens the stream.
+    pub(crate) stream_token: crate::sse::SharedAccessToken,
     pub(crate) sub_agents: Vec<SubAgentSummary>,
     pub(crate) staged_patches: Vec<Value>,
     pub(crate) selected_patch: usize,
@@ -201,6 +207,12 @@ impl AgentTuiState {
             _ => SessionAuth::default(),
         };
 
+        // The listener of the stream names the caller with the token the
+        // interface holds — so it is told about the token the moment it
+        // is there, and it is told again when the token changes.
+        let stream_token: crate::sse::SharedAccessToken =
+            std::sync::Arc::new(std::sync::RwLock::new(auth.access_token.clone()));
+
         Ok(Self {
             active_tab: TuiTab::BrainAndPipeline,
             index,
@@ -214,6 +226,7 @@ impl AgentTuiState {
             sse_connected: false,
             spans: Vec::new(),
             auth,
+            stream_token,
             sub_agents: vec![
                 SubAgentSummary {
                     role: "architect",
@@ -527,6 +540,11 @@ impl AgentTuiState {
                         source: "pkce",
                         expires_at_ms: Some(expires_at_ms),
                     };
+                    // The listener of the stream is told about the token —
+                    // so the stream it opens names the caller.
+                    if let Ok(mut held) = self.stream_token.write() {
+                        *held = Some(tokens.access_token.clone());
+                    }
                     self.record_span(
                         "auth.pkce_exchange",
                         started.elapsed().as_secs_f64() * 1000.0,

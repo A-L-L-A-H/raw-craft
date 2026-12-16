@@ -30,7 +30,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (status_tx, mut status_rx) = tokio::sync::mpsc::channel(8);
     state.request_agent_status(&status_tx);
 
-    let mut sse_rx = sse::spawn_sse_listener(&state.edge_url);
+    let mut sse_rx = sse::spawn_sse_listener(&state.edge_url, state.stream_token.clone());
 
     enable_raw_mode()?;
     let mut stdout = io::stdout();
