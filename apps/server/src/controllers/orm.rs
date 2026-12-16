@@ -1,4 +1,6 @@
-use crate::controllers::gate::{refuse_unauthenticated, resolve_caller};
+use crate::controllers::gate::{
+    refuse_unauthenticated, refuse_unknown_workspace, resolve_caller, workspace_exists,
+};
 use crate::db::orm::{OrmEngine, OrmError, OrmSearchOptions};
 use axum::extract::Query;
 use axum::http::HeaderMap;
@@ -76,6 +78,16 @@ pub async fn orm_search(
         }
     }
 
+    // The records are of a workspace that is there.
+    //
+    // The route did not ask — so a caller could read the records of a
+    // workspace of its own making, and write into it.
+    if let Some(workspace_id) = query_string(&query, "workspaceId") {
+        if !workspace_exists(&ctx, &workspace_id).await {
+            return Ok(refuse_unknown_workspace(&workspace_id));
+        }
+    }
+
     let options = OrmSearchOptions {
         workspace_id: query_string(&query, "workspaceId"),
         filters: query_filters(&query),
@@ -133,6 +145,12 @@ pub async fn orm_create(
     }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = query_string(&query, "workspaceId");
+    // The record is of a workspace that is there.
+    if let Some(named) = workspace_id.as_deref() {
+        if !workspace_exists(&ctx, named).await {
+            return Ok(refuse_unknown_workspace(named));
+        }
+    }
 
     match engine
         .create(&model, &values, workspace_id.as_deref())
@@ -156,6 +174,12 @@ pub async fn orm_write(
     }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = query_string(&query, "workspaceId");
+    // The record is of a workspace that is there.
+    if let Some(named) = workspace_id.as_deref() {
+        if !workspace_exists(&ctx, named).await {
+            return Ok(refuse_unknown_workspace(named));
+        }
+    }
 
     match engine
         .write(&model, &id, &values, workspace_id.as_deref())
@@ -184,6 +208,12 @@ pub async fn orm_unlink(
     }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = query_string(&query, "workspaceId");
+    // The record is of a workspace that is there.
+    if let Some(named) = workspace_id.as_deref() {
+        if !workspace_exists(&ctx, named).await {
+            return Ok(refuse_unknown_workspace(named));
+        }
+    }
 
     match engine.unlink(&model, &id, workspace_id.as_deref()).await {
         Ok(true) => Ok(format::json(
@@ -240,6 +270,12 @@ pub async fn orm_action(
     }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = query_string(&query, "workspaceId");
+    // The record is of a workspace that is there.
+    if let Some(named) = workspace_id.as_deref() {
+        if !workspace_exists(&ctx, named).await {
+            return Ok(refuse_unknown_workspace(named));
+        }
+    }
 
     match crate::db::actions::run_declarative_action(
         &engine,

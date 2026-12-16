@@ -19,9 +19,49 @@ use crate::db::auth;
 use crate::db::entities::craft_users::Entity as CraftUsers;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
+use loco_rs::prelude::*;
 use sea_orm::entity::prelude::EntityTrait;
 use sea_orm::{ConnectionTrait, DatabaseConnection};
 use serde_json::json;
+
+/// Whether a workspace is one of this workspace.
+///
+/// The name of a workspace is only a name — a caller may write any name at
+/// all. So the name is checked against the workspaces that exist, and a name
+/// that is of no workspace is refused. Without that check a caller could
+/// put a record into a workspace of its own making — a workspace where
+/// nothing else reaches, so the record was written and nobody ever saw it.
+///
+/// The rule lives here, so every route of the core server holds to it.
+pub async fn workspace_exists(ctx: &AppContext, workspace_id: &str) -> bool {
+    let engine = crate::db::orm::OrmEngine::new(ctx.db.clone());
+    // The record is read by its own key — the way every other record is.
+    //
+    // It was searched for by a filter of "id" — but "id" is not a field the
+    // model declares, so the search was refused and every workspace was of
+    // no workspace. So the guard refused the workspaces that are there as
+    // well.
+    matches!(
+        engine.read("craft.workspace", workspace_id, None).await,
+        Ok(Some(_))
+    )
+}
+
+/// The refusal of a workspace that is of no workspace.
+#[must_use]
+pub fn refuse_unknown_workspace(workspace_id: &str) -> Response {
+    format::json(json!({
+        "error": format!("The workspace \"{workspace_id}\" is not one of this workspace."),
+        "code": "WORKSPACE_FORBIDDEN",
+    }))
+    .unwrap_or_else(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(json!({ "error": "The refusal could not be written." })),
+        )
+            .into_response()
+    })
+}
 
 /// What the gate decided about the caller.
 #[derive(Debug, Clone)]
