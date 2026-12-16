@@ -365,6 +365,12 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
 
   async saveOtelSpans(spans: OtelSpanRecord[]): Promise<void> {
     for (const s of spans) {
+      // The key of a span is the span and the trace of it.
+      //
+      // The span alone was the key — and a span is only unique inside
+      // its trace. So two spans of two traces that happened to carry the
+      // same identifier took each other's place, and one of them was
+      // gone without a word.
       await this.d1
         .prepare(
           `INSERT OR REPLACE INTO otel_spans
