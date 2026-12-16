@@ -626,7 +626,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   });
 
   /* === WORKSPACE, WORK ITEM, NEXUS & NOTIFICATION FACADES === */
-  fastify.get('/api/workspaces', (_request, reply) => {
+  fastify.get('/api/workspaces', (request, reply) => {
+    // The workspaces are the state of the workspace.
+    if (!enforceReadAuth(request, reply)) return;
     return reply.send({ workspaces: db.listWorkspaces() });
   });
 
@@ -639,6 +641,8 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
     // bring a workspace of its own making into being, and every record
     // of it would be a record of a workspace that nothing else reaches.
     if (refuseUnknownWorkspace(db, params.id, reply)) return;
+    // And they are the state of the workspace.
+    if (!enforceReadAuth(request, reply)) return;
     return reply.send({ settings: db.getWorkspaceSettings(params.id) });
   });
 

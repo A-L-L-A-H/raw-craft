@@ -203,7 +203,13 @@ test('Zod Gate 3: Live Fastify GET responses validate 100% against TypeScript Zo
         auth: true,
       },
       { routeKey: 'GET /api/control-plane/edge/status', url: '/api/control-plane/edge/status' },
-      { routeKey: 'GET /api/sync/pull', url: '/api/sync/pull?workspaceId=ws-studio-zero' },
+      {
+        routeKey: 'GET /api/sync/pull',
+        // The changes are the state of the workspace, so the route asks
+        // the caller who it is.
+        url: '/api/sync/pull?workspaceId=ws-studio-zero',
+        auth: true,
+      },
       {
         routeKey: 'GET /api/compute/status',
         // The status carries the head of the chain of the audit, so the
@@ -265,7 +271,10 @@ test('Zod Gate 3: Live Fastify GET responses validate 100% against TypeScript Zo
       },
       {
         routeKey: 'GET /api/control-plane/cartridges/export',
+        // The pack carries the skills and the servers the agent talks to,
+        // so the route asks the caller who it is.
         url: '/api/control-plane/cartridges/export',
+        auth: true,
       },
       {
         routeKey: 'GET /api/control-plane/policy',
