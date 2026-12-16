@@ -18,6 +18,43 @@ export const WASM_CAPABILITY_ORM_WRITE = 1 << 2;
 export const WASM_CAPABILITY_EVENT_EMIT = 1 << 3;
 export const WASM_CAPABILITY_IDENTITY = 1 << 4;
 
+/**
+ * Whether a module that was given these capabilities may make this call.
+ *
+ * Opcode bands:
+ *   1xx = UI/telemetry ping
+ *   2xx = ORM read
+ *   3xx = ORM write
+ *   4xx = EventBus emit
+ *   5xx = Identity / Auth verify
+ *
+ * Every band is checked against a capability. An opcode outside the
+ * known bands is refused rather than allowed, so a module cannot reach a
+ * syscall it was never granted.
+ *
+ * The rule lives here so the host and the thread that makes the call of
+ * a module hold to the same one — the host used to have its own copy,
+ * and the thread had none at all.
+ */
+export function isWasmOpcodePermitted(opcode: number, capabilities: number): boolean {
+  if (opcode >= 100 && opcode < 200) {
+    return (capabilities & WASM_CAPABILITY_UI_RENDER) !== 0;
+  }
+  if (opcode >= 200 && opcode < 300) {
+    return (capabilities & WASM_CAPABILITY_ORM_READ) !== 0;
+  }
+  if (opcode >= 300 && opcode < 400) {
+    return (capabilities & WASM_CAPABILITY_ORM_WRITE) !== 0;
+  }
+  if (opcode >= 400 && opcode < 500) {
+    return (capabilities & WASM_CAPABILITY_EVENT_EMIT) !== 0;
+  }
+  if (opcode >= 500 && opcode < 600) {
+    return (capabilities & WASM_CAPABILITY_IDENTITY) !== 0;
+  }
+  return false;
+}
+
 export interface CraftWasmViewMetric {
   label: string;
   value: string;
