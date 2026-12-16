@@ -920,6 +920,16 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
   });
 
   fastify.get('/api/control-plane/cartridges/export', (req, reply) => {
+    // The pack carries the skills and the servers the agent talks to.
+    //
+    // The route asked nobody — so the pack was handed to anybody who
+    // could reach the server, while the routes of the skills and of the
+    // servers ask who the caller is.
+    if (!resolveCaller(req)) {
+      return reply
+        .code(401)
+        .send({ error: 'Authentication required to export the cartridges.' });
+    }
     const name = queryStr(req, 'name');
     const pack = codingAgent.store.exportCartridgePack(name);
     return reply.send(pack);

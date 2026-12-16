@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildOpenApi31Document, getContractParitySummary } from '@craft/contracts';
 import { defaultComputeBridge } from '@craft/compute-bridge';
 import type { CraftDatabase } from '../db.ts';
+import { createRequestRbacHelpers } from '../plugins/pluginHost.ts';
 import { craftEventBus } from '../realtime/eventBus.ts';
 import { probeGoControlPlane } from './controlPlaneProxy.ts';
 
@@ -108,6 +109,8 @@ export async function registerDataPlaneRoutes(
   fastify: FastifyInstance,
   db: CraftDatabase
 ): Promise<void> {
+  const { enforceReadAuth } = createRequestRbacHelpers(db);
+
   fastify.get('/api/data-plane/health', async () => {
     const health = db.getHealth();
     return {
@@ -206,6 +209,11 @@ export async function registerDataPlaneRoutes(
       });
     }
 
+    // The bootstrap carries the state of the workspace — the work items,
+    // the notifications and the events of it — so a caller that names no
+    // one is nobody.
+    if (!enforceReadAuth(request, reply)) return;
+
     return {
       workspaceId,
       health: db.getHealth(),
@@ -224,6 +232,12 @@ export async function registerDataPlaneRoutes(
 
   // Live SSE EventBus for real-time ORM, WorkItem, Notification, and Sync invalidation deltas
   fastify.get('/api/events/stream', async (request, reply) => {
+    // The stream carries the events of the workspace.
+    //
+    // The route asked nobody — so anybody who could reach the server
+    // listened to it, and was told what happened in the workspace and in
+    // the worlds of it.
+    if (!enforceReadAuth(request, reply)) return;
     const query = (request.query ?? {}) as { workspaceId?: string };
     const workspaceFilter =
       typeof query.workspaceId === 'string' && query.workspaceId.trim()
