@@ -146,7 +146,13 @@ export class CraftOrmEngine {
 
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
     const orderCol = model.orderBy ? assertSafeIdentifier(model.orderBy, 'column') : 'created_at';
-    const limitVal = Math.min(Math.max(opts.limit ?? 200, 1), 500);
+    // The limit is a number.
+    //
+    // A number that is not a number used to pass the clamp — because
+    // the clamp of a number that is not a number is a number that is not
+    // a number — and it reached the database as the bound of the query.
+    const asked = Number(opts.limit);
+    const limitVal = Number.isFinite(asked) ? Math.min(Math.max(asked, 1), 500) : 200;
     params.push(limitVal);
 
     const rows = this.db

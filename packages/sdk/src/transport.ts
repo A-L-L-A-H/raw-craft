@@ -327,7 +327,18 @@ export class CraftTransport {
           if (line.startsWith('data:')) dataStr += line.slice(5).trim();
         }
         if (!dataStr) continue;
-        const parsed = JSON.parse(dataStr) as Record<string, unknown>;
+        // The frame is read with a guard.
+        //
+        // It used to be parsed without one — so a frame that was not
+        // JSON — a heartbeat, a comment, a frame of another kind — threw
+        // and the stream ended with the failure, and the text that had
+        // already come was lost with it.
+        let parsed: Record<string, unknown>;
+        try {
+          parsed = JSON.parse(dataStr) as Record<string, unknown>;
+        } catch {
+          continue;
+        }
         handlers.onEvent?.(eventName, parsed);
         if (eventName === 'error') {
           throw new CraftApiError({
