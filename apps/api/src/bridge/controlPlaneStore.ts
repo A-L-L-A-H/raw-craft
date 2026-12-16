@@ -859,70 +859,96 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       let outcome: 'applied' | 'ignored_stale' | 'conflict_review' | 'rejected' =
         decision.outcome;
       let reason: string | undefined = decision.reason;
-      if (decision.outcome === 'applied') {
-        const written = this.applyMutationToRecords(mut, serverHlc, nextRev);
-        if (written !== true) {
-          outcome = 'rejected';
-          reason = `the record was not written: ${written}`;
+
+      // The record and the log are written together.
+      //
+      // They used to be written one after the other — so a process that
+      // died between them left the record written and the log unwritten.
+      // And the pull only reads the log — so the change was never
+      // delivered to the other devices of the workspace, and it never
+      // would be.
+      //
+      // The transaction is of one mutation — so a mutation that cannot be
+      // written does not undo the ones that were.
+      this.db.exec('BEGIN IMMEDIATE');
+      try {
+        if (decision.outcome === 'applied') {
+          const written = this.applyMutationToRecords(mut, serverHlc, nextRev);
+          if (written !== true) {
+            outcome = 'rejected';
+            reason = `the record was not written: ${written}`;
+          }
         }
-      }
 
-      // The change is given the next number of the sequence of the server.
-      //
-      // The number is what the cursor of a pull is made of, so a change is
-      // never behind a cursor that was given before it — the clock of a
-      // client that was offline can be older than the one the cursor
-      // holds.
-      const seq = this.nextSequence();
+        // The change is given the next number of the sequence of the server.
+        //
+        // The number is what the cursor of a pull is made of, so a change is
+        // never behind a cursor that was given before it — the clock of a
+        // client that was offline can be older than the one the cursor
+        // holds.
+        const seq = this.nextSequence();
 
-      // The log is written again when the mutation is applied.
-      //
-      // It used to be written only when there was no row for the
-      // mutation — so a mutation that was refused and then fixed kept the
-      // row of the refusal. And the pull only reads the rows that were
-      // applied — so the change was written on the server and was never
-      // delivered to the other devices.
-      this.db
-        .prepare(
-          `INSERT INTO local_first_sync_log
-           (mutation_id, workspace_id, model, record_id, op, values_json, hlc, rev, device_id, outcome, created_at, seq)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(workspace_id, mutation_id) DO UPDATE SET
-             outcome = excluded.outcome,
-             rev = excluded.rev,
-             hlc = excluded.hlc,
-             seq = excluded.seq,
-             values_json = excluded.values_json,
-             created_at = excluded.created_at`
-        )
-        .run(
-          mut.mutationId || `mut_${crypto.randomUUID()}`,
-          mut.workspaceId,
-          mut.model,
-          mut.recordId,
-          mut.op,
-          JSON.stringify(mut.values ?? {}),
-          // The log keeps the client clock, because that is the value the
-          // next mutation is compared against. The server clock is recorded
-          // on the record itself.
-          outcome === 'applied' ? mut.hlc : existing?.hlc ?? mut.hlc,
-          nextRev,
-          mut.deviceId,
+        // The log is written again when the mutation is applied.
+        //
+        // It used to be written only when there was no row for the
+        // mutation — so a mutation that was refused and then fixed kept the
+        // row of the refusal. And the pull only reads the rows that were
+        // applied — so the change was written on the server and was never
+        // delivered to the other devices.
+        this.db
+          .prepare(
+            `INSERT INTO local_first_sync_log
+             (mutation_id, workspace_id, model, record_id, op, values_json, hlc, rev, device_id, outcome, created_at, seq)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(workspace_id, mutation_id) DO UPDATE SET
+               outcome = excluded.outcome,
+               rev = excluded.rev,
+               hlc = excluded.hlc,
+               seq = excluded.seq,
+               values_json = excluded.values_json,
+               created_at = excluded.created_at`
+          )
+          .run(
+            mut.mutationId || `mut_${crypto.randomUUID()}`,
+            mut.workspaceId,
+            mut.model,
+            mut.recordId,
+            mut.op,
+            JSON.stringify(mut.values ?? {}),
+            // The log keeps the client clock, because that is the value the
+            // next mutation is compared against. The server clock is recorded
+            // on the record itself.
+            outcome === 'applied' ? mut.hlc : existing?.hlc ?? mut.hlc,
+            nextRev,
+            mut.deviceId,
+            outcome,
+            new Date().toISOString(),
+            seq
+          );
+
+        this.db.exec('COMMIT');
+
+        results.push({
+          mutationId: mut.mutationId,
           outcome,
-          new Date().toISOString(),
-          seq
-        );
-
-      results.push({
-        mutationId: mut.mutationId,
-        outcome,
-        serverHlc,
-        // The revision that won, which is the one the conflict was decided
-        // against. The client reads this field, and it used to be absent,
-        // so every conflict was recorded without a winner.
-        winningHlc: decision.winningHlc,
-        reason,
-      });
+          serverHlc,
+          // The revision that won, which is the one the conflict was decided
+          // against. The client reads this field, and it used to be absent,
+          // so every conflict was recorded without a winner.
+          winningHlc: decision.winningHlc,
+          reason,
+        });
+      } catch (err) {
+        // The change was not written, so it is not logged either.
+        this.db.exec('ROLLBACK');
+        results.push({
+          mutationId: mut.mutationId,
+          outcome: 'rejected',
+          serverHlc,
+          winningHlc: decision.winningHlc,
+          reason: `the change was not written: ${err instanceof Error ? err.message : String(err)}`,
+        });
+      }
     }
 
     // The cursor of the answer is the number of the last change the
