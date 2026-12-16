@@ -155,3 +155,75 @@ func WebhookReplaySkewSeconds() int {
 	}
 	return contract.Webhooks.MaxReplaySkewSeconds
 }
+
+// addonsContract is the part of the add-ons contract that holds the
+// workspaces.
+//
+// The workspaces are the records of the model "craft.workspace", and
+// they are the only place a list of them is written down.
+type addonsContract struct {
+	Addons []struct {
+		Seeds []struct {
+			Model   string `json:"model"`
+			Records []struct {
+				ID string `json:"id"`
+			} `json:"records"`
+		} `json:"seeds"`
+	} `json:"addons"`
+}
+
+// KnownWorkspaceIDs reports the workspaces that exist.
+//
+// The name of a workspace is only a name — a caller may write any name at
+// all. So the name has to be checked against the workspaces that exist,
+// and a name that is of no workspace is refused. Without that check a
+// caller could put a record into a workspace of its own making — a
+// workspace where nothing else reaches, so the record was written and
+// nobody ever saw it.
+func KnownWorkspaceIDs() []string {
+	raw, err := embeddedBundle.ReadFile("bundle/addons.json")
+	if err != nil {
+		return nil
+	}
+	var out addonsContract
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil
+	}
+	seen := make(map[string]bool)
+	ids := make([]string, 0, 4)
+	for _, addon := range out.Addons {
+		for _, seed := range addon.Seeds {
+			if seed.Model != "craft.workspace" {
+				continue
+			}
+			for _, record := range seed.Records {
+				id := strings.TrimSpace(record.ID)
+				if id == "" || seen[id] {
+					continue
+				}
+				seen[id] = true
+				ids = append(ids, id)
+			}
+		}
+	}
+	sort.Strings(ids)
+	return ids
+}
+
+// WorkspaceKnown reports whether a workspace is one of this workspace.
+//
+// The list is read from the contract, so the control plane and the data
+// plane hold to the same list — the data plane reads the workspaces of
+// its database, and the contract is what that database was seeded from.
+func WorkspaceKnown(workspaceID string) bool {
+	trimmed := strings.TrimSpace(workspaceID)
+	if trimmed == "" {
+		return false
+	}
+	for _, id := range KnownWorkspaceIDs() {
+		if id == trimmed {
+			return true
+		}
+	}
+	return false
+}

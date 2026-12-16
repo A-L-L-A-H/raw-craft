@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -370,6 +371,19 @@ func (s *Server) registerRoutes() {
 		if req.WorkspaceID == "" {
 			req.WorkspaceID = "ws-studio-zero"
 		}
+		// The webhook is of one workspace.
+		//
+		// The name of the workspace was taken as it was — so a caller
+		// could register a webhook in a workspace of its own making, and
+		// the deliveries of that workspace would be a secret nobody had
+		// to keep.
+		if !contracts.WorkspaceKnown(req.WorkspaceID) {
+			writeJSON(w, http.StatusForbidden, map[string]string{
+				"error": fmt.Sprintf("The workspace %q is not one of this workspace.", req.WorkspaceID),
+				"code":  "WORKSPACE_FORBIDDEN",
+			})
+			return
+		}
 		ep, secret, err := s.webhooks.Register(req.WorkspaceID, req.URL, req.Events)
 		if err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
@@ -410,6 +424,19 @@ func (s *Server) registerRoutes() {
 		}
 		if req.WorkspaceID == "" {
 			req.WorkspaceID = "ws-studio-zero"
+		}
+		// The deliveries are of one workspace.
+		//
+		// The name of the workspace was taken as it was — so a caller
+		// could send the deliveries of a workspace of its own making, and
+		// the deliveries of that workspace would be a secret nobody had
+		// to keep.
+		if !contracts.WorkspaceKnown(req.WorkspaceID) {
+			writeJSON(w, http.StatusForbidden, map[string]string{
+				"error": fmt.Sprintf("The workspace %q is not one of this workspace.", req.WorkspaceID),
+				"code":  "WORKSPACE_FORBIDDEN",
+			})
+			return
 		}
 		deliveries, sig, ts := s.webhooks.Dispatch(req.WorkspaceID, req.EventType, req.Payload)
 		writeJSON(w, http.StatusAccepted, map[string]any{"deliveries": deliveries, "signatureHeader": sig, "timestamp": ts})

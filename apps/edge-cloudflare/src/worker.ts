@@ -21,7 +21,7 @@ import {
   type D1DatabaseLike,
   type KvNamespaceLike,
 } from './d1Store.ts';
-import { CONTROL_PLANE_CONTRACT } from '@craft/contracts';
+import { CONTROL_PLANE_CONTRACT, isKnownWorkspaceId } from '@craft/contracts';
 
 export interface CloudflareEnv {
   OIDC_ISSUER?: string;
@@ -489,6 +489,23 @@ export default {
           url: string;
           events?: string[];
         };
+        // The webhook is of one workspace.
+        //
+        // The name of the workspace was taken as it was — so a caller
+        // could register a webhook in a workspace of its own making, and
+        // the deliveries of that workspace would be a secret nobody had
+        // to keep.
+        const namedWorkspace = typeof body.workspaceId === 'string' ? body.workspaceId.trim() : '';
+        if (!isKnownWorkspaceId(namedWorkspace)) {
+          return json(
+            {
+              error: 'forbidden',
+              message: `The workspace "${namedWorkspace}" is not one of this workspace.`,
+              code: 'WORKSPACE_FORBIDDEN',
+            },
+            403
+          );
+        }
         if (!d1Store) {
           return json(
             engine.registerWebhookEndpoint({
@@ -552,6 +569,21 @@ export default {
           eventType: string;
           payload?: Record<string, unknown>;
         };
+        // The deliveries are of one workspace.
+        //
+        // The name of the workspace was taken as it was — so a caller
+        // could send the deliveries of a workspace of its own making.
+        const namedWorkspace = typeof body.workspaceId === 'string' ? body.workspaceId.trim() : '';
+        if (!isKnownWorkspaceId(namedWorkspace)) {
+          return json(
+            {
+              error: 'forbidden',
+              message: `The workspace "${namedWorkspace}" is not one of this workspace.`,
+              code: 'WORKSPACE_FORBIDDEN',
+            },
+            403
+          );
+        }
         if (!d1Store) {
           return json(
             await engine.dispatchSignedWebhook({
