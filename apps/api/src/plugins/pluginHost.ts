@@ -35,6 +35,14 @@ export interface CraftPluginServerContext {
    * gate is handed to every plugin rather than left to each one to find.
    */
   enforceMutationAuth: MutationAuthEnforcer;
+  /**
+   * The gate a route that reads the state of the workspace has to pass.
+   *
+   * The state of the workspace is the state of the workspace — so a
+   * caller that names no one is nobody, and a route that reads it asks
+   * who the caller is.
+   */
+  enforceReadAuth: MutationAuthEnforcer;
   subscribeEvent: (
     eventTypes: readonly CraftRealtimeEventType[] | '*',
     listener: (event: CraftRealtimeEvent) => void
@@ -234,6 +242,7 @@ export class CraftServerPluginHost {
         resolveRequestRole: this.rbac.resolveRequestRole,
         enforceWorldRbac: this.rbac.enforceWorldRbac,
         enforceMutationAuth: this.rbac.enforceMutationAuth,
+        enforceReadAuth: this.rbac.enforceReadAuth,
       });
     }
     return this;
@@ -280,6 +289,7 @@ export class CraftServerPluginHost {
       resolveRequestRole: this.rbac.resolveRequestRole,
       enforceWorldRbac: this.rbac.enforceWorldRbac,
       enforceMutationAuth: this.rbac.enforceMutationAuth,
+      enforceReadAuth: this.rbac.enforceReadAuth,
       subscribeEvent,
     });
 

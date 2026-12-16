@@ -6,7 +6,7 @@ let lastEventAt: string | null = null;
 export const observatoryServerPlugin: CraftServerPlugin = {
   id: 'plugin.observatory',
   addonId: 'addon.observatory',
-  registerRoutes: ({ fastify, db, kernel }) => {
+  registerRoutes: ({ fastify, db, kernel, enforceReadAuth }) => {
     if (!fastify.hasRoute({ method: 'GET', url: '/api/plugins/observatory/summary' })) {
       fastify.get('/api/plugins/observatory/summary', (request, reply) => {
         if (!kernel.hasAddon('addon.observatory')) {
@@ -15,6 +15,9 @@ export const observatoryServerPlugin: CraftServerPlugin = {
             code: 'PLUGIN_NOT_INSTALLED',
           });
         }
+        // The summary is the state of the workspace — so a caller that
+        // names no one is nobody, and the route asks who the caller is.
+        if (!enforceReadAuth(request, reply)) return;
         const query = (request.query ?? {}) as { workspaceId?: unknown };
         const workspaceId =
           typeof query.workspaceId === 'string' && query.workspaceId.trim()
