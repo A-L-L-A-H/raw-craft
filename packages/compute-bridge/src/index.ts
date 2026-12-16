@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isPrivateOrMetadataHost } from '@craft/kernel';
 import {
   API_ROUTES_CONTRACT,
   RBAC_CONTRACT,
@@ -175,63 +176,9 @@ export function validateSafeRustEngineUrl(
     };
   }
 
-  // An IPv4 address that an IPv6 address maps.
-  //
-  // The address is written in hexadecimal, the way the URL keeps it.
-  const mappedIpv4 = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
-  const mappedIsLoopbackOrPrivate = mappedIpv4
-    ? (() => {
-        const high = Number.parseInt(mappedIpv4[1], 16);
-        const low = Number.parseInt(mappedIpv4[2], 16);
-        // The two halves of the address, as an IPv4 address.
-        const first = high >> 8;
-        const second = high & 0xff;
-        const third = low >> 8;
-        const fourth = low & 0xff;
-        return (
-          first === 127 ||
-          first === 10 ||
-          (first === 172 && second >= 16 && second <= 31) ||
-          (first === 192 && second === 168) ||
-          (first === 169 && second === 254) ||
-          first === 0
-        );
-      })()
-    : false;
-
-  // An IPv4 address written as a number.
-  //
-  // "2130706433" is 127.0.0.1 in base ten, "017700000001" is it in base
-  // eight, and "0x7f000001" is it in base sixteen. The parser of the
-  // address refused all of them, so they were taken for names — and a name
-  // was never resolved.
-  const numericHost = numericAddress(host);
-
-  if (
-    !isLocalDev &&
-    (host === '::1' ||
-      host === '0:0:0:0:0:0:0:1' ||
-      host.endsWith('.local') ||
-      host.endsWith('.internal') ||
-      /^10\./.test(host) ||
-      /^192\.168\./.test(host) ||
-      /^169\.254\./.test(host) ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-      /^0\./.test(host) ||
-      // An IPv6 unique-local address (fc00::/7).
-      /^f[cd][0-9a-f]{2}:/.test(host) ||
-      // An IPv6 link-local address (fe80::/10).
-      /^fe[89ab][0-9a-f]:/.test(host) ||
-      mappedIsLoopbackOrPrivate ||
-      // An IPv4 address written as a number.
-      (numericHost !== null &&
-        (numericHost.startsWith('127.') ||
-          numericHost.startsWith('10.') ||
-          numericHost.startsWith('192.168.') ||
-          numericHost.startsWith('169.254.') ||
-          numericHost.startsWith('0.') ||
-          /^172\.(1[6-9]|2\d|3[0-1])\./.test(numericHost))))
-  ) {
+  // The rules of the address are in one place, so every upstream of the
+  // workspace is held to the same ones.
+  if (!isLocalDev && isPrivateOrMetadataHost(host)) {
     return {
       ok: false,
       reason: `Blocked private or metadata host "${rawHost}" for the Rust compute sidecar.`,
@@ -252,34 +199,6 @@ export function validateSafeRustEngineUrl(
   }
 
   return { ok: true, baseUrl: parsed.toString().replace(/\/+$/, '') };
-}
-
-/**
- * An IPv4 address that was written as a number.
- *
- * "2130706433" is 127.0.0.1 in base ten, "017700000001" is it in base
- * eight, and "0x7f000001" is it in base sixteen. The parser of the
- * address refused all of them, so they were taken for names — and a name
- * was never resolved, so every one of them passed the rules.
- */
-function numericAddress(host: string): string | null {
-  if (!/^\d+$/.test(host)) {
-    // The hexadecimal form.
-    const hex = /^0x([0-9a-f]+)$/.exec(host);
-    if (!hex) return null;
-    return ipv4FromNumber(Number.parseInt(hex[1], 16));
-  }
-  // The decimal form, and the octal form when it has a leading zero.
-  const value = Number.parseInt(host, host.startsWith('0') && host.length > 1 ? 8 : 10);
-  if (!Number.isFinite(value) || value < 0 || value > 0xffffffff) return null;
-  return ipv4FromNumber(value);
-}
-
-/**
- * The four parts of an IPv4 address, from the number that holds it.
- */
-function ipv4FromNumber(value: number): string {
-  return [value >>> 24, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff].join('.');
 }
 
 /**

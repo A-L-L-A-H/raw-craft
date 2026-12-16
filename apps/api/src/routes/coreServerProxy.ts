@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { isPrivateOrMetadataHost } from '@craft/kernel';
 
 /**
  * Routes owned by the Rust Core Server (`apps/server`).
@@ -48,19 +49,22 @@ const WORKSPACE_SERVICE_HOSTS = ['core-server-rust', 'control-plane-go', 'server
     };
   }
 
-  if (
-    !isLocalDev &&
-    (host === '::1' ||
-      host === '[::1]' ||
-      host.endsWith('.local') ||
-      host.endsWith('.internal') ||
-      /^10\./.test(host) ||
-      /^192\.168\./.test(host) ||
-      /^169\.254\./.test(host) ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-      /^0\./.test(host) ||
-      /^fc|^fd|^fe80/i.test(host))
-  ) {
+  // The rules of the address are in one place, so every upstream of the
+  // workspace is held to the same ones.
+  if (!isLocalDev && isPrivateOrMetadataHost(host)) {
+    return {
+      ok: false,
+      reason: `Blocked private or metadata host "${host}" for the Rust core server.`,
+    };
+  }
+
+  // The loopback over https is not the machine of the developer.
+  //
+  // The address of the developer is served over http, and only there. So
+  // an address that says the loopback over https is refused — and the
+  // address written as a number is refused too, because the parser of the
+  // address turns it into the loopback.
+  if (isLocalDev && parsed.protocol !== 'http:' && !WORKSPACE_SERVICE_HOSTS.includes(host)) {
     return {
       ok: false,
       reason: `Blocked private or metadata host "${host}" for the Rust core server.`,

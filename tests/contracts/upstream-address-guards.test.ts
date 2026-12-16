@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { CraftComputeBridge, validateSafeRustEngineUrl } from '../../packages/compute-bridge/src/index.ts';
+import { validateSafeEdgeUpstreamUrl } from '../../apps/api/src/bridge/edgeSyncBridge.ts';
+import { validateSafeControlPlaneUrl } from '../../apps/api/src/routes/controlPlaneProxy.ts';
+import { validateSafeCoreServerUrl } from '../../apps/api/src/routes/coreServerProxy.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
@@ -96,12 +99,54 @@ test('Every upstream the workspace calls over the network is guarded', () => {
   for (const [variable, file] of guards) {
     const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
     assert.ok(
-      source.includes('169\\.254') || source.includes('169.254'),
-      `${file} refuses a metadata address for ${variable}`
-    );
-    assert.ok(
       /validateSafe|isSafe|assertSafe/.test(source),
       `${file} checks the address of ${variable} before it calls it`
     );
+    // The rules of the address are in one place.
+    //
+    // They were written out again in every one of those places, and the
+    // copies did not agree: some of them refused an address that an IPv6
+    // address maps, and some of them did not; some of them refused an
+    // address that is written as a number, and some of them did not. So
+    // the guard refused the thing it promised to refuse — in the shapes
+    // that were written in another shape.
+    assert.match(
+      source,
+      /isPrivateOrMetadataHost\(/,
+      `${file} holds to the rules of the address that are in one place`
+    );
+  }
+});
+
+/**
+ * Every upstream refuses the address of the machine, in every shape it
+ * is written in.
+ */
+test('Every upstream refuses the address of the machine in every shape', () => {
+  const guards: Array<[string, (url: string) => { ok: boolean }]> = [
+    ['the compute sidecar', validateSafeRustEngineUrl],
+    ['the Go control plane', validateSafeControlPlaneUrl],
+    ['the Rust core server', validateSafeCoreServerUrl],
+    ['the edge', validateSafeEdgeUpstreamUrl],
+  ];
+
+  for (const [name, guard] of guards) {
+    for (const url of [
+      'https://[::ffff:127.0.0.1]/',
+      'https://[fd00::1]/',
+      'https://[fe80::1]/',
+      'https://2130706433/',
+      'https://017700000001/',
+      'https://0x7f000001/',
+      'https://169.254.169.254/',
+      'https://10.0.0.1/',
+      'https://127.0.0.1/',
+    ]) {
+      assert.equal(
+        guard(url).ok,
+        false,
+        `${name} refuses ${url} — it is the address of the machine`
+      );
+    }
   }
 });
