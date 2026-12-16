@@ -1,5 +1,6 @@
 use crate::controllers::gate::{
-    refuse_unauthenticated, refuse_unknown_workspace, refuse_write, workspace_exists,
+    refuse_unauthenticated, refuse_unauthenticated_read, refuse_unknown_workspace, refuse_write,
+    workspace_exists,
 };
 use crate::db::orm::{OrmEngine, OrmRecord, OrmSearchOptions};
 use axum::extract::Query;
@@ -40,7 +41,14 @@ fn workspace_of(query: &HashMap<String, String>, body: Option<&Value>) -> String
 }
 
 /// The workspaces of the workspace.
-pub async fn workspaces_list(State(ctx): State<AppContext>) -> Result<Response> {
+pub async fn workspaces_list(
+    State(ctx): State<AppContext>,
+    headers: HeaderMap,
+) -> Result<Response> {
+    // The workspaces are the state of the workspace.
+    if let Some(refused) = refuse_unauthenticated_read(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     match engine
         .search("craft.workspace", &OrmSearchOptions::default())
@@ -58,6 +66,7 @@ pub async fn workspaces_list(State(ctx): State<AppContext>) -> Result<Response> 
 pub async fn settings_get(
     Path(id): Path<String>,
     State(ctx): State<AppContext>,
+    headers: HeaderMap,
 ) -> Result<Response> {
     // The settings are of a workspace that is there.
     //
@@ -68,6 +77,10 @@ pub async fn settings_get(
     // reaches.
     if !workspace_exists(&ctx, &id).await {
         return Ok(refuse_unknown_workspace(&id));
+    }
+    // And they are the state of the workspace.
+    if let Some(refused) = refuse_unauthenticated_read(&ctx.db, &headers).await {
+        return Ok(refused);
     }
     let engine = OrmEngine::new(ctx.db.clone());
     let options = OrmSearchOptions {
@@ -218,7 +231,12 @@ pub async fn settings_patch(
 pub async fn nexus_list(
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
 ) -> Result<Response> {
+    // The events are the state of the workspace.
+    if let Some(refused) = refuse_unauthenticated_read(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let workspace_id = workspace_of(&query, None);
     if !workspace_exists(&ctx, &workspace_id).await {
         return Ok(refuse_unknown_workspace(&workspace_id));
@@ -287,7 +305,12 @@ pub async fn nexus_emit(
 pub async fn work_items_list(
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
 ) -> Result<Response> {
+    // The items are the state of the workspace.
+    if let Some(refused) = refuse_unauthenticated_read(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let engine = OrmEngine::new(ctx.db.clone());
     let workspace_id = workspace_of(&query, None);
     if !workspace_exists(&ctx, &workspace_id).await {
@@ -595,7 +618,12 @@ pub async fn work_items_handoff(
 pub async fn notifications_list(
     State(ctx): State<AppContext>,
     Query(query): RequestQuery,
+    headers: HeaderMap,
 ) -> Result<Response> {
+    // The notifications are the state of the workspace.
+    if let Some(refused) = refuse_unauthenticated_read(&ctx.db, &headers).await {
+        return Ok(refused);
+    }
     let workspace_id = workspace_of(&query, None);
     if !workspace_exists(&ctx, &workspace_id).await {
         return Ok(refuse_unknown_workspace(&workspace_id));

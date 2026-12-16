@@ -222,6 +222,30 @@ pub fn refuse_unidentified() -> Response {
     )
 }
 
+/// The gate a route that reads the state of the workspace has to pass.
+///
+/// The state of the workspace is the state of the workspace — so a
+/// caller that names no one is nobody, and the route asks who the caller
+/// is.
+///
+/// It is the gate of a write in a different shape: a write may be made
+/// by the operator of one machine, while a read of the state of the
+/// workspace is read by a caller that has to say who it is — the way the
+/// Go control plane refuses it.
+pub async fn refuse_unauthenticated_read(
+    db: &DatabaseConnection,
+    headers: &HeaderMap,
+) -> Option<Response> {
+    if is_solo_local_now(db).await {
+        return None;
+    }
+
+    match resolve_caller(db, headers).await {
+        Some(_) => None,
+        None => Some(refuse_unidentified()),
+    }
+}
+
 /// The answer a route gives to a caller whose role may not do it.
 ///
 /// The data plane refuses with a 403 and the code `RBAC_FORBIDDEN`, so the
