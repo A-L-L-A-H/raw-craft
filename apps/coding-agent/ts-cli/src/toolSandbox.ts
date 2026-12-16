@@ -88,6 +88,106 @@ export function allowlistedCheckNames(): string[] {
 }
 
 /**
+ * The lines of the change, as the pairs of the lines that were removed
+ * and the lines that were added.
+ *
+ * The change was found by comparing the lines of the two texts by their
+ * place — so a line that was added in the middle moved every line after
+ * it, and every one of them was counted as changed. So a change of one
+ * line in the middle of a file of a hundred lines was counted as a
+ * change of a hundred lines — and the ceiling of the policy refused a
+ * change that was small.
+ *
+ * The change is found by the longest common subsequence now, so the lines
+ * that stayed where they were are the lines that stayed.
+ */
+interface DiffLine {
+  kind: ' ' | '-' | '+';
+  beforeLine?: string;
+  afterLine?: string;
+  beforeNumber?: number;
+  afterNumber?: number;
+}
+
+function diffLines(beforeLines: string[], afterLines: string[]): DiffLine[] {
+  // The lines of a text.
+  //
+  // An empty text has no lines — but a text that ends with a line break
+  // ends with an empty line, and that line is part of it.
+  const before = beforeLines.length === 1 && beforeLines[0] === '' ? [] : beforeLines;
+  const after = afterLines.length === 1 && afterLines[0] === '' ? [] : afterLines;
+
+  // The table of the longest common subsequence.
+  //
+  // It is held one row at a time — so the memory it takes is the width of
+  // the change and not the square of the file.
+  const beforeLen = before.length;
+  const afterLen = after.length;
+
+  // A change of a very large file is cut short — the ceiling of the
+  // policy refuses it anyway, and the table of every pair of lines of
+  // two very large files would be more memory than the machine has.
+  const MAX_CELLS = 4_000_000;
+  if (beforeLen * afterLen > MAX_CELLS) {
+    const out: DiffLine[] = [];
+    for (let i = 0; i < beforeLen; i += 1) {
+      out.push({ kind: '-', beforeLine: before[i], beforeNumber: i + 1 });
+    }
+    for (let i = 0; i < afterLen; i += 1) {
+      out.push({ kind: '+', afterLine: afterLines[i], afterNumber: i + 1 });
+    }
+    return out;
+  }
+
+  // The length of the longest common subsequence that ends at each pair.
+  const lengths: Uint32Array[] = [];
+  for (let i = 0; i <= beforeLen; i += 1) {
+    lengths.push(new Uint32Array(afterLen + 1));
+  }
+  for (let i = beforeLen - 1; i >= 0; i -= 1) {
+    for (let j = afterLen - 1; j >= 0; j -= 1) {
+      lengths[i][j] =
+        before[i] === after[j]
+          ? lengths[i + 1][j + 1] + 1
+          : Math.max(lengths[i + 1][j], lengths[i][j + 1]);
+    }
+  }
+
+  // The change itself, read back from the table.
+  const out: DiffLine[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < beforeLen && j < afterLen) {
+    if (before[i] === after[j]) {
+      out.push({
+        kind: ' ',
+        beforeLine: before[i],
+        afterLine: after[j],
+        beforeNumber: i + 1,
+        afterNumber: j + 1,
+      });
+      i += 1;
+      j += 1;
+    } else if (lengths[i + 1][j] >= lengths[i][j + 1]) {
+      out.push({ kind: '-', beforeLine: before[i], beforeNumber: i + 1 });
+      i += 1;
+    } else {
+      out.push({ kind: '+', afterLine: after[j], afterNumber: j + 1 });
+      j += 1;
+    }
+  }
+  while (i < beforeLen) {
+    out.push({ kind: '-', beforeLine: before[i], beforeNumber: i + 1 });
+    i += 1;
+  }
+  while (j < afterLen) {
+    out.push({ kind: '+', afterLine: after[j], afterNumber: j + 1 });
+    j += 1;
+  }
+  return out;
+}
+
+/**
  * How many lines the change really touches.
  *
  * The preview of the change is cut short — a preview of five thousand
@@ -96,45 +196,35 @@ export function allowlistedCheckNames(): string[] {
  * past eighty, and the ceiling of the policy could never be reached.
  */
 export function countChangedLines(before: string, after: string): number {
-  const beforeLines = before.split('\n');
-  const afterLines = after.split('\n');
-  const maxLen = Math.max(beforeLines.length, afterLines.length);
+  const lines = diffLines(before.split('\n'), after.split('\n'));
   let changed = 0;
-  for (let i = 0; i < maxLen; i += 1) {
-    const b = beforeLines[i];
-    const a = afterLines[i];
-    if (b === a) continue;
-    if (b !== undefined) changed += 1;
-    if (a !== undefined) changed += 1;
+  for (const line of lines) {
+    if (line.kind === '-') changed += 1;
+    else if (line.kind === '+') changed += 1;
   }
   return changed;
 }
 
 export function buildUnifiedDiff(filePath: string, before: string, after: string): string {
-  const beforeLines = before.split('\n');
-  const afterLines = after.split('\n');
   const out: string[] = [`--- a/${filePath}`, `+++ b/${filePath}`];
 
-  const maxLen = Math.max(beforeLines.length, afterLines.length);
-  let diffLines = 0;
-  for (let i = 0; i < maxLen; i += 1) {
-    const b = beforeLines[i];
-    const a = afterLines[i];
-    if (b === a) continue;
-    if (b !== undefined) {
-      out.push(`-${String(i + 1).padStart(4, ' ')} | ${b}`);
-      diffLines += 1;
+  const lines = diffLines(before.split('\n'), after.split('\n'));
+  let changed = 0;
+  for (const line of lines) {
+    if (line.kind === ' ') continue;
+    if (line.kind === '-') {
+      out.push(`-${String(line.beforeNumber ?? 0).padStart(4, ' ')} | ${line.beforeLine ?? ''}`);
+      changed += 1;
+    } else {
+      out.push(`+${String(line.afterNumber ?? 0).padStart(4, ' ')} | ${line.afterLine ?? ''}`);
+      changed += 1;
     }
-    if (a !== undefined) {
-      out.push(`+${String(i + 1).padStart(4, ' ')} | ${a}`);
-      diffLines += 1;
-    }
-    if (diffLines >= 80) {
+    if (changed >= 80) {
       out.push('... (diff truncated at 80 changed lines)');
       break;
     }
   }
-  if (diffLines === 0) {
+  if (changed === 0) {
     out.push('(no textual change)');
   }
   return out.join('\n');
