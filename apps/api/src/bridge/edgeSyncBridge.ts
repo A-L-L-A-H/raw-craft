@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isPrivateOrMetadataHost } from '@craft/kernel';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
@@ -130,6 +131,19 @@ export function validateSafeEdgeUpstreamUrl(rawUrl: string): {
     };
   }
 
+  // The loopback over https is not the machine of the developer.
+  //
+  // The address of the developer is served over http, and only there.
+  // So an address that says the loopback over https is refused — and the
+  // address written as a number is refused too, because the parser of the
+  // address turns it into the loopback.
+  if (isLocalDev && parsed.protocol !== 'http:') {
+    return {
+      ok: false,
+      reason: `Blocked private or metadata host "${rawHost}" for Edge sync.`,
+    };
+  }
+
   // An IPv4 address that an IPv6 address maps.
   //
   // The address is written in hexadecimal, the way the URL keeps it.
@@ -161,31 +175,9 @@ export function validateSafeEdgeUpstreamUrl(rawUrl: string): {
   // were taken for names — and a name was never resolved.
   const numericHost = numericAddress(host);
 
-  if (
-    !isLocalDev &&
-    (host === '::1' ||
-      host === '0:0:0:0:0:0:0:1' ||
-      host.endsWith('.local') ||
-      host.endsWith('.internal') ||
-      /^10\./.test(host) ||
-      /^192\.168\./.test(host) ||
-      /^169\.254\./.test(host) ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-      /^0\./.test(host) ||
-      // An IPv6 unique-local address (fc00::/7).
-      /^f[cd][0-9a-f]{2}:/.test(host) ||
-      // An IPv6 link-local address (fe80::/10).
-      /^fe[89ab][0-9a-f]:/.test(host) ||
-      mappedIsLoopbackOrPrivate ||
-      // An IPv4 address written as a number.
-      (numericHost !== null &&
-        (numericHost.startsWith('127.') ||
-          numericHost.startsWith('10.') ||
-          numericHost.startsWith('192.168.') ||
-          numericHost.startsWith('169.254.') ||
-          numericHost.startsWith('0.') ||
-          /^172\.(1[6-9]|2\d|3[0-1])\./.test(numericHost))))
-  ) {
+  // The rules of the address are in one place, so every upstream of the
+  // workspace is held to the same ones.
+  if (!isLocalDev && isPrivateOrMetadataHost(host)) {
     return { ok: false, reason: `Blocked private or metadata host "${rawHost}" for Edge sync.` };
   }
 

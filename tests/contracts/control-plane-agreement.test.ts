@@ -58,18 +58,27 @@ test('The body of a webhook is the same on both planes', () => {
   const source = fs.readFileSync(GO_WEBHOOK, 'utf8');
 
   // The envelope, the way the edge worker writes it.
+  //
+  // It is a struct and not a map — because the order of the fields of a
+  // map is the order of their names, so the body of the delivery was
+  // written in the alphabetical order while the edge worker writes it in
+  // the order the fields are named. The two planes delivered the same
+  // event with different bytes, and the signature each made over its own
+  // bytes was different — so a subscriber that checked the signature of
+  // one plane refused the delivery of the other.
+  const envelope = source.slice(
+    source.indexOf('type dispatchEnvelope struct'),
+    source.indexOf('type dispatchEnvelope struct') + 500
+  );
+  assert.match(envelope, /json:"eventType"/, 'the body names the event');
+  assert.match(envelope, /json:"workspaceId"/, 'the body names the workspace');
+  assert.match(envelope, /json:"timestamp"/, 'the body carries the time');
+  assert.match(envelope, /json:"data"/, 'the body carries the payload');
   assert.match(
     source,
-    /"eventType":\s*eventType/,
-    'the body names the event'
+    /json\.Marshal\(dispatchEnvelope\{/,
+    'and it is the struct that is written'
   );
-  assert.match(
-    source,
-    /"workspaceId":\s*workspaceID/,
-    'the body names the workspace'
-  );
-  assert.match(source, /"timestamp":\s*ts/, 'the body carries the time');
-  assert.match(source, /"data":\s*payload/, 'the body carries the payload');
 });
 
 test('A signature that is not good is refused the same way', () => {

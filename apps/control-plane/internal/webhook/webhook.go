@@ -34,8 +34,13 @@ type Endpoint struct {
 }
 
 type Delivery struct {
-	ID             string `json:"id"`
-	EndpointID     string `json:"endpointId,omitempty"`
+	ID         string `json:"id"`
+	EndpointID string `json:"endpointId,omitempty"`
+	// WorkspaceID is the workspace the delivery belongs to.
+	//
+	// It was not carried, so the deliveries of every workspace were
+	// returned to any caller — with the whole body of each of them.
+	WorkspaceID    string `json:"workspaceId,omitempty"`
 	Direction      string `json:"direction"`
 	Source         string `json:"source"`
 	EventType      string `json:"eventType"`
@@ -280,12 +285,19 @@ func (h *Hub) Register(workspaceID, targetURL string, events []string) (Endpoint
 	return ep, secret, nil
 }
 
+// ListEndpoints returns the endpoints of one workspace.
+//
+// An empty name names no workspace, so it names no endpoint — the list
+// used to be of every workspace when the name was left out.
 func (h *Hub) ListEndpoints(workspaceID string) []Endpoint {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
+	if workspaceID == "" {
+		return []Endpoint{}
+	}
 	out := make([]Endpoint, 0, len(h.endpoints))
 	for _, ep := range h.endpoints {
-		if workspaceID == "" || ep.WorkspaceID == workspaceID {
+		if ep.WorkspaceID == workspaceID {
 			out = append(out, ep)
 		}
 	}
@@ -459,6 +471,17 @@ func backoffFor(attempt int) time.Duration {
 	return wait
 }
 
+// dispatchEnvelope is the body of a delivery.
+//
+// The fields are in the order the edge worker writes them, so the two
+// planes deliver the same bytes for the same event.
+type dispatchEnvelope struct {
+	EventType   string         `json:"eventType"`
+	WorkspaceID string         `json:"workspaceId"`
+	Timestamp   string         `json:"timestamp"`
+	Data        map[string]any `json:"data"`
+}
+
 func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([]Delivery, string, string) {
 	// The timestamp of a delivery is the number of seconds since the epoch,
 	// the way the edge worker writes it. It used to be a date and a time,
@@ -472,12 +495,28 @@ func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([
 	// It used to be the payload alone, so the two planes handed the
 	// subscriber two different bodies for the same event — and the fields
 	// of the event were only in one of them.
-	rawBytes, _ := json.Marshal(map[string]any{
-		"eventType":   eventType,
-		"workspaceId": workspaceID,
-		"timestamp":   ts,
-		"data":        payload,
+	//
+	// The envelope is a struct and not a map, because the order of the
+	// fields of a map is the order of their names — so the body of the
+	// delivery was written in the alphabetical order, and the edge worker
+	// writes it in the order the fields are named. The two planes
+	// delivered the same event with different bytes, and the signature
+	// each made over its own bytes was different — so a subscriber that
+	// checked the signature of one plane refused the delivery of the
+	// other.
+	rawBytes, err := json.Marshal(dispatchEnvelope{
+		EventType:   eventType,
+		WorkspaceID: workspaceID,
+		Timestamp:   ts,
+		Data:        payload,
 	})
+	if err != nil {
+		// A body that cannot be written is not delivered — a delivery of
+		// an empty body is signed over the empty body, so the subscriber
+		// refuses it, while the record of it says that the signature was
+		// good.
+		return nil, "", ts
+	}
 	rawBody := string(rawBytes)
 
 	h.mu.RLock()
@@ -507,6 +546,7 @@ func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([
 		d := Delivery{
 			ID:             "del_" + randomHex(8),
 			EndpointID:     ep.ID,
+			WorkspaceID:    ep.WorkspaceID,
 			Direction:      "outbound",
 			Source:         ep.URL,
 			EventType:      eventType,
@@ -535,7 +575,14 @@ func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([
 	return created, "", ts
 }
 
-func (h *Hub) ReceiveInbound(source, eventType, timestamp, sigHeader, rawBody string) (Delivery, error) {
+// ReceiveInbound receives a webhook that comes in, for one workspace.
+//
+// The delivery belongs to a workspace — so the list of the deliveries of
+// one workspace does not carry the deliveries of another.
+func (h *Hub) ReceiveInbound(workspaceID, source, eventType, timestamp, sigHeader, rawBody string) (Delivery, error) {
+	if strings.TrimSpace(workspaceID) == "" {
+		workspaceID = "ws-studio-zero"
+	}
 	valid := VerifySignature(h.masterSecret, timestamp, rawBody, sigHeader)
 	status := 200
 	if !valid {
@@ -543,6 +590,7 @@ func (h *Hub) ReceiveInbound(source, eventType, timestamp, sigHeader, rawBody st
 	}
 	d := Delivery{
 		ID:             "del_" + randomHex(8),
+		WorkspaceID:    workspaceID,
 		Direction:      "inbound",
 		Source:         source,
 		EventType:      eventType,
@@ -568,13 +616,22 @@ func (h *Hub) ReceiveInbound(source, eventType, timestamp, sigHeader, rawBody st
 	return d, nil
 }
 
-func (h *Hub) ListDeliveries(limit int) []Delivery {
+// ListDeliveries returns the deliveries of one workspace.
+//
+// It used to return the deliveries of every workspace, so a caller of one
+// workspace read the whole body of the deliveries of the others.
+func (h *Hub) ListDeliveries(workspaceID string, limit int) []Delivery {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	if limit <= 0 || limit > len(h.deliveries) {
-		limit = len(h.deliveries)
+	out := make([]Delivery, 0, limit)
+	for _, delivery := range h.deliveries {
+		if workspaceID != "" && delivery.WorkspaceID != workspaceID {
+			continue
+		}
+		out = append(out, delivery)
+		if limit > 0 && len(out) >= limit {
+			break
+		}
 	}
-	out := make([]Delivery, limit)
-	copy(out, h.deliveries[:limit])
 	return out
 }

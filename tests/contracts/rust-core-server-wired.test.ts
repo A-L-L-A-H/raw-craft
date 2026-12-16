@@ -59,10 +59,12 @@ test('The data plane hands the routes of the core server to it', () => {
     /validateSafeCoreServerUrl/,
     'the address of the core server is checked before it is called'
   );
+  // The rules of the address are in one place, so the core server is
+  // held to the same ones as every other upstream.
   assert.match(
     proxy,
-    /169\\\.254/,
-    'a metadata address is refused'
+    /isPrivateOrMetadataHost\(/,
+    'the rules of the address are the ones that are in one place'
   );
 });
 

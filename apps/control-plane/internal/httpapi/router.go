@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/craft-universe/craft-control-plane/internal/brain"
@@ -381,7 +382,17 @@ func (s *Server) registerRoutes() {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"endpoints": s.webhooks.ListEndpoints(r.URL.Query().Get("workspaceId"))})
+		// The endpoints are of one workspace.
+		//
+		// The name of the workspace used to be optional, and the list was
+		// of every workspace when it was left out — so a caller of one
+		// workspace read the addresses of the webhooks of every other one.
+		workspaceID := strings.TrimSpace(r.URL.Query().Get("workspaceId"))
+		if workspaceID == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "workspaceId is required to list the webhook endpoints"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"endpoints": s.webhooks.ListEndpoints(workspaceID)})
 	})
 	s.mux.HandleFunc("POST /api/control-plane/webhooks/dispatch", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := s.authenticate(r); !ok {
@@ -410,6 +421,7 @@ func (s *Server) registerRoutes() {
 			return
 		}
 		del, err := s.webhooks.ReceiveInbound(
+			strings.TrimSpace(r.Header.Get("X-Craft-Workspace")),
 			r.PathValue("source"),
 			r.Header.Get("X-Craft-Event"),
 			r.Header.Get("X-Craft-Timestamp"),
@@ -427,7 +439,17 @@ func (s *Server) registerRoutes() {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"deliveries": s.webhooks.ListDeliveries(50)})
+		// The deliveries are of one workspace.
+		//
+		// They used to be of every workspace — and they carry the whole
+		// body of every delivery, so a caller of one workspace read the
+		// work of every other one.
+		workspaceID := strings.TrimSpace(r.URL.Query().Get("workspaceId"))
+		if workspaceID == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "workspaceId is required to list the webhook deliveries"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"deliveries": s.webhooks.ListDeliveries(workspaceID, 50)})
 	})
 
 	// 3. OTel Telemetry & HLC Brain Sync
@@ -488,7 +510,12 @@ func (s *Server) registerRoutes() {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
 			return
 		}
-		writeJSON(w, http.StatusOK, s.otel.Summary())
+		summary := s.otel.Summary()
+		// The edge of the workspace is named, the way the other planes
+		// name it — so a client reads the same shape whichever plane
+		// answered.
+		summary["edgeUpstreamConfigured"] = strings.TrimSpace(os.Getenv("CRAFT_EDGE_URL")) != ""
+		writeJSON(w, http.StatusOK, summary)
 	})
 	s.mux.HandleFunc("POST /api/control-plane/v1/brain/sync/push", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := s.authenticate(r); !ok {

@@ -28,6 +28,13 @@ export interface OidcTokenClaims {
   scope: string;
   iat: number;
   exp: number;
+  /**
+   * The kind of the token.
+   *
+   * It is what tells a token of access from a token of refresh — and the
+   * token of refresh is carried in the same place as the token of access.
+   */
+  tokenType?: 'access' | 'refresh';
 }
 
 export interface WebhookEndpointRecord {
@@ -551,7 +558,13 @@ export class CraftControlPlaneEngine {
     signingKey?: string;
     webhookMasterSecret?: string;
   }) {
-    this.store = params.store;
+    // The store is never absent.
+    //
+    // It was left as it was given, and the engine reached for it — so an
+    // engine that was made without one refused every token it was asked
+    // about, and the answer was the same as the answer of a token that
+    // was not good.
+    this.store = params.store ?? new InMemoryControlPlaneStore();
     this.issuer = (params.issuer ?? process.env.OIDC_ISSUER ?? 'http://localhost:3000/api/control-plane').replace(
       /\/+$/,
       ''
@@ -625,6 +638,34 @@ export class CraftControlPlaneEngine {
       const now = Math.floor(Date.now() / 1000);
       if (typeof claims.exp !== 'number' || claims.exp < now) return null;
       if (this.store.isTokenRevoked(claims.jti)) return null;
+
+      // The issuer is this one, and the audience is a client the contract
+      // declares.
+      //
+      // Neither was checked — so a token that was signed with the shared
+      // key for another issuer, or for a client that is not in the
+      // contract, was taken as one of ours, with whatever role it
+      // carried. The key is symmetric and shared, so any disclosure of it
+      // was a way to any privilege.
+      if (claims.iss !== this.issuer) return null;
+      if (!ALLOWED_CLIENTS.has(claims.aud)) return null;
+
+      // A token of refresh is not a token of access.
+      //
+      // The refresh token is carried in the same place as the access
+      // token — so it was accepted as one — and it lives for fourteen
+      // days while the access token lives for one hour. So ending the
+      // session did not end the access it had given.
+      if (typeof claims.tokenType === 'string' && claims.tokenType !== 'access') {
+        return null;
+      }
+      if (typeof claims.jti === 'string' && claims.jti.startsWith('rt_')) {
+        return null;
+      }
+      if (typeof claims.jti === 'string' && claims.jti.startsWith('id_')) {
+        return null;
+      }
+
       return claims;
     } catch {
       return null;
@@ -717,12 +758,14 @@ export class CraftControlPlaneEngine {
       scope: record.scope,
       iat: now,
       exp: now + 3600,
+      tokenType: 'access',
     };
 
     const refreshClaims: OidcTokenClaims = {
       ...accessClaims,
       jti: refreshJti,
       exp: now + 86400 * 14,
+      tokenType: 'refresh',
     };
 
     this.store.saveToken(accessJti, 'access', accessClaims);

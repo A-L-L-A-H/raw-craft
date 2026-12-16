@@ -107,8 +107,14 @@ func (c *Collector) IngestTraces(payload map[string]any) int {
 	if len(c.spans) > 500 {
 		c.spans = c.spans[:500]
 	}
+	retained := len(c.spans)
 	c.mu.Unlock()
-	return len(ingested)
+	// The number that is reported is the number that was written.
+	//
+	// It used to be the number that was read — so a payload of more spans
+	// than the collector holds was reported as accepted, and the spans
+	// that did not fit were dropped without a word.
+	return retained
 }
 
 // spanStatus reads the status of a span.
@@ -289,8 +295,10 @@ func (c *Collector) IngestLogs(payload map[string]any) int {
 	if len(c.logs) > 500 {
 		c.logs = c.logs[:500]
 	}
+	retained := len(c.logs)
 	c.mu.Unlock()
-	return len(ingested)
+	// The number that is reported is the number that was written.
+	return retained
 }
 
 // logAttributes reads the attributes of a log.
@@ -373,8 +381,10 @@ func (c *Collector) IngestMetrics(items []MetricRecord) int {
 	if len(c.metrics) > 500 {
 		c.metrics = c.metrics[:500]
 	}
+	retained := len(c.metrics)
 	c.mu.Unlock()
-	return len(items)
+	// The number that is reported is the number that was written.
+	return retained
 }
 
 func (c *Collector) Summary() map[string]any {
@@ -415,13 +425,35 @@ func (c *Collector) Summary() map[string]any {
 		recentLimit = len(c.spans)
 	}
 
+	// The turns of the agent and the calls of its tools.
+	agentTurns := 0
+	toolInvocations := 0
+	for _, sp := range c.spans {
+		if strings.HasPrefix(sp.OperationName, "agent.turn") {
+			agentTurns++
+		}
+		if strings.HasPrefix(sp.OperationName, "agent.tool") {
+			toolInvocations++
+		}
+	}
+	// The tokens of the workspace.
+	totalTokens := 0.0
+	for _, m := range c.metrics {
+		if m.Name == "agent.tokens.total" {
+			totalTokens += m.Value
+		}
+	}
+
 	return map[string]any{
-		"plane":          "go-control-plane",
-		"totalSpans":     total,
-		"errorSpans":     errCount,
-		"errorRatePct":   errRate,
-		"avgLatencyMs":   avgLat,
-		"servicesActive": svcList,
-		"recentSpans":    c.spans[:recentLimit],
+		"plane":           "go-control-plane",
+		"totalSpans":      total,
+		"errorSpans":      errCount,
+		"errorRatePct":    errRate,
+		"avgLatencyMs":    avgLat,
+		"servicesActive":  svcList,
+		"recentSpans":     c.spans[:recentLimit],
+		"agentTurns":      agentTurns,
+		"toolInvocations": toolInvocations,
+		"totalTokens":     totalTokens,
 	}
 }

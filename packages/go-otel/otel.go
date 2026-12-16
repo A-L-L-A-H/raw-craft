@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -68,6 +69,22 @@ func unixNano(raw any) (uint64, bool) {
 		return parsed, true
 	case uint64:
 		return value, true
+	case int64:
+		// The standard carries the nanoseconds as a string, but a
+		// decoder that reads them as a number hands them over as this.
+		//
+		// The shape was not read, so the length of the span fell back to
+		// zero — and every span of the summary was reported with no
+		// length at all.
+		if value < 0 {
+			return 0, false
+		}
+		return uint64(value), true
+	case int:
+		if value < 0 {
+			return 0, false
+		}
+		return uint64(value), true
 	default:
 		return 0, false
 	}
@@ -229,6 +246,14 @@ func (c *Collector) Summary() map[string]any {
 	for s := range services {
 		svcList = append(svcList, s)
 	}
+	// The names are ordered.
+	//
+	// The map of the services is not ordered, and the list was made of
+	// its keys as they came — so the same workspace answered with a
+	// different order every time. The copy of this summary that the
+	// control plane holds was fixed long ago; this one was not, and the
+	// services that import this package inherited the change of it.
+	sort.Strings(svcList)
 	recentLimit := 20
 	if len(c.spans) < recentLimit {
 		recentLimit = len(c.spans)
