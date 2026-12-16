@@ -20,7 +20,7 @@ use crate::db::entities::craft_users::Entity as CraftUsers;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use sea_orm::entity::prelude::EntityTrait;
-use sea_orm::DatabaseConnection;
+use sea_orm::{ConnectionTrait, DatabaseConnection};
 use serde_json::json;
 
 /// What the gate decided about the caller.
@@ -71,8 +71,16 @@ const WRITE_ROLES: [&str; 4] = ["Admin", "Director", "Engineer", "Operator"];
 /// change — so the two planes answered the same request differently
 /// depending on which one answered it.
 ///
-/// The mode is read from the environment, the same way the data plane
-/// decides it, so both planes answer the same way.
+/// The mode is read from the environment, and then from the state of the
+/// workspace.
+///
+/// The environment alone was not enough: the data plane decides the mode
+/// by whether the plugin of the sign-in is there, and it is there from
+/// the moment the administrator of the workspace is claimed. So after
+/// the claim the data plane asked the caller who it was — and the core
+/// server, which read only the environment, kept letting anybody
+/// through. So the same request was answered by one plane and refused
+/// by the other, depending on which one answered.
 #[must_use]
 pub fn is_solo_local() -> bool {
     match std::env::var("CRAFT_IDENTITY_MODE") {
@@ -81,6 +89,37 @@ pub fn is_solo_local() -> bool {
         // default: as one operator on one machine.
         Err(_) => true,
     }
+}
+
+/// Whether the workspace has been claimed by an administrator.
+///
+/// The claim is what puts the sign-in in the workspace, and the sign-in
+/// is what makes the caller say who it is. So a workspace that has been
+/// claimed is not the machine of one operator any more — and the core
+/// server has to refuse the change that has no caller, the way the data
+/// plane refuses it.
+pub async fn workspace_is_claimed(db: &DatabaseConnection) -> bool {
+    let statement = sea_orm::Statement::from_string(
+        db.get_database_backend(),
+        "SELECT COUNT(*) AS cnt FROM \"craft_users\" WHERE \"is_demo\" = 0".to_string(),
+    );
+    let row = db.query_one(statement).await.ok().flatten();
+    let count = row
+        .and_then(|row| row.try_get_by::<i64, _>("cnt").ok())
+        .unwrap_or(0);
+    count > 0
+}
+
+/// Whether the workspace runs as one operator on one machine, as it is
+/// right now.
+///
+/// The claim of the administrator decides it — so the two planes answer
+/// the same request the same way.
+pub async fn is_solo_local_now(db: &DatabaseConnection) -> bool {
+    if !is_solo_local() {
+        return false;
+    }
+    !workspace_is_claimed(db).await
 }
 
 /// Whether the caller may change the workspace.
@@ -113,7 +152,11 @@ pub async fn refuse_unauthenticated(
     // The workspace of one operator on one machine has no session to ask
     // for. The data plane lets that operator change the workspace without
     // signing in, so the core server lets it too.
-    if is_solo_local() {
+    //
+    // And the workspace that has been claimed by an administrator is not
+    // that any more — so the data plane asked the caller who it was, and
+    // the core server has to ask it too.
+    if is_solo_local_now(db).await {
         return None;
     }
 
@@ -170,7 +213,11 @@ pub async fn refuse_write(
 ) -> Option<Response> {
     // The workspace of one operator on one machine has no session to ask
     // for, and the operator may change every world of it.
-    if is_solo_local() {
+    //
+    // And the workspace that has been claimed by an administrator is not
+    // that any more — so the data plane asked the caller who it was, and
+    // the core server has to ask it too.
+    if is_solo_local_now(db).await {
         return None;
     }
 
@@ -279,6 +326,49 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
     use super::*;
+
+    /// The workspace that has been claimed is not the machine of one
+    /// operator.
+    ///
+    /// The mode was read from the environment alone — and the data plane
+    /// decides it by whether the plugin of the sign-in is there, which is
+    /// there from the moment the administrator of the workspace is
+    /// claimed. So after the claim the data plane asked the caller who it
+    /// was, and the core server kept letting anybody through.
+    #[tokio::test]
+    async fn a_workspace_that_has_been_claimed_is_not_the_machine_of_one_operator() {
+        use sea_orm::Database;
+
+        let db = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+        db.execute(sea_orm::Statement::from_string(
+            db.get_database_backend(),
+            "CREATE TABLE IF NOT EXISTS \"craft_users\" (\"id\" TEXT PRIMARY KEY, \"is_demo\" INTEGER NOT NULL DEFAULT 0)"
+                .to_string(),
+        ))
+        .await
+        .expect("the table is made");
+
+        // Before the claim, the workspace is the machine of one operator.
+        assert!(
+            is_solo_local_now(&db).await,
+            "an unclaimed workspace is the machine of one operator"
+        );
+
+        // The administrator of the workspace is claimed.
+        db.execute(sea_orm::Statement::from_string(
+            db.get_database_backend(),
+            "INSERT INTO \"craft_users\" (\"id\", \"is_demo\") VALUES ('usr-admin', 0)".to_string(),
+        ))
+        .await
+        .expect("the administrator is written");
+
+        assert!(
+            !is_solo_local_now(&db).await,
+            "a claimed workspace asks the caller who it is"
+        );
+    }
 
     /// A refusal carries the status code the data plane sends.
     ///

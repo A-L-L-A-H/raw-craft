@@ -32,9 +32,14 @@ test('The core server asks the caller the way the data plane asks', () => {
   );
 
   // The write of a workspace of one operator is not refused.
+  //
+  // The mode is asked of the database as well as of the environment — so
+  // a workspace that has been claimed by an administrator is not the
+  // machine of one operator any more, and the two planes answer the same
+  // request the same way.
   assert.match(
     source,
-    /if is_solo_local\(\) \{\s*return None;/,
+    /if is_solo_local_now\(db\)\.await \{\s*return None;/,
     'the operator of the machine may change the workspace without signing in'
   );
 });
@@ -44,7 +49,7 @@ test('The read of a world is not refused in the mode of one operator', () => {
 
   assert.match(
     source,
-    /if !crate::controllers::gate::is_solo_local\(\)/,
+    /if !crate::controllers::gate::is_solo_local_now\(&ctx\.db\)\.await/,
     'the policy of the world is applied only when there is a role to check'
   );
 });
