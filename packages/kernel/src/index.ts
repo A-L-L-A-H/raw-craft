@@ -7,3 +7,4 @@ export * from './layoutEngine.ts';
 export * from './workflowChains.ts';
 export * from './wasmAbi.ts';
 export * from './upstreamGuard.ts';
+export * from './workspaceScope.ts';
