@@ -6,6 +6,37 @@ import test from 'node:test';
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
 /**
+ * The Rust of the workspace passes the lint.
+ *
+ * The lint was only run in the pipeline — so a change that broke it
+ * passed the whole suite and stopped the pipeline afterwards. The suite is
+ * where a change is proved, so the lint is checked there too.
+ */
+test('The Rust of the workspace passes the lint', { timeout: 600_000 }, () => {
+  const probe = spawnSync('cargo', ['--version'], { encoding: 'utf8' });
+  if (probe.status !== 0) {
+    assert.ok(true, 'the toolchain of Rust is not in this job — the pipeline checks it');
+    return;
+  }
+
+  const lint = spawnSync(
+    'cargo',
+    ['clippy', '--workspace', '--all-targets', '--', '-D', 'warnings'],
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+      timeout: 560_000,
+    }
+  );
+
+  assert.equal(
+    lint.status,
+    0,
+    `the Rust of the workspace passes the lint: ${(lint.stdout ?? '').slice(-2000)}${(lint.stderr ?? '').slice(-2000)}`
+  );
+});
+
+/**
  * The Rust of the workspace is formatted the way the formatter has it.
  *
  * The gate of the formatting is only in the pipeline — so a change that

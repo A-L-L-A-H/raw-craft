@@ -479,13 +479,13 @@ mod deadline_tests {
     /// session was live in one plane and expired in the other.
     #[test]
     fn the_deadline_is_read_the_way_the_data_plane_reads_it() {
-        assert_eq!(parse_deadline("2026-12-12T00:00:00Z"), 1797033600000);
+        assert_eq!(parse_deadline("2026-12-12T00:00:00Z"), 1_797_033_600_000);
         // The form of the SQL: a date and a time, with a space between
         // them and no zone of its own.
-        assert_eq!(parse_deadline("2026-12-12 00:00:00"), 1797033600000);
-        assert_eq!(parse_deadline("2026-12-12 00:00:00.123"), 1797033600123);
+        assert_eq!(parse_deadline("2026-12-12 00:00:00"), 1_797_033_600_000);
+        assert_eq!(parse_deadline("2026-12-12 00:00:00.123"), 1_797_033_600_123);
         // A number of milliseconds.
-        assert_eq!(parse_deadline("1797033600000"), 1797033600000);
+        assert_eq!(parse_deadline("1797033600000"), 1_797_033_600_000);
         // A deadline that cannot be read is a deadline that has passed.
         assert_eq!(parse_deadline("not a deadline"), 0);
         assert_eq!(parse_deadline(""), 0);
