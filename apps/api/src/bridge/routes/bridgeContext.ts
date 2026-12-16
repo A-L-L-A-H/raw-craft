@@ -37,12 +37,38 @@ export interface ControlPlaneBridgeContext {
    */
   broadcastSse: (event: string, data: unknown, workspaceId?: string) => void;
   resolveCaller: (req: FastifyRequest) => BridgeCaller | null;
+  /**
+   * The caller of a stream.
+   *
+   * A stream is opened by the browser, and the browser cannot name the
+   * caller — so the token of the caller travels in the address of the
+   * stream. It is a stream alone that reads it from there.
+   */
+  resolveStreamCaller: (req: FastifyRequest) => BridgeCaller | null;
 }
 
 export function getBearer(req: FastifyRequest): string | null {
   const auth = req.headers.authorization;
   if (!auth || !auth.startsWith('Bearer ')) return null;
   return auth.slice(7).trim() || null;
+}
+
+/**
+ * The token of the caller, from the header or from the address.
+ *
+ * A stream is opened by the browser, and the browser cannot name the
+ * caller — an `EventSource` sends no header of its own. So the token
+ * travels in the address, the way it travels in the address of the
+ * authorization of the OAuth flow.
+ *
+ * The header is read first — so a program that can name itself does, and
+ * the address is the way the browser has.
+ */
+export function getBearerOrQueryToken(req: FastifyRequest): string | null {
+  const header = getBearer(req);
+  if (header) return header;
+  const token = asQuery(req).access_token;
+  return typeof token === 'string' && token.trim() ? token.trim() : null;
 }
 
 export function asQuery(req: FastifyRequest): Record<string, unknown> {

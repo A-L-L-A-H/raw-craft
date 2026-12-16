@@ -18,7 +18,7 @@ export function registerSyncComputeRoutes(
   fastify: FastifyInstance,
   ctx: ControlPlaneBridgeContext
 ): void {
-  const { store, sseClients, broadcastSse, resolveCaller } = ctx;
+  const { store, sseClients, broadcastSse, resolveCaller, resolveStreamCaller } = ctx;
 
   /**
    * The workspace a caller may reach.
@@ -164,7 +164,7 @@ export function registerSyncComputeRoutes(
     // The route asked nobody — so anybody who could reach the server
     // listened to it, and was told every change of the workspace and the
     // values of it.
-    const caller = resolveCaller(req);
+    const caller = resolveStreamCaller(req);
     if (!caller) {
       return reply
         .code(401)

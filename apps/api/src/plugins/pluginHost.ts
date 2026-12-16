@@ -43,6 +43,14 @@ export interface CraftPluginServerContext {
    * who the caller is.
    */
   enforceReadAuth: MutationAuthEnforcer;
+  /**
+   * The gate a stream of the state of the workspace has to pass.
+   *
+   * A stream is opened by the browser, and the browser cannot name the
+   * caller — so the token of the caller travels in the address of the
+   * stream.
+   */
+  enforceStreamReadAuth: MutationAuthEnforcer;
   subscribeEvent: (
     eventTypes: readonly CraftRealtimeEventType[] | '*',
     listener: (event: CraftRealtimeEvent) => void
@@ -77,6 +85,7 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
   enforceWorldRbac: RbacEnforcer;
   enforceMutationAuth: MutationAuthEnforcer;
   enforceReadAuth: MutationAuthEnforcer;
+  enforceStreamReadAuth: MutationAuthEnforcer;
 } {
   const resolveRequestRole = (request: FastifyRequest): AuthRole => {
     if (db.identityMode === 'solo-local') {
@@ -128,6 +137,42 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
       return true;
     }
     const token = extractBearerToken(request.headers.authorization);
+    const session = db.resolveSession(token);
+    if (!session) {
+      reply.code(401).send({
+        error: 'Authentication required. Sign in with your operator account.',
+        code: 'AUTH_REQUIRED',
+      });
+      return false;
+    }
+    return true;
+  };
+
+  /**
+   * The gate a stream of the state of the workspace has to pass.
+   *
+   * A stream is opened by the browser, and the browser cannot name the
+   * caller — an `EventSource` sends no header of its own. So the token
+   * of the caller travels in the address of the stream, the way it
+   * travels in the address of the authorization of the OAuth flow.
+   *
+   * It is a stream alone that reads the token from there — so a route
+   * that is not a stream keeps reading the header alone, and a token in
+   * an address of a request that is not a stream buys nothing.
+   */
+  const enforceStreamReadAuth: MutationAuthEnforcer = (request, reply): boolean => {
+    if (db.identityMode === 'solo-local') {
+      return true;
+    }
+    const identity = db.getIdentityStatus();
+    if (!identity.claimed) {
+      return true;
+    }
+    const query = (request.query ?? {}) as Record<string, unknown>;
+    const fromQuery = query.access_token;
+    const token =
+      extractBearerToken(request.headers.authorization) ??
+      (typeof fromQuery === 'string' && fromQuery.trim() ? fromQuery.trim() : undefined);
     const session = db.resolveSession(token);
     if (!session) {
       reply.code(401).send({
@@ -200,7 +245,13 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
     return false;
   };
 
-  return { resolveRequestRole, enforceWorldRbac, enforceMutationAuth, enforceReadAuth };
+  return {
+    resolveRequestRole,
+    enforceWorldRbac,
+    enforceMutationAuth,
+    enforceReadAuth,
+    enforceStreamReadAuth,
+  };
 }
 
 /**
@@ -243,6 +294,7 @@ export class CraftServerPluginHost {
         enforceWorldRbac: this.rbac.enforceWorldRbac,
         enforceMutationAuth: this.rbac.enforceMutationAuth,
         enforceReadAuth: this.rbac.enforceReadAuth,
+        enforceStreamReadAuth: this.rbac.enforceStreamReadAuth,
       });
     }
     return this;
@@ -290,6 +342,7 @@ export class CraftServerPluginHost {
       enforceWorldRbac: this.rbac.enforceWorldRbac,
       enforceMutationAuth: this.rbac.enforceMutationAuth,
       enforceReadAuth: this.rbac.enforceReadAuth,
+      enforceStreamReadAuth: this.rbac.enforceStreamReadAuth,
       subscribeEvent,
     });
 

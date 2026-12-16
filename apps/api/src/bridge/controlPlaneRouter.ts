@@ -36,6 +36,7 @@ import {
   asParams,
   asQuery,
   getBearer,
+  getBearerOrQueryToken,
   queryStr,
   type ControlPlaneBridgeContext,
 } from './routes/bridgeContext.ts';
@@ -174,6 +175,57 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
     return null;
   };
 
+  /**
+   * The caller of a stream.
+   *
+   * A stream is opened by the browser, and the browser cannot name the
+   * caller — an `EventSource` sends no header of its own. So the token
+   * travels in the address of the stream, the way it travels in the
+   * address of the authorization of the OAuth flow.
+   *
+   * It is a stream alone that reads the token from the address — so a
+   * route that is not a stream keeps reading the header alone, and a
+   * token in an address of a request that is not a stream buys nothing.
+   */
+  const resolveStreamCaller = (req: FastifyRequest) => {
+    const token = getBearerOrQueryToken(req);
+    if (token) {
+      const jwtClaims = engine.verifyJwt(token);
+      if (jwtClaims) {
+        return {
+          id: jwtClaims.sub,
+          email: jwtClaims.email,
+          name: jwtClaims.name,
+          role: jwtClaims.role,
+          authType: 'oidc-jwt' as const,
+        };
+      }
+      const session = db.resolveSession(token);
+      if (session?.user) {
+        return {
+          id: session.user.id,
+          email: session.user.email,
+          name: session.user.name,
+          role: session.user.role,
+          authType: 'gateway-session' as const,
+        };
+      }
+    }
+    // The workspace of one operator on one machine has no session to ask
+    // for — and the stream of such a workspace is opened without one, the
+    // way every other route of it is answered.
+    if (db.identityMode === 'solo-local') {
+      return {
+        id: 'solo-local',
+        email: 'solo@local.craft',
+        name: 'Solo Operator',
+        role: 'Admin' as const,
+        authType: 'gateway-session' as const,
+      };
+    }
+    return null;
+  };
+
   const swarmOrchestrator = new SwarmDagOrchestrator({
     db: db.raw,
     workspaceRoot: process.cwd(),
@@ -192,6 +244,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
     sseClients,
     broadcastSse,
     resolveCaller,
+    resolveStreamCaller,
   };
 
   // Modular Domain Route Plugins (OIDC/Webhooks/OTel/Edge, Sync/Compute/Audit, Parallel Swarm DAG)

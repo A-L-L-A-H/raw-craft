@@ -74,6 +74,25 @@ export class CraftTransport {
     return `${this.baseUrl}${normalized}`;
   }
 
+  /**
+   * The address of a stream, with the token of the caller in it.
+   *
+   * A stream is opened by the browser, and the browser cannot name the
+   * caller — an `EventSource` sends no header of its own. So the token
+   * travels in the address, the way it travels in the address of the
+   * authorization of the OAuth flow.
+   *
+   * It used to travel nowhere — so a stream could not be opened at all
+   * by a browser, and the caller had to be a program that could name
+   * itself.
+   */
+  resolveStreamUrl(path: string): string {
+    const separator = path.includes('?') ? '&' : '?';
+    const token = this.getToken();
+    if (!token) return this.resolveUrl(path);
+    return this.resolveUrl(`${path}${separator}access_token=${encodeURIComponent(token)}`);
+  }
+
   resolveControlPlaneUrl(cpPath: string): string {
     const normalized = cpPath.startsWith('/') ? cpPath : `/${cpPath}`;
     return `${this.baseUrl}${this.controlPlanePrefix}${normalized}`;

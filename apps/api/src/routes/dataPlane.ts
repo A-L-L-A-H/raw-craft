@@ -109,7 +109,7 @@ export async function registerDataPlaneRoutes(
   fastify: FastifyInstance,
   db: CraftDatabase
 ): Promise<void> {
-  const { enforceReadAuth } = createRequestRbacHelpers(db);
+  const { enforceReadAuth, enforceStreamReadAuth } = createRequestRbacHelpers(db);
 
   fastify.get('/api/data-plane/health', async () => {
     const health = db.getHealth();
@@ -237,7 +237,10 @@ export async function registerDataPlaneRoutes(
     // The route asked nobody — so anybody who could reach the server
     // listened to it, and was told what happened in the workspace and in
     // the worlds of it.
-    if (!enforceReadAuth(request, reply)) return;
+    //
+    // The token of the caller travels in the address of the stream,
+    // because the browser cannot send a header of its own.
+    if (!enforceStreamReadAuth(request, reply)) return;
     const query = (request.query ?? {}) as { workspaceId?: string };
     const workspaceFilter =
       typeof query.workspaceId === 'string' && query.workspaceId.trim()

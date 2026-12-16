@@ -626,7 +626,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       sinceSeq?: string
     ): CraftStreamSubscription =>
       transport.subscribeEventSource<Record<string, unknown>>(
-        transport.resolveUrl(
+        transport.resolveStreamUrl(
           `/api/sync/stream?workspaceId=${encodeURIComponent(workspaceId)}${
             sinceSeq ? `&sinceSeq=${encodeURIComponent(sinceSeq)}` : ''
           }`
