@@ -118,6 +118,54 @@ mod tests {
     use super::*;
     use craft_contracts::load_engine_parity_vectors;
 
+    /// Every world, every role and both ways are answered the way the
+    /// contract says.
+    ///
+    /// The shared vectors held a handful of cases — so a policy that the
+    /// contract declared closed could be answered open by the engine, and
+    /// the vectors would not have said so. So every combination of the
+    /// contract is checked here, and the TypeScript engine is checked
+    /// against the same contract by the gate of the suite.
+    #[test]
+    fn every_policy_of_the_contract_is_answered_the_way_the_contract_says() {
+        let contract = craft_contracts::load_rbac_contract().expect("the contract must load");
+        assert!(
+            contract.policies.len() > 50,
+            "the contract holds the policy of every world"
+        );
+
+        let mut checked = 0usize;
+        for policy in &contract.policies {
+            for role in &contract.roles {
+                for mode in [AccessMode::Read, AccessMode::Write] {
+                    let allowed_list = match mode {
+                        AccessMode::Read => &policy.allowed_read_roles,
+                        AccessMode::Write => &policy.allowed_write_roles,
+                    };
+                    let expected = if policy.sensitivity.eq_ignore_ascii_case("standard") {
+                        true
+                    } else {
+                        allowed_list
+                            .iter()
+                            .any(|listed| listed.eq_ignore_ascii_case(role))
+                    };
+
+                    let decision = evaluate_access(role, &policy.world_slug, mode);
+                    assert_eq!(
+                        decision.allowed, expected,
+                        "the role {role} in {:?} of {} is answered {}",
+                        mode, policy.world_slug, decision.allowed
+                    );
+                    checked += 1;
+                }
+            }
+        }
+        assert!(
+            checked > 500,
+            "every combination of the contract was checked"
+        );
+    }
+
     /// The Rust engine and the TypeScript engine must reach the same decision
     /// for the same input. The vectors in contracts/engine-parity-vectors.json
     /// are shared by both sides.
