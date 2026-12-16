@@ -63,7 +63,7 @@ pub async fn orm_search(
         // The workspace of one operator on one machine has no role to
         // check, and the operator may read every world of it. The data
         // plane lets that operator read every world too.
-        if !crate::controllers::gate::is_solo_local() {
+        if !crate::controllers::gate::is_solo_local_now(&ctx.db).await {
             let caller = resolve_caller(&ctx.db, &headers).await;
             let role = caller
                 .as_ref()
