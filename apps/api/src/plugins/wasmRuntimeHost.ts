@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
+import { Worker } from 'node:worker_threads';
 import {
   instantiateCraftWasmBytes,
+  isWasmOpcodePermitted,
   WASM_CAPABILITY_EVENT_EMIT,
   WASM_CAPABILITY_IDENTITY,
   WASM_CAPABILITY_ORM_READ,
@@ -9,6 +11,23 @@ import {
   type CraftWasmDescriptor,
   type CraftWasmInstanceHandle,
 } from '@craft/kernel';
+
+/**
+ * How long a module is given to answer.
+ *
+ * A module that loops for ever cannot be stopped in the thread that
+ * called it — so the call is made in a thread of its own, and the thread
+ * is ended when the call takes longer than this.
+ */
+const WASM_DISPATCH_TIMEOUT_MS = 5_000;
+
+/**
+ * The worker that makes the call of a module.
+ *
+ * It is resolved once — so the module of the worker is loaded once, and
+ * not once for every call.
+ */
+const WASM_DISPATCH_WORKER = new URL('./wasmDispatchWorker.ts', import.meta.url);
 
 export interface BackendWasmSyscallResult {
   code: number;
@@ -27,6 +46,14 @@ export interface VerifiedWasmModuleRecord {
   capabilities: number;
   descriptor: CraftWasmDescriptor;
   wasmBytes: Uint8Array;
+  /**
+   * Whether the module came with the server.
+   *
+   * A module that was uploaded is not trusted — so its call is made in
+   * a thread of its own, and the thread is ended when the call takes
+   * longer than it is given.
+   */
+  trusted: boolean;
 }
 
 export function computeWasmSha256Hex(bytes: Uint8Array): string {
@@ -97,6 +124,7 @@ export class CraftWasmBackendHost {
       capabilities: this.grantedCapabilities(handle, options?.trusted === true),
       descriptor: handle.descriptor,
       wasmBytes: new Uint8Array(wasmBytes),
+      trusted: options?.trusted === true,
     };
     this.modules.set(pluginId, record);
     return record;
@@ -146,7 +174,7 @@ export class CraftWasmBackendHost {
     const handle = await instantiateCraftWasmBytes(mod.wasmBytes, (sysOp, sysArg) => {
       // The capability of the module is asked about first, and then the
       // caller is asked about the call the module really makes.
-      const permitted = isOpcodePermitted(sysOp, mod.capabilities);
+      const permitted = isWasmOpcodePermitted(sysOp, mod.capabilities);
       const authorized = permitted && (onSyscall ? onSyscall(sysOp, sysArg) : true);
       lastSyscall = { opcode: sysOp, arg: sysArg, authorized };
       if (!authorized) {
@@ -155,40 +183,74 @@ export class CraftWasmBackendHost {
       return onAuthorizedSyscall ? onAuthorizedSyscall(sysOp, sysArg) : 1;
     });
 
-    const resultCode = handle.dispatchIntent(opcode, arg);
+    // The call of a module that was uploaded is made in a thread of its
+    // own.
+    //
+    // It was made in the thread of the server — so a module that loops
+    // for ever held the whole server with it. And a module that was
+    // uploaded is not trusted: it is bytes that came from outside.
+    const resultCode = mod.trusted
+      ? handle.dispatchIntent(opcode, arg)
+      : await this.dispatchInThread(mod.wasmBytes, opcode, arg, mod.capabilities);
     return {
       resultCode,
       syscall: lastSyscall,
       handle,
     };
   }
+
+  /**
+   * Makes the call of a module in a thread of its own, and ends the
+   * thread when the call takes longer than it is given.
+   *
+   * The call was made in the thread of the server — so a module that
+   * loops for ever held the whole server with it: every route of the
+   * workspace stopped answering, and the only way out was to end the
+   * process. And a module that was uploaded is not trusted — so anybody
+   * who could reach the upload route could end the server with a few
+   * bytes.
+   */
+  private async dispatchInThread(
+    wasmBytes: Uint8Array,
+    opcode: number,
+    arg: number,
+    capabilities: number
+  ): Promise<number> {
+    const worker = new Worker(WASM_DISPATCH_WORKER, {
+      workerData: {
+        wasmBytes,
+        opcode,
+        arg,
+        timeoutMs: WASM_DISPATCH_TIMEOUT_MS,
+        capabilities,
+      },
+    });
+
+    try {
+      return await new Promise<number>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          reject(
+            new Error(
+              `The module did not answer within ${WASM_DISPATCH_TIMEOUT_MS}ms, so it was ended.`
+            )
+          );
+        }, WASM_DISPATCH_TIMEOUT_MS);
+
+        worker.on('message', (answer: { ok: boolean; resultCode?: number; reason?: string }) => {
+          clearTimeout(timer);
+          if (answer.ok) resolve(answer.resultCode ?? 0);
+          else reject(new Error(answer.reason ?? 'The module could not be called.'));
+        });
+        worker.on('error', (err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+      });
+    } finally {
+      // The thread is ended whether the call answered or not — so a
+      // module that loops for ever leaves nothing running.
+      await worker.terminate();
+    }
+  }
 }
 
-function isOpcodePermitted(opcode: number, capabilities: number): boolean {
-  // Opcode bands:
-  //   1xx = UI/telemetry ping
-  //   2xx = ORM read
-  //   3xx = ORM write
-  //   4xx = EventBus emit
-  //   5xx = Identity / Auth verify
-  //
-  // Every band is checked against a capability. An opcode outside the known
-  // bands is refused rather than allowed, so a module cannot reach a syscall
-  // it was never granted.
-  if (opcode >= 100 && opcode < 200) {
-    return (capabilities & WASM_CAPABILITY_UI_RENDER) !== 0;
-  }
-  if (opcode >= 200 && opcode < 300) {
-    return (capabilities & WASM_CAPABILITY_ORM_READ) !== 0;
-  }
-  if (opcode >= 300 && opcode < 400) {
-    return (capabilities & WASM_CAPABILITY_ORM_WRITE) !== 0;
-  }
-  if (opcode >= 400 && opcode < 500) {
-    return (capabilities & WASM_CAPABILITY_EVENT_EMIT) !== 0;
-  }
-  if (opcode >= 500 && opcode < 600) {
-    return (capabilities & WASM_CAPABILITY_IDENTITY) !== 0;
-  }
-  return false;
-}
