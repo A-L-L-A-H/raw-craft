@@ -127,3 +127,59 @@ test('The gate of a read is the gate of a read', () => {
     'and the route of the spans holds to it'
   );
 });
+
+/**
+ * The index of the workspace is read by a caller that says who it is.
+ *
+ * The index names every package, every route and every world of the
+ * workspace — and the refresh rebuilds it and writes it to the disk. So
+ * a caller that says nothing could read the index, and could ask for it
+ * to be rebuilt as often as they liked.
+ */
+test('The index of the workspace is read by a caller that says who it is', async () => {
+  const { app, db } = await createCraftFastifyApp({
+    dbPath: ':memory:',
+    serveWeb: false,
+    installAuth: true,
+  });
+
+  try {
+    await app.ready();
+
+    const claim = await app.inject({
+      method: 'POST',
+      url: '/api/auth/claim-admin',
+      payload: { email: 'owner@craft.dev', name: 'Owner', password: 'supersecret1' },
+    });
+    assert.equal(claim.statusCode, 201, 'the administrator is claimed');
+
+    const anonymous = await app.inject({ method: 'GET', url: '/api/inventory/graph' });
+    assert.equal(
+      anonymous.statusCode,
+      401,
+      `the index is not read without a caller: ${anonymous.body.slice(0, 160)}`
+    );
+
+    // And a caller that says who it is reads it.
+    const login = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { email: 'owner@craft.dev', password: 'supersecret1' },
+    });
+    const { token } = login.json() as { token: string };
+
+    const authed = await app.inject({
+      method: 'GET',
+      url: '/api/inventory/graph',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(authed.statusCode, 200, 'the caller that says who it is reads the index');
+    assert.ok(
+      (authed.json() as { nodes: unknown[] }).nodes.length > 0,
+      'and there are nodes in it'
+    );
+  } finally {
+    await app.close();
+    db.close();
+  }
+});

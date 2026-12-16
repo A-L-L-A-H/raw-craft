@@ -72,6 +72,14 @@ export function registerObservabilityRoutes(
   });
 
   fastify.get('/api/inventory/graph', async (request, reply) => {
+    // The index of the workspace is the state of the workspace — it names
+    // every package, every route and every world of it — and the refresh
+    // rebuilds it and writes it to the disk.
+    //
+    // The route asked nobody — so anybody who could reach the server read
+    // the index, and could ask for it to be rebuilt as often as they
+    // liked.
+    if (!enforceReadAuth(request, reply)) return;
     const query = (request.query ?? {}) as { refresh?: string };
     const forceRefresh = query.refresh === '1' || query.refresh === 'true';
     const snapshot = await loadKnowledgeGraphSnapshot(forceRefresh);
