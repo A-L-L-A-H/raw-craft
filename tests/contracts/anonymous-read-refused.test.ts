@@ -127,7 +127,7 @@ test('The streams of the workspace name a caller too', () => {
       const window = source.slice(at, at + 900);
       assert.match(
         window,
-        /resolveCaller\(|enforceReadAuth\(/,
+        /resolveCaller\(|resolveStreamCaller\(|enforceReadAuth\(|enforceStreamReadAuth\(/,
         `${route} does not ask who the caller is`
       );
     }
@@ -204,10 +204,13 @@ test('Every route that reads the state of the workspace names a caller', () => {
       // or through the token of the caller itself.
       const names =
         /resolveCaller\(/.test(body) ||
+        /resolveStreamCaller\(/.test(body) ||
         /enforceReadAuth\(/.test(body) ||
+        /enforceStreamReadAuth\(/.test(body) ||
         /enforceMutationAuth\(/.test(body) ||
         /enforceWorldRbac\(/.test(body) ||
         /getBearer\(/.test(body) ||
+        /getBearerOrQueryToken\(/.test(body) ||
         /extractBearerToken\(/.test(body) ||
         /db\.auth\?|db\.auth\./.test(body) ||
         /resolveSession\(/.test(body);

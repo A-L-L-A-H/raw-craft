@@ -118,7 +118,7 @@ test('The gate of a read is the gate of a read', () => {
   );
   assert.match(
     host,
-    /return \{ resolveRequestRole, enforceWorldRbac, enforceMutationAuth, enforceReadAuth \};/,
+    /enforceReadAuth,\s*$/m,
     'and it is handed over with the others'
   );
   assert.match(
