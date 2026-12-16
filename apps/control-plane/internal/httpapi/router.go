@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/craft-universe/craft-control-plane/internal/brain"
@@ -509,7 +510,12 @@ func (s *Server) registerRoutes() {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
 			return
 		}
-		writeJSON(w, http.StatusOK, s.otel.Summary())
+		summary := s.otel.Summary()
+		// The edge of the workspace is named, the way the other planes
+		// name it — so a client reads the same shape whichever plane
+		// answered.
+		summary["edgeUpstreamConfigured"] = strings.TrimSpace(os.Getenv("CRAFT_EDGE_URL")) != ""
+		writeJSON(w, http.StatusOK, summary)
 	})
 	s.mux.HandleFunc("POST /api/control-plane/v1/brain/sync/push", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := s.authenticate(r); !ok {
