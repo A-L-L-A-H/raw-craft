@@ -15,9 +15,11 @@ import { MonorepoDoctorPanel } from './MonorepoDoctorPanel';
 
 export function PolicyGuardSnapshotPanel({
   policy,
+  workspaceId,
   onNotify,
 }: {
   policy: PolicyGuardConfigDto | undefined;
+  workspaceId: string;
   onNotify: (msg: string) => void;
 }) {
   const queryClient = useQueryClient();
@@ -46,8 +48,11 @@ export function PolicyGuardSnapshotPanel({
   }, [policy]);
 
   const auditQuery = useQuery({
-    queryKey: craftQueryKeys.compute.auditChain(),
-    queryFn: () => craftApi.listAuditChain(),
+    // The chain is the chain of one workspace, so the list names it —
+    // and the key of the query carries it, so the chain of one workspace
+    // is not served from the cache of another.
+    queryKey: craftQueryKeys.compute.auditChain(workspaceId),
+    queryFn: () => craftApi.listAuditChain(workspaceId),
   });
 
   const savePolicyMutation = useMutation({
@@ -318,7 +323,7 @@ export function PolicyGuardSnapshotPanel({
       <MonorepoDoctorPanel onNotify={onNotify} />
 
       {/* Rust Compute Sidecar & Desktop Tauri v2 3-Surface Parity */}
-      <ComputeDesktopParityPanel onNotify={onNotify} />
+      <ComputeDesktopParityPanel workspaceId={workspaceId} onNotify={onNotify} />
 
       {/* Recent SHA-256 Tamper-Evident Audit Chain */}
       <div className="border border-[var(--craft-border)] overflow-x-auto bg-[var(--craft-surface)]">
@@ -335,22 +340,16 @@ export function PolicyGuardSnapshotPanel({
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--craft-hairline)]">
-            {(auditQuery.data?.entries ?? []).slice(0, 8).map((entry, idx) => {
-              const raw = entry as Record<string, unknown>;
-              const actor = String(raw.actorId ?? raw.actor_id ?? 'system');
-              const hash = String(raw.entryHash ?? raw.entry_hash ?? '');
-              const rowKey = String(raw.id ?? raw.seq ?? idx);
-              return (
-                <tr key={rowKey}>
-                  <td className="px-3 py-2 font-bold text-signal">{String(raw.action ?? '')}</td>
-                  <td className="px-3 py-2 text-[var(--craft-text)]">{actor}</td>
-                  <td className="px-3 py-2 text-[var(--craft-muted)]">{String(raw.target ?? '')}</td>
-                  <td className="px-3 py-2 text-[var(--craft-muted)]">
-                    {hash ? `${hash.slice(0, 18)}…` : '—'}
-                  </td>
-                </tr>
-              );
-            })}
+            {(auditQuery.data?.entries ?? []).slice(0, 8).map((entry, idx) => (
+              <tr key={entry.id || String(idx)}>
+                <td className="px-3 py-2 font-bold text-signal">{entry.action}</td>
+                <td className="px-3 py-2 text-[var(--craft-text)]">{entry.actorId}</td>
+                <td className="px-3 py-2 text-[var(--craft-muted)]">{entry.target}</td>
+                <td className="px-3 py-2 text-[var(--craft-muted)]">
+                  {entry.entryHash ? `${entry.entryHash.slice(0, 18)}…` : '—'}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

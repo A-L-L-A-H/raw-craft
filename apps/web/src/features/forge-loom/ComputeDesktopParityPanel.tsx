@@ -7,7 +7,13 @@ import { craftQueryKeys, craftApi,
   type ComputeParityBenchmarkDto,
   type DesktopHarnessSurfaceDto, } from '@craft/sdk';
 
-export function ComputeDesktopParityPanel({ onNotify }: { onNotify: (msg: string) => void }) {
+export function ComputeDesktopParityPanel({
+  workspaceId,
+  onNotify,
+}: {
+  workspaceId: string;
+  onNotify: (msg: string) => void;
+}) {
   const [benchmark, setBenchmark] = useState<ComputeParityBenchmarkDto | null>(null);
 
   const harnessQuery = useQuery({
@@ -16,8 +22,11 @@ export function ComputeDesktopParityPanel({ onNotify }: { onNotify: (msg: string
   });
 
   const computeQuery = useQuery({
-    queryKey: craftQueryKeys.compute.status(),
-    queryFn: () => craftApi.getComputeStatus(),
+    // The status carries the head of the chain of the audit, so it is
+    // read under the key of the workspace — the head of one workspace
+    // is not the head of another.
+    queryKey: craftQueryKeys.compute.status(workspaceId),
+    queryFn: () => craftApi.getComputeStatus(workspaceId),
   });
 
   const benchmarkMutation = useMutation({

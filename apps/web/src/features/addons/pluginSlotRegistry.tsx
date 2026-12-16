@@ -98,7 +98,9 @@ registerPluginSlotRenderer({
 registerPluginSlotRenderer({
   rendererKey: 'observatory.coding-agent-dx',
   loadingLabel: 'Loading Coding Agent Orchestrator & OTel DX Tracker…',
-  render: ({ onNotify }) => <CodingAgentDxPanel onNotify={onNotify} />,
+  render: ({ workspaceId, onNotify }) => (
+    <CodingAgentDxPanel workspaceId={workspaceId} onNotify={onNotify} />
+  ),
 });
 
 registerPluginSlotRenderer({
@@ -126,7 +128,9 @@ registerPluginSlotRenderer({
 registerPluginSlotRenderer({
   rendererKey: 'compat.coding-agent-dx',
   loadingLabel: 'Loading Coding Agent Orchestrator & OTel DX Tracker…',
-  render: ({ onNotify }) => <CodingAgentDxPanel onNotify={onNotify} />,
+  render: ({ workspaceId, onNotify }) => (
+    <CodingAgentDxPanel workspaceId={workspaceId} onNotify={onNotify} />
+  ),
 });
 
 registerPluginSlotRenderer({

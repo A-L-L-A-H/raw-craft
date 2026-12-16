@@ -79,7 +79,13 @@ const TABS: Array<{ id: ForgeTabId; label: string; icon: React.ComponentType<{ c
   { id: 'policy', label: 'Policy & Doctor', icon: ShieldCheck },
 ];
 
-export function ForgeLoomWorkbench({ onNotify }: { onNotify: (msg: string) => void }) {
+export function ForgeLoomWorkbench({
+  workspaceId,
+  onNotify,
+}: {
+  workspaceId: string;
+  onNotify: (msg: string) => void;
+}) {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<ForgeTabId>('loom');
   const [provider, setProvider] = useState<'gemini' | 'openai-compatible'>('gemini');
@@ -655,7 +661,11 @@ export function ForgeLoomWorkbench({ onNotify }: { onNotify: (msg: string) => vo
 
         {/* TAB 9: POLICY GUARD & SNAPSHOT BACKUP */}
         {activeTab === 'policy' && (
-          <PolicyGuardSnapshotPanel policy={agent?.policy} onNotify={onNotify} />
+          <PolicyGuardSnapshotPanel
+            policy={agent?.policy}
+            workspaceId={workspaceId}
+            onNotify={onNotify}
+          />
         )}
       </Suspense>
     </section>

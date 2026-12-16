@@ -475,8 +475,14 @@ export function WebhookHubPanel({
 /* ============================================================================
  * 3. CRAFT FORGE LOOM WORKBENCH (04 Crew District / 19 Observatory)
  * ==========================================================================*/
-export function CodingAgentDxPanel({ onNotify }: { onNotify: (msg: string) => void }) {
-  return <ForgeLoomWorkbench onNotify={onNotify} />;
+export function CodingAgentDxPanel({
+  workspaceId,
+  onNotify,
+}: {
+  workspaceId: string;
+  onNotify: (msg: string) => void;
+}) {
+  return <ForgeLoomWorkbench workspaceId={workspaceId} onNotify={onNotify} />;
 }
 
 /* ============================================================================
