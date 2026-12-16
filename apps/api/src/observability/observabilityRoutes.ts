@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { KnowledgeGraphSnapshot, OtelSpanRecord } from '@craft/ts-types';
+import { createRequestRbacHelpers } from '../plugins/pluginHost.ts';
+import type { CraftDatabase } from '../db.ts';
 import { tsApiTelemetry } from './telemetry.ts';
 
 async function loadKnowledgeGraphSnapshot(forceRefresh: boolean): Promise<KnowledgeGraphSnapshot> {
@@ -34,8 +36,21 @@ async function loadKnowledgeGraphSnapshot(forceRefresh: boolean): Promise<Knowle
  */
 const MAX_SPANS_PER_REQUEST = 500;
 
-export function registerObservabilityRoutes(fastify: FastifyInstance): void {
+export function registerObservabilityRoutes(
+  fastify: FastifyInstance,
+  db: CraftDatabase
+): void {
+  const { enforceReadAuth } = createRequestRbacHelpers(db);
+
   fastify.get('/api/observability/traces', (request, reply) => {
+    // The spans are the state of the workspace, and a span carries the
+    // attributes of the work it measured — so they may carry the name and
+    // the address of the person the work was for.
+    //
+    // The route asked nobody — so anybody who could reach the server read
+    // them: every span of every request the server had handled, and every
+    // attribute of it.
+    if (!enforceReadAuth(request, reply)) return;
     const query = (request.query ?? {}) as { limit?: string | number; plane?: string };
     const limitNum = query.limit !== undefined ? Number(query.limit) : 40;
     const limit = Number.isFinite(limitNum) ? Math.min(Math.max(Math.trunc(limitNum), 1), 200) : 40;

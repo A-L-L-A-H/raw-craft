@@ -68,6 +68,7 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
   resolveRequestRole: (request: FastifyRequest) => AuthRole;
   enforceWorldRbac: RbacEnforcer;
   enforceMutationAuth: MutationAuthEnforcer;
+  enforceReadAuth: MutationAuthEnforcer;
 } {
   const resolveRequestRole = (request: FastifyRequest): AuthRole => {
     if (db.identityMode === 'solo-local') {
@@ -79,6 +80,38 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
   };
 
   const enforceMutationAuth: MutationAuthEnforcer = (request, reply): boolean => {
+    if (db.identityMode === 'solo-local') {
+      return true;
+    }
+    const identity = db.getIdentityStatus();
+    if (!identity.claimed) {
+      return true;
+    }
+    const token = extractBearerToken(request.headers.authorization);
+    const session = db.resolveSession(token);
+    if (!session) {
+      reply.code(401).send({
+        error: 'Authentication required. Sign in with your operator account.',
+        code: 'AUTH_REQUIRED',
+      });
+      return false;
+    }
+    return true;
+  };
+
+  /**
+   * The gate a route that reads the state of the workspace has to pass.
+   *
+   * The state of the workspace is the state of the workspace — so a
+   * caller that names no one is nobody, and a route that reads it asks
+   * who the caller is.
+   *
+   * It is the gate of a mutation that reads the workspace in a different
+   * shape: a mutation may be made by the operator of one machine, while
+   * a read of the state of the workspace is read by a caller that has to
+   * say who it is — the way the Go control plane refuses it.
+   */
+  const enforceReadAuth: MutationAuthEnforcer = (request, reply): boolean => {
     if (db.identityMode === 'solo-local') {
       return true;
     }
@@ -159,7 +192,7 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
     return false;
   };
 
-  return { resolveRequestRole, enforceWorldRbac, enforceMutationAuth };
+  return { resolveRequestRole, enforceWorldRbac, enforceMutationAuth, enforceReadAuth };
 }
 
 /**
