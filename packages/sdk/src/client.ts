@@ -598,7 +598,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       onError?: () => void;
     }): CraftStreamSubscription =>
       transport.subscribeEventSource<LiveAgentStreamEvent>(
-        transport.resolveControlPlaneUrl('/agent/stream'),
+        transport.resolveControlPlaneStreamUrl('/agent/stream'),
         {
           // Every frame the server names is heard, and the frame is
           // normalised so the interface reads one shape whatever kind of

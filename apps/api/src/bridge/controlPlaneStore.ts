@@ -13,7 +13,13 @@ import {
   type WebhookDeliveryRecord,
   type WebhookEndpointRecord,
 } from '../../../edge-cloudflare/src/controlPlaneCore.ts';
-import { compareHlc, HybridLogicalClock, parseHlc, type SyncMutation } from '@craft/sync-client';
+import {
+  clockWithinDrift,
+  compareHlc,
+  HybridLogicalClock,
+  parseHlc,
+  type SyncMutation,
+} from '@craft/sync-client';
 import { defaultComputeBridge } from '@craft/compute-bridge';
 
 /**
@@ -747,6 +753,32 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     }> = [];
 
     for (const mut of mutations) {
+      // The clock of a mutation has to be within the drift the protocol
+      // allows.
+      //
+      // The protocol declares the drift, and nothing read it — so a
+      // device whose clock was an hour ahead was taken at its word, and
+      // its change won against every change of every other device. And
+      // it kept winning: the change of the other device was older than
+      // the change of the device that was ahead, so it was dropped as
+      // stale. So one device with a wrong clock silenced every other
+      // device of the workspace.
+      //
+      // A clock that is behind is not refused — a device that was offline
+      // for a while has a clock that is older, and its change is the one
+      // the server was waiting for.
+      if (!clockWithinDrift(mut.hlc)) {
+        results.push({
+          mutationId: mut.mutationId,
+          outcome: 'rejected',
+          serverHlc: this.hlc.tick(),
+          winningHlc: '',
+          reason:
+            'The clock of the mutation is further ahead than the protocol allows, so it is refused.',
+        });
+        continue;
+      }
+
       // A mutation that was already applied is not applied a second time.
       //
       // It used to be applied again, so the revision of the record rose

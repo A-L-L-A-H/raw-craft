@@ -98,6 +98,22 @@ export class CraftTransport {
     return `${this.baseUrl}${this.controlPlanePrefix}${normalized}`;
   }
 
+  /**
+   * The address of a stream of the control plane, with the token of the
+   * caller in it.
+   *
+   * A stream is opened by the browser, and the browser cannot name the
+   * caller — an `EventSource` sends no header of its own. So the token
+   * travels in the address, the way it travels in the address of the
+   * authorization of the OAuth flow.
+   */
+  resolveControlPlaneStreamUrl(cpPath: string): string {
+    const separator = cpPath.includes('?') ? '&' : '?';
+    const token = this.getToken();
+    if (!token) return this.resolveControlPlaneUrl(cpPath);
+    return this.resolveControlPlaneUrl(`${cpPath}${separator}access_token=${encodeURIComponent(token)}`);
+  }
+
   private buildHeaders(initHeaders?: HeadersInit, overrideBearer?: string): Record<string, string> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
