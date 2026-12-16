@@ -98,11 +98,25 @@ for (;;) {
       if (!line.trim()) continue;
       const [name, status, conclusion, startedAt, id] = line.split('\t');
       const existing = byName.get(name);
-      // The API returns every check-run ever recorded for the SHA, so a stale
-      // failure from an earlier attempt can sit next to the current one. Keep
-      // the most recently started check per name.
-      if (!existing || startedAt > existing.startedAt) {
-        byName.set(name, { status, conclusion, startedAt, id });
+      const check = { status, conclusion, startedAt, id };
+
+      // A run that has not been given its answer yet never hides a run
+      // that has one.
+      //
+      // A run of the pull request is held for approval, and it says
+      // "action required" — and it says it with no job at all. So it was
+      // read as the newest answer, and the promotion of a run whose gates
+      // had already passed was held back.
+      if (conclusion === 'action_required') {
+        if (!existing || existing.conclusion === 'action_required') {
+          byName.set(name, check);
+        }
+        continue;
+      }
+
+      // Of the runs that have an answer, the newest one wins.
+      if (!existing || existing.conclusion === 'action_required' || startedAt > existing.startedAt) {
+        byName.set(name, check);
       }
     }
 
@@ -120,9 +134,9 @@ for (;;) {
       }
       everSawChecks = true;
       if (found.status === 'completed') {
-        if (found.conclusion === 'cancelled') {
-          // Another run on this SHA superseded it; keep waiting for the one
-          // that is still going.
+        if (found.conclusion === 'cancelled' || found.conclusion === 'action_required') {
+          // Another run on this SHA superseded it, or it is held for
+          // approval — keep waiting for the one that is still going.
           pending.push(required);
         } else if (
           found.conclusion !== 'success' &&
