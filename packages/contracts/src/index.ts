@@ -1,3 +1,4 @@
+import addonsJson from '../../../contracts/addons.json' with { type: 'json' };
 import apiRoutesJson from '../../../contracts/api-routes.json' with { type: 'json' };
 import controlPlaneJson from '../../../contracts/control-plane.json' with { type: 'json' };
 import designTokensJson from '../../../contracts/design-tokens.json' with { type: 'json' };
@@ -21,6 +22,7 @@ export const WORKSPACE_REGISTRY_CONTRACT = workspaceRegistryJson;
 export const ENV_SCHEMA_CONTRACT = envSchemaJson;
 export const DESIGN_TOKENS_CONTRACT = designTokensJson;
 export const SCHEMA_VERSION_CONTRACT = schemaVersionJson;
+export const ADDONS_CONTRACT = addonsJson;
 
 export { SKILL_CATEGORIES, type SkillCategory } from './skillCategories.ts';
 
@@ -38,6 +40,55 @@ export {
 } from './openapi.ts';
 
 export type ContractFileName = keyof typeof schemaVersionJson.files;
+
+/**
+ * The workspaces that exist.
+ *
+ * The workspaces are the records of the model "craft.workspace", and the
+ * add-ons contract holds them — it is what the database of the data plane
+ * was seeded from.
+ *
+ * The planes that have no database of their own read the list from here,
+ * so a workspace of no workspace is refused the same way in every one of
+ * them.
+ */
+export function knownWorkspaceIds(): string[] {
+  const addons = ADDONS_CONTRACT as {
+    addons?: Array<{
+      seeds?: Array<{
+        model?: string;
+        records?: Array<{ id?: string }>;
+      }>;
+    }>;
+  };
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const addon of addons.addons ?? []) {
+    for (const seed of addon.seeds ?? []) {
+      if (seed.model !== 'craft.workspace') continue;
+      for (const record of seed.records ?? []) {
+        const id = typeof record.id === 'string' ? record.id.trim() : '';
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        ids.push(id);
+      }
+    }
+  }
+  return ids.sort();
+}
+
+/**
+ * Whether a workspace is one of this workspace.
+ *
+ * The name of a workspace is only a name — a caller may write any name
+ * at all. So the name is checked against the workspaces that exist, and
+ * a name that is of no workspace is refused.
+ */
+export function isKnownWorkspaceId(workspaceId: string): boolean {
+  const trimmed = workspaceId.trim();
+  if (!trimmed) return false;
+  return knownWorkspaceIds().includes(trimmed);
+}
 
 export interface ApiRouteSpec {
   method: string;
