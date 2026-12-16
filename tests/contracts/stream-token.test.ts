@@ -6,6 +6,7 @@ import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const TRANSPORT = path.join(ROOT, 'packages', 'sdk', 'src', 'transport.ts');
+const SDK_CLIENT = path.join(ROOT, 'packages', 'sdk', 'src', 'client.ts');
 const PLUGIN_HOST = path.join(ROOT, 'apps', 'api', 'src', 'plugins', 'pluginHost.ts');
 const BRIDGE_CONTEXT = path.join(
   ROOT,
@@ -94,6 +95,7 @@ test('A stream is opened by the browser, and the browser names nobody', async ()
  */
 test('The token travels in the address of a stream alone', () => {
   const transport = fs.readFileSync(TRANSPORT, 'utf8');
+  const sdk = fs.readFileSync(SDK_CLIENT, 'utf8');
   const host = fs.readFileSync(PLUGIN_HOST, 'utf8');
   const context = fs.readFileSync(BRIDGE_CONTEXT, 'utf8');
 
@@ -108,6 +110,11 @@ test('The token travels in the address of a stream alone', () => {
     'and the token of the caller travels in it'
   );
   assert.match(
+    transport,
+    /resolveControlPlaneStreamUrl\(cpPath: string\): string \{/,
+    'and the address of a stream of the control plane is built the same way'
+  );
+  assert.match(
     host,
     /const enforceStreamReadAuth: MutationAuthEnforcer =/,
     'and the server has a gate that reads it from there'
@@ -116,5 +123,33 @@ test('The token travels in the address of a stream alone', () => {
     context,
     /export function getBearerOrQueryToken\(req: FastifyRequest\): string \| null \{/,
     'and the token is read from the header first, and from the address after it'
+  );
+
+  // And the client opens every stream of the browser with the token in
+  // the address.
+  //
+  // The stream of the live agent was opened without it — so the panel
+  // of the live agent was refused every time it was opened, and it
+  // showed nothing.
+  assert.match(
+    sdk,
+    /transport\.resolveControlPlaneStreamUrl\('\/agent\/stream'\)/,
+    'the stream of the live agent is opened with the token in the address'
+  );
+  assert.match(
+    sdk,
+    /transport\.resolveStreamUrl\(\s*`\/api\/sync\/stream/,
+    'and the stream of the changes'
+  );
+
+  // The stream of the workspace is opened in the domain of the wave.
+  const domains = fs.readFileSync(
+    path.join(ROOT, 'packages', 'sdk', 'src', 'domains', 'megaWaveDomains.ts'),
+    'utf8'
+  );
+  assert.match(
+    domains,
+    /transport\.resolveStreamUrl\(\s*`\/api\/events\/stream/,
+    'and the stream of the workspace'
   );
 });
