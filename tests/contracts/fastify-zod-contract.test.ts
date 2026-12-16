@@ -204,9 +204,20 @@ test('Zod Gate 3: Live Fastify GET responses validate 100% against TypeScript Zo
       },
       { routeKey: 'GET /api/control-plane/edge/status', url: '/api/control-plane/edge/status' },
       { routeKey: 'GET /api/sync/pull', url: '/api/sync/pull?workspaceId=ws-studio-zero' },
-      { routeKey: 'GET /api/compute/status', url: '/api/compute/status' },
+      {
+        routeKey: 'GET /api/compute/status',
+        // The status carries the head of the chain of the audit, so the
+        // route asks the caller who it is and names the workspace.
+        url: '/api/compute/status?workspaceId=ws-studio-zero',
+        auth: true,
+      },
       { routeKey: 'GET /api/desktop/harness', url: '/api/desktop/harness' },
-      { routeKey: 'GET /api/audit/chain', url: '/api/audit/chain', auth: true },
+      {
+        routeKey: 'GET /api/audit/chain',
+        // The chain is the chain of one workspace, so the list names it.
+        url: '/api/audit/chain?workspaceId=ws-studio-zero',
+        auth: true,
+      },
       {
         routeKey: 'GET /api/control-plane/agent/status',
         url: '/api/control-plane/agent/status',

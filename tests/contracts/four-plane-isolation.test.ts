@@ -190,7 +190,6 @@ test('Live Fastify route wiring smoke check: all 37 Data Plane, Bridge, Control 
       '/api/control-plane/policy',
       '/api/control-plane/brain/dag',
       '/api/control-plane/doctor',
-      '/api/compute/status',
       '/api/desktop/harness',
       '/api/sync/pull',
     ];
