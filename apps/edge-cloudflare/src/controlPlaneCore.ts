@@ -452,12 +452,31 @@ export function verifyWebhookSignature(params: {
  * The delivery is made here so that the memory store and the database store
  * behave the same way.
  */
+/**
+ * How many redirects a delivery follows.
+ *
+ * It used to follow them without a bound — so an endpoint that answers
+ * with a redirect to itself, or to another endpoint that redirects back,
+ * was followed for ever. The delivery never ended, and the request that
+ * asked for it never answered.
+ */
+const WEBHOOK_MAX_REDIRECTS = 3;
+
+/**
+ * How long a delivery is given.
+ *
+ * It used to be given no deadline — so an endpoint that accepted the
+ * connection and never answered held the delivery for ever.
+ */
+const WEBHOOK_TIMEOUT_MS = 10_000;
+
 export async function deliverWebhook(
   url: string,
   eventType: string,
   rawBody: string,
   timestamp: string,
-  signature: string
+  signature: string,
+  redirectsLeft = WEBHOOK_MAX_REDIRECTS
 ): Promise<{ statusCode: number; delivered: boolean }> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     let response: Response;
@@ -477,6 +496,11 @@ export async function deliverWebhook(
         // was followed there, so the payload of the workspace was handed
         // to a service that was never registered.
         redirect: 'manual',
+        // The delivery is given a deadline.
+        //
+        // It used to be given none — so an endpoint that accepted the
+        // connection and never answered held the delivery for ever.
+        signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
       });
     } catch {
       continue;
@@ -487,6 +511,8 @@ export async function deliverWebhook(
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location');
       if (!location) continue;
+      // The redirects are followed a few times, and no more.
+      if (redirectsLeft <= 0) continue;
       let target: URL;
       try {
         target = new URL(location, url);
@@ -500,7 +526,8 @@ export async function deliverWebhook(
         eventType,
         rawBody,
         timestamp,
-        signature
+        signature,
+        redirectsLeft - 1
       );
     }
     if (response.ok) return { statusCode: response.status, delivered: true };
@@ -834,6 +861,14 @@ export class CraftControlPlaneEngine {
     signatureHeader: string;
     rawBody: string;
     secretOverride?: string;
+    /**
+     * The workspace the delivery belongs to.
+     *
+     * It was not carried — so the delivery was filed under the empty
+     * workspace, and it never appeared in the list of the deliveries of
+     * any workspace. So it was written and nobody ever saw it.
+     */
+    workspaceId?: string;
   }): WebhookDeliveryRecord {
     const check = verifyWebhookSignature({
       secret: input.secretOverride ?? this.webhookMasterSecret,
@@ -844,6 +879,7 @@ export class CraftControlPlaneEngine {
     const del: WebhookDeliveryRecord = {
       id: `whd_${crypto.randomUUID().slice(0, 12)}`,
       endpointId: null,
+      workspaceId: input.workspaceId ?? '',
       direction: 'inbound',
       source: input.source,
       eventType: input.eventType,
@@ -932,7 +968,13 @@ export class CraftControlPlaneEngine {
       id: `mt_${crypto.randomUUID().slice(0, 12)}`,
       serviceName: m.serviceName ?? 'craft-coding-agent',
       metricName: m.name,
-      metricValue: Number(m.value ?? 0),
+      // The value of a metric is a number.
+      //
+      // It used to be whatever the number of it was — so a value that was
+      // not a number became a number that is not a number, and it was
+      // written to the store. And the summary adds the values up, so the
+      // sum of them was a number that is not a number too.
+      metricValue: Number.isFinite(Number(m.value)) ? Number(m.value) : 0,
       unit: m.unit ?? '1',
       attributes: m.attributes ?? {},
       recordedAt: nowIso,
