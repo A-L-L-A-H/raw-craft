@@ -40,7 +40,21 @@ pub struct DesktopAgentBridge {
     /// anything of the workspace — so the desktop holds a token, and it
     /// was not held at all: every request it made was refused, and the
     /// panel of the desktop showed the refusal of every one of them.
-    token: std::sync::Arc<std::sync::RwLock<Option<String>>>,
+    token: std::sync::Arc<std::sync::RwLock<Option<HeldToken>>>,
+}
+
+/// The token the desktop holds, and the moment it stops being valid.
+///
+/// A token that has expired is not sent — so a request is never made
+/// with a token the server would refuse.
+#[derive(Debug, Clone)]
+struct HeldToken {
+    token: String,
+    /// The moment the token stops being valid, when it is known.
+    ///
+    /// A token that was placed in the environment says nothing about its
+    /// lifetime — so the server is asked, and the refusal is the answer.
+    expires_at_ms: Option<u64>,
 }
 
 /// Whether an address may be called.
@@ -121,7 +135,11 @@ impl DesktopAgentBridge {
             token: std::sync::Arc::new(std::sync::RwLock::new(
                 std::env::var("CRAFT_OIDC_ACCESS_TOKEN")
                     .ok()
-                    .filter(|token| !token.trim().is_empty()),
+                    .filter(|token| !token.trim().is_empty())
+                    .map(|token| HeldToken {
+                        token,
+                        expires_at_ms: None,
+                    }),
             )),
         }
     }
@@ -131,19 +149,40 @@ impl DesktopAgentBridge {
     /// A token that was placed in the environment is taken, but the
     /// desktop can also sign in for itself with the authorization code
     /// flow and PKCE.
+    ///
+    /// A token that has expired is not returned — so a request is never
+    /// made with a token the server would refuse.
     #[must_use]
     pub fn token(&self) -> Option<String> {
-        self.token
-            .read()
-            .ok()
-            .and_then(|held| held.clone())
-            .filter(|token| !token.trim().is_empty())
+        let held = self.token.read().ok().and_then(|held| held.clone())?;
+        if held.token.trim().is_empty() {
+            return None;
+        }
+        if held.expires_at_ms.is_some_and(|expires_at| {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()
+                .and_then(|d| u64::try_from(d.as_millis()).ok())
+                .unwrap_or(0);
+            now >= expires_at
+        }) {
+            return None;
+        }
+        Some(held.token)
     }
 
     /// Holds the token the desktop signs in with.
-    pub fn set_token(&self, token: Option<String>) {
+    ///
+    /// The moment it stops being valid is held with it — so a request
+    /// is never made with a token the server would refuse.
+    pub fn set_token(&self, token: Option<String>, expires_at_ms: Option<u64>) {
         if let Ok(mut held) = self.token.write() {
-            *held = token.filter(|token| !token.trim().is_empty());
+            *held = token
+                .filter(|token| !token.trim().is_empty())
+                .map(|token| HeldToken {
+                    token,
+                    expires_at_ms,
+                });
         }
     }
 
@@ -199,7 +238,15 @@ impl DesktopAgentBridge {
             .await
             .map_err(|err| format!("the answer of the token could not be read: {err}"))?;
 
-        self.set_token(Some(tokens.access_token.clone()));
+        // The moment the token stops being valid is held with it — so a
+        // request is never made with a token the server would refuse.
+        let expires_at_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0_u128, |d| d.as_millis())
+            .saturating_add(u128::from(tokens.expires_in).saturating_mul(1000));
+        let expires_at_ms = u64::try_from(expires_at_ms).ok();
+
+        self.set_token(Some(tokens.access_token.clone()), expires_at_ms);
         Ok(tokens.access_token)
     }
 
@@ -441,5 +488,60 @@ impl DesktopAgentBridge {
         .await?
         .json::<Value>()
         .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    /// A token that has expired is not sent.
+    ///
+    /// The desktop used to hold a token and never asked when it stopped
+    /// being valid — so a request was made with a token the server would
+    /// refuse, and the panel of the desktop showed the refusal of every
+    /// request it made.
+    #[test]
+    fn a_token_that_has_expired_is_not_sent() {
+        let bridge = DesktopAgentBridge::new(DesktopHarnessConfig::default());
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0_u128, |d| d.as_millis());
+
+        // A token that is valid for an hour.
+        let expires_at = u64::try_from(now_ms.saturating_add(3_600_000)).ok();
+        bridge.set_token(Some("at_valid".to_string()), expires_at);
+        assert_eq!(
+            bridge.token(),
+            Some("at_valid".to_string()),
+            "a token that is still valid is held"
+        );
+
+        // A token that expired a moment ago.
+        let expired = u64::try_from(now_ms.saturating_sub(1000)).ok();
+        bridge.set_token(Some("at_expired".to_string()), expired);
+        assert_eq!(
+            bridge.token(),
+            None,
+            "a token that has expired is not sent to the server"
+        );
+    }
+
+    /// A token that says nothing about its lifetime is held.
+    ///
+    /// A token that was placed in the environment says nothing about when
+    /// it stops being valid — so the server is asked, and its refusal is
+    /// the answer.
+    #[test]
+    fn a_token_that_says_nothing_about_its_lifetime_is_held() {
+        let bridge = DesktopAgentBridge::new(DesktopHarnessConfig::default());
+        bridge.set_token(Some("at_from_environment".to_string()), None);
+        assert_eq!(
+            bridge.token(),
+            Some("at_from_environment".to_string()),
+            "the desktop does not refuse a token whose lifetime it does not know"
+        );
     }
 }

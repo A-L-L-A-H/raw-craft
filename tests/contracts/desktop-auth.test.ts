@@ -67,7 +67,7 @@ test('The desktop can sign in for itself', () => {
   );
   assert.match(
     bridge,
-    /self\.set_token\(Some\(tokens\.access_token\.clone\(\)\)\)/,
+    /self\.set_token\(Some\(tokens\.access_token\.clone\(\)\), expires_at_ms\)/,
     'and it holds the token the code was exchanged for'
   );
 
@@ -93,5 +93,32 @@ test('The desktop can sign in for itself', () => {
     lib,
     /commands::forge_sign_in,/,
     'and the application binds it'
+  );
+});
+
+/**
+ * A token that has expired is not sent.
+ *
+ * The desktop held a token and never asked when it stopped being valid —
+ * so a request was made with a token the server would refuse, and the
+ * panel of the desktop showed the refusal of every request it made.
+ */
+test('A token that has expired is not sent', () => {
+  const bridge = fs.readFileSync(BRIDGE, 'utf8');
+
+  assert.match(
+    bridge,
+    /expires_at_ms: Option<u64>/,
+    'the moment the token stops being valid is held with it'
+  );
+  assert.match(
+    bridge,
+    /now >= expires_at/,
+    'and a token that has expired is not returned'
+  );
+  assert.match(
+    bridge,
+    /u128::from\(tokens\.expires_in\)\.saturating_mul\(1000\)/,
+    'and the lifetime the server named is the one that is held'
   );
 });
