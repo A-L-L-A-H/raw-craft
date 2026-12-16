@@ -55,7 +55,7 @@ function moduleThatLoops(): Uint8Array {
  * So a module that loops for ever is ended, and the server keeps
  * answering.
  */
-test('A module that was uploaded is given a deadline', async () => {
+test('A module that was uploaded is given a deadline', { timeout: 30_000 }, async () => {
   const host = new CraftWasmBackendHost();
   const wasmBytes = moduleThatLoops();
 

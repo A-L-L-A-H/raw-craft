@@ -18,8 +18,12 @@ import {
  * A module that loops for ever cannot be stopped in the thread that
  * called it — so the call is made in a thread of its own, and the thread
  * is ended when the call takes longer than this.
+ *
+ * The time is short — a module of the catalogue answers in a moment, and
+ * a module that took longer than this is not doing anything the
+ * workspace needs.
  */
-const WASM_DISPATCH_TIMEOUT_MS = 5_000;
+const WASM_DISPATCH_TIMEOUT_MS = 2_000;
 
 /**
  * The worker that makes the call of a module.
