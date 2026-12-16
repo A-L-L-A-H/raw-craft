@@ -35,13 +35,21 @@ test('Every route that acts passes the gate', () => {
     while ((match = re.exec(source)) !== null) {
       const route = match[2];
       const startLine = source.slice(0, match.index).split('\n').length;
-      // The body of the route is what follows it, up to the next route.
+      // The body of the route is what follows it, up to the end of the
+      // route itself.
       //
       // It used to be a fixed number of lines — so a route whose guard
       // was a few lines further down was reported as having no guard at
       // all, and a route whose neighbour had a guard was reported as
       // having one.
-      let end = startLine + 25;
+      //
+      // And the end was found by the first "});" — but a refusal of the
+      // route ends with one too, so the body was cut at the refusal and
+      // the guard that came after it was never seen. So the end is found
+      // by the indentation: the route ends where a line begins at the
+      // indentation the route was written at.
+      const routeIndent = (lines[startLine - 1].match(/^\s*/) ?? [''])[0].length;
+      let end = lines.length;
       for (let cursor = startLine; cursor < lines.length; cursor += 1) {
         const text = lines[cursor];
         if (cursor === startLine - 1) continue;
@@ -49,7 +57,8 @@ test('Every route that acts passes the gate', () => {
           end = cursor;
           break;
         }
-        if (/^\s*\}\);\s*$/.test(text)) {
+        const indent = (text.match(/^\s*/) ?? [''])[0].length;
+        if (indent <= routeIndent && /^\s*\}/.test(text)) {
           end = cursor + 1;
           break;
         }

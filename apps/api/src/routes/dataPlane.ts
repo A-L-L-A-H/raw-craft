@@ -185,12 +185,26 @@ export async function registerDataPlaneRoutes(
   });
 
   // Single-roundtrip initial workspace bootstrap payload (replaces 8 waterfall boot requests)
-  fastify.get('/api/bootstrap', async (request) => {
+  fastify.get('/api/bootstrap', async (request, reply) => {
     const query = (request.query ?? {}) as { workspaceId?: string };
     const workspaceId =
       typeof query.workspaceId === 'string' && query.workspaceId.trim()
         ? query.workspaceId.trim()
         : 'ws-studio-zero';
+
+    // The bootstrap is of a workspace that is there.
+    //
+    // It was not — so the bootstrap made the settings of a workspace of no
+    // workspace, and the record of it was written. So a caller could
+    // bring a workspace of its own making into being by asking for the
+    // bootstrap of it, and every record of it would be a record of a
+    // workspace that nothing else reaches.
+    if (!db.listWorkspaces().some((workspace) => workspace.id === workspaceId)) {
+      return reply.code(403).send({
+        error: `The workspace "${workspaceId}" is not one of this workspace.`,
+        code: 'WORKSPACE_FORBIDDEN',
+      });
+    }
 
     return {
       workspaceId,

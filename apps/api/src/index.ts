@@ -81,7 +81,6 @@ export async function createCraftFastifyApp(
 
   // 0b. Request tracing and the observability surface
   registerFastifyTelemetryHooks(app);
-  registerObservabilityRoutes(app);
 
   // Gracefully accept empty JSON payloads while still strictly rejecting malformed JSON
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
@@ -103,6 +102,10 @@ export async function createCraftFastifyApp(
     installAuth: options.installAuth,
     installPlugins: options.installPlugins,
   });
+
+  // The observability surface asks the database who the caller is, so it
+  // is registered once the database is there.
+  registerObservabilityRoutes(app, db);
 
   // 1. Native Fastify 5 Zod contract validation across all contracted /api/* routes
   registerZodContractValidation(app);
