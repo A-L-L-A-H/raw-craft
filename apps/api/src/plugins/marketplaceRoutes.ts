@@ -632,6 +632,15 @@ export function registerMarketplaceRoutes(
       return reply.code(400).send({ error: 'Numeric opcode is required.' });
     }
 
+    // The argument of the call is a number too.
+    //
+    // It was not checked — so an argument that was not a number became a
+    // number that is not a number, and it was handed to the module of the
+    // plugin as it was.
+    if (!Number.isFinite(arg)) {
+      return reply.code(400).send({ error: 'Numeric arg is required.' });
+    }
+
     if (opcode >= 300 && !enforceMutationAuth(request, reply)) {
       return;
     }

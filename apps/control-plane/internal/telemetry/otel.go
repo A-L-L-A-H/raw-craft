@@ -178,12 +178,24 @@ func unixNano(raw any) (uint64, bool) {
 	case uint64:
 		return value, true
 	case int64:
+		// The standard carries the nanoseconds as a string, but a
+		// decoder that reads them as a number hands them over as this.
+		//
+		// The shape was not read, so the length of the span fell back to
+		// zero — and every span of the summary was reported with no
+		// length at all.
 		if value < 0 {
 			return 0, false
 		}
 		return uint64(value), true
+	case int:
+		if value < 0 {
+			return 0, false
+		}
+		return uint64(value), true
+	default:
+		return 0, false
 	}
-	return 0, false
 }
 
 // spanAttributes reads the attributes of a span.

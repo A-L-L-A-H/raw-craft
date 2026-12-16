@@ -742,10 +742,6 @@ export class CraftDatabase {
     return updated ? toWorkItem(updated) : null;
   }
 
-  public updateWorkItemStatus(id: string, status: WorkItemRecord['status']): WorkItemRecord | null {
-    return this.updateWorkItem(id, { status });
-  }
-
   public deleteWorkItem(id: string, workspaceId?: string): boolean {
     return this.orm.unlink('craft.work_item', id, workspaceId);
   }

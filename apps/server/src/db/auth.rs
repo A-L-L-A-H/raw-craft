@@ -208,10 +208,25 @@ fn parse_deadline(raw: &str) -> i64 {
     }
 
     // A date and a time, in the forms a date is written in.
-    match chrono::DateTime::parse_from_rfc3339(trimmed) {
-        Ok(parsed) => parsed.timestamp_millis(),
-        Err(_) => 0,
+    //
+    // The forms are the ones the data plane reads, so a deadline that
+    // one of them understands is understood here as well. The RFC 3339
+    // form was the only one that was read — so a deadline written as
+    // "2026-12-12 00:00:00" was a deadline that had passed here and a
+    // deadline that was still ahead there. So the same session was live
+    // in one plane and expired in the other.
+    if let Ok(parsed) = chrono::DateTime::parse_from_rfc3339(trimmed) {
+        return parsed.timestamp_millis();
     }
+    // The form of the SQL: a date and a time, with a space between
+    // them and no zone of its own — which is the local time of the
+    // machine that wrote it.
+    for format in ["%Y-%m-%d %H:%M:%S%.f", "%Y-%m-%dT%H:%M:%S%.f"] {
+        if let Ok(parsed) = chrono::NaiveDateTime::parse_from_str(trimmed, format) {
+            return parsed.and_utc().timestamp_millis();
+        }
+    }
+    0
 }
 
 /// Reads the session a token refers to.
@@ -455,6 +470,26 @@ fn now_millis() -> i64 {
 #[cfg(test)]
 mod deadline_tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    /// The deadline is read the way the data plane reads it.
+    ///
+    /// The RFC 3339 form was the only one that was read — so a deadline
+    /// written as "2026-12-12 00:00:00" was a deadline that had passed
+    /// here and a deadline that was still ahead there. So the same
+    /// session was live in one plane and expired in the other.
+    #[test]
+    fn the_deadline_is_read_the_way_the_data_plane_reads_it() {
+        assert_eq!(parse_deadline("2026-12-12T00:00:00Z"), 1_797_033_600_000);
+        // The form of the SQL: a date and a time, with a space between
+        // them and no zone of its own.
+        assert_eq!(parse_deadline("2026-12-12 00:00:00"), 1_797_033_600_000);
+        assert_eq!(parse_deadline("2026-12-12 00:00:00.123"), 1_797_033_600_123);
+        // A number of milliseconds.
+        assert_eq!(parse_deadline("1797033600000"), 1_797_033_600_000);
+        // A deadline that cannot be read is a deadline that has passed.
+        assert_eq!(parse_deadline("not a deadline"), 0);
+        assert_eq!(parse_deadline(""), 0);
+    }
 
     use super::*;
     use sea_orm::Database;
