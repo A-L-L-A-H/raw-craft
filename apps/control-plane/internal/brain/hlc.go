@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // The shape of a hybrid logical clock.
@@ -12,6 +13,39 @@ import (
 // workspace declares. A value that does not have that shape is not a clock
 // and is refused.
 var hlcPattern = regexp.MustCompile(`^(\d{13})#(\d{4})@([a-zA-Z0-9_-]{1,32})$`)
+
+// MaxClockDriftMs is how far a clock may be from the clock of the server.
+//
+// The protocol declares it, and nothing read it — so a device whose clock
+// was an hour ahead was taken at its word, and its change won against every
+// change of every other device. And it kept winning: the change of the
+// other device was older than the change of the device that was ahead, so
+// it was dropped as stale. So one device with a wrong clock silenced every
+// other device of the workspace.
+const MaxClockDriftMs = 60000
+
+// ClockWithinDrift reports whether a clock is within the drift the
+// protocol allows.
+//
+// A clock that is behind is not refused — a device that was offline for a
+// while has a clock that is older, and its change is the one the server was
+// waiting for.
+//
+// A clock that is ahead is refused — the device is either wrong or trying
+// to be, and either way its change must not win against the changes of the
+// devices whose clocks are right.
+func ClockWithinDrift(raw string, nowMs int64) bool {
+	parsed, ok := ParseHlc(raw)
+	if !ok {
+		return false
+	}
+	return parsed.PhysicalMs-nowMs <= MaxClockDriftMs
+}
+
+// NowMs is the clock of the server, in milliseconds.
+func NowMs() int64 {
+	return time.Now().UTC().UnixMilli()
+}
 
 // A parsed hybrid logical clock.
 type ParsedHlc struct {

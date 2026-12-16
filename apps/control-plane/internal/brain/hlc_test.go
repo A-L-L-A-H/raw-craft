@@ -1,6 +1,9 @@
 package brain
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // TestAClockIsComparedByItsParts
 //
@@ -90,5 +93,50 @@ func TestAnOlderClockIsIgnored(t *testing.T) {
 	}
 	if ignored != 1 {
 		t.Errorf("the older clock was counted as %d ignored, expected 1", ignored)
+	}
+}
+
+// A clock that is ahead of the drift the protocol allows is refused.
+//
+// The protocol declares the drift, and nothing read it — so a device
+// whose clock was an hour ahead was taken at its word, and its change
+// won against every change of every other device. And it kept winning:
+// the change of the other device was older than the change of the device
+// that was ahead, so it was dropped as stale. So one device with a
+// wrong clock silenced every other device of the workspace.
+func TestAClockThatIsAheadOfTheDriftIsRefused(t *testing.T) {
+	store := NewSyncStore()
+
+	// A device whose clock is an hour ahead.
+	ahead := fmt.Sprintf("%d#0001@devA", NowMs()+3600*1000)
+	applied, ignored := store.Push([]SyncedTask{
+		{TaskID: "TASK-1", Title: "From the future", HLC: ahead},
+	})
+
+	if applied != 0 {
+		t.Error("a clock that is too far ahead must not be applied")
+	}
+	if ignored != 1 {
+		t.Errorf("the clock was counted as %d ignored, expected 1", ignored)
+	}
+}
+
+// A clock that is behind is not refused.
+//
+// A device that was offline for a while has a clock that is older, and
+// its change is the one the server was waiting for.
+func TestAClockThatIsBehindIsNotRefused(t *testing.T) {
+	store := NewSyncStore()
+
+	behind := fmt.Sprintf("%d#0001@devA", NowMs()-3600*1000)
+	applied, ignored := store.Push([]SyncedTask{
+		{TaskID: "TASK-1", Title: "From the past", HLC: behind},
+	})
+
+	if applied != 1 {
+		t.Errorf("a clock that is behind must be applied, got %d applied and %d ignored", applied, ignored)
+	}
+	if ignored != 0 {
+		t.Errorf("a clock that is behind was counted as %d ignored", ignored)
 	}
 }

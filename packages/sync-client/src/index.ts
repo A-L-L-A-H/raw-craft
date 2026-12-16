@@ -85,6 +85,39 @@ export function parseHlc(raw: string): ParsedHlc | null {
 }
 
 /**
+ * How far a clock may be from the clock of the server.
+ *
+ * The protocol declares it, and nothing read it — so a device whose clock
+ * was an hour ahead was taken at its word, and its change won against
+ * every change of every other device. And it kept winning: the change
+ * of the other device was older than the change of the device that was
+ * ahead, so it was dropped as stale. So one device with a wrong clock
+ * silenced every other device of the workspace.
+ */
+export const MAX_CLOCK_DRIFT_MS = SYNC_PROTOCOL_CONTRACT.clock.maxDriftMs;
+
+/**
+ * Whether a clock is within the drift the protocol allows.
+ *
+ * A clock that is behind is not refused — a device that was offline for
+ * a while has a clock that is older, and its change is the one the
+ * server was waiting for.
+ *
+ * A clock that is ahead is refused — the device is either wrong or
+ * trying to be, and either way its change must not win against the
+ * changes of the devices whose clocks are right.
+ */
+export function clockWithinDrift(
+  raw: string,
+  nowMs: number = Date.now(),
+  maxDriftMs: number = MAX_CLOCK_DRIFT_MS
+): boolean {
+  const parsed = parseHlc(raw);
+  if (!parsed) return false;
+  return parsed.physicalMs - nowMs <= maxDriftMs;
+}
+
+/**
  * The order of two clocks.
  *
  * The device id is compared by its bytes, the way the Rust engine

@@ -70,6 +70,24 @@ impl Hlc {
             self.physical_ms, self.counter, self.device_id
         )
     }
+
+    /// Whether the clock is within the drift the protocol allows.
+    ///
+    /// The protocol declares the drift, and nothing read it — so a device
+    /// whose clock was an hour ahead was taken at its word, and its change
+    /// won against every change of every other device. And it kept
+    /// winning: the change of the other device was older than the change
+    /// of the device that was ahead, so it was dropped as stale. So one
+    /// device with a wrong clock silenced every other device of the
+    /// workspace.
+    ///
+    /// A clock that is behind is not refused — a device that was offline
+    /// for a while has a clock that is older, and its change is the one
+    /// the server was waiting for.
+    #[must_use]
+    pub fn within_drift(&self, now_ms: u64, max_drift_ms: u64) -> bool {
+        self.physical_ms.saturating_sub(now_ms) <= max_drift_ms
+    }
 }
 
 impl Ord for Hlc {

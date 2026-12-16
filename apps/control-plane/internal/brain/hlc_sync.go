@@ -35,6 +35,7 @@ func NewSyncStore() *SyncStore {
 func (s *SyncStore) Push(incoming []SyncedTask) (applied int, ignoredStale int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := NowMs()
 	for _, t := range incoming {
 		if t.TaskID == "" {
 			continue
@@ -42,6 +43,19 @@ func (s *SyncStore) Push(incoming []SyncedTask) (applied int, ignoredStale int) 
 		// A value that is not a clock cannot be compared, so it is refused
 		// rather than allowed to win over a clock that is.
 		if !IsHlcShape(t.HLC) {
+			ignoredStale++
+			continue
+		}
+		// The clock has to be within the drift the protocol allows.
+		//
+		// The protocol declares the drift, and nothing read it — so a
+		// device whose clock was an hour ahead was taken at its word, and
+		// its change won against every change of every other device. And
+		// it kept winning: the change of the other device was older than
+		// the change of the device that was ahead, so it was dropped as
+		// stale. So one device with a wrong clock silenced every other
+		// device of the workspace.
+		if !ClockWithinDrift(t.HLC, now) {
 			ignoredStale++
 			continue
 		}
