@@ -19,9 +19,41 @@ test('The Rust of the workspace passes the lint', { timeout: 600_000 }, () => {
     return;
   }
 
+  // The lint covers the core server and the crates it is made of.
+  //
+  // The desktop and the mobile surfaces are Tauri applications, and they
+  // need the libraries of the graphical layer — which are not in every
+  // job. The job of the Rust workspace installs them and lints the whole
+  // workspace, so nothing is left unchecked there; this gate is about
+  // the change at hand, and it must be quick enough to run on every
+  // change.
   const lint = spawnSync(
     'cargo',
-    ['clippy', '--workspace', '--all-targets', '--', '-D', 'warnings'],
+    [
+      'clippy',
+      '-p',
+      'craft-server',
+      '-p',
+      'craft-contracts',
+      '-p',
+      'craft-rbac',
+      '-p',
+      'craft-sync-core',
+      '-p',
+      'craft-ledger',
+      '-p',
+      'craft-workflow',
+      '-p',
+      'craft-graph',
+      '-p',
+      'craft-audit',
+      '-p',
+      'craft-brain-core',
+      '--all-targets',
+      '--',
+      '-D',
+      'warnings',
+    ],
     {
       cwd: ROOT,
       encoding: 'utf8',
