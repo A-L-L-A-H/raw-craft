@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { CraftDatabase } from './db.ts';
 import { WorkflowRunEngine } from './workflowEngine.ts';
 import { ALL_99_WORLDS, getBellumStats } from '@craft/kernel';
-import { canRoleAccessWorld, listSensitiveWorldSlugs } from '@craft/kernel';
+import { canRoleAccessWorld, listSensitiveWorldSlugs, scopeWorkspace } from '@craft/kernel';
 import type { WorkItemRecord } from '@craft/kernel';
 import { craftEventBus, type CraftRealtimeEventType } from './realtime/eventBus.ts';
 import { createRequestRbacHelpers, extractBearerToken } from './plugins/pluginHost.ts';
@@ -23,9 +23,12 @@ function defaultWs(val: unknown): string {
  * where nothing could reach it. The routes of the ORM did not, so a
  * caller could write into a workspace that does not exist and read the
  * records of another one.
+ *
+ * The rule lives in the kernel, so every route that names a workspace
+ * holds to the same one.
  */
 function isKnownWorkspace(db: CraftDatabase, workspaceId: string): boolean {
-  return db.listWorkspaces().some((workspace) => workspace.id === workspaceId);
+  return scopeWorkspace(workspaceId, db.listWorkspaces().map((w) => w.id)).ok;
 }
 
 function asQuery(request: FastifyRequest): QueryRecord {

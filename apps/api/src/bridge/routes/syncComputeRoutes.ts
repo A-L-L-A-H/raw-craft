@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { getContractParitySummary } from '@craft/contracts';
 import { defaultComputeBridge, type LedgerEntryInput } from '@craft/compute-bridge';
+import { scopeWorkspace } from '@craft/kernel';
 import type { SyncMutation } from '@craft/sync-client';
 import { craftEventBus } from '../../realtime/eventBus.ts';
 import { asQuery, queryStr, type ControlPlaneBridgeContext } from './bridgeContext.ts';
@@ -29,25 +30,15 @@ export function registerSyncComputeRoutes(
    * Nothing said so before: a caller could write into a workspace that did
    * not exist and read the changes of it — so a record could be put into a
    * workspace of its own making, where nothing could reach it.
+   *
+   * The rule lives in the kernel, so the routes of the webhooks hold to
+   * the same one.
    */
-  const workspaceOf = (
-    requested: unknown
-  ): { ok: true; workspaceId: string } | { ok: false; reason: string } => {
-    const asked = typeof requested === 'string' ? requested.trim() : '';
-    if (!asked) {
-      return { ok: true, workspaceId: DEFAULT_WORKSPACE };
-    }
-    const known = ctx.db
-      .listWorkspaces()
-      .some((workspace) => workspace.id === asked);
-    if (!known) {
-      return {
-        ok: false,
-        reason: `The workspace "${asked}" is not one of this workspace.`,
-      };
-    }
-    return { ok: true, workspaceId: asked };
-  };
+  const workspaceOf = (requested: unknown) =>
+    scopeWorkspace(requested, ctx.db.listWorkspaces().map((workspace) => workspace.id), {
+      defaultWorkspaceId: DEFAULT_WORKSPACE,
+      refusalCode: 'SYNC_TENANT_FORBIDDEN',
+    });
 
   // 1. LOCAL-FIRST HLC SYNC & SSE STREAM
   fastify.post('/api/sync/push', async (req, reply) => {

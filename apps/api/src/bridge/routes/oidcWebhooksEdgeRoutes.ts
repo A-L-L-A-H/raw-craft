@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { getContractParitySummary } from '@craft/contracts';
+import { scopeWorkspace } from '@craft/kernel';
 import type { SyncedBrainTask } from '../../../../edge-cloudflare/src/controlPlaneCore.ts';
 import { getRawBody } from '../rawBody.ts';
 import {
@@ -14,6 +15,19 @@ export function registerOidcWebhooksEdgeRoutes(
   ctx: ControlPlaneBridgeContext
 ): void {
   const { db, store, engine, edgeBridge, broadcastSse, resolveCaller } = ctx;
+
+  /**
+   * The workspace a webhook belongs to.
+   *
+   * A webhook is of one workspace — so a caller that names a workspace
+   * that is of no workspace is refused. Without that check a caller
+   * could register a webhook in a workspace of its own making, and the
+   * deliveries of that workspace would be a secret nobody had to keep.
+   */
+  const workspaceOf = (requested: unknown) =>
+    scopeWorkspace(requested, db.listWorkspaces().map((workspace) => workspace.id), {
+      refusalCode: 'WORKSPACE_FORBIDDEN',
+    });
 
   // 1. CENTRALIZED OIDC PROVIDER (Cloudflare Edge Mirror + Local Dev Parity)
   fastify.get('/api/control-plane/.well-known/openid-configuration', (_req, reply) => {
@@ -121,8 +135,21 @@ export function registerOidcWebhooksEdgeRoutes(
     }
     try {
       const body = req.body as { workspaceId?: string; url?: string; events?: string[] };
+      // The webhook is of one workspace.
+      //
+      // The name of the workspace was taken as it was — so a caller
+      // could register a webhook in a workspace of its own making, and
+      // the deliveries of that workspace would be a secret nobody had
+      // to keep.
+      const workspace = workspaceOf(body.workspaceId);
+      if (!workspace.ok) {
+        return reply.code(403).send({
+          error: workspace.reason,
+          code: workspace.code,
+        });
+      }
       const result = engine.registerWebhookEndpoint({
-        workspaceId: String(body.workspaceId ?? 'ws-studio-zero'),
+        workspaceId: workspace.workspaceId,
         url: String(body.url ?? ''),
         events: Array.isArray(body.events) ? body.events.map(String) : ['brain.task.synced'],
       });
@@ -170,8 +197,20 @@ export function registerOidcWebhooksEdgeRoutes(
       eventType?: string;
       payload?: Record<string, unknown>;
     };
+    // The deliveries are of one workspace.
+    //
+    // The name of the workspace was taken as it was — so a caller could
+    // send the deliveries of a workspace of its own making, and the
+    // deliveries of that workspace would be a secret nobody had to keep.
+    const workspace = workspaceOf(body.workspaceId);
+    if (!workspace.ok) {
+      return reply.code(403).send({
+        error: workspace.reason,
+        code: workspace.code,
+      });
+    }
     const out = await engine.dispatchSignedWebhook({
-      workspaceId: String(body.workspaceId ?? 'ws-studio-zero'),
+      workspaceId: workspace.workspaceId,
       eventType: String(body.eventType ?? 'brain.task.synced'),
       payload: body.payload ?? {},
     });
