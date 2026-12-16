@@ -281,7 +281,15 @@ export function registerSyncComputeRoutes(
     return reply.send(result);
   });
 
-  fastify.post('/api/compute/benchmark', async (_req, reply) => {
+  fastify.post('/api/compute/benchmark', async (req, reply) => {
+    // The benchmark runs the six kernels of the workspace, so it is work.
+    //
+    // It used to be run for anybody who asked — so anybody could make
+    // the machine run six kernels, over and over, with no account.
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply.code(401).send({ error: 'Authentication required to run the compute benchmark.' });
+    }
     const report = await defaultComputeBridge.runParitySelfTest();
     return reply.send(report);
   });

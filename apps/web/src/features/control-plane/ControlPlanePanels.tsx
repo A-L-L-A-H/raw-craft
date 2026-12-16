@@ -60,8 +60,14 @@ export function OidcControlPlanePanel({ onNotify }: { onNotify: (msg: string) =>
       setHandshakeError(null);
       const verifier = randomVerifierHex();
       const challenge = await computeBrowserPkceS256(verifier);
-      const redirectUri = 'http://localhost:4319/callback';
-      const clientId = 'craft-coding-agent-tui';
+      // The client of the interface of the workspace, and the address it
+      // is sent back to.
+      //
+      // They used to be the client of the coding agent and an address
+      // that the contract does not name — so the handshake was refused
+      // every time, and the button that runs it never worked.
+      const redirectUri = 'http://localhost:3000/auth/callback';
+      const clientId = 'craft-web-os';
       const authz = await craftApi.oidcAuthorize({
         clientId,
         redirectUri,

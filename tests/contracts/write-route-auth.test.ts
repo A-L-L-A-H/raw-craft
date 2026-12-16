@@ -35,7 +35,26 @@ test('Every route that acts passes the gate', () => {
     while ((match = re.exec(source)) !== null) {
       const route = match[2];
       const startLine = source.slice(0, match.index).split('\n').length;
-      const body = lines.slice(startLine - 1, startLine + 25).join('\n');
+      // The body of the route is what follows it, up to the next route.
+      //
+      // It used to be a fixed number of lines — so a route whose guard
+      // was a few lines further down was reported as having no guard at
+      // all, and a route whose neighbour had a guard was reported as
+      // having one.
+      let end = startLine + 25;
+      for (let cursor = startLine; cursor < lines.length; cursor += 1) {
+        const text = lines[cursor];
+        if (cursor === startLine - 1) continue;
+        if (/^\s*fastify\.(get|post|put|patch|delete)\(\s*'/.test(text)) {
+          end = cursor;
+          break;
+        }
+        if (/^\s*\}\);\s*$/.test(text)) {
+          end = cursor + 1;
+          break;
+        }
+      }
+      const body = lines.slice(startLine - 1, end).join('\n');
 
       // The routes that are public by design.
       if (
@@ -49,6 +68,15 @@ test('Every route that acts passes the gate', () => {
       // Telemetry is not a change to the workspace. It is read back by the
       // observer and written by the browser, and it is bounded instead.
       if (route === '/api/observability/ingest') {
+        continue;
+      }
+
+      // The webhook that comes in is signed by the sender, not by a
+      // session — so it asks the sender who it is, and it refuses the
+      // webhook whose signature is not good.
+      //
+      // The Go control plane answers it the same way.
+      if (route.includes('/webhooks/inbound/')) {
         continue;
       }
 

@@ -191,6 +191,12 @@ export function registerOidcWebhooksEdgeRoutes(
       const rawBody = getRawBody(req);
       const del = engine.receiveInboundWebhook({
         source,
+        // The workspace the delivery belongs to.
+        //
+        // It was not carried — so the delivery was filed under the empty
+        // workspace, and it never appeared in the list of the deliveries
+        // of any workspace. So it was written and nobody ever saw it.
+        workspaceId: String(req.headers['x-craft-workspace'] ?? 'ws-studio-zero'),
         eventType: String(req.headers['x-craft-event'] ?? 'external.webhook'),
         timestamp: String(req.headers['x-craft-timestamp'] ?? ''),
         signatureHeader: String(req.headers['x-craft-signature-256'] ?? ''),

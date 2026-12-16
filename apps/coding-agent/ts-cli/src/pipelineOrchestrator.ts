@@ -211,6 +211,20 @@ export class PipelineOrchestrator {
 
     try {
       for (let idx = startIndex; idx < pipeline.stages.length; idx += 1) {
+        // The state of the pipeline is read again.
+        //
+        // It used to be read once, before the loop — so an abort that
+        // happened while the pipeline was running was never seen. The
+        // stages that were left ran anyway, and the pipeline was written
+        // as completed over the abort. So a person who stopped a pipeline
+        // was told that it had finished.
+        const stored = this.store.getPipeline(pipeline.id);
+        if (stored && stored.status !== 'running') {
+          // The pipeline was stopped while it was running.
+          Object.assign(pipeline, stored);
+          return pipeline;
+        }
+
         const stage = pipeline.stages[idx];
         pipeline.currentStageIndex = idx;
         stage.status = 'running';
@@ -358,6 +372,17 @@ export class PipelineOrchestrator {
           });
           return pipeline;
         }
+      }
+
+      // The pipeline was not stopped while it was running.
+      //
+      // The abort was written by another hand, and the write of the
+      // completion was over it — so a person who stopped a pipeline was
+      // told that it had finished.
+      const finalState = this.store.getPipeline(pipeline.id);
+      if (finalState && finalState.status !== 'running') {
+        Object.assign(pipeline, finalState);
+        return pipeline;
       }
 
       pipeline.status = 'completed';

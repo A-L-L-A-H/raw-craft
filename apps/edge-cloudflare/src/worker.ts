@@ -403,6 +403,12 @@ export default {
           try {
             del = engine.receiveInboundWebhook({
               source,
+              // The workspace the delivery belongs to.
+              //
+              // It was not carried — so the delivery was filed under the
+              // empty workspace, and it never appeared in the list of the
+              // deliveries of any workspace.
+              workspaceId: request.headers.get('X-Craft-Workspace') ?? 'ws-studio-zero',
               eventType,
               timestamp,
               signatureHeader,
@@ -429,6 +435,12 @@ export default {
         const del: WebhookDeliveryRecord = {
           id: `whd_${crypto.randomUUID().slice(0, 12)}`,
           endpointId: null,
+          // The workspace the delivery belongs to.
+          //
+          // It was not carried — so the delivery was filed under the
+          // empty workspace, and it never appeared in the list of the
+          // deliveries of any workspace.
+          workspaceId: request.headers.get('X-Craft-Workspace') ?? 'ws-studio-zero',
           direction: 'inbound',
           source,
           eventType,
@@ -702,7 +714,12 @@ export default {
           id: `mt_${crypto.randomUUID().slice(0, 12)}`,
           serviceName: m.serviceName ?? 'craft-coding-agent',
           metricName: m.name,
-          metricValue: Number(m.value ?? 0),
+          // The value of a metric is a number.
+          //
+          // It used to be whatever the number of it was — so a value
+          // that was not a number became a number that is not a number,
+          // and it was written to the store.
+          metricValue: Number.isFinite(Number(m.value)) ? Number(m.value) : 0,
           unit: m.unit ?? '1',
           attributes: m.attributes ?? {},
           recordedAt: nowIso,

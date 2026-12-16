@@ -265,6 +265,35 @@ export class SwarmDagOrchestrator {
       );
   }
 
+  /**
+   * One run, read by its identifier.
+   *
+   * It used to be found by reading the hundred newest runs and looking
+   * for it among them — so a run that was older than that was reported
+   * as though it did not exist, and the answer was a "not found" for a
+   * run that was there.
+   */
+  getRun(runId: string): SwarmRunRecord | null {
+    const row = this.db
+      .prepare('SELECT * FROM forge_swarm_runs WHERE id = ?')
+      .get(runId) as Record<string, unknown> | undefined;
+    if (!row) return null;
+    return {
+      id: String(row.id),
+      objective: String(row.objective),
+      provider: String(row.provider),
+      brainTaskId: row.brain_task_id ? String(row.brain_task_id) : undefined,
+      status: String(row.status) as SwarmRunRecord['status'],
+      parallelismFactor: Number(row.parallelism_factor ?? 1),
+      lockConflictsCount: Number(row.lock_conflicts_count ?? 0),
+      nodes: safeParseJson<SwarmDagNode[]>(String(row.dag_json ?? '[]')) ?? [],
+      summary: String(row.summary ?? ''),
+      startedAt: String(row.started_at ?? ''),
+      completedAt: row.completed_at ? String(row.completed_at) : undefined,
+      durationMs: Number(row.duration_ms ?? 0),
+    };
+  }
+
   listRuns(limit = 20): SwarmRunRecord[] {
     const rows = this.db
       .prepare(`SELECT * FROM forge_swarm_runs ORDER BY started_at DESC LIMIT ?`)
@@ -296,7 +325,7 @@ export class SwarmDagOrchestrator {
     blackboard: SwarmBlackboardEntry[];
     fileLocks: SwarmFileLockRecord[];
   } {
-    const run = this.listRuns(100).find((r) => r.id === runId) ?? null;
+    const run = this.getRun(runId);
     const bbRows = this.db
       .prepare(`SELECT * FROM forge_swarm_blackboard WHERE run_id = ? ORDER BY created_at ASC`)
       .all(runId) as Array<Record<string, unknown>>;
