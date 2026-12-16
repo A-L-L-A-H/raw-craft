@@ -611,7 +611,15 @@ export class CraftOrmEngine {
       const entry = Object.entries(model.fields).find(([, def]) => def.type === 'integer');
       if (entry) {
         const [fieldKey] = entry;
-        const step = fieldKey === 'stock' || fieldKey === 'qty' || fieldKey === 'units' ? 25 : 1;
+        // The step is the one the caller asked for.
+        //
+        // It was the one of the field — so a caller that asked for a
+        // bump of five got a bump of one, or a bump of twenty-five when
+        // the field was a stock. And the Rust engine answered the value
+        // the caller asked for — so the same action moved the record by
+        // two different amounts depending on which plane answered it.
+        const asked = Number(params.by);
+        const step = Number.isFinite(asked) && Number.isInteger(asked) ? asked : 1;
         const nextVal = Number(existing[fieldKey] ?? 0) + step;
         const patch: Record<string, unknown> = { [fieldKey]: nextVal };
         if (model.fields.status && String(existing.status) === 'Low Stock' && nextVal >= 20) {
