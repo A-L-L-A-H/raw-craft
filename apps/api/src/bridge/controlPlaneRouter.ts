@@ -308,6 +308,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
           'outbox_list_pending',
           'outbox_mark_synced',
           'forge_fetch_agent_status',
+          'forge_sign_in',
           'forge_dispatch_pipeline',
           'forge_resume_pipeline',
           'forge_run_doctor',
@@ -370,7 +371,11 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
 
   fastify.get('/api/control-plane/agent/stream', (req, reply) => {
     // The stream carries the state of the agent.
-    if (!resolveCaller(req)) {
+    //
+    // The caller of a stream may be a browser — which cannot name
+    // itself — so the token of the caller travels in the address of the
+    // stream.
+    if (!resolveStreamCaller(req)) {
       return reply.code(401).send({ error: 'Authentication required to watch the agent.' });
     }
     reply.hijack();

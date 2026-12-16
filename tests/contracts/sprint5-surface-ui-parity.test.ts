@@ -93,7 +93,7 @@ test('Rust Ratatui TUI v2 has full Atomic Batch, Cartridge Marketplace, and Pipe
   assert.ok(uiRs.includes('Offline Cartridge Marketplace'));
 });
 
-test('Desktop Tauri v2 harness implements all 18 parity commands aligned 1-for-1 with Gateway /api/desktop/harness', () => {
+test('Desktop Tauri v2 harness implements all 19 parity commands aligned 1-for-1 with Gateway /api/desktop/harness', () => {
   const desktopDir = path.join(ROOT, 'apps', 'desktop', 'src-tauri', 'src');
   const libRs = fs.readFileSync(path.join(desktopDir, 'lib.rs'), 'utf8');
   const bridgeRs = fs.readFileSync(path.join(desktopDir, 'agent_bridge.rs'), 'utf8');
@@ -112,7 +112,7 @@ test('Desktop Tauri v2 harness implements all 18 parity commands aligned 1-for-1
   const rustCmdBlock = /DESKTOP_HARNESS_COMMANDS:\s*&\[&str\]\s*=\s*&\[([\s\S]*?)\];/.exec(libRs);
   assert.ok(rustCmdBlock, 'Missing DESKTOP_HARNESS_COMMANDS in lib.rs');
   const rustCommands = Array.from(rustCmdBlock[1].matchAll(/"([^"]+)"/g)).map((m) => m[1]);
-  assert.equal(rustCommands.length, 18, `Expected 18 Desktop commands, got ${rustCommands.length}`);
+  assert.equal(rustCommands.length, 19, `Expected 19 Desktop commands, got ${rustCommands.length}`);
 
   // Extract commands array from Gateway controlPlaneRouter.ts /api/desktop/harness
   const routerSrc = fs.readFileSync(

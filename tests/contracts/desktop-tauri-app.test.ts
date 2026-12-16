@@ -10,7 +10,7 @@ const MOBILE_DIR = path.join(ROOT, 'apps', 'mobile', 'src-tauri');
 /**
  * The desktop has to be an application.
  *
- * The harness was a library with eighteen command names that nothing could
+ * The harness was a library with nineteen command names that nothing could
  * call: there was no binary, no handler, and no way for a window to reach
  * the gateway, the compute sidecar or the local outbox. The application
  * exists now, and the names it binds are the names the gateway exposes.
@@ -56,7 +56,7 @@ test('Every command of the harness is a command the application binds', () => {
   const cmdBlock = /DESKTOP_HARNESS_COMMANDS:\s*&\[&str\]\s*=\s*&\[([\s\S]*?)\];/.exec(libRs);
   assert.ok(cmdBlock, 'the harness declares its commands');
   const declared = Array.from(cmdBlock[1].matchAll(/"([^"]+)"/g)).map((m) => m[1]);
-  assert.equal(declared.length, 18, `the harness declares eighteen commands, found ${declared.length}`);
+  assert.equal(declared.length, 19, `the harness declares nineteen commands, found ${declared.length}`);
 
   // The handler binds them.
   const handlerBlock = /invoke_handler\(tauri::generate_handler!\[([\s\S]*?)\]\)/.exec(libRs);

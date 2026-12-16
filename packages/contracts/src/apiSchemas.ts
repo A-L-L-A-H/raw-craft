@@ -1466,7 +1466,7 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     response: z.looseObject({
       contractChecksum: z.string(),
       desktop: z.looseObject({
-        commands: z.array(z.string()).length(18),
+        commands: z.array(z.string()).length(19),
       }),
       surfaces: z.array(AnyRecord),
       isolatedPackages: z.array(z.string()),

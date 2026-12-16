@@ -1,6 +1,6 @@
 //! The commands the desktop application exposes to its window.
 //!
-//! The eighteen commands of the harness were a list of names that nothing
+//! The nineteen commands of the harness were a list of names that nothing
 //! could call: there was no application, there was no handler, and a caller
 //! had nothing to reach. Every one of them is a command here, bound into
 //! the application, so the window can call the same things the gateway
@@ -159,6 +159,29 @@ pub async fn forge_fetch_agent_status(state: State<'_, DesktopState>) -> Result<
         .fetch_agent_status()
         .await
         .map_err(|e| format!("the agent status could not be read: {e}"))
+}
+
+/// Signs the desktop in with the authorization code flow and PKCE S256.
+///
+/// The desktop used to send nothing that named it — so every route of
+/// the workspace it asked for was refused, and the panel of the desktop
+/// showed the refusal of every request it made.
+#[tauri::command]
+pub async fn forge_sign_in(
+    state: State<'_, DesktopState>,
+    demo_user_id: Option<String>,
+) -> Result<Value, String> {
+    let user = demo_user_id.unwrap_or_else(|| "usr-mina".to_string());
+    let token = state
+        .bridge
+        .sign_in_with_pkce(&user)
+        .await
+        .map_err(|e| format!("the sign-in failed: {e}"))?;
+    Ok(json!({
+        "signedIn": true,
+        "userId": user,
+        "tokenPresent": !token.is_empty(),
+    }))
 }
 
 /// Starts a pipeline.

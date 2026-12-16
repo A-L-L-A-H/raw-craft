@@ -34,6 +34,13 @@ const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 pub struct DesktopAgentBridge {
     client: Client,
     config: DesktopHarnessConfig,
+    /// The token the desktop names the caller with.
+    ///
+    /// The control plane asks who the caller is before it answers
+    /// anything of the workspace — so the desktop holds a token, and it
+    /// was not held at all: every request it made was refused, and the
+    /// panel of the desktop showed the refusal of every one of them.
+    token: std::sync::Arc<std::sync::RwLock<Option<String>>>,
 }
 
 /// Whether an address may be called.
@@ -111,6 +118,99 @@ impl DesktopAgentBridge {
                 .build()
                 .unwrap_or_else(|_| Client::new()),
             config,
+            token: std::sync::Arc::new(std::sync::RwLock::new(
+                std::env::var("CRAFT_OIDC_ACCESS_TOKEN")
+                    .ok()
+                    .filter(|token| !token.trim().is_empty()),
+            )),
+        }
+    }
+
+    /// The token the desktop holds, if it has one.
+    ///
+    /// A token that was placed in the environment is taken, but the
+    /// desktop can also sign in for itself with the authorization code
+    /// flow and PKCE.
+    #[must_use]
+    pub fn token(&self) -> Option<String> {
+        self.token
+            .read()
+            .ok()
+            .and_then(|held| held.clone())
+            .filter(|token| !token.trim().is_empty())
+    }
+
+    /// Holds the token the desktop signs in with.
+    pub fn set_token(&self, token: Option<String>) {
+        if let Ok(mut held) = self.token.write() {
+            *held = token.filter(|token| !token.trim().is_empty());
+        }
+    }
+
+    /// Signs the desktop in with the authorization code flow and PKCE S256.
+    ///
+    /// The desktop used to depend on a token somebody had placed in the
+    /// environment, and it had none — so every route of the workspace it
+    /// asked for was refused. Now it asks the server for a code it can
+    /// redeem itself: the verifier is kept, the challenge is shown, and
+    /// the code is exchanged for a token.
+    pub async fn sign_in_with_pkce(&self, demo_user_id: &str) -> Result<String, String> {
+        let pair = crate::auth::PkcePair::generate();
+        let base = self.config.gateway_base_url.trim_end_matches('/');
+
+        let authorize_url = format!("{base}/api/control-plane/oauth/authorize");
+        let answer = self
+            .client
+            .post(&authorize_url)
+            .json(&json!({
+                "clientId": "craft-desktop-tauri",
+                "redirectUri": "http://localhost:3000/auth/callback",
+                "codeChallenge": pair.challenge,
+                "codeChallengeMethod": "S256",
+                "scope": "openid profile craft:role",
+                "demoUserId": demo_user_id,
+            }))
+            .send()
+            .await
+            .map_err(|err| format!("the authorization could not be asked for: {err}"))?;
+
+        let issued: crate::auth::CraftAuthorizationCode = answer
+            .json::<crate::auth::CraftAuthorizationCode>()
+            .await
+            .map_err(|err| format!("the answer of the authorization could not be read: {err}"))?;
+        let code = issued.code;
+
+        let token_url = format!("{base}/api/control-plane/oauth/token");
+        let tokens = self
+            .client
+            .post(&token_url)
+            .json(&json!({
+                "code": code,
+                "clientId": "craft-desktop-tauri",
+                "redirectUri": "http://localhost:3000/auth/callback",
+                "codeVerifier": pair.verifier,
+            }))
+            .send()
+            .await
+            .map_err(|err| format!("the token could not be asked for: {err}"))?;
+
+        let tokens: crate::auth::CraftAccessToken = tokens
+            .json::<crate::auth::CraftAccessToken>()
+            .await
+            .map_err(|err| format!("the answer of the token could not be read: {err}"))?;
+
+        self.set_token(Some(tokens.access_token.clone()));
+        Ok(tokens.access_token)
+    }
+
+    /// The header that names the caller.
+    ///
+    /// The header is added to every request — so a route that asks who
+    /// the caller is is answered.
+    fn authorized(&self, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        match self.token() {
+            Some(token) => request.bearer_auth(token),
+            None => request,
         }
     }
 
@@ -150,23 +250,27 @@ impl DesktopAgentBridge {
     }
 
     pub async fn fetch_agent_status(&self) -> Result<Value, reqwest::Error> {
-        self.client
-            .get(self.control_plane_url("/agent/status"))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .get(self.control_plane_url("/agent/status"))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum()),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn fetch_doctor_report(&self) -> Result<Value, reqwest::Error> {
-        self.client
-            .get(self.control_plane_url("/doctor"))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .get(self.control_plane_url("/doctor"))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum()),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn dispatch_pipeline(
@@ -174,72 +278,84 @@ impl DesktopAgentBridge {
         goal: &str,
         task_id: Option<&str>,
     ) -> Result<Value, reqwest::Error> {
-        self.client
-            .post(self.control_plane_url("/agent/pipelines"))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .json(&json!({
-                "goal": goal,
-                "taskId": task_id,
-                "surface": "tauri-desktop",
-                "deviceId": self.config.device_id,
-            }))
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .post(self.control_plane_url("/agent/pipelines"))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum())
+                .json(&json!({
+                    "goal": goal,
+                    "taskId": task_id,
+                    "surface": "tauri-desktop",
+                    "deviceId": self.config.device_id,
+                })),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn resume_pipeline(&self, pipeline_id: &str) -> Result<Value, reqwest::Error> {
-        self.client
-            .post(self.control_plane_url(&format!("/agent/pipelines/{pipeline_id}/resume")))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .post(self.control_plane_url(&format!("/agent/pipelines/{pipeline_id}/resume")))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum()),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     // === ATOMIC MULTI-FILE PATCH BATCH PARITY ===
 
     pub async fn list_patch_batches(&self) -> Result<Value, reqwest::Error> {
-        self.client
-            .get(self.control_plane_url("/agent/batches"))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .get(self.control_plane_url("/agent/batches"))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum()),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn stage_patch_batch(&self, payload: &Value) -> Result<Value, reqwest::Error> {
-        self.client
-            .post(self.control_plane_url("/agent/batches/stage"))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .json(payload)
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .post(self.control_plane_url("/agent/batches/stage"))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum())
+                .json(payload),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn approve_patch_batch(&self, batch_id: &str) -> Result<Value, reqwest::Error> {
-        self.client
-            .post(self.control_plane_url(&format!("/agent/batches/{batch_id}/approve")))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .post(self.control_plane_url(&format!("/agent/batches/{batch_id}/approve")))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum()),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn reject_patch_batch(&self, batch_id: &str) -> Result<Value, reqwest::Error> {
-        self.client
-            .post(self.control_plane_url(&format!("/agent/batches/{batch_id}/reject")))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .post(self.control_plane_url(&format!("/agent/batches/{batch_id}/reject")))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum()),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn rollback_patch_batch(
@@ -247,71 +363,83 @@ impl DesktopAgentBridge {
         batch_id: &str,
         reason: &str,
     ) -> Result<Value, reqwest::Error> {
-        self.client
-            .post(self.control_plane_url(&format!("/agent/batches/{batch_id}/rollback")))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .json(&json!({
-                "reason": reason,
-                "surface": "tauri-desktop",
-                "deviceId": self.config.device_id,
-            }))
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .post(self.control_plane_url(&format!("/agent/batches/{batch_id}/rollback")))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum())
+                .json(&json!({
+                    "reason": reason,
+                    "surface": "tauri-desktop",
+                    "deviceId": self.config.device_id,
+                })),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     // === OFFLINE CARTRIDGE MARKETPLACE & SHA-256 EXCHANGE PARITY ===
 
     pub async fn list_cartridge_catalog(&self) -> Result<Value, reqwest::Error> {
-        self.client
-            .get(self.control_plane_url("/cartridges/catalog"))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .get(self.control_plane_url("/cartridges/catalog"))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum()),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn install_starter_cartridge(&self, pack_id: &str) -> Result<Value, reqwest::Error> {
-        self.client
-            .post(self.control_plane_url("/cartridges/install"))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .json(&json!({ "packId": pack_id }))
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .post(self.control_plane_url("/cartridges/install"))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum())
+                .json(&json!({ "packId": pack_id })),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn export_cartridge_pack(&self) -> Result<Value, reqwest::Error> {
-        self.client
-            .get(self.control_plane_url("/cartridges/export"))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .get(self.control_plane_url("/cartridges/export"))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum()),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn import_cartridge_pack(&self, pack: &Value) -> Result<Value, reqwest::Error> {
-        self.client
-            .post(self.control_plane_url("/cartridges/import"))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .json(pack)
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .post(self.control_plane_url("/cartridges/import"))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum())
+                .json(pack),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 
     pub async fn probe_rust_compute(&self) -> Result<Value, reqwest::Error> {
-        self.client
-            .get(self.compute_url("/compute/health"))
-            .header("X-Craft-Contract-Checksum", Self::contract_checksum())
-            .send()
-            .await?
-            .json::<Value>()
-            .await
+        self.authorized(
+            self.client
+                .get(self.compute_url("/compute/health"))
+                .header("X-Craft-Contract-Checksum", Self::contract_checksum()),
+        )
+        .send()
+        .await?
+        .json::<Value>()
+        .await
     }
 }
