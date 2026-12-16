@@ -17,6 +17,25 @@ import { compareHlc, HybridLogicalClock, parseHlc, type SyncMutation } from '@cr
 import { defaultComputeBridge } from '@craft/compute-bridge';
 
 /**
+ * One entry of the chain of the audit.
+ *
+ * The names are the names of the contract — so the client and the panel
+ * read the same names the contract says.
+ */
+export interface AuditEntryRecord {
+  id: string;
+  seq: number;
+  workspaceId: string;
+  actorId: string;
+  action: string;
+  target: string;
+  payload: string;
+  prevHash: string;
+  entryHash: string;
+  createdAt: string;
+}
+
+/**
  * SQLite-backed implementation of Cloudflare Edge Control Plane Store + Local-First Sync Outbox +
  * SHA-256 Hash-Chained Audit Ledger so the entire platform runs live locally on port 3000
  * with 100% contract parity to Cloudflare D1 Workers.
@@ -1148,10 +1167,52 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     }
   }
 
-  listAuditEntries(limit = 50) {
-    return this.db
-      .prepare('SELECT * FROM audit_hash_chain ORDER BY seq DESC LIMIT ?')
-      .all(Math.min(200, Math.max(1, limit)));
+  /**
+   * The entries of the chain of one workspace.
+   *
+   * The entries were of every workspace — so a caller of one workspace
+   * read the whole body of the entries of every other workspace: who
+   * acted, on what, and what they wrote.
+   *
+   * The rows were read as they are stored, so the names of the columns
+   * were the names of the columns of the table — but the client and the
+   * panel read the names of the contract. So every name was missing and
+   * the panel showed a ledger of empty cells.
+   */
+  listAuditEntries(limit = 50, workspaceId?: string): AuditEntryRecord[] {
+    const rows = (
+      workspaceId
+        ? this.db
+            .prepare(
+              'SELECT * FROM audit_hash_chain WHERE workspace_id = ? ORDER BY seq DESC LIMIT ?'
+            )
+            .all(workspaceId, Math.min(200, Math.max(1, limit)))
+        : this.db
+            .prepare('SELECT * FROM audit_hash_chain ORDER BY seq DESC LIMIT ?')
+            .all(Math.min(200, Math.max(1, limit)))
+    ) as Array<{
+      seq: number;
+      workspace_id: string;
+      actor_id: string;
+      action: string;
+      target: string;
+      payload_json: string;
+      previous_hash: string;
+      entry_hash: string;
+      created_at: string;
+    }>;
+    return rows.map((r) => ({
+      id: String(r.seq),
+      seq: r.seq,
+      workspaceId: r.workspace_id,
+      actorId: r.actor_id,
+      action: r.action,
+      target: r.target,
+      payload: r.payload_json,
+      prevHash: r.previous_hash,
+      entryHash: r.entry_hash,
+      createdAt: r.created_at,
+    }));
   }
 }
 
