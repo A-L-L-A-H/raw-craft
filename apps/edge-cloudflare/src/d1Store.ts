@@ -161,11 +161,29 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
     tokenType: 'access' | 'refresh',
     claims: OidcTokenClaims
   ): Promise<void> {
+    // The revocation of a token is not taken away by writing the token
+    // again.
+    //
+    // The write used to replace the row, and it wrote the revocation as
+    // nothing — so the revocation of a token was destroyed the next time
+    // that token was written, and the token was live again. And the
+    // mirror of the key remembers it only when a key store is bound,
+    // which it is not in the ordinary deployment.
     await this.d1
       .prepare(
-        `INSERT OR REPLACE INTO oidc_tokens
+        `INSERT INTO oidc_tokens
          (jti, token_type, client_id, user_id, email, name, role, scope, issued_at, expires_at, revoked_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+         ON CONFLICT(jti) DO UPDATE SET
+           token_type = excluded.token_type,
+           client_id = excluded.client_id,
+           user_id = excluded.user_id,
+           email = excluded.email,
+           name = excluded.name,
+           role = excluded.role,
+           scope = excluded.scope,
+           issued_at = excluded.issued_at,
+           expires_at = excluded.expires_at`
       )
       .bind(
         jti,
@@ -529,21 +547,38 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
         continue;
       }
 
-      const existing = await this.d1
-        .prepare('SELECT hlc FROM brain_synced_tasks WHERE task_id = ?')
-        .bind(t.taskId)
-        .first<{ hlc: string }>();
-
-      if (existing && compareHlc(t.hlc, existing.hlc) < 0) {
-        ignoredStale += 1;
-        continue;
-      }
-
-      await this.d1
+      // The write is the one that decides.
+      //
+      // It used to be read and then written — so two devices that pushed
+      // at the same time both found the task free, and the one that was
+      // older won. The clock of the task decides which one is newer, and
+      // the check has to be part of the write — so the older one is
+      // refused by the write itself.
+      //
+      // The order of the clocks is the order of their text: the
+      // milliseconds and the counter have a fixed width, so the text
+      // order of the two of them is the numeric order, and the device
+      // breaks the tie by its bytes — which is the order of its text as
+      // well.
+      const result = await this.d1
         .prepare(
-          `INSERT OR REPLACE INTO brain_synced_tasks
+          `INSERT INTO brain_synced_tasks
            (task_id, title, status, priority, domain, world_slug, owner, depends_on_json, tags_json, content_hash, hlc, device_id, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(task_id) DO UPDATE SET
+             title = excluded.title,
+             status = excluded.status,
+             priority = excluded.priority,
+             domain = excluded.domain,
+             world_slug = excluded.world_slug,
+             owner = excluded.owner,
+             depends_on_json = excluded.depends_on_json,
+             tags_json = excluded.tags_json,
+             content_hash = excluded.content_hash,
+             hlc = excluded.hlc,
+             device_id = excluded.device_id,
+             updated_at = excluded.updated_at
+           WHERE excluded.hlc > brain_synced_tasks.hlc`
         )
         .bind(
           t.taskId,
@@ -561,7 +596,19 @@ export class D1ControlPlaneStore implements AsyncControlPlaneStore {
           t.updatedAt
         )
         .run();
-      applied += 1;
+
+      // The write tells whether it happened.
+      //
+      // The rows that changed are what the write reports, so the number
+      // that is answered is the number of tasks that were really written.
+      const changed = Number(
+        (result as unknown as { meta?: { changes?: number } })?.meta?.changes ?? 0
+      );
+      if (changed > 0) {
+        applied += 1;
+      } else {
+        ignoredStale += 1;
+      }
     }
 
     return { applied, ignoredStale };
