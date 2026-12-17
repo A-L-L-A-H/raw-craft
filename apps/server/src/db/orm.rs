@@ -619,15 +619,20 @@ where
         let mut values: Vec<Value> = vec![Value::from(id.clone())];
 
         if model.workspace_scoped {
-            let scope = workspace_id
-                .map(str::to_string)
-                .or_else(|| {
-                    payload
-                        .get("workspace_id")
-                        .and_then(JsonValue::as_str)
-                        .map(str::to_string)
-                })
-                .unwrap_or_default();
+            // The workspace of a record is the one the caller named, and
+            // only that one.
+            //
+            // The body used to be read for a workspace of its own — and
+            // the name of the body was taken as it was, so a caller
+            // could write a record into a workspace that does not
+            // exist. And the answer said that the workspace was
+            // required — so the caller was told the write had failed,
+            // while the record was there, and a retry wrote it again.
+            //
+            // So the body is not read for a workspace. The controller
+            // reads it, asks whether the workspace is one of this
+            // workspace, and hands the answer here.
+            let scope = workspace_id.map(str::to_string).unwrap_or_default();
             if scope.is_empty() {
                 return Err(OrmError::Invalid(format!(
                     "Model \"{model_name}\" requires workspaceId."
