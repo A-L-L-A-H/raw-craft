@@ -38,6 +38,8 @@ function span(input: {
       'http.route': input.route,
       'http.status_code': input.status,
     },
+    kind: 'server',
+    plane: 'ts-api',
   } as unknown as OtelSpanRecord;
 }
 
@@ -224,6 +226,86 @@ test('The metrics carry no record of the workspace', async () => {
     assert.ok(
       !body.includes('secret'),
       'and neither is what was searched for'
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+/**
+ * The metrics carry nothing the browser measured.
+ *
+ * The collector holds the spans that the browser offered as well as the
+ * ones the server recorded — and a browser may put anything in the
+ * attributes of a span. So the metrics are made from the spans of the
+ * server only, and the spans of the browser are left out.
+ *
+ * It was not left out — so the metrics carried the address of a person
+ * that a browser had measured, and a scraper that had no business
+ * knowing it could read it.
+ */
+test('The metrics carry nothing the browser measured', async () => {
+  const { app } = await createCraftFastifyApp({ dbPath: ':memory:', serveWeb: false });
+
+  try {
+    await app.ready();
+
+    // A span that the browser offers, with the attributes it likes.
+    const nowIso = new Date().toISOString();
+    const ingest = await app.inject({
+      method: 'POST',
+      url: '/api/observability/ingest',
+      payload: {
+        spans: [
+          {
+            spanId: 'span-browser-metric-probe',
+            traceId: 'trace-browser-metric-probe',
+            serviceName: '@craft/web',
+            plane: 'browser-web',
+            operationName: 'GET /api/orm/craft.work_item',
+            kind: 'client',
+            statusCode: 'OK',
+            durationMs: 12.5,
+            startTimeIso: nowIso,
+            recordedAt: nowIso,
+            attributes: {
+              'http.method': 'GET',
+              'http.route': '/api/orm/craft.work_item',
+              'user.email': 'victim@corp.dev',
+              'workspace.id': 'ws-studio-zero',
+            },
+          },
+        ],
+      },
+    });
+    assert.equal(ingest.statusCode, 200, 'the span is accepted');
+
+    // And it is in the collector — the collector holds it, and the
+    // metrics do not.
+    const traces = await app.inject({
+      method: 'GET',
+      url: '/api/observability/traces?plane=browser-web',
+    });
+    assert.equal(traces.statusCode, 200, 'the collector holds it');
+
+    const metrics = await app.inject({ method: 'GET', url: '/api/metrics' });
+    const body = metrics.body;
+
+    assert.ok(
+      !body.includes('victim@corp.dev'),
+      'the address of the person is not in the metrics'
+    );
+    assert.ok(
+      !body.includes('ws-studio-zero'),
+      'and the workspace is not in the metrics'
+    );
+    assert.ok(
+      !body.includes('craft.work_item'),
+      'and neither is the model the browser measured'
+    );
+    assert.ok(
+      !body.includes('browser-web'),
+      'and the plane of the browser is not in the metrics'
     );
   } finally {
     await app.close();
