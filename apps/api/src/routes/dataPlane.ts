@@ -7,6 +7,7 @@ import type { CraftDatabase } from '../db.ts';
 import { createRequestRbacHelpers } from '../plugins/pluginHost.ts';
 import { craftEventBus } from '../realtime/eventBus.ts';
 import { probeGoControlPlane } from './controlPlaneProxy.ts';
+import { probeCoreServer } from './coreServerProxy.ts';
 
 function renderApiDocsHtml(): string {
   return `<!doctype html>
@@ -124,9 +125,10 @@ export async function registerDataPlaneRoutes(
   fastify.get('/api/planes/topology', async () => {
     const rootDir = process.cwd();
     const parity = getContractParitySummary();
-    const [computeHealth, goControlPlane] = await Promise.all([
+    const [computeHealth, goControlPlane, rustCoreServer] = await Promise.all([
       defaultComputeBridge.checkHealth(),
       probeGoControlPlane(),
+      probeCoreServer(),
     ]);
 
     return {
@@ -171,6 +173,17 @@ export async function registerDataPlaneRoutes(
           rustReachable: computeHealth.rustReachable,
           rustUrl: computeHealth.rustUrl,
           contractChecksum: computeHealth.contractChecksum,
+          // The core server is a plane of its own, and it is asked whether
+          // it is there.
+          //
+          // It was not asked — so the topology said that the core server
+          // was there as long as the file of it was on the disk, and a
+          // core server that was down looked like a core server that was
+          // up.
+          coreServerReachable: rustCoreServer.reachable,
+          coreServerUrl: rustCoreServer.configuredUrl,
+          coreServerLatencyMs: rustCoreServer.latencyMs,
+          coreServerUrlError: rustCoreServer.urlError,
         },
       },
     };

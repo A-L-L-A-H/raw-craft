@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import {
   BELLUM_EXPANSION_WORLDS,
@@ -89,8 +90,12 @@ export class CraftDatabase {
   public readonly kernel: AddonKernelRegistry;
   private db: DatabaseSync;
   private dbPath: string;
+  /** The address the database was opened at. */
+  private openedPath: string;
   private startedAt: number;
   private syncReport: SyncReport;
+  /** Whether the database has been closed already. */
+  private closed = false;
 
   constructor(
     dbPath?: string,
@@ -102,11 +107,22 @@ export class CraftDatabase {
     this.dbPath =
       dbPath ?? process.env.CRAFT_DB_PATH ?? path.resolve(process.cwd(), 'data', 'craft.sqlite');
 
+    // The database in memory is named after this instance.
+    //
+    // The name ":memory:" is shared by every connection of the process —
+    // so two workspaces that were opened in the same process saw each
+    // other's records, and a gate that wrote a record could make another
+    // gate fail. So each one is named, and each one is its own.
+    this.openedPath =
+      this.dbPath === ':memory:'
+        ? `file:craft-${process.pid}-${crypto.randomBytes(6).toString('hex')}?mode=memory&cache=shared`
+        : this.dbPath;
+
     if (this.dbPath !== ':memory:') {
       fs.mkdirSync(path.dirname(this.dbPath), { recursive: true });
     }
 
-    this.db = new DatabaseSync(this.dbPath);
+    this.db = new DatabaseSync(this.openedPath);
     this.db.exec('PRAGMA foreign_keys = ON;');
     this.db.exec('PRAGMA busy_timeout = 5000;');
     this.db.exec('PRAGMA temp_store = MEMORY;');
@@ -796,7 +812,16 @@ export class CraftDatabase {
     return unread.length;
   }
 
+  /**
+   * Closes the database.
+   *
+   * It is safe to call it more than once — so a caller that closes the
+   * database and a server that closes it on the way out do not fight
+   * over it.
+   */
   public close(): void {
+    if (this.closed) return;
+    this.closed = true;
     this.db.close();
   }
 }
