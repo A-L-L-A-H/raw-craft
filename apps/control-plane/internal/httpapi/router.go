@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -32,6 +33,16 @@ const maxTasksPerPush = 10000
 // A pull used to answer with every task the plane held — so one pull
 // could hand out everything the plane had, in one answer.
 const maxTasksPerPull = 10000
+
+// maxInboundWebhookBody is how many bytes the body of an inbound webhook
+// may have.
+//
+// The body used to be read with a limit reader, which cut it short
+// without a word — so the signature was made over the first two
+// megabytes of it, and everything after them arrived without a
+// signature. So a body over the bound is refused with a 413, and the
+// bytes that are signed are always the bytes that arrived.
+const maxInboundWebhookBody = 2 << 20
 
 // randomHex returns n random bytes as a hexadecimal string.
 //
@@ -129,38 +140,6 @@ func (s *Server) authenticate(r *http.Request) (*oidc.Claims, bool) {
 	return claims, true
 }
 
-// demoOperator is the operator of a demo account of the workspace.
-//
-// They are the same ones the TypeScript plane seeds, so a client that
-// signs in as a demo operator is the same operator on both planes.
-func demoOperator(id string) (oidc.Principal, bool) {
-	switch id {
-	case "usr-mina":
-		return oidc.Principal{
-			ID:    "usr-mina",
-			Email: "mina@craft.os",
-			Name:  "Mina Kobayashi",
-			Role:  "Admin",
-		}, true
-	case "usr-taro":
-		return oidc.Principal{
-			ID:    "usr-taro",
-			Email: "taro@craft.os",
-			Name:  "Taro Nakamura",
-			Role:  "Director",
-		}, true
-	case "usr-kade":
-		return oidc.Principal{
-			ID:    "usr-kade",
-			Email: "kade@craft.os",
-			Name:  "Kade Rivera",
-			Role:  "Engineer",
-		}, true
-	default:
-		return oidc.Principal{}, false
-	}
-}
-
 func isPrivilegedRole(role string) bool {
 	return role == "Admin" || role == "Director" || role == "SecOps"
 }
@@ -222,20 +201,26 @@ func (s *Server) registerRoutes() {
 			CodeChallenge       string `json:"codeChallenge"`
 			CodeChallengeMethod string `json:"codeChallengeMethod"`
 			Scope               string `json:"scope"`
-			DemoUserID          string `json:"demoUserId"`
 		}
 		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
 			return
 		}
 
-		// The caller is a token, or a demo operator.
+		// The caller is a token.
 		//
-		// The TypeScript plane accepts a demo operator for the bootstrap of
-		// the workspace, and the coding agent uses it — so the Go plane
-		// accepts it too. It did not, so the agent could never obtain a
-		// code from the plane that is deployed on its own, and every sync
-		// of the agent failed with a refusal it could not act on.
+		// The identity of the operator used to be taken from the body of
+		// the request — from the name "demoUserId". So anybody who could
+		// reach the route could ask for a code that carried the role of an
+		// administrator, and could exchange it for a token that carried
+		// that role too. With that token they could register webhooks,
+		// read the addresses of the webhooks of another workspace, and
+		// ask whether a token was good.
+		//
+		// The role is never taken from the body of a request — it is taken
+		// from the token the caller carries, and nowhere else. The edge
+		// worker refuses an anonymous caller here, and the two planes have
+		// to agree.
 		var principal oidc.Principal
 		ok := false
 		if claims, found := s.authenticate(r); found {
@@ -246,12 +231,6 @@ func (s *Server) registerRoutes() {
 				Role:  claims.Role,
 			}
 			ok = true
-		}
-		if !ok && req.DemoUserID != "" {
-			if demo, found := demoOperator(req.DemoUserID); found {
-				principal = demo
-				ok = true
-			}
 		}
 		if !ok {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required to authorize OIDC client"})
@@ -452,15 +431,46 @@ func (s *Server) registerRoutes() {
 			})
 			return
 		}
-		deliveries, sig, ts := s.webhooks.Dispatch(req.WorkspaceID, req.EventType, req.Payload)
+		// The dispatch is given the context of the request — so the
+		// deliveries that are still to be made are not made when the
+		// caller goes away.
+		deliveries, sig, ts := s.webhooks.Dispatch(r.Context(), req.WorkspaceID, req.EventType, req.Payload)
 		writeJSON(w, http.StatusAccepted, map[string]any{"deliveries": deliveries, "signatureHeader": sig, "timestamp": ts})
 	})
 	s.mux.HandleFunc("POST /api/control-plane/webhooks/inbound/{source}", func(w http.ResponseWriter, r *http.Request) {
-		raw, err := io.ReadAll(io.LimitReader(r.Body, 2<<20))
+		// The body is bounded.
+		//
+		// The body used to be read with a limit reader, which cuts the
+		// body short and says nothing — so the bytes that were signed
+		// were the first two megabytes, and everything after them
+		// arrived without a signature at all. So a sender could sign the
+		// first two megabytes of a body of any size, and the rest of the
+		// body was taken as if it had been signed.
+		//
+		// The reader is bounded here, so a body that is too large is
+		// refused — and the bytes that are signed are always the bytes
+		// that arrived.
+		r.Body = http.MaxBytesReader(w, r.Body, maxInboundWebhookBody)
+		raw, err := io.ReadAll(r.Body)
 		if err != nil {
+			// The body is larger than the bound — so it is refused, and
+			// nothing is written down.
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{
+					"error": fmt.Sprintf("The body of an inbound webhook is at most %d bytes.", maxInboundWebhookBody),
+				})
+				return
+			}
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "failed reading webhook body"})
 			return
 		}
+		// The signature is checked before anything is written down.
+		//
+		// The route of the inbound is not authenticated — so a delivery
+		// whose signature is not good is not written down at all, and the
+		// body of it is not kept. What is kept is the size of the body and
+		// its hash.
 		del, err := s.webhooks.ReceiveInbound(
 			strings.TrimSpace(r.Header.Get("X-Craft-Workspace")),
 			r.PathValue("source"),

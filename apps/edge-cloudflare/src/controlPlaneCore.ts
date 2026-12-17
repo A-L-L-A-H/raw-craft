@@ -363,6 +363,80 @@ export function severityName(severityNumber?: number): string {
   }
 }
 
+/**
+ * Writes the body of a webhook delivery.
+ *
+ * The two planes are two implementations of the same contract, and they
+ * have to write the same bytes for the same event — because the
+ * signature of a delivery is made over those bytes, and a subscriber
+ * that checks the signature made by one plane refuses the delivery of
+ * the other.
+ *
+ * The Go plane used to write the body with json.Marshal, which escapes
+ * the characters of HTML. So the Go plane sent the bytes of
+ * {"html":"\u003cb\u003ea \u0026 b\u003c/b\u003e"} and this plane sent
+ * the bytes of {"html":"<b>a & b</b>"} — so the two planes signed
+ * different bytes, and the signature of one plane was refused by the
+ * subscriber of the other.
+ *
+ * So the body is written here, and it is written the way the Go plane
+ * writes it now:
+ *
+ *   - The characters of HTML are not escaped — which is what JSON.stringify
+ *     does by itself.
+ *
+ *   - The line separators are written as they are — which is what
+ *     JSON.stringify does by itself, and what the Go plane does now.
+ *
+ *   - The fields of the envelope are written in the order they are named,
+ *     so the order does not depend on the order of the names of a map.
+ *
+ * The fields of the payload are written in the alphabetical order of
+ * their names, so the two planes write the same bytes.
+ */
+export function buildDispatchBody(
+  eventType: string,
+  workspaceId: string,
+  timestamp: string,
+  payload: Record<string, unknown>
+): string {
+  return JSON.stringify({
+    eventType,
+    workspaceId,
+    timestamp,
+    data: sortedByName(payload ?? {}),
+  });
+}
+
+/**
+ * The fields of an object, in the alphabetical order of their names.
+ *
+ * A map of Go does not carry the order of its names — so the Go plane
+ * writes the fields of the payload in the alphabetical order of their
+ * names, at every depth, and this plane has to write them in the same
+ * order for the two planes to sign the same bytes.
+ */
+function sortedByName(payload: Record<string, unknown>): Record<string, unknown> {
+  const sorted: Record<string, unknown> = {};
+  for (const name of Object.keys(payload).sort()) {
+    const value = payload[name];
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      sorted[name] = sortedByName(value as Record<string, unknown>);
+      continue;
+    }
+    if (Array.isArray(value)) {
+      sorted[name] = value.map((item) =>
+        item !== null && typeof item === 'object' && !Array.isArray(item)
+          ? sortedByName(item as Record<string, unknown>)
+          : item
+      );
+      continue;
+    }
+    sorted[name] = value;
+  }
+  return sorted;
+}
+
 export function computeWebhookSignature(secret: string, timestamp: string, rawBody: string): string {
   const mac = crypto
     .createHmac('sha256', secret)
@@ -829,12 +903,15 @@ export class CraftControlPlaneEngine {
     payload: Record<string, unknown>;
   }): Promise<{ deliveries: WebhookDeliveryRecord[]; signatureHeader: string; timestamp: string }> {
     const timestamp = String(Math.floor(Date.now() / 1000));
-    const rawBody = JSON.stringify({
-      eventType: input.eventType,
-      workspaceId: input.workspaceId,
+    // The body is written by the builder — so the two planes write the
+    // same bytes, and the signature of one plane is the signature of the
+    // other.
+    const rawBody = buildDispatchBody(
+      input.eventType,
+      input.workspaceId,
       timestamp,
-      data: input.payload,
-    });
+      input.payload
+    );
     // The dispatch only reaches the endpoints of the workspace it names.
     //
     // A workspace that is not named used to reach every endpoint of the
