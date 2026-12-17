@@ -301,6 +301,15 @@ impl<C> OrmEngine<C>
 where
     C: CraftConnection,
 {
+    /// The connection the engine works over.
+    ///
+    /// It is the way a caller that has to write more than one thing can
+    /// write it in a transaction.
+    #[must_use]
+    pub fn connection(&self) -> &C {
+        &self.connection
+    }
+
     /// The model of a name, as the contract records it.
     pub fn model(name: &str) -> Result<ModelContract, OrmError> {
         let contract = load_models_contract()?;
