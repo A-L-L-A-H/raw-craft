@@ -5,6 +5,7 @@ import type { KnowledgeGraphSnapshot, OtelSpanRecord } from '@craft/ts-types';
 import { createRequestRbacHelpers } from '../plugins/pluginHost.ts';
 import type { CraftDatabase } from '../db.ts';
 import { tsApiTelemetry } from './telemetry.ts';
+import { renderPrometheusMetrics } from './metrics.ts';
 
 async function loadKnowledgeGraphSnapshot(forceRefresh: boolean): Promise<KnowledgeGraphSnapshot> {
   const rootDir = process.cwd();
@@ -69,6 +70,19 @@ export function registerObservabilityRoutes(
     }
     const accepted = tsApiTelemetry.ingestSpans(incoming);
     return reply.send({ accepted });
+  });
+
+  // The metrics of the server, in the format Prometheus reads.
+  //
+  // They carry no record of the workspace — they are counts and
+  // durations — so a scraper may read them without being a caller of
+  // the workspace. And the route is open, because a monitor that has to
+  // sign in to be watched is a monitor that stops watching.
+  fastify.get('/api/metrics', (request, reply) => {
+    const spans = tsApiTelemetry.listRecentSpans(800);
+    return reply
+      .header('content-type', 'text/plain; version=0.0.4; charset=utf-8')
+      .send(renderPrometheusMetrics(spans));
   });
 
   fastify.get('/api/inventory/graph', async (request, reply) => {

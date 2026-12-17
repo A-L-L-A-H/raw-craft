@@ -1,0 +1,231 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
+import { renderPrometheusMetrics } from '../../apps/api/src/observability/metrics.ts';
+import type { OtelSpanRecord } from '@craft/ts-types';
+
+/**
+ * The operator can see what the server is doing.
+ *
+ * There were no metrics at all — so an operator was blind. They could
+ * see that the server was up, and nothing else: not how many requests
+ * it had handled, not how many of them had failed, and not how long
+ * they took.
+ *
+ * So the metrics are made from the requests the server actually handled,
+ * and the gate proves the numbers are the numbers — not only that there
+ * is a file of text.
+ */
+
+function span(input: {
+  route: string;
+  status: number;
+  durationMs: number;
+}): OtelSpanRecord {
+  return {
+    spanId: `span-${input.route}-${input.status}`,
+    traceId: `trace-${input.route}-${input.status}`,
+    serviceName: 'craft-ts-api',
+    plane: 'ts-api',
+    operationName: `GET ${input.route}`,
+    kind: 'server',
+    statusCode: input.status >= 500 ? 'ERROR' : 'OK',
+    durationMs: input.durationMs,
+    startTimeIso: '2026-12-17T00:00:00.000Z',
+    recordedAt: '2026-12-17T00:00:00.000Z',
+    attributes: {
+      'http.method': 'GET',
+      'http.route': input.route,
+      'http.status_code': input.status,
+    },
+  } as unknown as OtelSpanRecord;
+}
+
+test('The metrics say what actually happened', () => {
+  const metrics = renderPrometheusMetrics([
+    span({ route: '/api/workspaces', status: 200, durationMs: 10 }),
+    span({ route: '/api/workspaces', status: 200, durationMs: 20 }),
+    span({ route: '/api/workspaces', status: 500, durationMs: 30 }),
+    span({ route: '/api/orm/:model', status: 200, durationMs: 5 }),
+  ]);
+
+  // The number of requests, by route and by status.
+  assert.match(
+    metrics,
+    /craft_http_requests_total\{method_status="200",route="\/api\/workspaces"\} 2/,
+    'the two requests that were answered are counted'
+  );
+  assert.match(
+    metrics,
+    /craft_http_requests_total\{method_status="500",route="\/api\/workspaces"\} 1/,
+    'and the one that failed is counted apart'
+  );
+
+  // The number of errors.
+  assert.match(
+    metrics,
+    /craft_http_errors_total\{route="\/api\/workspaces"\} 1/,
+    'the error is counted'
+  );
+  assert.ok(
+    !/craft_http_errors_total\{route="\/api\/orm\/:model"\}/.test(metrics),
+    'and a route that did not fail is not counted as one that did'
+  );
+
+  // The duration — the sum, the count, and the longest.
+  assert.match(
+    metrics,
+    /craft_http_request_duration_ms_sum\{route="\/api\/workspaces"\} 60\.00/,
+    'the sum of the durations is the sum of them'
+  );
+  assert.match(
+    metrics,
+    /craft_http_request_duration_ms_count\{route="\/api\/workspaces"\} 3/,
+    'and the count is the count'
+  );
+  assert.match(
+    metrics,
+    /craft_http_request_duration_ms_max\{route="\/api\/workspaces"\} 30\.00/,
+    'and the longest is the longest'
+  );
+
+  // The format Prometheus reads.
+  for (const name of [
+    'craft_http_requests_total',
+    'craft_http_errors_total',
+    'craft_http_request_duration_ms_sum',
+    'craft_http_request_duration_ms_count',
+    'craft_http_request_duration_ms_max',
+    'craft_spans_recorded_total',
+    'craft_spans_in_error_total',
+  ]) {
+    assert.match(
+      metrics,
+      new RegExp(`# TYPE ${name} (counter|gauge)`),
+      `the metric ${name} says what it is`
+    );
+    assert.match(
+      metrics,
+      new RegExp(`# HELP ${name} `),
+      `the metric ${name} says what it measures`
+    );
+  }
+
+  // And the collector itself.
+  assert.match(metrics, /craft_spans_recorded_total 4/, 'the collector holds four spans');
+  assert.match(metrics, /craft_spans_in_error_total 1/, 'and one of them is an error');
+});
+
+/**
+ * The route of a request is the pattern of the route.
+ *
+ * A thousand requests for a thousand different records are one line of
+ * metrics — and not a thousand. So the metrics do not grow with the
+ * traffic.
+ */
+test('The route of a request is the pattern of the route', () => {
+  const metrics = renderPrometheusMetrics([
+    span({ route: '/api/orm/:model', status: 200, durationMs: 5 }),
+    span({ route: '/api/orm/:model', status: 200, durationMs: 5 }),
+    span({ route: '/api/orm/:model', status: 200, durationMs: 5 }),
+  ]);
+
+  assert.match(
+    metrics,
+    /craft_http_requests_total\{method_status="200",route="\/api\/orm\/:model"\} 3/,
+    'the three requests of the route are one line'
+  );
+
+  // And the address that was asked for is not in the metrics.
+  assert.ok(
+    !metrics.includes('craft.work_item'),
+    'the record that was asked for is not in the metrics'
+  );
+});
+
+/**
+ * The metrics rise after a request.
+ *
+ * So the operator sees the traffic of the workspace as it happens — and
+ * not a file that says the server is up.
+ */
+test('The metrics rise after a request', async () => {
+  const { app } = await createCraftFastifyApp({ dbPath: ':memory:', serveWeb: false });
+
+  try {
+    await app.ready();
+
+    const before = await app.inject({ method: 'GET', url: '/api/metrics' });
+    assert.equal(before.statusCode, 200, 'the metrics answer');
+    assert.match(
+      before.headers['content-type'] ?? '',
+      /text\/plain/,
+      'and they are text — the format Prometheus reads'
+    );
+
+    const beforeCount = Number(
+      /craft_spans_recorded_total (\d+)/.exec(before.body)?.[1] ?? '0'
+    );
+
+    // A request is made.
+    await app.inject({ method: 'GET', url: '/api/workspaces' });
+
+    const after = await app.inject({ method: 'GET', url: '/api/metrics' });
+    const afterCount = Number(
+      /craft_spans_recorded_total (\d+)/.exec(after.body)?.[1] ?? '0'
+    );
+
+    assert.ok(
+      afterCount > beforeCount,
+      `the metrics rose after the request: ${beforeCount} -> ${afterCount}`
+    );
+
+    // And the request is counted by its route.
+    assert.match(
+      after.body,
+      /craft_http_requests_total\{method_status="200",route="\/api\/workspaces"\} \d+/,
+      'and the request is counted by the route it was for'
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+/**
+ * The metrics carry no record of the workspace.
+ *
+ * They are counts and durations — so a scraper may read them without
+ * being a caller of the workspace. But they must not carry the name of
+ * a record, or the address of a person, or a query.
+ */
+test('The metrics carry no record of the workspace', async () => {
+  const { app } = await createCraftFastifyApp({ dbPath: ':memory:', serveWeb: false });
+
+  try {
+    await app.ready();
+
+    // A request that names a record and a workspace.
+    await app.inject({
+      method: 'GET',
+      url: '/api/orm/craft.work_item?workspaceId=ws-studio-zero&search=secret',
+    });
+
+    const res = await app.inject({ method: 'GET', url: '/api/metrics' });
+    const body = res.body;
+
+    assert.ok(
+      !body.includes('craft.work_item'),
+      'the model that was asked for is not in the metrics'
+    );
+    assert.ok(
+      !body.includes('ws-studio-zero'),
+      'and the workspace is not in the metrics'
+    );
+    assert.ok(
+      !body.includes('secret'),
+      'and neither is what was searched for'
+    );
+  } finally {
+    await app.close();
+  }
+});

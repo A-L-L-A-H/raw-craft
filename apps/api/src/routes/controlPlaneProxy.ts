@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isPrivateOrMetadataHost } from '@craft/kernel';
+import { getRequestTraceContext } from '../observability/telemetry.ts';
 
 export interface ControlPlaneUpstreamStatus {
   mode: 'go-remote' | 'local-embedded-fallback';
@@ -181,6 +182,12 @@ export async function tryProxyToGoControlPlane(
   for (const h of ['x-craft-event', 'x-craft-timestamp', 'x-craft-signature-256']) {
     const val = request.headers[h];
     if (typeof val === 'string') headers[h] = val;
+  }
+  // The trace is carried on to the control plane — so the work it does
+  // belongs to the same trace as the work that was asked for.
+  const traceparent = getRequestTraceContext(request)?.header;
+  if (traceparent) {
+    headers.traceparent = traceparent;
   }
 
   const controller = new AbortController();

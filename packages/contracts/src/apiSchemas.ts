@@ -14,6 +14,19 @@ export interface FastifyZodRouteContract {
   preserveRawBody?: boolean;
   /** Endpoint returns Server-Sent Events stream instead of a JSON object. */
   isSseStream?: boolean;
+  /**
+   * The endpoint answers with text that has a shape of its own.
+   *
+   * A stream is the only answer that has no JSON shape — but the metrics
+   * of the server are text too, and the format Prometheus reads has a
+   * shape: a line of help, a line of type, and then the lines of the
+   * numbers.
+   *
+   * So a route that answers with such a text says so — and the schema
+   * of the answer checks the shape of the text, rather than accepting
+   * anything at all.
+   */
+  isTextFormat?: boolean;
 }
 
 /* ========================================================================= */
@@ -560,6 +573,34 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     method: 'GET',
     path: '/api/docs',
     response: z.any(),
+  },
+  'GET /api/metrics': {
+    method: 'GET',
+    path: '/api/metrics',
+    isTextFormat: true,
+    // The metrics are text — and the text has a shape: a line of help,
+    // a line of type, and then the lines of the numbers themselves.
+    //
+    // So the contract says what a line of the format Prometheus reads
+    // looks like, and a metric that is written wrong is caught.
+    response: z.string().superRefine((text, ctx) => {
+      const lines = text.split('\n').filter((line) => line.trim().length > 0);
+      const helpLines = lines.filter((line) => line.startsWith('# HELP '));
+      const typeLines = lines.filter((line) => line.startsWith('# TYPE '));
+      const valueLines = lines.filter(
+        (line) => !line.startsWith('#') && /^[a-zA-Z_][a-zA-Z0-9_]*(\{.*\})? -?[0-9.]+$/.test(line)
+      );
+
+      if (helpLines.length === 0) {
+        ctx.addIssue({ code: 'custom', message: 'the metrics say what they measure' });
+      }
+      if (typeLines.length === 0) {
+        ctx.addIssue({ code: 'custom', message: 'the metrics say what they are' });
+      }
+      if (valueLines.length === 0) {
+        ctx.addIssue({ code: 'custom', message: 'the metrics carry numbers' });
+      }
+    }),
   },
   'GET /api/bootstrap': {
     method: 'GET',

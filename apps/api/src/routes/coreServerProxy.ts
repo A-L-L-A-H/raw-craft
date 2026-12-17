@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { isPrivateOrMetadataHost } from '@craft/kernel';
+import { getRequestTraceContext } from '../observability/telemetry.ts';
 
 /**
  * Routes owned by the Rust Core Server (`apps/server`).
@@ -108,6 +109,16 @@ export async function tryProxyToCoreServer(
   }
   if (typeof request.headers['content-type'] === 'string') {
     headers['content-type'] = request.headers['content-type'];
+  }
+  // The trace is carried on to the core server — so the work it does
+  // belongs to the same trace as the work that was asked for.
+  //
+  // It was not carried on — so the core server started a trace of its
+  // own for every request, and the two halves of one request could not
+  // be put together.
+  const traceparent = getRequestTraceContext(request)?.header;
+  if (traceparent) {
+    headers.traceparent = traceparent;
   }
 
   const controller = new AbortController();
