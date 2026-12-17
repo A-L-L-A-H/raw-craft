@@ -28,6 +28,25 @@ export class CraftOrmEngine {
     this.kernel = kernel;
   }
 
+  /**
+   * Runs what it is given in a transaction.
+   *
+   * So a caller that has to write more than one thing writes it
+   * together — and a thing that could not be written undoes the ones
+   * that were.
+   */
+  public transaction<T>(work: () => T): T {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = work();
+      this.db.exec('COMMIT');
+      return result;
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
   public getModelOrThrow(modelName: string): ModelDefinition {
     const model = this.kernel.getModel(modelName);
     if (!model) {

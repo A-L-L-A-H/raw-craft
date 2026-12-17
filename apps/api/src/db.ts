@@ -782,9 +782,17 @@ export class CraftDatabase {
       workspaceId,
       filters: { is_read: false },
     });
-    for (const n of unread) {
-      this.orm.write('craft.notification', n.id, { is_read: true }, workspaceId);
-    }
+    if (unread.length === 0) return 0;
+    // The notifications are marked together.
+    //
+    // They used to be marked one after the other — so a notification
+    // that could not be marked left the others marked and the count
+    // wrong, and the caller was told every one of them had been marked.
+    this.orm.transaction(() => {
+      for (const n of unread) {
+        this.orm.write('craft.notification', n.id, { is_read: true }, workspaceId);
+      }
+    });
     return unread.length;
   }
 
