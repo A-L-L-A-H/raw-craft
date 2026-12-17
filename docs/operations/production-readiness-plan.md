@@ -23,11 +23,11 @@ membaca teks.
 
 ```
 DIMENSI KESIAPAN                        KESIAPAN OPERASIONAL
-Gate yang mengeksekusi      54%  (111/204)  Backup                OK
+Gate yang mengeksekusi      57%  (116/204)  Backup                OK
 Route yang meminta caller  80% (114/143)  Restore               OK
 Angka contract ditegakkan  99% (435/438)  Migrasi skema berversi OK
 Multi-write dalam transaksi 100%  (6/6)   Health komprehensif   OK
-                                            Metrik (Prometheus)   GAP
+                                            Metrik (Prometheus)   OK
                                             Rate limit / CORS / Body limit / SSRF  OK
 ```
 
@@ -148,6 +148,22 @@ error rate, atau latensi.
 
 **Gate**: metrik naik setelah request, dan angkanya benar.
 
+### Yang ditemukan di sini
+
+Temuan keempat — metrik membawa data span dari browser — muncul
+karena gate-nya gagal **di build dan bukan di mesin**: span yang
+membawa datanya datang dari gate lain, yang Offer span dengan alamat
+seorang orang di dalamnya.
+
+Jadi metrik kini dibuat dari span server saja, dan gate itu Offer
+span-nya sendiri — dengan atribut yang browser boleh isi — lalu
+bertanya lagi.
+
+**Pelajaran kedua**: gate eksekusi yang **bergantung pada keadaan
+bersama** bisa gagal di satu tempat dan lulus di tempat lain. Jadi
+setiap gate harus berdiri sendiri, dan tidak menumpang pada keadaan
+yang ditinggalkan oleh gate lain.
+
 ---
 
 ## Urutan
@@ -158,8 +174,8 @@ error rate, atau latensi.
 | 2 | GP-1 Migrasi | Upgrade yang rusak = kehilangan data | selesai |
 | 3 | GP-3 Health | Harus tahu apa yang rusak | selesai |
 | 4 | GP-4 Gate eksekusi | Mencegah pola yang berulang | berjalan |
-| 5 | GP-5 Bentuk data | Mencegah UI salah baca | belum |
-| 6 | GP-6 Metrik | Operasional jangka panjang | belum |
+| 5 | GP-5 Bentuk data | Mencegah UI salah baca | selesai |
+| 6 | GP-6 Metrik | Operasional jangka panjang | selesai |
 
 ## Aturan yang berlaku untuk setiap butir
 
