@@ -744,6 +744,18 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     // The number of the last change of this batch — and the cursor of
     // the answer.
     let lastSeqOfBatch = 0;
+    // The number of the last change of the workspace before this batch.
+    //
+    // It is what a batch that writes nothing is answered with — so the
+    // device pulls again from the place it knows, and it does not skip
+    // the changes of the other devices.
+    const cursorBeforeBatch = (
+      this.db
+        .prepare(
+          'SELECT COALESCE(MAX(seq), 0) AS seq FROM local_first_sync_log WHERE workspace_id = ?'
+        )
+        .get(workspaceId) as { seq: number }
+    ).seq;
 
     for (const mut of mutations) {
       // The clock of a mutation has to be within the drift the protocol
@@ -809,9 +821,17 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       // text — and a counter of five digits comes before a counter of
       // four. So the newest change was not always the one that was read,
       // and the revision that was compared against was the wrong one.
+      // Only a change that was APPLIED changed the record.
+      //
+      // The query took every row of the record — including the ones
+      // that were refused. And a refused row keeps the clock of the
+      // client — so a refused change became "the newest change of the
+      // record", and the next valid change — from a device that was
+      // offline, so with an older clock — was judged stale and never
+      // written. The change was lost, and no conflict was reported.
       const existingRows = this.db
         .prepare(
-          'SELECT hlc, rev FROM local_first_sync_log WHERE workspace_id = ? AND model = ? AND record_id = ?'
+          "SELECT hlc, rev FROM local_first_sync_log WHERE workspace_id = ? AND model = ? AND record_id = ? AND outcome = 'applied'"
         )
         .all(mut.workspaceId, mut.model, mut.recordId) as Array<{
         hlc: string;
@@ -973,19 +993,63 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     // device that pulls with it gets every change of the workspace that
     // came after its own last change — including the ones of the other
     // devices.
-    const lastSeq = this.db
-      .prepare(
-        'SELECT COALESCE(MAX(seq), 0) AS seq FROM local_first_sync_log WHERE workspace_id = ?'
-      )
-      .get(workspaceId) as { seq: number };
     const answer = {
       results,
       // The cursor is the number of the last change this batch wrote —
       // and not the number of the last change of the workspace.
-      cursorHlc: String(lastSeqOfBatch || lastSeq?.seq || 0),
+      //
+      // It used to fall back to the number of the last change of the
+      // workspace — so a batch that wrote nothing (every change of it
+      // was refused) was answered with a cursor that was past the
+      // changes of the other devices. And a device that pulled with it
+      // never received those changes again — so they were lost for
+      // ever, and neither device ever knew it was gone.
+      //
+      // So a batch that wrote nothing is answered with the cursor it
+      // was given — the position the device already knows — so it pulls
+      // again from the same place.
+      cursorHlc: String(lastSeqOfBatch || cursorBeforeBatch || 0),
     };
     this.rememberBatch(batchId ?? '', workspaceId, answer);
     return answer;
+  }
+
+  /**
+   * Whether the identifier of a record is held by another workspace.
+   *
+   * The identifier of a record is unique inside its workspace — and two
+   * workspaces may hold a record of the same identifier. So a mutation
+   * of one workspace that names the identifier of a record of another
+   * one is a mutation of the other one, and it is refused.
+   */
+  private recordOfAnotherWorkspace(
+    model: string,
+    recordId: string,
+    workspaceId: string
+  ): boolean {
+    if (!this.orm?.hasModel(model)) return false;
+    const row = this.db
+      .prepare(
+        'SELECT 1 AS found FROM _craft_orm_models WHERE model_name = ? LIMIT 1'
+      )
+      .get(model);
+    if (!row) return false;
+
+    // The table of the model — and the rows of it that carry the
+    // identifier, whoever holds them.
+    let table: string | undefined;
+    try {
+      table = this.orm.getModelOrThrow(model).tableName;
+    } catch {
+      return false;
+    }
+
+    const holders = this.db
+      .prepare(
+        `SELECT DISTINCT workspace_id FROM "${table}" WHERE id = ? AND workspace_id != ? LIMIT 1`
+      )
+      .get(recordId, workspaceId) as { workspace_id: string } | undefined;
+    return Boolean(holders);
   }
 
   /**
@@ -1029,6 +1093,22 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     }
 
     const op = mut.op === 'delete' ? 'delete' : 'upsert';
+
+    // The identifier of a record belongs to the workspace that holds it.
+    //
+    // It used to be checked only for the delete — so an upsert of a
+    // mutation that named the identifier of a record of ANOTHER workspace
+    // did not overwrite it. It made a SHADOW of it in the workspace of
+    // the caller: a record with the same identifier, with the same
+    // contents, in a workspace it never belonged to. And the server said
+    // the change was applied — while nothing that anybody could reach
+    // had changed.
+    //
+    // So the identifier is checked here, for every mutation.
+    const foreign = this.recordOfAnotherWorkspace(model, mut.recordId, mut.workspaceId);
+    if (foreign) {
+      return `the record "${mut.recordId}" is one of another workspace, so it is not changed here`;
+    }
 
     try {
       const exists = this.orm?.read(model, mut.recordId, mut.workspaceId) ?? null;
