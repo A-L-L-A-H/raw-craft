@@ -97,6 +97,13 @@ function columnsOf(db: DatabaseSync, table: string): string[] {
  * creates it — with the column already in it — so a database that is made
  * now is right from the start, and a database that was made before the
  * column existed gets it here.
+ *
+ * And the addition itself is safe against another process that adds the
+ * same column at the same moment. The core server and the data plane
+ * open the same workspace file, and they start at the same time — so
+ * one of them may find the column already there, and its answer would
+ * be that the column is a duplicate, and the server would refuse to
+ * start.
  */
 function addColumnIfMissing(
   db: DatabaseSync,
@@ -106,7 +113,16 @@ function addColumnIfMissing(
 ): void {
   if (!tableExists(db, table)) return;
   if (columnsOf(db, table).includes(column)) return;
-  db.exec(`ALTER TABLE "${table}" ADD COLUMN "${column}" ${definition}`);
+  try {
+    db.exec(`ALTER TABLE "${table}" ADD COLUMN "${column}" ${definition}`);
+  } catch (err) {
+    // Another process added the column between the check and the
+    // addition — so the column is there, which is what the migration
+    // wanted, and the failure is not a failure.
+    const message = err instanceof Error ? err.message : String(err);
+    if (!/duplicate column name/i.test(message)) throw err;
+    if (!columnsOf(db, table).includes(column)) throw err;
+  }
 }
 
 /**
@@ -323,11 +339,23 @@ export function runMigrations(
 
     // Each migration is one transaction — so a migration that fails
     // leaves nothing half done, and the record of it is not written.
+    //
+    // The lock of the write is taken before the transaction begins, so
+    // two processes that open the same workspace at the same time take
+    // turns — and the second one finds the work already done.
     db.exec('BEGIN IMMEDIATE');
     try {
       migration.up(db);
+      // The record of the migration is written with "or ignore" — so a
+      // process that ran the same migration at the same moment as
+      // another one does not fail on a second record of what it did.
+      //
+      // It used to be written plainly — and the build failed with
+      // "UNIQUE constraint failed: craft_schema_migrations.version",
+      // because the core server and the data plane open the same
+      // workspace file and start at the same time.
       db.prepare(
-        'INSERT INTO craft_schema_migrations (version, name, applied_at) VALUES (?, ?, ?)'
+        'INSERT OR IGNORE INTO craft_schema_migrations (version, name, applied_at) VALUES (?, ?, ?)'
       ).run(migration.version, migration.name, new Date().toISOString());
       db.exec('COMMIT');
     } catch (err) {
