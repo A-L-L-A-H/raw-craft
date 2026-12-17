@@ -60,6 +60,17 @@ export class CraftOrmEngine {
     return this.kernel.getModel(modelName) !== undefined;
   }
 
+  /**
+   * Whether the records of a model belong to a workspace.
+   *
+   * A model that is not of a workspace is the workspace itself — and it
+   * belongs to the server, and not to any device of it. So a device
+   * cannot change it.
+   */
+  public isWorkspaceScoped(modelName: string): boolean {
+    return this.kernel.getModel(modelName)?.workspaceScoped === true;
+  }
+
   private deserializeRow(model: ModelDefinition, row: Record<string, unknown>): OrmRecord {
     const out: OrmRecord = {
       id: String(row.id),
@@ -408,24 +419,43 @@ export class CraftOrmEngine {
     return Boolean(row?.sync_deleted_at);
   }
 
-  public count(modelName: string, workspaceId?: string): number {
+  public count(
+    modelName: string,
+    workspaceId?: string,
+    filters?: Record<string, string | number | boolean>
+  ): number {
     const model = this.getModelOrThrow(modelName);
     const table = assertSafeIdentifier(model.tableName, 'table');
+    const where: string[] = [];
+    const params: SQLInputValue[] = [];
+
     if (model.workspaceScoped) {
       // The count is of the workspace the caller named, and of no other.
       const wsId = this.requiredWorkspaceId(modelName, model, workspaceId);
-      const row = this.db
-        .prepare(
-          `SELECT COUNT(*) as c FROM "${table}"
-           WHERE "workspace_id" = ? AND "sync_deleted_at" IS NULL`
-        )
-        .get(wsId) as { c: number };
-      return row.c;
+      where.push('"workspace_id" = ?');
+      params.push(wsId);
+    }
+
+    // A record that was deleted is not counted.
+    where.push('"sync_deleted_at" IS NULL');
+
+    // And the filters of the caller are the filters of the count.
+    //
+    // The count used to be of every record of the model — so a count of
+    // the records that meet a condition was made by reading every
+    // record and counting the ones that met it. And the reading is
+    // bounded — so the count stopped at the bound, and reported a number
+    // that was smaller than the truth.
+    for (const [column, value] of Object.entries(filters ?? {})) {
+      if (value === undefined || value === '') continue;
+      const safe = assertSafeIdentifier(column, 'column');
+      where.push(`"${safe}" = ?`);
+      params.push(this.toSqlVal(value));
     }
 
     const row = this.db
-      .prepare(`SELECT COUNT(*) as c FROM "${table}" WHERE "sync_deleted_at" IS NULL`)
-      .get() as { c: number };
+      .prepare(`SELECT COUNT(*) as c FROM "${table}" WHERE ${where.join(' AND ')}`)
+      .get(...params) as { c: number };
     return row.c;
   }
 

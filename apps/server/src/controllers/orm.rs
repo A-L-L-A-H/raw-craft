@@ -264,10 +264,25 @@ pub async fn orm_unlink(
 /// answered with a 200, so a caller could not tell a refused change from a
 /// change that had been made.
 fn orm_error(err: &OrmError) -> Response {
+    // The answer says what kind of failure it is, and not what the
+    // database said.
+    //
+    // It used to carry the message of the driver — so a caller read the
+    // name of the table, the name of the column, and the constraint it
+    // broke, and could map the shape of the database of the workspace
+    // without ever having been inside it.
+    //
+    // The detail is in the log of the server, where the person who runs
+    // it can read it.
+    let message = match err {
+        OrmError::Db(_) => "the record could not be written.".to_string(),
+        other => other.to_string(),
+    };
+
     (
         axum::http::StatusCode::BAD_REQUEST,
         axum::Json(json!({
-            "error": err.to_string(),
+            "error": message,
             "code": orm_error_code(err),
         })),
     )

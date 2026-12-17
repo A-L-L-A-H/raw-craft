@@ -188,6 +188,23 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         entry_hash TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
+
+      -- The indexes of the tables this store reads by.
+      --
+      -- Without them the questions the store asks were answered by
+      -- looking at every row — and the work of a push of changes grew
+      -- with the square of the size of the push.
+      --
+      -- The migrations make them too — so a database that was made
+      -- before this file changed gets them.
+      CREATE INDEX IF NOT EXISTS idx_sync_log_record
+        ON local_first_sync_log (workspace_id, model, record_id);
+      CREATE INDEX IF NOT EXISTS idx_sync_log_workspace_hlc
+        ON local_first_sync_log (workspace_id, hlc);
+      CREATE INDEX IF NOT EXISTS idx_audit_chain_workspace
+        ON audit_hash_chain (workspace_id, seq);
+      CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_workspace
+        ON cp_webhook_deliveries (workspace_id, created_at);
     `);
 
     // The columns that a database of an older version does not have are
@@ -724,6 +741,10 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       reason: string;
     }> = [];
 
+    // The number of the last change of this batch — and the cursor of
+    // the answer.
+    let lastSeqOfBatch = 0;
+
     for (const mut of mutations) {
       // The clock of a mutation has to be within the drift the protocol
       // allows.
@@ -859,6 +880,10 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         // client that was offline can be older than the one the cursor
         // holds.
         const seq = this.nextSequence();
+        // The number of this change is the last one of the batch — and
+        // the cursor of the answer is it. So the cursor of a device that
+        // pushed does not reach past the change of another device.
+        lastSeqOfBatch = seq;
 
         // The log is written again when the mutation is applied.
         //
@@ -918,23 +943,47 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
           outcome: 'rejected',
           serverHlc,
           winningHlc: decision.winningHlc,
-          reason: `the change was not written: ${err instanceof Error ? err.message : String(err)}`,
+          // The reason says what happened, and not what the database
+          // said.
+          //
+          // It used to carry the message of the driver — so a caller
+          // read the name of the table, the name of the column, and the
+          // constraint it broke, and could map the shape of the
+          // database of the workspace without ever having been inside it.
+          //
+          // So the message of the driver is not carried. A message the
+          // workspace itself wrote — the one a trigger of its own raises
+          // — is carried, because it says why the change was not
+          // written and not what the shape of the database is.
+          reason: `the change was not written: ${reasonOf(err)}`,
         });
       }
     }
 
-    // The cursor of the answer is the number of the last change the
-    // server wrote.
+    // The cursor of the answer is the number of the last change of this
+    // batch.
     //
-    // It used to be the clock of the server, which is in another clock
-    // than the changes of the clients — so a client that stored it and
-    // pulled with it received nothing at all.
+    // It used to be the number of the last change of the workspace — so
+    // a device that pushed after another device was given a cursor that
+    // was past the change of that other device. And the pull of that
+    // device never handed that change over again — so the change was
+    // lost for ever, and neither device ever knew it was gone.
+    //
+    // So the cursor is the number of the last change of this batch. A
+    // device that pulls with it gets every change of the workspace that
+    // came after its own last change — including the ones of the other
+    // devices.
     const lastSeq = this.db
       .prepare(
         'SELECT COALESCE(MAX(seq), 0) AS seq FROM local_first_sync_log WHERE workspace_id = ?'
       )
       .get(workspaceId) as { seq: number };
-    const answer = { results, cursorHlc: String(lastSeq?.seq ?? 0) };
+    const answer = {
+      results,
+      // The cursor is the number of the last change this batch wrote —
+      // and not the number of the last change of the workspace.
+      cursorHlc: String(lastSeqOfBatch || lastSeq?.seq || 0),
+    };
     this.rememberBatch(batchId ?? '', workspaceId, answer);
     return answer;
   }
@@ -953,6 +1002,21 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
   ): true | string | undefined {
     const model = mut.model;
     if (!this.orm || !this.orm.hasModel(model)) return;
+
+    // A record of a model that is not of a workspace is not changed by a
+    // mutation.
+    //
+    // The workspace itself is such a model — and it belongs to the
+    // workspace of the server, and not to any device of it. So a
+    // mutation of a device could rename it, delete it, or make a new
+    // one — and the workspace of another tenant was changed by a device
+    // that had no business touching it.
+    //
+    // So a mutation of such a model is refused — and it is refused by
+    // name, so the device is told what happened.
+    if (!this.orm.isWorkspaceScoped(model)) {
+      return `the model "${model}" is not of a workspace, so a device may not change it`;
+    }
 
     // The sync metadata columns live beside the record, not inside the model
     // payload, so they are written through the raw table rather than the
@@ -1244,6 +1308,32 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       createdAt: r.created_at,
     }));
   }
+}
+
+/**
+ * The reason a change was not written, without what the database said.
+ *
+ * The message of the driver names the table, the column, and the
+ * constraint it broke — so a caller could map the shape of the database
+ * of the workspace without ever having been inside it.
+ *
+ * A message the workspace itself wrote — the one a trigger of its own
+ * raises — is kept. It says why the change was not written, and not
+ * what the shape of the database is.
+ */
+function reasonOf(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+
+  // The message of a trigger is inside the message of the driver.
+  const raised = /RAISE\(\s*(?:ABORT|FAIL|IGNORE)?\s*,?\s*'([^']+)'\)/i.exec(message);
+  if (raised?.[1]) return raised[1];
+
+  // And a message that names no table and no column is kept as it is.
+  if (!/\btable\b|\btable_name\b|\bcolumn\b|\bconstraint\b|\bSQLITE_/i.test(message)) {
+    return message;
+  }
+
+  return 'the database refused the change.';
 }
 
 export function createSqliteControlPlaneEngine(db: DatabaseSync, orm?: CraftOrmEngine) {

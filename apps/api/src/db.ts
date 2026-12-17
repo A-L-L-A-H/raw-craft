@@ -537,10 +537,17 @@ export class CraftDatabase {
   }
 
   public getMeta(): MetaInfo {
-    const unread = this.orm.search('craft.notification', {
-      workspaceId: 'ws-studio-zero',
-      filters: { is_read: false },
-    }).length;
+    // The count of the notifications that were not read is a count — and
+    // not the number of the records that were read.
+    //
+    // It used to be the length of the records that were read — and the
+    // reading is bounded, so the count stopped at the bound and
+    // reported a number that was smaller than the truth. A workspace
+    // with three hundred notifications that were not read was reported
+    // as having two hundred of them.
+    const unread = this.orm.count('craft.notification', 'ws-studio-zero', {
+      is_read: false,
+    });
     return {
       product: 'CRAFT',
       tagline: 'One Workspace. Every Tool. All Built Around You.',

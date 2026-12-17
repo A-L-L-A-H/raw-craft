@@ -77,6 +77,18 @@ export function generateTraceparent(parentHeader?: string | null): TraceparentCo
 export class CraftTelemetryCollector {
   private readonly maxSpans: number;
   private spans: OtelSpanRecord[] = [];
+  /**
+   * The spans the server itself measured.
+   *
+   * They are held apart from the spans that a client offered — so a
+   * client cannot put a span among them, whatever it writes in it.
+   *
+   * It used to be one list for both — and the metrics counted a span by
+   * the name of its plane, which is a field the client chooses. So a
+   * client could offer a span that said it was the server, and the
+   * metrics counted it as a request the server had handled.
+   */
+  private serverSpans: OtelSpanRecord[] = [];
 
   constructor(maxSpans = 500) {
     this.maxSpans = Math.max(50, maxSpans);
@@ -93,6 +105,33 @@ export class CraftTelemetryCollector {
       this.spans.length = this.maxSpans;
     }
     return span;
+  }
+
+  /**
+   * Records a span that the server itself measured.
+   *
+   * The span is held apart from the spans a client offers — so it is
+   * the span of the server, and nothing can make it another.
+   */
+  recordServerSpan(
+    input: Omit<OtelSpanRecord, 'recordedAt'> & { recordedAt?: string }
+  ): OtelSpanRecord {
+    const span = this.recordSpan(input);
+    this.serverSpans.unshift(span);
+    if (this.serverSpans.length > this.maxSpans) {
+      this.serverSpans.length = this.maxSpans;
+    }
+    return span;
+  }
+
+  /**
+   * The spans that the server itself measured.
+   *
+   * A span that was offered by a client is not one of them — whatever
+   * the client wrote in it. So the metrics cannot be forged.
+   */
+  listServerSpans(limit = 120): OtelSpanRecord[] {
+    return this.serverSpans.slice(0, Math.max(1, limit));
   }
 
   ingestSpans(incoming: OtelSpanRecord[]): number {

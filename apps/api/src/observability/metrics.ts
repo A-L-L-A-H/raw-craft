@@ -129,7 +129,12 @@ export function renderPrometheusMetrics(spans: OtelSpanRecord[]): string {
   const durationMaxByRoute = new Map<string, number>();
 
   // The spans of the server — and only those.
-  const serverSpans = spans.filter((span) => span.kind === 'server' && span.plane === 'ts-api');
+  //
+  // They are the ones the collector holds apart from the spans a client
+  // offers, so the name of the plane of a span is not what makes it one
+  // of the server's. A client can write any name it likes in a span it
+  // offers — and the metrics do not count it.
+  const serverSpans = spans;
 
   for (const span of serverSpans) {
     const route = routeOf(span);

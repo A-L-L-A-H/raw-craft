@@ -43,6 +43,50 @@ const SYNC_METADATA_COLUMNS: &[(&str, &str)] = &[
     ("sync_device_id", "TEXT NOT NULL DEFAULT 'server'"),
 ];
 
+/// How long the server waits for the lock of the database.
+///
+/// The core server and the data plane open the same workspace file, and
+/// they start at the same time — so the lock of the write is held by
+/// one of them while the other changes the shape of the database.
+///
+/// The wait was not set — so the second one was told that the database
+/// was locked, and the server refused to start. The wait is the same
+/// the data plane gives: ten seconds.
+const BUSY_TIMEOUT_MS: u64 = 10_000;
+
+/// How many times a statement is asked again when the lock of the
+/// database is held by another process.
+const LOCK_ATTEMPTS: u32 = 20;
+
+/// The wait between the attempts, in milliseconds.
+///
+/// It grows a little every time — so two processes that wait for the
+/// lock do not try at the same moment for ever.
+const LOCK_WAIT_MS: u64 = 250;
+
+/// The wait of the lock of the database.
+///
+/// It is set before anything else — so the statements that follow wait
+/// for the other process instead of failing.
+pub async fn set_busy_timeout(db: &DatabaseConnection) -> Result<(), SchemaSyncError> {
+    db.execute(Statement::from_string(
+        db.get_database_backend(),
+        format!("PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}"),
+    ))
+    .await?;
+    Ok(())
+}
+
+/// Whether a failure is the lock of the database being held by another
+/// process.
+///
+/// It is not a failure of the work — it is the other process doing its
+/// work. So it is waited for, and not given up on.
+fn is_locked(message: &str) -> bool {
+    let lower = message.to_lowercase();
+    lower.contains("database is locked") || lower.contains("database table is locked")
+}
+
 /// Checks that a name may be used as a table or a column.
 ///
 /// The rule is the one the data plane applies, so a name that is refused
@@ -141,6 +185,21 @@ fn column_definitions(model: &ModelContract) -> Result<Vec<String>, SchemaSyncEr
     Ok(defs)
 }
 
+/// Whether a table is there.
+///
+/// The columns of a table that is not there cannot be read — SQLite
+/// answers with an error, and not with an empty answer.
+async fn table_exists(db: &DatabaseConnection, table: &str) -> Result<bool, SchemaSyncError> {
+    let query = format!(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = '{}'",
+        table.replace('\'', "''")
+    );
+    let rows = db
+        .query_all(Statement::from_string(db.get_database_backend(), query))
+        .await?;
+    Ok(!rows.is_empty())
+}
+
 /// The names of the columns a table already has.
 async fn existing_columns(
     db: &DatabaseConnection,
@@ -159,6 +218,122 @@ async fn existing_columns(
         }
     }
     Ok(names)
+}
+
+/// Runs a statement, and waits for the lock when another process holds
+/// it.
+///
+/// The lock of the database is held by the other process while it does
+/// its work — and the wait of the database itself is the wait — so the
+/// statement is asked again, and it runs as soon as the other process
+/// is done.
+///
+/// It used to fail at once — so the core server refused to start when
+/// the data plane was changing the shape of the database at the same
+/// time, which is what the compose file has them do.
+async fn execute_with_wait(db: &DatabaseConnection, sql: &str) -> Result<(), SchemaSyncError> {
+    let mut last_error: Option<SchemaSyncError> = None;
+
+    for attempt in 0..LOCK_ATTEMPTS {
+        let statement = Statement::from_string(db.get_database_backend(), sql.to_string());
+        match db.execute(statement).await {
+            Ok(_) => return Ok(()),
+            Err(err) => {
+                if !is_locked(&err.to_string()) {
+                    return Err(SchemaSyncError::Db(err));
+                }
+                last_error = Some(SchemaSyncError::Db(err));
+                // The wait grows a little every time, so the two
+                // processes do not try at the same moment for ever.
+                tokio::time::sleep(std::time::Duration::from_millis(
+                    LOCK_WAIT_MS * u64::from(attempt + 1),
+                ))
+                .await;
+            }
+        }
+    }
+
+    Err(last_error.unwrap_or_else(|| {
+        SchemaSyncError::Db(sea_orm::DbErr::Custom(
+            "the lock of the database was held for too long".to_string(),
+        ))
+    }))
+}
+
+/// Adds a column when the table is there and the column is not.
+///
+/// The check is what makes it safe against a database of any age — the
+/// schema asks for the shape it wants, and the shape it finds decides
+/// what it does.
+///
+/// And the addition itself is safe against another process that adds the
+/// same column at the same moment. The core server and the data plane
+/// open the same workspace file, and they start at the same time — so
+/// one of them may find the column already there, and its answer would
+/// be that the column is a duplicate, and the server would refuse to
+/// start.
+async fn add_column_if_missing(
+    db: &DatabaseConnection,
+    table: &str,
+    column: &str,
+    definition: &str,
+) -> Result<bool, SchemaSyncError> {
+    // A table that is not there is left alone.
+    //
+    // The columns of a table that is not there cannot be read — SQLite
+    // answers with an error, and not with an empty answer. So the table
+    // is asked about first.
+    if !table_exists(db, table).await? {
+        return Ok(false);
+    }
+
+    let existing = existing_columns(db, table).await?;
+    if existing.iter().any(|name| name == column) {
+        return Ok(false);
+    }
+
+    let sql = format!("ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {definition}");
+
+    match db
+        .execute(Statement::from_string(
+            db.get_database_backend(),
+            sql.clone(),
+        ))
+        .await
+    {
+        Ok(_) => Ok(true),
+        Err(err) => {
+            let message = err.to_string();
+            // Another process added the column between the check and the
+            // addition — so the column is there, which is what was
+            // wanted, and the failure is not a failure.
+            if message.to_lowercase().contains("duplicate column name") {
+                let now = existing_columns(db, table).await?;
+                if !now.iter().any(|name| name == column) {
+                    return Err(SchemaSyncError::Db(err));
+                }
+                return Ok(false);
+            }
+            // The lock of the database was held by the other process —
+            // so the addition is asked again, and it waits for the lock.
+            if is_locked(&message) {
+                match execute_with_wait(db, &sql).await {
+                    Ok(()) => return Ok(true),
+                    Err(second) => {
+                        if second
+                            .to_string()
+                            .to_lowercase()
+                            .contains("duplicate column name")
+                        {
+                            return Ok(false);
+                        }
+                        return Err(second);
+                    }
+                }
+            }
+            Err(SchemaSyncError::Db(err))
+        }
+    }
 }
 
 /// Creates the schema of every model the contract holds.
@@ -188,20 +363,20 @@ pub async fn sync_declarative_models(
 
         if existing.is_empty() {
             let defs = column_definitions(model)?;
-            db.execute(Statement::from_string(
-                db.get_database_backend(),
-                format!(
+            execute_with_wait(
+                db,
+                &format!(
                     "CREATE TABLE IF NOT EXISTS \"{table}\" ({}, {})",
                     defs.join(", "),
                     primary_key(model)
                 ),
-            ))
+            )
             .await?;
             if model.workspace_scoped {
-                db.execute(Statement::from_string(
-                    db.get_database_backend(),
-                    format!("CREATE INDEX IF NOT EXISTS \"idx_{table}_ws\" ON \"{table}\" (\"workspace_id\")"),
-                ))
+                execute_with_wait(
+                    db,
+                    &format!("CREATE INDEX IF NOT EXISTS \"idx_{table}_ws\" ON \"{table}\" (\"workspace_id\")"),
+                )
                 .await?;
             }
             report.tables_created += 1;
@@ -213,28 +388,23 @@ pub async fn sync_declarative_models(
                 if existing_names.contains(safe) {
                     continue;
                 }
-                db.execute(Statement::from_string(
-                    db.get_database_backend(),
-                    format!(
-                        "ALTER TABLE \"{table}\" ADD COLUMN \"{safe}\" {} NOT NULL {}",
-                        sql_type_for_field(field),
-                        sql_default_literal(field)
-                    ),
-                ))
-                .await?;
-                report.columns_added += 1;
+                let definition = format!(
+                    "{} NOT NULL {}",
+                    sql_type_for_field(field),
+                    sql_default_literal(field)
+                );
+                if add_column_if_missing(db, table, safe, &definition).await? {
+                    report.columns_added += 1;
+                }
             }
             for (name, sql_type) in SYNC_METADATA_COLUMNS {
                 let safe = safe_identifier(name)?;
                 if existing_names.contains(safe) {
                     continue;
                 }
-                db.execute(Statement::from_string(
-                    db.get_database_backend(),
-                    format!("ALTER TABLE \"{table}\" ADD COLUMN \"{safe}\" {sql_type}"),
-                ))
-                .await?;
-                report.columns_added += 1;
+                if add_column_if_missing(db, table, safe, sql_type).await? {
+                    report.columns_added += 1;
+                }
             }
         }
 
@@ -296,6 +466,48 @@ mod integration_tests {
 
     /// The schema is created from the contract, so a table exists for every
     /// model the workspace keeps.
+    #[tokio::test]
+    async fn a_column_that_another_process_added_is_not_a_failure() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+
+        connection
+            .execute(Statement::from_string(
+                connection.get_database_backend(),
+                "CREATE TABLE probe_shared (id TEXT PRIMARY KEY)".to_string(),
+            ))
+            .await
+            .expect("the table is created");
+
+        // The column is added.
+        let added = add_column_if_missing(&connection, "probe_shared", "extra", "TEXT")
+            .await
+            .expect("the column is added");
+        assert!(added, "the column was added");
+
+        // And it is added again — and the answer is that it is already
+        // there, and not a failure.
+        //
+        // The core server and the data plane open the same workspace
+        // file, and they start at the same time — so one of them may
+        // find the column already there, and its answer was "duplicate
+        // column name", and the server refused to start.
+        let again = add_column_if_missing(&connection, "probe_shared", "extra", "TEXT")
+            .await
+            .expect("a column that is already there is not a failure");
+        assert!(
+            !again,
+            "the column was already there, and nothing was added"
+        );
+
+        // And a table that is not there is left alone.
+        let missing = add_column_if_missing(&connection, "probe_absent", "extra", "TEXT")
+            .await
+            .expect("a table that is not there is left alone");
+        assert!(!missing, "there was nothing to add to");
+    }
+
     #[tokio::test]
     async fn creates_a_table_for_every_model() {
         let connection = Database::connect("sqlite::memory:")

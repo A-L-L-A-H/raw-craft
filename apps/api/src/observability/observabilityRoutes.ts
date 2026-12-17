@@ -79,7 +79,7 @@ export function registerObservabilityRoutes(
   // the workspace. And the route is open, because a monitor that has to
   // sign in to be watched is a monitor that stops watching.
   fastify.get('/api/metrics', (request, reply) => {
-    const spans = tsApiTelemetry.listRecentSpans(800);
+    const spans = tsApiTelemetry.listServerSpans(800);
     return reply
       .header('content-type', 'text/plain; version=0.0.4; charset=utf-8')
       .send(renderPrometheusMetrics(spans));
