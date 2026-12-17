@@ -94,15 +94,97 @@ pub struct LedgerReconciliationResult {
     pub variance_cents: String,
     pub entry_count: usize,
     pub checksum: String,
+    /// Why the ledger was refused, when it was refused.
+    ///
+    /// A ledger whose total is out of range is refused — and the refusal
+    /// is carried in the answer, so the caller is told that the ledger
+    /// was not reconciled instead of being handed a number that is
+    /// wrong.
+    ///
+    /// The field is absent from the answer of a ledger that reconciled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused: Option<String>,
 }
 
-#[must_use]
-pub fn reconcile_double_entry(entries: &[LedgerEntryInput]) -> LedgerReconciliationResult {
-    // The totals are whole numbers of cents, and they are kept as such.
-    //
-    // They used to be kept as decimals, and a decimal cannot hold a whole
-    // number beyond ninety-six bits — so a ledger whose total was larger
-    // panicked the sidecar, and the client got an empty answer.
+/// Why a ledger could not be reconciled.
+///
+/// The accounting is exact, so a total that does not fit is REFUSED — and
+/// not silently saturated.
+///
+/// The totals used to be saturated, and the saturation hid the difference:
+/// a debit of `i128::MAX + 10` against a credit of `i128::MAX + 8` — a
+/// true difference of two cents — was reported as balanced, with a
+/// variance of zero. So the verdict of the ledger depended on whether the
+/// sidecar happened to be running: the TypeScript engine answered
+/// "unbalanced, two cents", and the Rust engine answered "balanced".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LedgerError {
+    /// The total of the debits does not fit in the range of the accounting.
+    DebitTotalOutOfRange {
+        /// The entry the total went out of range on.
+        entry_index: usize,
+        /// The total that could not be held.
+        total: String,
+    },
+    /// The total of the credits does not fit in the range of the accounting.
+    CreditTotalOutOfRange {
+        /// The entry the total went out of range on.
+        entry_index: usize,
+        /// The total that could not be held.
+        total: String,
+    },
+    /// The difference of the two totals does not fit in the range of the
+    /// accounting.
+    VarianceOutOfRange {
+        /// The total of the debits.
+        total_debit_cents: String,
+        /// The total of the credits.
+        total_credit_cents: String,
+    },
+}
+
+/// The largest whole number of cents the accounting holds.
+const MAX_CENTS: i128 = i128::MAX;
+
+impl std::fmt::Display for LedgerError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::DebitTotalOutOfRange { entry_index, total } => write!(
+                formatter,
+                "The total of the debits is out of range at the entry {entry_index}: the total would be {total}, and the accounting holds whole numbers of cents up to {MAX_CENTS}."
+            ),
+            Self::CreditTotalOutOfRange { entry_index, total } => write!(
+                formatter,
+                "The total of the credits is out of range at the entry {entry_index}: the total would be {total}, and the accounting holds whole numbers of cents up to {MAX_CENTS}."
+            ),
+            Self::VarianceOutOfRange {
+                total_debit_cents,
+                total_credit_cents,
+            } => write!(
+                formatter,
+                "The difference of the totals is out of range: the debits are {total_debit_cents} and the credits are {total_credit_cents}."
+            ),
+        }
+    }
+}
+
+impl std::error::Error for LedgerError {}
+
+/// Reconciles a ledger of double entries, and refuses one that is out of
+/// range.
+///
+/// The totals are whole numbers of cents, and they are kept as such.
+///
+/// They used to be kept as decimals, and a decimal cannot hold a whole
+/// number beyond ninety-six bits — so a ledger whose total was larger
+/// panicked the sidecar, and the client got an empty answer.
+///
+/// The totals are added with a check, and a total that does not fit is
+/// REFUSED — the accounting does not answer with a number it cannot
+/// hold, and it says so instead of hiding the difference.
+pub fn reconcile_double_entry_checked(
+    entries: &[LedgerEntryInput],
+) -> Result<LedgerReconciliationResult, LedgerError> {
     let mut total_debit: i128 = 0;
     let mut total_credit: i128 = 0;
     let mut canonical = String::new();
@@ -111,8 +193,18 @@ pub fn reconcile_double_entry(entries: &[LedgerEntryInput]) -> LedgerReconciliat
         if idx > 0 {
             canonical.push('|');
         }
-        total_debit = total_debit.saturating_add(entry.debit_cents);
-        total_credit = total_credit.saturating_add(entry.credit_cents);
+        total_debit = total_debit.checked_add(entry.debit_cents).ok_or(
+            LedgerError::DebitTotalOutOfRange {
+                entry_index: idx,
+                total: format_cents(total_debit.saturating_add(entry.debit_cents)),
+            },
+        )?;
+        total_credit = total_credit.checked_add(entry.credit_cents).ok_or(
+            LedgerError::CreditTotalOutOfRange {
+                entry_index: idx,
+                total: format_cents(total_credit.saturating_add(entry.credit_cents)),
+            },
+        )?;
         let _ = write!(
             canonical,
             "{}:{}:{}:{}",
@@ -120,12 +212,22 @@ pub fn reconcile_double_entry(entries: &[LedgerEntryInput]) -> LedgerReconciliat
         );
     }
 
-    let variance = total_debit.saturating_sub(total_credit);
+    // The difference of the two totals is the difference of the two, and
+    // it is checked as well — so a ledger whose totals are each held but
+    // whose difference is not is refused too.
+    let variance =
+        total_debit
+            .checked_sub(total_credit)
+            .ok_or(LedgerError::VarianceOutOfRange {
+                total_debit_cents: format_cents(total_debit),
+                total_credit_cents: format_cents(total_credit),
+            })?;
+
     let mut hasher = Sha256::new();
     hasher.update(canonical.as_bytes());
     let checksum = hex::encode(hasher.finalize());
 
-    LedgerReconciliationResult {
+    Ok(LedgerReconciliationResult {
         engine: "rust-compute".to_string(),
         balanced: variance == 0,
         total_debit_cents: format_cents(total_debit),
@@ -133,6 +235,35 @@ pub fn reconcile_double_entry(entries: &[LedgerEntryInput]) -> LedgerReconciliat
         variance_cents: format_cents(variance),
         entry_count: entries.len(),
         checksum,
+        refused: None,
+    })
+}
+
+/// Reconciles a ledger of double entries.
+///
+/// A ledger whose total is out of range is refused — and the refusal is
+/// carried in the answer, so the caller is told that the ledger was not
+/// reconciled instead of being handed a number that is wrong.
+///
+/// The refusal is a clear error and not a wrong number — so the answer of
+/// the ledger does not depend on whether the sidecar is alive.
+#[must_use]
+pub fn reconcile_double_entry(entries: &[LedgerEntryInput]) -> LedgerReconciliationResult {
+    match reconcile_double_entry_checked(entries) {
+        Ok(result) => result,
+        Err(err) => LedgerReconciliationResult {
+            engine: "rust-compute".to_string(),
+            // A ledger that could not be reconciled is not balanced. The
+            // totals are empty — because they are not known — and the
+            // reason says why they are not known.
+            balanced: false,
+            total_debit_cents: String::new(),
+            total_credit_cents: String::new(),
+            variance_cents: String::new(),
+            entry_count: entries.len(),
+            checksum: String::new(),
+            refused: Some(err.to_string()),
+        },
     }
 }
 
@@ -211,6 +342,107 @@ mod tests {
         let result = reconcile_double_entry(&entries);
         assert!(!result.balanced, "the ledger is not balanced");
         assert_eq!(result.variance_cents, "1", "the difference is one cent");
+    }
+
+    /// A total that does not fit is REFUSED — and not saturated.
+    ///
+    /// The totals used to be saturated, and the saturation hid the
+    /// difference. A debit of `i128::MAX + 10` against a credit of
+    /// `i128::MAX + 8` is a true difference of two cents — and the
+    /// saturated engine reported it as balanced, with a variance of zero.
+    ///
+    /// So the answer of the ledger depended on whether the sidecar was
+    /// alive: the TypeScript engine answered "unbalanced, two cents", and
+    /// the Rust engine answered "balanced".
+    #[test]
+    fn a_total_that_does_not_fit_is_refused_and_not_saturated() {
+        // The debit is `i128::MAX + 10` and the credit is `i128::MAX + 8`
+        // — a true difference of two cents.
+        //
+        // An amount of an entry is a whole number of cents, so the totals
+        // are made of more than one entry.
+        let entries = vec![
+            entry("A", "170141183460469231731687303715884105727", "0"),
+            entry("B", "10", "0"),
+            entry("C", "0", "170141183460469231731687303715884105727"),
+            entry("D", "0", "8"),
+        ];
+
+        let result = reconcile_double_entry(&entries);
+
+        // The ledger is NOT reported as balanced — the difference of two
+        // cents is a difference.
+        assert!(
+            !result.balanced,
+            "a ledger whose total does not fit is never reported as balanced"
+        );
+
+        // And it is refused with a reason — not answered with a wrong
+        // number.
+        let refused = result
+            .refused
+            .expect("a ledger that is out of range is refused");
+        assert!(
+            refused.contains("out of range"),
+            "the refusal says that the total is out of range: {refused}"
+        );
+
+        // The totals are not reported as numbers, because they are not
+        // known.
+        assert_eq!(result.total_debit_cents, "");
+        assert_eq!(result.total_credit_cents, "");
+        assert_eq!(result.variance_cents, "");
+    }
+
+    /// The checked engine says the same thing as the plain one.
+    #[test]
+    fn the_checked_engine_refuses_a_total_that_does_not_fit() {
+        let entries = vec![
+            entry("A", "170141183460469231731687303715884105727", "0"),
+            entry("B", "10", "0"),
+            entry("C", "0", "170141183460469231731687303715884105727"),
+            entry("D", "0", "8"),
+        ];
+
+        assert!(reconcile_double_entry_checked(&entries).is_err());
+    }
+
+    /// A ledger whose totals are held and whose difference is not is
+    /// refused as well.
+    #[test]
+    fn a_difference_that_does_not_fit_is_refused() {
+        // The debit is the largest whole number of cents and the credit
+        // is one cent — so the difference is one cent more than the
+        // accounting can hold.
+        let entries = vec![entry("A", "170141183460469231731687303715884105727", "-1")];
+        let result = reconcile_double_entry(&entries);
+
+        assert!(!result.balanced, "the ledger is not balanced");
+        assert!(
+            result.refused.is_some(),
+            "a difference that does not fit is refused: {:?}",
+            result.refused
+        );
+        assert_eq!(result.variance_cents, "");
+    }
+
+    /// A ledger whose totals are held reconciles as it always did.
+    #[test]
+    fn a_ledger_at_the_edge_of_the_range_still_reconciles() {
+        let entries = vec![entry(
+            "A",
+            "170141183460469231731687303715884105727",
+            "170141183460469231731687303715884105727",
+        )];
+        let result = reconcile_double_entry(&entries);
+
+        assert!(result.balanced, "a balanced ledger stays balanced");
+        assert_eq!(
+            result.total_debit_cents,
+            "170141183460469231731687303715884105727"
+        );
+        assert_eq!(result.variance_cents, "0");
+        assert!(result.refused.is_none(), "the ledger was reconciled");
     }
 
     fn entry(ref_code: &str, debit: &str, credit: &str) -> LedgerEntryInput {

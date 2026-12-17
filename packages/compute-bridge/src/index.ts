@@ -34,6 +34,16 @@ export interface LedgerReconciliationResult {
   varianceCents: string;
   entryCount: number;
   checksum: string;
+  /**
+   * Why the ledger was refused, when it was refused.
+   *
+   * A ledger whose total is out of range is refused — and the refusal is
+   * carried in the answer, so the caller is told that the ledger was not
+   * reconciled instead of being handed a number that is wrong.
+   *
+   * The field is absent from the answer of a ledger that reconciled.
+   */
+  refused?: string;
 }
 
 export interface AuditHashResult {
@@ -445,7 +455,45 @@ export class CraftComputeBridge {
       totalCredit += credit;
       normalized.push(`${entry.refCode}:${debit}:${credit}:${entry.currency}`);
     }
+    // The difference of the two totals is the difference of the two, and
+    // it is checked as well — so a ledger whose totals are each held and
+    // whose difference is not is refused too.
+    //
+    // The totals used to be saturated, and the saturation hid the
+    // difference: a debit of `i128::MAX + 10` against a credit of
+    // `i128::MAX + 8` — a true difference of two cents — was reported as
+    // balanced, with a variance of zero. So the verdict of the ledger
+    // depended on whether the sidecar happened to be running.
     const variance = totalDebit - totalCredit;
+    if (!isWithinLedgerRange(totalDebit) || !isWithinLedgerRange(totalCredit)) {
+      // A ledger whose total is out of range is REFUSED — the accounting
+      // does not answer with a number it cannot hold, and it says so
+      // instead of hiding the difference.
+      return {
+        engine: 'ts-parity-fallback',
+        balanced: false,
+        // The totals are not reported as numbers, because they are not
+        // known.
+        totalDebitCents: '',
+        totalCreditCents: '',
+        varianceCents: '',
+        entryCount: entries.length,
+        checksum: '',
+        refused: `The total of the ledger is out of range: the accounting holds whole numbers of cents up to ${MAX_LEDGER_CENTS}.`,
+      };
+    }
+    if (!isWithinLedgerRange(variance)) {
+      return {
+        engine: 'ts-parity-fallback',
+        balanced: false,
+        totalDebitCents: '',
+        totalCreditCents: '',
+        varianceCents: '',
+        entryCount: entries.length,
+        checksum: '',
+        refused: `The difference of the totals is out of range: the debits are ${totalDebit} and the credits are ${totalCredit}.`,
+      };
+    }
     // The checksum is made of the amounts as they were read, the way the
     // Rust engine makes it — so the two planes give the same checksum for
     // the same ledger, even when the amount was written as "01200".
@@ -766,4 +814,26 @@ export function toCents(value: string | number): bigint {
     throw new Error(`An amount must be a whole number of cents: ${text}`);
   }
   return BigInt(text);
+}
+
+/**
+ * The largest whole number of cents the accounting holds.
+ *
+ * It is the same range the Rust engine holds — a signed one hundred and
+ * twenty-eight bit integer — so the two planes agree about what a ledger
+ * can hold, and a ledger that one of them refuses is refused by the
+ * other one too.
+ */
+export const MAX_LEDGER_CENTS = 170141183460469231731687303715884105727n;
+
+/**
+ * Whether a whole number of cents fits in the range of the accounting.
+ *
+ * A total that does not fit is refused — and not saturated. The
+ * saturation hid the difference: a debit of `i128::MAX + 10` against a
+ * credit of `i128::MAX + 8` is a true difference of two cents, and the
+ * saturated engine reported it as balanced.
+ */
+export function isWithinLedgerRange(value: bigint): boolean {
+  return value <= MAX_LEDGER_CENTS && value >= -MAX_LEDGER_CENTS - 1n;
 }
