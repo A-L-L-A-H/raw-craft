@@ -159,6 +159,10 @@ test('Every route that reads the state of the workspace names a caller', () => {
     // planes answer and which do not, and the topology already says
     // where each plane is.
     '/api/health/deep',
+    // The metrics carry no record of the workspace — they are counts
+    // and durations, and a monitor that has to sign in to be watched
+    // is a monitor that stops watching.
+    '/api/metrics',
     '/api/meta',
     '/api/data-plane/health',
     '/api/planes/topology',

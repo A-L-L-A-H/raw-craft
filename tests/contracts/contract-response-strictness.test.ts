@@ -18,6 +18,7 @@ const SHAPELESS_ROUTES = new Set(['GET /api/events/stream', 'GET /api/docs']);
 type ContractShape = {
   response?: unknown;
   isSseStream?: boolean;
+  isTextFormat?: boolean;
 };
 
 /**
@@ -49,7 +50,7 @@ test('Every contracted response names its fields', () => {
   for (const [key, contract] of Object.entries(FASTIFY_API_ZOD_CONTRACTS)) {
     if (SHAPELESS_ROUTES.has(key)) continue;
 
-    const { response, isSseStream } = contract as ContractShape;
+    const { response, isSseStream, isTextFormat } = contract as ContractShape;
     const shape = (response as { _def?: { shape?: unknown } } | undefined)?._def?.shape;
 
     // An object schema names its fields, and that is what a JSON route wants.
@@ -59,8 +60,9 @@ test('Every contracted response names its fields', () => {
     }
 
     // Anything else is only allowed when the answer is text, and a text
-    // answer is only allowed when the route streams.
-    if (!isSseStream) loose.push(key);
+    // answer is only allowed when the route streams — or when it is a
+    // text that has a shape of its own, which the schema checks.
+    if (!isSseStream && !isTextFormat) loose.push(key);
   }
 
   assert.deepEqual(
@@ -80,11 +82,23 @@ test('The routes that assert nothing are the ones that cannot', () => {
 
   // A route that answers with plain text has to be a stream, because a
   // stream is the only answer that has no JSON shape.
+  //
+  // Or it has to be a text that has a shape of its own — the metrics of
+  // the server, for instance, which are the format Prometheus reads, and
+  // whose shape the schema of the answer checks.
   for (const [key, contract] of Object.entries(FASTIFY_API_ZOD_CONTRACTS)) {
-    const { response, isSseStream } = contract as ContractShape;
+    const { response, isSseStream, isTextFormat } = contract as ContractShape;
     const shape = (response as { _def?: { shape?: unknown } } | undefined)?._def?.shape;
     if (shape && typeof shape === 'object') continue;
     if (key === 'GET /api/docs') continue;
+    if (isTextFormat) {
+      assert.notEqual(
+        isSseStream,
+        true,
+        `"${key}" answers with a text of its own shape, and not with a stream`
+      );
+      continue;
+    }
     assert.equal(
       isSseStream,
       true,
