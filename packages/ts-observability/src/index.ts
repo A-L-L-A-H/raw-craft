@@ -78,7 +78,7 @@ export class CraftTelemetryCollector {
   private readonly maxSpans: number;
   private spans: OtelSpanRecord[] = [];
 
-  constructor(maxSpans = 600) {
+  constructor(maxSpans = 500) {
     this.maxSpans = Math.max(50, maxSpans);
   }
 
@@ -193,7 +193,7 @@ export class CraftTelemetryCollector {
   }
 }
 
-export function createTelemetryCollector(maxSpans = 600): CraftTelemetryCollector {
+export function createTelemetryCollector(maxSpans = 500): CraftTelemetryCollector {
   return new CraftTelemetryCollector(maxSpans);
 }
 

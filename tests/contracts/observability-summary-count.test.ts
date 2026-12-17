@@ -45,7 +45,7 @@ test('The store in memory counts every span as well', () => {
   );
   assert.match(
     core,
-    /listOtelSpans\(limit = 600\)/,
+    /listOtelSpans\(limit = 500\)/,
     'and the spans are not cut to a handful'
   );
 });

@@ -388,7 +388,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     }
   }
 
-  listOtelSpans(limit = 600): OtelSpanRecord[] {
+  listOtelSpans(limit = 500): OtelSpanRecord[] {
     const rows = this.db
       .prepare('SELECT * FROM cp_otel_spans ORDER BY recorded_at DESC LIMIT ?')
       .all(limit) as Array<{
