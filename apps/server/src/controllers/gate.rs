@@ -50,17 +50,21 @@ pub async fn workspace_exists(ctx: &AppContext, workspace_id: &str) -> bool {
 /// The refusal of a workspace that is of no workspace.
 #[must_use]
 pub fn refuse_unknown_workspace(workspace_id: &str) -> Response {
-    format::json(json!({
-        "error": format!("The workspace \"{workspace_id}\" is not one of this workspace."),
-        "code": "WORKSPACE_FORBIDDEN",
-    }))
-    .unwrap_or_else(|_| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            axum::Json(json!({ "error": "The refusal could not be written." })),
-        )
-            .into_response()
-    })
+    // The refusal is a refusal — and it says so in the status of the
+    // answer, not only in the body of it.
+    //
+    // It was written with `format::json`, which answers 200 whatever the
+    // body says. So a caller that looked at the status saw a success,
+    // and only a caller that read the body saw the refusal. And the data
+    // plane refuses the same workspace with a 403 — so the two planes
+    // answered the same thing in two different ways.
+    refusal(
+        StatusCode::FORBIDDEN,
+        json!({
+            "error": format!("The workspace \"{workspace_id}\" is not one of this workspace."),
+            "code": "WORKSPACE_FORBIDDEN",
+        }),
+    )
 }
 
 /// What the gate decided about the caller.
