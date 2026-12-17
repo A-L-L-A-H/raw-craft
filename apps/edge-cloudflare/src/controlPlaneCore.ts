@@ -1181,7 +1181,7 @@ export class InMemoryControlPlaneStore implements ControlPlaneStore {
     if (this.spans.length > 500) this.spans.length = 500;
   }
 
-  listOtelSpans(limit = 600): OtelSpanRecord[] {
+  listOtelSpans(limit = 500): OtelSpanRecord[] {
     return this.spans.slice(0, limit);
   }
 
