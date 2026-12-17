@@ -28,10 +28,52 @@ const WASM_DISPATCH_TIMEOUT_MS = 2_000;
 /**
  * The worker that makes the call of a module.
  *
- * It is resolved once — so the module of the worker is loaded once, and
- * not once for every call.
+ * It is written here and not in a file of its own — so it is the same
+ * everywhere the host runs, and it needs no loader to be read. A worker
+ * of a file of TypeScript was not read at all in the job that runs the
+ * gates, so the call of a module was never made there and the gate that
+ * watches it waited for an answer that could not come.
  */
-const WASM_DISPATCH_WORKER = new URL('./wasmDispatchWorker.ts', import.meta.url);
+const WASM_DISPATCH_WORKER_SOURCE = `
+const { parentPort, workerData } = require('node:worker_threads');
+
+const CAPABILITY_UI_RENDER = 1 << 0;
+const CAPABILITY_ORM_READ = 1 << 1;
+const CAPABILITY_ORM_WRITE = 1 << 2;
+const CAPABILITY_EVENT_EMIT = 1 << 3;
+const CAPABILITY_IDENTITY = 1 << 4;
+
+function permitted(opcode, capabilities) {
+  if (opcode >= 100 && opcode < 200) return (capabilities & CAPABILITY_UI_RENDER) !== 0;
+  if (opcode >= 200 && opcode < 300) return (capabilities & CAPABILITY_ORM_READ) !== 0;
+  if (opcode >= 300 && opcode < 400) return (capabilities & CAPABILITY_ORM_WRITE) !== 0;
+  if (opcode >= 400 && opcode < 500) return (capabilities & CAPABILITY_EVENT_EMIT) !== 0;
+  if (opcode >= 500 && opcode < 600) return (capabilities & CAPABILITY_IDENTITY) !== 0;
+  return false;
+}
+
+(async () => {
+  try {
+    const bytes = new Uint8Array(workerData.wasmBytes);
+    const { instance } = await WebAssembly.instantiate(bytes.buffer, {
+      craft_host: {
+        syscall: (opcode, arg) => {
+          if (!permitted(opcode, workerData.capabilities)) return -403;
+          return arg;
+        },
+      },
+    });
+    const exports = instance.exports;
+    const resultCode = exports.craft_dispatch_intent(workerData.opcode, workerData.arg);
+    parentPort.postMessage({ ok: true, resultCode });
+  } catch (err) {
+    parentPort.postMessage({
+      ok: false,
+      reason: err && err.message ? err.message : String(err),
+    });
+  }
+})();
+`;
 
 export interface BackendWasmSyscallResult {
   code: number;
@@ -220,7 +262,8 @@ export class CraftWasmBackendHost {
     arg: number,
     capabilities: number
   ): Promise<number> {
-    const worker = new Worker(WASM_DISPATCH_WORKER, {
+    const worker = new Worker(WASM_DISPATCH_WORKER_SOURCE, {
+      eval: true,
       workerData: {
         wasmBytes,
         opcode,

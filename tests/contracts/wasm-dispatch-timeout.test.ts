@@ -7,7 +7,6 @@ import { buildCraftWasmBinary } from '../../packages/kernel/src/wasmAbi.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const HOST = path.join(ROOT, 'apps', 'api', 'src', 'plugins', 'wasmRuntimeHost.ts');
-const WORKER = path.join(ROOT, 'apps', 'api', 'src', 'plugins', 'wasmDispatchWorker.ts');
 
 /**
  * The bytes of a module whose call loops for ever.
@@ -92,8 +91,8 @@ test('The call of a module is made in a thread of its own', () => {
   );
   assert.match(
     host,
-    /new Worker\(WASM_DISPATCH_WORKER/,
-    'and the call is made in a thread of its own'
+    /new Worker\(WASM_DISPATCH_WORKER_SOURCE, \{\s*eval: true,/,
+    'and the thread is written where it is used — so it is read the same way everywhere'
   );
   assert.match(
     host,
@@ -104,10 +103,6 @@ test('The call of a module is made in a thread of its own', () => {
     host,
     /mod\.trusted\s*\n\s*\? handle\.dispatchIntent\(opcode, arg\)\n\s*: await this\.dispatchInThread/,
     'and a module that was uploaded is the one that is given the thread'
-  );
-  assert.ok(
-    fs.existsSync(WORKER),
-    'and the thread is made of a module of its own'
   );
 });
 
