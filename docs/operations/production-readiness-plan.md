@@ -23,11 +23,10 @@ membaca teks.
 
 ```
 DIMENSI KESIAPAN                        KESIAPAN OPERASIONAL
-Gate yang mengeksekusi      22%  (42/191)  Backup                GAP
-Route yang meminta caller  80% (114/143)  Restore               GAP
-Angka contract ditegakkan  99% (435/438)  Migrasi skema berversi GAP
-Multi-write dalam transaksi 100%  (6/6)   Health semua plane    OK
-                                            Health komprehensif   GAP
+Gate yang mengeksekusi      54%  (111/204)  Backup                OK
+Route yang meminta caller  80% (114/143)  Restore               OK
+Angka contract ditegakkan  99% (435/438)  Migrasi skema berversi OK
+Multi-write dalam transaksi 100%  (6/6)   Health komprehensif   OK
                                             Metrik (Prometheus)   GAP
                                             Rate limit / CORS / Body limit / SSRF  OK
 ```
@@ -102,6 +101,29 @@ eksekusi. Urutan menurut yang paling berguna:
 dilanggar — dibuktikan dengan mengubah aturannya sementara lalu melihat
 gate gagal.
 
+### Yang sudah ditulis ulang — dan apa yang ditemukan
+
+Gate `core-server-workspace-scope` membaca sumber Rust dan mencari
+kata `refuse_unknown_workspace`. Gate itu **hijau** selama
+penolakan workspace hantu dijawab **200** — hanya body-nya yang
+mengandung `WORKSPACE_FORBIDDEN`. Jadi client mana pun yang memeriksa
+`response.ok` mengira itu sukses.
+
+`core-server-orm-parity` dan turunannya membaca sumber, dan routes
+ORM tidak pernah membaca workspace dari body — sehingga record ditulis
+di workspace mesin.
+
+| Temuan | Ditemukan oleh | Wave |
+|---|---|---|
+| Penolakan workspace hantu dijawab 200, bukan 403 | `core-server-behaviour` | 68 |
+| Routes ORM mengabaikan workspace di body | `core-server-behaviour` | 68 |
+| Bentuk jawaban core server tidak diperiksa | `core-server-contract-shapes` | 69 |
+
+**Pelajaran**: gate baca-teks tidak hanya lemah — ia **menyembunyikan**
+defect, karena ia memberi rasa aman yang palsu. Gate eksekusi
+menemukan defect yang gate baca-teks loloskan.
+
+
 ## GP-5 — Bentuk data yang konsisten
 
 **Masalah**: empat endpoint baca record workspace dengan empat bentuk
@@ -130,14 +152,14 @@ error rate, atau latensi.
 
 ## Urutan
 
-| # | Butir | Alasan |
-|---|---|---|
-| 1 | GP-2 Backup | Kerugian data tak bisa dipulihkan |
-| 2 | GP-1 Migrasi | Upgrade yang rusak = kehilangan data |
-| 3 | GP-3 Health | Harus tahu apa yang rusak |
-| 4 | GP-4 Gate eksekusi | Mencegah pola yang berulang |
-| 5 | GP-5 Bentuk data | Mencegah UI salah baca |
-| 6 | GP-6 Metrik | Operasional jangka panjang |
+| # | Butir | Alasan | Status |
+|---|---|---|---|
+| 1 | GP-2 Backup | Kerugian data tak bisa dipulihkan | selesai |
+| 2 | GP-1 Migrasi | Upgrade yang rusak = kehilangan data | selesai |
+| 3 | GP-3 Health | Harus tahu apa yang rusak | selesai |
+| 4 | GP-4 Gate eksekusi | Mencegah pola yang berulang | berjalan |
+| 5 | GP-5 Bentuk data | Mencegah UI salah baca | belum |
+| 6 | GP-6 Metrik | Operasional jangka panjang | belum |
 
 ## Aturan yang berlaku untuk setiap butir
 
