@@ -741,6 +741,10 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       reason: string;
     }> = [];
 
+    // The number of the last change of this batch — and the cursor of
+    // the answer.
+    let lastSeqOfBatch = 0;
+
     for (const mut of mutations) {
       // The clock of a mutation has to be within the drift the protocol
       // allows.
@@ -876,6 +880,10 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         // client that was offline can be older than the one the cursor
         // holds.
         const seq = this.nextSequence();
+        // The number of this change is the last one of the batch — and
+        // the cursor of the answer is it. So the cursor of a device that
+        // pushed does not reach past the change of another device.
+        lastSeqOfBatch = seq;
 
         // The log is written again when the mutation is applied.
         //
@@ -940,18 +948,30 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       }
     }
 
-    // The cursor of the answer is the number of the last change the
-    // server wrote.
+    // The cursor of the answer is the number of the last change of this
+    // batch.
     //
-    // It used to be the clock of the server, which is in another clock
-    // than the changes of the clients — so a client that stored it and
-    // pulled with it received nothing at all.
+    // It used to be the number of the last change of the workspace — so
+    // a device that pushed after another device was given a cursor that
+    // was past the change of that other device. And the pull of that
+    // device never handed that change over again — so the change was
+    // lost for ever, and neither device ever knew it was gone.
+    //
+    // So the cursor is the number of the last change of this batch. A
+    // device that pulls with it gets every change of the workspace that
+    // came after its own last change — including the ones of the other
+    // devices.
     const lastSeq = this.db
       .prepare(
         'SELECT COALESCE(MAX(seq), 0) AS seq FROM local_first_sync_log WHERE workspace_id = ?'
       )
       .get(workspaceId) as { seq: number };
-    const answer = { results, cursorHlc: String(lastSeq?.seq ?? 0) };
+    const answer = {
+      results,
+      // The cursor is the number of the last change this batch wrote —
+      // and not the number of the last change of the workspace.
+      cursorHlc: String(lastSeqOfBatch || lastSeq?.seq || 0),
+    };
     this.rememberBatch(batchId ?? '', workspaceId, answer);
     return answer;
   }
