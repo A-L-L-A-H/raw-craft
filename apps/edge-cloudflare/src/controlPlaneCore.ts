@@ -1120,6 +1120,43 @@ export class CraftControlPlaneEngine {
   }
 }
 
+/**
+ * How many tasks the store holds.
+ *
+ * The store is in memory, and it grows with every task that is pushed
+ * to it — so a service that pushed fifty thousand tasks filled the
+ * memory of the edge worker, and a pull handed all of them back in one
+ * answer.
+ *
+ * So the store holds a bounded number of tasks, and the oldest are
+ * removed when there are more. The oldest are the ones with the
+ * smallest clock — and a device that asks for them again gets them from
+ * the device that has them.
+ *
+ * The bound is the same the Go plane gives — so the two planes hold the
+ * same number of tasks, and a client that syncs with both sees the same
+ * thing.
+ */
+const MAX_BRAIN_TASKS = 10000;
+
+/**
+ * How many codes of the sign in the store holds.
+ *
+ * A code is used once, and it is only of use for a few minutes. So a
+ * code that was used long ago is of no use to anyone — and keeping it
+ * for ever filled the memory of the edge worker.
+ */
+const MAX_AUTH_CODES = 10000;
+
+/**
+ * How many revoked tokens the store holds.
+ *
+ * A revoked token is remembered so that a token that was revoked is
+ * refused. And a token that was revoked long ago is one that no client
+ * holds any more — so it may be forgotten.
+ */
+const MAX_REVOKED_TOKENS = 10000;
+
 export class InMemoryControlPlaneStore implements ControlPlaneStore {
   private codes = new Map<string, OidcAuthCodeRecord>();
   private revoked = new Set<string>();
@@ -1132,6 +1169,25 @@ export class InMemoryControlPlaneStore implements ControlPlaneStore {
 
   saveAuthCode(rec: OidcAuthCodeRecord): void {
     this.codes.set(rec.code, rec);
+    this.evictAuthCodes();
+  }
+
+  /**
+   * Removes the codes that are of no use.
+   *
+   * The codes are removed in the order of their deadline — and the
+   * deadline of a code is when it stops being of use. So the code that
+   * is removed first is the one that was going to expire first.
+   */
+  private evictAuthCodes(): void {
+    if (this.codes.size <= MAX_AUTH_CODES) return;
+    const ordered = Array.from(this.codes.values()).sort((a, b) =>
+      String(a.expiresAt ?? '').localeCompare(String(b.expiresAt ?? ''))
+    );
+    const excess = this.codes.size - Math.floor(MAX_AUTH_CODES * 0.9);
+    for (const code of ordered.slice(0, excess)) {
+      this.codes.delete(code.code);
+    }
   }
 
   consumeAuthCode(code: string): OidcAuthCodeRecord | null {
@@ -1149,6 +1205,17 @@ export class InMemoryControlPlaneStore implements ControlPlaneStore {
 
   revokeToken(jti: string): void {
     this.revoked.add(jti);
+    // The revoked tokens are remembered so that a token that was revoked
+    // is refused — and a list that grows for ever filled the memory of
+    // the edge worker.
+    //
+    // So the list is bounded — and the oldest is forgotten, because a
+    // token that was revoked long ago is one that no client holds any
+    // more.
+    if (this.revoked.size > MAX_REVOKED_TOKENS) {
+      const first = this.revoked.values().next();
+      if (!first.done) this.revoked.delete(first.value);
+    }
   }
 
   saveWebhookEndpoint(ep: WebhookEndpointRecord): void {
@@ -1249,7 +1316,37 @@ export class InMemoryControlPlaneStore implements ControlPlaneStore {
       this.brainTasks.set(incoming.taskId, incoming);
       applied += 1;
     }
+    // The store holds a bounded number of tasks — so a push that brings
+    // more than it holds does not fill the memory of the worker.
+    //
+    // The removal is done when the store is over its bound and not on
+    // every push — so a push of many tasks does not sort them all every
+    // time.
+    if (this.brainTasks.size > MAX_BRAIN_TASKS) {
+      this.evictBrainTasks();
+    }
     return { applied, ignoredStale };
+  }
+
+  /**
+   * Removes the tasks that are over the bound.
+   *
+   * The oldest are the ones with the smallest clock — so the tasks that
+   * are removed are the ones a device that is behind would ask for
+   * first, and the ones a device that is up to date would not.
+   *
+   * Enough are removed to bring the store well under its bound — so a
+   * push of a great many tasks does not sort them all every time.
+   */
+  private evictBrainTasks(): void {
+    if (this.brainTasks.size <= MAX_BRAIN_TASKS) return;
+    const ordered = Array.from(this.brainTasks.values()).sort((a, b) =>
+      compareHlc(a.hlc, b.hlc)
+    );
+    const excess = this.brainTasks.size - Math.floor(MAX_BRAIN_TASKS * 0.9);
+    for (const task of ordered.slice(0, excess)) {
+      this.brainTasks.delete(task.taskId);
+    }
   }
 
   pullBrainTasks(sinceHlc?: string): SyncedBrainTask[] {
