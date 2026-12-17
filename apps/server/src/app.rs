@@ -108,6 +108,23 @@ impl Hooks for App {
     /// served was empty while the data plane answered with the records of
     /// the workspace.
     async fn before_run(ctx: &AppContext) -> Result<()> {
+        // The wait of the lock of the database.
+        //
+        // The core server and the data plane open the same workspace
+        // file — the compose file gives them the same address — and they
+        // start at the same time.
+        //
+        // So the lock of the write is held by one of them while the
+        // other changes the shape of the database. And the wait was not
+        // set — so the second one was told that the database was
+        // locked, and the server refused to start.
+        //
+        // The wait is the same the data plane gives: ten seconds. So the
+        // second one waits for the first one to finish, and starts.
+        crate::db::schema_sync::set_busy_timeout(&ctx.db)
+            .await
+            .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
+
         crate::db::schema_sync::sync_declarative_models(&ctx.db)
             .await
             .map_err(|err| Box::new(err) as Box<dyn std::error::Error + Send + Sync>)?;
