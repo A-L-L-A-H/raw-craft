@@ -23,7 +23,7 @@ membaca teks.
 
 ```
 DIMENSI KESIAPAN                        KESIAPAN OPERASIONAL
-Gate yang mengeksekusi      58%  (127/219)  Backup                OK
+Gate yang mengeksekusi      61%  (137/224)  Backup                OK
 Route yang meminta caller  80% (114/143)  Restore               OK
 Angka contract ditegakkan  99% (435/438)  Migrasi skema berversi OK
 Multi-write dalam transaksi 100%  (6/6)   Health komprehensif   OK
@@ -191,6 +191,26 @@ kode**.
 | 9 | `bump_metric` panic overflow → 500 | tinggi | Rust |
 | 10 | Store brain Go tumbuh tanpa batas | tinggi | Go |
 | 11 | Core server gagal start saat file SQLite dikunci | tinggi | Rust |
+| 12 | Store edge tumbuh tanpa batas (task, kode, token) | tinggi | Edge |
+
+### Yang tidak bisa dilihat audit paralel
+
+Satu area **tidak** bisa diverifikasi oleh audit paralel: edge worker.
+Probe-nya gagal me-resolve import `@craft/contracts` — `node_modules/@craft`
+kosong di mesin audit — jadi area itu belum diverifikasi.
+
+Maka area itu diverifikasi sendiri. Dan temuannya sama seperti Go:
+store edge tumbuh tanpa batas — lima puluh ribu task ditahan, dan
+disimpan tanpa batas.
+
+Dan perbaikannya sendiri hampir salah: penghapusan dilakukan **setiap
+push**, jadi push lima puluh ribu task mengurutkan semuanya setiap kali.
+Gate itu **hang tiga menit** — bukan karena cacatnya kembali, tapi karena
+perbaikannya sendiri O(n²).
+
+Pelajarannya: **gate yang hang adalah bukti**. Hang itu muncul di
+perbaikan, bukan di kode yang lama — dan tanpa gate yang hang, perbaikan
+itu akan lolos ke produksi.
 
 ### Yang paling penting
 
@@ -229,6 +249,7 @@ di-offer client, dan metrik hanya dibangun dari yang pertama.
 | 2 | GP-1 Migrasi | Upgrade yang rusak = kehilangan data | selesai |
 | 3 | GP-3 Health | Harus tahu apa yang rusak | selesai |
 | 4 | GP-4 Gate eksekusi | Mencegah pola yang berulang | berjalan — 7 area ditutup |
+| 7 | Wave 72 Audit | Menemukan cacat yang lolos semua gate | selesai — 12 cacat |
 | 5 | GP-5 Bentuk data | Mencegah UI salah baca | selesai |
 | 6 | GP-6 Metrik | Operasional jangka panjang | selesai |
 
