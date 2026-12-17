@@ -13,6 +13,7 @@
   ],
   "dataPlaneOrmAndWorkflowRoutes": [
     { "method": "GET", "path": "/api/health", "ownerPlane": "plane-data", "purpose": "SQLite Data Plane health summary" },
+    { "method": "GET", "path": "/api/health/deep", "ownerPlane": "plane-data", "purpose": "Deep health of every plane — database, compute sidecar, control plane, core server, edge — with the whole being the worst of them" },
     { "method": "GET", "path": "/api/meta", "ownerPlane": "plane-data", "purpose": "Universe 99 & kernel metadata summary" },
     { "method": "GET", "path": "/api/auth/demo-users", "ownerPlane": "plane-data", "purpose": "List local demo accounts for quick workspace exploration" },
     { "method": "POST", "path": "/api/auth/demo-login", "ownerPlane": "plane-data", "purpose": "Issue local session cookie for selected demo role" },

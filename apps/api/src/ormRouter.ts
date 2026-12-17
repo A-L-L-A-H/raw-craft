@@ -6,6 +6,7 @@ import { canRoleAccessWorld, listSensitiveWorldSlugs, scopeWorkspace } from '@cr
 import type { WorkItemRecord } from '@craft/kernel';
 import { craftEventBus, type CraftRealtimeEventType } from './realtime/eventBus.ts';
 import { createRequestRbacHelpers, extractBearerToken } from './plugins/pluginHost.ts';
+import { deepHealth } from './routes/deepHealth.ts';
 
 type QueryRecord = Record<string, unknown>;
 type BodyRecord = Record<string, unknown>;
@@ -187,6 +188,21 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
   fastify.get('/api/health', (_request, reply) => {
     const health = db.getHealth();
     return reply.code(health.status === 'ok' ? 200 : 503).send(health);
+  });
+
+  // The state of every plane.
+  //
+  // The shallow health says the workspace is fine as long as the
+  // database of the data plane is there — so an operator was told the
+  // workspace was healthy while a third of it was down. The deep health
+  // asks every plane, and the whole is the worst of them.
+  //
+  // The deep health is asked only when it is asked for — so a monitor
+  // that watches the shallow health never waits for a plane that is slow
+  // to answer.
+  fastify.get('/api/health/deep', async (request, reply) => {
+    const report = await deepHealth(db);
+    return reply.code(report.status === 'ok' ? 200 : 503).send(report);
   });
 
   fastify.get('/api/meta', (_request, reply) => {

@@ -89,6 +89,45 @@ const HealthResponseSchema = z.looseObject({
   timestamp: z.string(),
 });
 
+/**
+ * The state of one plane of the workspace.
+ *
+ * A plane that is not configured is not a plane that is down — so the
+ * state says the two apart.
+ */
+const PlaneHealthSchema = z.looseObject({
+  plane: z.string(),
+  state: z.enum(['ok', 'degraded', 'down', 'not-configured']),
+  configured: z.boolean(),
+  url: z.string().nullable(),
+  latencyMs: z.number().nullable(),
+  detail: z.string().nullable(),
+});
+
+/**
+ * The state of every plane of the workspace.
+ *
+ * The whole is the worst of the planes — so a workspace with one plane
+ * down is degraded, and not reported as well.
+ */
+const DeepHealthResponseSchema = z.looseObject({
+  status: z.enum(['ok', 'degraded']),
+  planes: z.looseObject({
+    database: PlaneHealthSchema,
+    computeSidecar: PlaneHealthSchema,
+    controlPlane: PlaneHealthSchema,
+    coreServer: PlaneHealthSchema,
+    edge: PlaneHealthSchema,
+  }),
+  database: z.looseObject({
+    connected: z.boolean(),
+    modelsSynced: z.number().int().nonnegative(),
+    addonsLoaded: z.number().int().nonnegative(),
+  }),
+  uptimeSeconds: z.number().nonnegative(),
+  timestamp: z.string(),
+});
+
 const AuthUserResponseSchema = z.looseObject({
   id: z.string(),
   email: z.string(),
@@ -583,6 +622,11 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     method: 'GET',
     path: '/api/health',
     response: HealthResponseSchema,
+  },
+  'GET /api/health/deep': {
+    method: 'GET',
+    path: '/api/health/deep',
+    response: DeepHealthResponseSchema,
   },
   'GET /api/meta': {
     method: 'GET',

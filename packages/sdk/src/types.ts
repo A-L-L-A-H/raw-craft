@@ -795,6 +795,45 @@ export interface DataPlaneHealthDto {
   };
 }
 
+/**
+ * The state of one plane of the workspace.
+ *
+ * A plane that is not configured is not a plane that is down — so the
+ * state says the two apart.
+ */
+export interface PlaneHealthDto {
+  plane: string;
+  state: 'ok' | 'degraded' | 'down' | 'not-configured';
+  configured: boolean;
+  url: string | null;
+  latencyMs: number | null;
+  detail: string | null;
+}
+
+/**
+ * The state of every plane of the workspace.
+ *
+ * The whole is the worst of the planes — so a workspace with one plane
+ * down is degraded, and not reported as well.
+ */
+export interface DeepHealthDto {
+  status: 'ok' | 'degraded';
+  planes: {
+    database: PlaneHealthDto;
+    computeSidecar: PlaneHealthDto;
+    controlPlane: PlaneHealthDto;
+    coreServer: PlaneHealthDto;
+    edge: PlaneHealthDto;
+  };
+  database: {
+    connected: boolean;
+    modelsSynced: number;
+    addonsLoaded: number;
+  };
+  uptimeSeconds: number;
+  timestamp: string;
+}
+
 export interface PlanesTopologyDto {
   rootSrcRemoved: boolean;
   pureRustCoreServer: boolean;

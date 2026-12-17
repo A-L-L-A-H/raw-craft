@@ -1,6 +1,6 @@
 {
   "schemaVersion": "4.2.0",
-  "masterChecksum": "5ccb0517bbc81cfdd98fab51fb13cbf1662b71510b3d36cf64537bc663712f5d",
+  "masterChecksum": "c65961841b5fe3cd9192dc8918da10f039741b8f52f393daeb6c721e6a34ce81",
   "files": {
     "universe-99.json": "4564143b71be997692ccca94551dff7e9a3c6ab1b59a4bbff5416c8b1c9b5b75",
     "rbac-policies.json": "193832ea6e767f9f044c881c4579c885e655e0481cd3dffe67e616b9af1ef9c2",
@@ -9,7 +9,7 @@
     "addons.json": "0232c226ee1e8d7396023b11ff6171713e9362cba37901fe3be064b304949a03",
     "sync-protocol.json": "836817954063a5a608e3c169b538866a2a3b34b70e33647c1dfa078580fced2a",
     "control-plane.json": "8e2ee0eab5af6984c47aaa2c1fb88cf150f7a613c698f6792c72b451fd7e9f19",
-    "api-routes.json": "ff53c41c7008db1b54c0a73a3f5dd4474a87062875b973f56754a6c51dac0407",
+    "api-routes.json": "b8055210d19566fb2f4e7ea028895788f031046e71a9852170d0f59c3a180178",
     "brain-task.schema.json": "aa87bb1137206fd80abf52ab7e7291fcd43b460b066f9b3326b3239d69350635",
     "forge-loom.schema.json": "c3b44dc88a85b41570377d1256a36d861bfbaa7d20701f8f1b705e2b95f2ccf4",
     "workspace-registry.json": "3a144ecfc7b6014c1220f160359cbd5a51883e00da6cd5a543abcdec4577095c",

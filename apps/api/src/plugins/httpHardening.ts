@@ -143,6 +143,7 @@ export async function registerHttpHardening(
       const url = request.url.split('?')[0] ?? '';
       return (
         url === '/api/health' ||
+        url === '/api/health/deep' ||
         url === '/api/data-plane/health' ||
         url === '/api/events/stream' ||
         url === '/api/control-plane/agent/stream' ||
