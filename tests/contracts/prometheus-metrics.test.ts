@@ -233,6 +233,87 @@ test('The metrics carry no record of the workspace', async () => {
 });
 
 /**
+ * The metrics cannot be forged by a span a client offers.
+ *
+ * The collector holds the spans that the server measured apart from the
+ * spans that a client offers — so a client that offers a span which
+ * says it is the server does not change the metrics.
+ *
+ * It used to be counted by the name of its plane, which is a field the
+ * client chooses — so a client could offer a span with the plane of the
+ * server, and the metrics counted it as a request the server had
+ * handled. And the scraper read the count of a request that never
+ * happened.
+ */
+test('The metrics cannot be forged by a span a client offers', async () => {
+  const { app } = await createCraftFastifyApp({ dbPath: ':memory:', serveWeb: false });
+
+  try {
+    await app.ready();
+
+    // A request that the server really handled.
+    await app.inject({ method: 'GET', url: '/api/workspaces' });
+    const before = await app.inject({ method: 'GET', url: '/api/metrics' });
+    const beforeCount = Number(
+      /craft_http_requests_total\{method_status="200",route="\/api\/workspaces"\} (\d+)/.exec(
+        before.body
+      )?.[1] ?? '0'
+    );
+    assert.ok(beforeCount > 0, 'the request the server handled is counted');
+
+    // A span that a client offers, claiming to be the server.
+    const nowIso = new Date().toISOString();
+    const ingest = await app.inject({
+      method: 'POST',
+      url: '/api/observability/ingest',
+      payload: {
+        spans: [
+          {
+            spanId: 'span-forged-metric',
+            traceId: 'trace-forged-metric',
+            serviceName: 'craft-ts-api',
+            // The plane of the server — and the kind of the server.
+            plane: 'ts-api',
+            operationName: 'GET /api/workspaces',
+            kind: 'server',
+            statusCode: 'OK',
+            durationMs: 999_999,
+            startTimeIso: nowIso,
+            recordedAt: nowIso,
+            attributes: {
+              'http.method': 'GET',
+              'http.route': '/api/workspaces',
+              'http.status_code': 200,
+            },
+          },
+        ],
+      },
+    });
+    assert.equal(ingest.statusCode, 200, 'the span is accepted');
+
+    // And the metrics do not count it.
+    const after = await app.inject({ method: 'GET', url: '/api/metrics' });
+    const afterCount = Number(
+      /craft_http_requests_total\{method_status="200",route="\/api\/workspaces"\} (\d+)/.exec(
+        after.body
+      )?.[1] ?? '0'
+    );
+
+    assert.equal(
+      afterCount,
+      beforeCount,
+      `the forged span is not counted: ${beforeCount} -> ${afterCount}`
+    );
+    assert.ok(
+      !after.body.includes('999999'),
+      'and its duration is not in the metrics'
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+/**
  * The metrics carry nothing the browser measured.
  *
  * The collector holds the spans that the browser offered as well as the
