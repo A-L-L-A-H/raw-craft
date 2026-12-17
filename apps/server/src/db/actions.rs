@@ -6,8 +6,8 @@
 //! records carry, so the server answers with the same effect the data plane
 //! produces.
 
-use crate::db::orm::{OrmEngine, OrmError};
-use sea_orm::DatabaseConnection;
+use crate::db::orm::{CraftConnection, OrmEngine, OrmError};
+use sea_orm::{DatabaseConnection, TransactionTrait};
 use serde_json::{json, Value};
 use thiserror::Error;
 
@@ -124,21 +124,54 @@ pub async fn run_declarative_action(
         record: record.clone(),
     };
 
-    match action {
-        "advance_stage" => advance_stage(engine, &model, id, &context, workspace_id).await,
-        "mark_resolved" => mark_resolved(engine, &model, id, &context, workspace_id).await,
-        "toggle_flag" => toggle_flag(engine, &model, id, &context, workspace_id).await,
-        "bump_metric" => bump_metric(engine, &model, id, &context, workspace_id, params).await,
-        _ => Err(ActionError::Unsupported(
-            action.to_string(),
-            model_name.to_string(),
-        )),
-    }
+    // The change of the record and the event that records it are written
+    // together.
+    //
+    // They used to be written one after the other — so an event that
+    // could not be written left the record changed and the caller told
+    // the action had failed. So the caller tried it again, and the record
+    // moved twice: a stage that was advanced went two stages on, and a
+    // stage that was closed was closed again.
+    //
+    // So the action is carried out in a transaction, and the change is
+    // undone with the event when the event cannot be written.
+    let transaction = engine
+        .connection()
+        .begin()
+        .await
+        .map_err(|err| ActionError::Message(format!("The action could not be begun: {err}")))?;
+    let outcome = {
+        let engine = OrmEngine::over(&transaction);
+        let result = match action {
+            "advance_stage" => advance_stage(&engine, &model, id, &context, workspace_id).await,
+            "mark_resolved" => mark_resolved(&engine, &model, id, &context, workspace_id).await,
+            "toggle_flag" => toggle_flag(&engine, &model, id, &context, workspace_id).await,
+            "bump_metric" => bump_metric(&engine, &model, id, &context, workspace_id, params).await,
+            _ => Err(ActionError::Unsupported(
+                action.to_string(),
+                model_name.to_string(),
+            )),
+        };
+        match result {
+            Ok(value) => {
+                transaction.commit().await.map_err(|err| {
+                    ActionError::Message(format!("The action could not be committed: {err}"))
+                })?;
+                Ok(value)
+            }
+            Err(err) => {
+                // The change is undone with the event.
+                let _ = transaction.rollback().await;
+                Err(err)
+            }
+        }
+    };
+    outcome
 }
 
 /// Moves a record to the stage that follows the one it is in.
-async fn advance_stage(
-    engine: &OrmEngine,
+async fn advance_stage<C: CraftConnection>(
+    engine: &OrmEngine<C>,
     model: &craft_contracts::ModelContract,
     id: &str,
     context: &ActionContext,
@@ -191,8 +224,8 @@ async fn advance_stage(
 }
 
 /// Records the move of a record as an event on the Nexus.
-async fn record_nexus_move(
-    engine: &OrmEngine,
+async fn record_nexus_move<C: CraftConnection>(
+    engine: &OrmEngine<C>,
     context: &ActionContext,
     model_name: &str,
     stage: &str,
@@ -232,8 +265,8 @@ async fn record_nexus_move(
 }
 
 /// Closes a record by moving it to the last stage it can hold.
-async fn mark_resolved(
-    engine: &OrmEngine,
+async fn mark_resolved<C: CraftConnection>(
+    engine: &OrmEngine<C>,
     model: &craft_contracts::ModelContract,
     id: &str,
     _context: &ActionContext,
@@ -270,8 +303,8 @@ async fn mark_resolved(
 }
 
 /// Flips a flag of a record.
-async fn toggle_flag(
-    engine: &OrmEngine,
+async fn toggle_flag<C: CraftConnection>(
+    engine: &OrmEngine<C>,
     model: &craft_contracts::ModelContract,
     id: &str,
     context: &ActionContext,
@@ -313,8 +346,8 @@ async fn toggle_flag(
 }
 
 /// Raises a measure of a record.
-async fn bump_metric(
-    engine: &OrmEngine,
+async fn bump_metric<C: CraftConnection>(
+    engine: &OrmEngine<C>,
     model: &craft_contracts::ModelContract,
     id: &str,
     context: &ActionContext,

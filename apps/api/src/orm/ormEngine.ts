@@ -411,7 +411,41 @@ export class CraftOrmEngine {
   }
 
   /** Executes declarative Add-On model actions (with atomic cross-world Nexus side effects) */
+  /**
+   * Carries out an action on a record, and the event that records it.
+   *
+   * The two are written together.
+   *
+   * They used to be written one after the other — so an event that could
+   * not be written left the record changed and the caller told the action
+   * had failed. So the caller tried it again, and the record moved twice:
+   * a stage that was advanced went two stages on, and a stage that was
+   * closed was closed again.
+   *
+   * So the action and the event are written in a transaction, and the
+   * action is undone with the event when the event cannot be written.
+   */
   public executeAction(
+    modelName: string,
+    id: string,
+    action: string,
+    params: Record<string, unknown> = {},
+    workspaceId?: string
+  ): { record: OrmRecord; nexusEvent?: OrmRecord; notification?: OrmRecord } | null {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = this.executeActionInner(modelName, id, action, params, workspaceId);
+      this.db.exec('COMMIT');
+      return result;
+    } catch (err) {
+      // The action is undone with the event — so a record that was never
+      // changed is never reported as changed.
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  private executeActionInner(
     modelName: string,
     id: string,
     action: string,
