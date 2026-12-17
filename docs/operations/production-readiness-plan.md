@@ -171,6 +171,56 @@ ada.
 
 ---
 
+## Wave 72 — Apa yang ditemukan audit paralel
+
+Setelah GP-1..GP-6 selesai, dua audit berjalan berdampingan — satu atas
+data plane TypeScript, satu atas plane Rust, Go, dan edge. Sepuluh
+defect ditemukan, dan **semua sepuluh direproduksi dengan menjalankan
+kode**.
+
+| # | Temuan | Serius | Plane |
+|---|---|---|---|
+| 1 | Mutasi sync bisa men-write workspace tenant lain | **kritis** | TS |
+| 2 | Cursor sync melompati perubahan device lain | tinggi | TS |
+| 3 | Metrik bisa dipalsukan lewat span yang di-offer | tinggi | TS |
+| 4 | Index log of changes hilang — push 8000 = 21 detik | tinggi | TS |
+| 5 | Jawaban sidecar tanpa validasi → seluruh write ditolak | tinggi | TS |
+| 6 | Pesan SQL bocor ke client (bentuk skema) | sedang | TS, Rust |
+| 7 | Hitungan notifikasi terpotong di 200 | sedang | TS |
+| 8 | Record ditulis ke workspace yang tak divalidasi | tinggi | Rust |
+| 9 | `bump_metric` panic overflow → 500 | tinggi | Rust |
+| 10 | Store brain Go tumbuh tanpa batas | tinggi | Go |
+| 11 | Core server gagal start saat file SQLite dikunci | tinggi | Rust |
+
+### Yang paling penting
+
+Temuan pertama adalah yang paling serius, dan ia **lolos dari semua gate
+yang ada**. Jalur sync membaca `workspace_id` dari body — dan nama itu
+tidak pernah melewati guard yang memvalidasi workspace. Jadi satu push
+bisa mengganti nama workspace tenant lain.
+
+Yang membuatnya lolos: **gate-holder yang memeriksa tidak
+pernah menjalankan jalur sync**. Gate yang ada memeriksa route, bukan
+jalur mutasi yang dipanggil lewat `applyLocalFirstMutations`.
+
+Temuan keempat adalah yang paling diam: log perubahan **tidak punya
+index** pada `(workspace_id, model, record_id)`. Jadi setiap mutasi
+memindai seluruh tabel — dan satu push 8000 mutasi memakan **21,7 detik**
+satu request. Setelah index: 5,3 detik, dan 4000 lookup turun dari
+3548ms ke 44ms.
+
+Temuan ketiga adalah **efek samping dari perbaikan GP-6 saya sendiri**:
+metrik dihitung dari span dengan `kind === 'server' && plane ===
+'ts-api'` — dan kedua field itu **dipilih client**. Jadi client bisa
+offer span yang mengaku server, dan metrik menghitungnya sebagai
+request yang pernah terjadi.
+
+Perbaikannya bukan menyaring lebih ketat — itu tetap bisa dipalsukan.
+Perbaikannya: collector **memisahkan** span server dari span yang
+di-offer client, dan metrik hanya dibangun dari yang pertama.
+
+---
+
 ## Urutan
 
 | # | Butir | Alasan | Status |
