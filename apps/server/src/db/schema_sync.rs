@@ -141,6 +141,21 @@ fn column_definitions(model: &ModelContract) -> Result<Vec<String>, SchemaSyncEr
     Ok(defs)
 }
 
+/// Whether a table is there.
+///
+/// The columns of a table that is not there cannot be read — SQLite
+/// answers with an error, and not with an empty answer.
+async fn table_exists(db: &DatabaseConnection, table: &str) -> Result<bool, SchemaSyncError> {
+    let query = format!(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = '{}'",
+        table.replace('\'', "''")
+    );
+    let rows = db
+        .query_all(Statement::from_string(db.get_database_backend(), query))
+        .await?;
+    Ok(!rows.is_empty())
+}
+
 /// The names of the columns a table already has.
 async fn existing_columns(
     db: &DatabaseConnection,
@@ -159,6 +174,62 @@ async fn existing_columns(
         }
     }
     Ok(names)
+}
+
+/// Adds a column when the table is there and the column is not.
+///
+/// The check is what makes it safe against a database of any age — the
+/// schema asks for the shape it wants, and the shape it finds decides
+/// what it does.
+///
+/// And the addition itself is safe against another process that adds the
+/// same column at the same moment. The core server and the data plane
+/// open the same workspace file, and they start at the same time — so
+/// one of them may find the column already there, and its answer would
+/// be that the column is a duplicate, and the server would refuse to
+/// start.
+async fn add_column_if_missing(
+    db: &DatabaseConnection,
+    table: &str,
+    column: &str,
+    definition: &str,
+) -> Result<bool, SchemaSyncError> {
+    // A table that is not there is left alone.
+    //
+    // The columns of a table that is not there cannot be read — SQLite
+    // answers with an error, and not with an empty answer. So the table
+    // is asked about first.
+    if !table_exists(db, table).await? {
+        return Ok(false);
+    }
+
+    let existing = existing_columns(db, table).await?;
+    if existing.iter().any(|name| name == column) {
+        return Ok(false);
+    }
+
+    let statement = Statement::from_string(
+        db.get_database_backend(),
+        format!("ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {definition}"),
+    );
+
+    match db.execute(statement).await {
+        Ok(_) => Ok(true),
+        Err(err) => {
+            // Another process added the column between the check and the
+            // addition — so the column is there, which is what was
+            // wanted, and the failure is not a failure.
+            let message = err.to_string();
+            if !message.to_lowercase().contains("duplicate column name") {
+                return Err(SchemaSyncError::Db(err));
+            }
+            let now = existing_columns(db, table).await?;
+            if !now.iter().any(|name| name == column) {
+                return Err(SchemaSyncError::Db(err));
+            }
+            Ok(false)
+        }
+    }
 }
 
 /// Creates the schema of every model the contract holds.
@@ -213,28 +284,23 @@ pub async fn sync_declarative_models(
                 if existing_names.contains(safe) {
                     continue;
                 }
-                db.execute(Statement::from_string(
-                    db.get_database_backend(),
-                    format!(
-                        "ALTER TABLE \"{table}\" ADD COLUMN \"{safe}\" {} NOT NULL {}",
-                        sql_type_for_field(field),
-                        sql_default_literal(field)
-                    ),
-                ))
-                .await?;
-                report.columns_added += 1;
+                let definition = format!(
+                    "{} NOT NULL {}",
+                    sql_type_for_field(field),
+                    sql_default_literal(field)
+                );
+                if add_column_if_missing(db, table, safe, &definition).await? {
+                    report.columns_added += 1;
+                }
             }
             for (name, sql_type) in SYNC_METADATA_COLUMNS {
                 let safe = safe_identifier(name)?;
                 if existing_names.contains(safe) {
                     continue;
                 }
-                db.execute(Statement::from_string(
-                    db.get_database_backend(),
-                    format!("ALTER TABLE \"{table}\" ADD COLUMN \"{safe}\" {sql_type}"),
-                ))
-                .await?;
-                report.columns_added += 1;
+                if add_column_if_missing(db, table, safe, sql_type).await? {
+                    report.columns_added += 1;
+                }
             }
         }
 
@@ -296,6 +362,48 @@ mod integration_tests {
 
     /// The schema is created from the contract, so a table exists for every
     /// model the workspace keeps.
+    #[tokio::test]
+    async fn a_column_that_another_process_added_is_not_a_failure() {
+        let connection = Database::connect("sqlite::memory:")
+            .await
+            .expect("the in-memory database opens");
+
+        connection
+            .execute(Statement::from_string(
+                connection.get_database_backend(),
+                "CREATE TABLE probe_shared (id TEXT PRIMARY KEY)".to_string(),
+            ))
+            .await
+            .expect("the table is created");
+
+        // The column is added.
+        let added = add_column_if_missing(&connection, "probe_shared", "extra", "TEXT")
+            .await
+            .expect("the column is added");
+        assert!(added, "the column was added");
+
+        // And it is added again — and the answer is that it is already
+        // there, and not a failure.
+        //
+        // The core server and the data plane open the same workspace
+        // file, and they start at the same time — so one of them may
+        // find the column already there, and its answer was "duplicate
+        // column name", and the server refused to start.
+        let again = add_column_if_missing(&connection, "probe_shared", "extra", "TEXT")
+            .await
+            .expect("a column that is already there is not a failure");
+        assert!(
+            !again,
+            "the column was already there, and nothing was added"
+        );
+
+        // And a table that is not there is left alone.
+        let missing = add_column_if_missing(&connection, "probe_absent", "extra", "TEXT")
+            .await
+            .expect("a table that is not there is left alone");
+        assert!(!missing, "there was nothing to add to");
+    }
+
     #[tokio::test]
     async fn creates_a_table_for_every_model() {
         let connection = Database::connect("sqlite::memory:")
