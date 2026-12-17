@@ -67,6 +67,41 @@ pub fn refuse_unknown_workspace(workspace_id: &str) -> Response {
     )
 }
 
+/// The model that holds the list of the workspaces.
+pub const WORKSPACE_MODEL: &str = "craft.workspace";
+
+/// Whether a model is the registry of the workspaces.
+///
+/// The registry owns the list of the workspaces — the record of a
+/// workspace is not a record of a tenant, it *is* the tenant. So a write
+/// of the registry through the ORM is a write of the registry itself, and
+/// it is refused: the registry is written by the seed of the workspace and
+/// by the routes of the workspaces, and by nothing else.
+#[must_use]
+pub fn is_workspace_registry(model: &str) -> bool {
+    model.trim() == WORKSPACE_MODEL
+}
+
+/// The refusal of a write of the registry of the workspaces.
+///
+/// The write used to go through — so a caller could rename the workspace
+/// of another tenant, and could invent a workspace of its own making,
+/// which then passed the guard of every later request. The registry is
+/// the one table the ORM does not write.
+#[must_use]
+pub fn refuse_workspace_registry_write(model: &str) -> Response {
+    refusal(
+        StatusCode::FORBIDDEN,
+        json!({
+            "error": format!(
+                "The model \"{model}\" is the registry of the workspaces, and the registry is not written through the ORM. Change the workspace through its own route."
+            ),
+            "code": "WORKSPACE_REGISTRY_FORBIDDEN",
+            "model": model,
+        }),
+    )
+}
+
 /// What the gate decided about the caller.
 #[derive(Debug, Clone)]
 pub struct Caller {
@@ -142,6 +177,10 @@ pub fn is_solo_local() -> bool {
 /// claimed is not the machine of one operator any more — and the core
 /// server has to refuse the change that has no caller, the way the data
 /// plane refuses it.
+///
+/// The claim is read from the accounts that are not demo accounts, and
+/// from the mark the data plane leaves in `craft_auth_meta` — so a
+/// workspace that was claimed on either plane is claimed on both.
 pub async fn workspace_is_claimed(db: &DatabaseConnection) -> bool {
     let statement = sea_orm::Statement::from_string(
         db.get_database_backend(),
@@ -151,7 +190,24 @@ pub async fn workspace_is_claimed(db: &DatabaseConnection) -> bool {
     let count = row
         .and_then(|row| row.try_get_by::<i64, _>("cnt").ok())
         .unwrap_or(0);
-    count > 0
+    count > 0 || admin_claim_is_recorded(db).await
+}
+
+/// Whether the mark of the claim of the administrator is there.
+///
+/// The data plane writes the mark in `craft_auth_meta` when the
+/// administrator is claimed. The table is the one of the data plane, so
+/// it is of no workspace that has never been claimed — and a query that
+/// cannot be answered is a mark that is not there.
+pub async fn admin_claim_is_recorded(db: &DatabaseConnection) -> bool {
+    let statement = sea_orm::Statement::from_string(
+        db.get_database_backend(),
+        "SELECT \"value\" FROM \"craft_auth_meta\" WHERE \"key\" = 'admin_claimed'".to_string(),
+    );
+    let row = db.query_one(statement).await.ok().flatten();
+    row.and_then(|row| row.try_get_by::<String, _>("value").ok())
+        .map(|value| value.trim() == "1")
+        .unwrap_or(false)
 }
 
 /// Whether the workspace runs as one operator on one machine, as it is
@@ -279,6 +335,26 @@ pub async fn refuse_write(
     headers: &HeaderMap,
     world_slug: &str,
 ) -> Option<Response> {
+    let worlds = [world_slug.to_string()];
+    refuse_write_to_worlds(db, headers, &worlds).await
+}
+
+/// The answer a route that writes gives to a caller it cannot identify, or
+/// to a caller that may not touch the worlds they are writing to.
+///
+/// The worlds are the ones the write touches — the world of the model and
+/// the worlds the record itself names. A record of a world the caller may
+/// not touch may not be written, whichever model holds it.
+///
+/// The write path of the ORM did not ask this at all — so an operator who
+/// may not read the treasury could write to it through the core server,
+/// even though the data plane refuses them. The two planes answer the same
+/// request the same way now.
+pub async fn refuse_write_to_worlds(
+    db: &DatabaseConnection,
+    headers: &HeaderMap,
+    worlds: &[String],
+) -> Option<Response> {
     // The workspace of one operator on one machine has no session to ask
     // for, and the operator may change every world of it.
     //
@@ -297,7 +373,13 @@ pub async fn refuse_write(
         return Some(refuse_role(&caller.role));
     }
 
-    refuse_forbidden_world(&caller, world_slug)
+    for world in worlds {
+        if let Some(refused) = refuse_forbidden_world(&caller, world) {
+            return Some(refused);
+        }
+    }
+
+    None
 }
 
 /// The answer a route that writes gives to a caller that may not touch the

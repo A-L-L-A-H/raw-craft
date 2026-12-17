@@ -1,6 +1,7 @@
 use crate::db::auth::{self, AuthError};
 use crate::db::entities::craft_users::Entity as CraftUsers;
 use axum::http::HeaderMap;
+use axum::response::IntoResponse;
 use loco_rs::prelude::*;
 use sea_orm::entity::prelude::{ColumnTrait, EntityTrait, QueryFilter};
 use serde_json::{json, Value};
@@ -15,7 +16,16 @@ fn auth_error_message(error: &AuthError) -> &'static str {
 }
 
 /// The demo operators the workspace offers for a quick sign-in.
+///
+/// Once the workspace has been claimed by an administrator there is no
+/// quick sign-in any more — so no demo operator is offered. The data
+/// plane lists none either, so the two planes answer the same question
+/// the same way.
 pub async fn demo_users(State(ctx): State<AppContext>) -> Result<Response> {
+    if crate::controllers::gate::workspace_is_claimed(&ctx.db).await {
+        return format::json(json!({ "users": [] }));
+    }
+
     let users = CraftUsers::find()
         .filter(<CraftUsers as EntityTrait>::Column::IsDemo.eq(1))
         .all(&ctx.db)
@@ -43,10 +53,38 @@ pub async fn demo_users(State(ctx): State<AppContext>) -> Result<Response> {
 }
 
 /// Signs a demo operator in and issues a session.
+///
+/// The sign-in of a demo operator is the sign-in of the machine of one
+/// operator — it asks no password, and it hands out the role of the
+/// account it names. So it is only there while the workspace has not been
+/// claimed by an administrator.
+///
+/// It used to work after the claim as well — so an anonymous caller could
+/// name the demo administrator and was handed a session of the role
+/// Admin, and that session could read and write the worlds the
+/// administrators alone may touch. The data plane refuses the same
+/// sign-in once the workspace is claimed, so the core server refuses it
+/// too.
 pub async fn demo_login(
     State(ctx): State<AppContext>,
     Json(body): Json<Value>,
 ) -> Result<Response> {
+    // The workspace has been claimed by an administrator, so the sign-in
+    // of the machine of one operator is closed.
+    //
+    // The refusal carries the status the data plane sends — so a client
+    // reads the same thing whichever plane answered.
+    if crate::controllers::gate::workspace_is_claimed(&ctx.db).await {
+        return Ok((
+            axum::http::StatusCode::BAD_REQUEST,
+            axum::Json(json!({
+                "error": "Workspace Admin is claimed; use password sign-in.",
+                "code": "AUTH_ADMIN_CLAIMED",
+            })),
+        )
+            .into_response());
+    }
+
     let user_id = body
         .get("userId")
         .and_then(Value::as_str)
