@@ -31,3 +31,10 @@ apps/server/data/
 # the workspace — and the secret scan of the history found what it holds.
 apps/api/data/
 data/
+
+# The SQLite files that a database named ":memory" writes next to the
+# repository. The address is normalised in the code, so these are not
+# written — but if they ever are, they do not belong in the history.
+:memory
+:memory-shm
+:memory-wal

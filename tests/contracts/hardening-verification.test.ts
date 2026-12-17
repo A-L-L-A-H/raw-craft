@@ -19,7 +19,7 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
  */
 test('The hardening of the workspace holds', async () => {
   const { app, db } = await createCraftFastifyApp({
-    dbPath: ':memory',
+    dbPath: ':memory:',
     serveWeb: false,
     installAuth: true,
     installPlugins: ['addon.signal_tower', 'addon.observatory'],

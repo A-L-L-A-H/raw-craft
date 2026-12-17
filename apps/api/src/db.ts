@@ -113,12 +113,17 @@ export class CraftDatabase {
     // so two workspaces that were opened in the same process saw each
     // other's records, and a gate that wrote a record could make another
     // gate fail. So each one is named, and each one is its own.
-    this.openedPath =
-      this.dbPath === ':memory:'
-        ? `file:craft-${process.pid}-${crypto.randomBytes(6).toString('hex')}?mode=memory&cache=shared`
-        : this.dbPath;
+    //
+    // The address is compared without its trailing colon, because
+    // ":memory" without the colon is not the memory database at all — it
+    // is a file named ":memory" written next to the repository. That file
+    // was found in the working tree, so the address is normalised here
+    // rather than left to whichever caller typed it.
+    this.openedPath = this.isInMemory()
+      ? `file:craft-${process.pid}-${crypto.randomBytes(6).toString('hex')}?mode=memory&cache=shared`
+      : this.dbPath;
 
-    if (this.dbPath !== ':memory:') {
+    if (!this.isInMemory()) {
       fs.mkdirSync(path.dirname(this.dbPath), { recursive: true });
     }
 
@@ -127,7 +132,7 @@ export class CraftDatabase {
     this.db.exec('PRAGMA busy_timeout = 5000;');
     this.db.exec('PRAGMA temp_store = MEMORY;');
     this.db.exec('PRAGMA cache_size = -16000;');
-    if (this.dbPath !== ':memory:') {
+    if (!this.isInMemory()) {
       this.db.exec('PRAGMA journal_mode = WAL;');
       this.db.exec('PRAGMA synchronous = NORMAL;');
     }
@@ -140,6 +145,17 @@ export class CraftDatabase {
     this.syncReport = syncDeclarativeModels(this.db, this.kernel);
     this.orm = new CraftOrmEngine(this.db, this.kernel);
     this.orm.seedAll();
+  }
+
+  /**
+   * Whether this workspace lives in memory rather than on disk.
+   *
+   * The colon is optional — SQLite's own spelling is ":memory:", but
+   * ":memory" is a file. Both are treated as the memory database, so a
+   * caller that forgot the colon does not leave a file behind.
+   */
+  private isInMemory(): boolean {
+    return this.dbPath.replace(/:+$/, '') === ':memory';
   }
 
   private ensurePluginTable(): void {
@@ -510,7 +526,7 @@ export class CraftDatabase {
         connected,
         modelsSynced: this.syncReport.modelsSynced,
         addonsLoaded: this.kernel.listAddons().length,
-        path: this.dbPath === ':memory:' ? ':memory:' : path.basename(this.dbPath),
+        path: this.isInMemory() ? ':memory:' : path.basename(this.dbPath),
       },
       runtime: {
         activeServer: 'fastify-node-sqlite (Loco.rs canonical parity)',

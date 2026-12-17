@@ -87,3 +87,41 @@ test('Two workspaces in memory are two workspaces', async () => {
     second.close();
   }
 });
+
+/**
+ * The workspace in memory leaves no file behind.
+ *
+ * SQLite's own spelling of the memory database is ":memory:" — but
+ * ":memory" without the colon is not the memory database at all, it is a
+ * file named ":memory" written next to the repository.
+ *
+ * That file was found in the working tree: a gate that asked for a
+ * workspace in memory had left a two-megabyte database sitting in the
+ * root of the repository, untracked and unnoticed. So the address is
+ * read without its colon here too — and nothing is written to the disk.
+ */
+test('The workspace in memory leaves no file behind', () => {
+  const before = new Set(fs.readdirSync(ROOT));
+
+  const database = new CraftDatabase(':memory');
+  try {
+    database.raw.exec('CREATE TABLE probe_no_file (x TEXT PRIMARY KEY)');
+    database.raw.prepare('INSERT INTO probe_no_file VALUES (?)').run('written');
+
+    const after = fs.readdirSync(ROOT);
+    const added = after.filter((name) => !before.has(name));
+
+    assert.deepEqual(
+      added,
+      [],
+      'nothing was written to the working tree — the workspace stayed in memory'
+    );
+    assert.equal(
+      fs.existsSync(path.join(ROOT, ':memory')),
+      false,
+      'and there is no file named ":memory" in the root of the repository'
+    );
+  } finally {
+    database.close();
+  }
+});
