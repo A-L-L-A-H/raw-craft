@@ -448,12 +448,13 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
         if (k === 'workspaceId' || k === 'search' || k === 'limit') continue;
         if (typeof v === 'string' && v.trim()) filters[k] = v.trim();
       }
-      const records = db.orm.search(params.model, {
+      const page = db.orm.searchPage(params.model, {
         workspaceId,
         search,
         filters,
         limit: Number.isFinite(limit) ? limit : undefined,
       });
+      const records = page.records;
 
       // A record of a world the caller may not read is not read.
       //
@@ -469,7 +470,19 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
         return true;
       });
 
-      return reply.send({ records: visible });
+      // The answer says whether there are more records than it carries.
+      //
+      // It used to carry only the records — so a caller that asked for
+      // a thousand records was handed two hundred of them, and nothing
+      // said that there were eight hundred more. And the panel showed
+      // the number of the records it held and called it the number of
+      // the workspace.
+      return reply.send({
+        records: visible,
+        total: page?.total ?? visible.length,
+        limit: page?.limit ?? visible.length,
+        hasMore: page?.hasMore ?? false,
+      });
     } catch (err) {
       return reply
         .code(400)

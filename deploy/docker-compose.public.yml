@@ -136,6 +136,13 @@ services:
       # The address the browser of the person reaches — so the interface
       # asks the data plane at an address the browser can reach.
       NEXT_PUBLIC_CRAFT_API_URL: ${CRAFT_PUBLIC_API_URL:-http://localhost:3001}
+      # The origins the development server of the interface answers to.
+      #
+      # The framework blocks a request that comes from an origin it does
+      # not know — and it does not know an address that is not localhost.
+      # So a person who reached the workspace at the public address of
+      # the machine was shown nothing but the boot screen, for ever.
+      CRAFT_PUBLIC_WEB_ORIGIN: ${CRAFT_PUBLIC_WEB_ORIGIN:-http://localhost:3001}
     volumes:
       - ..:/workspace
     ports:

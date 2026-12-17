@@ -192,6 +192,33 @@ export class CraftOrmEngine {
     return rows.map((r) => this.deserializeRow(model, r));
   }
 
+  /**
+   * How many records the model holds, and how many of them the answer
+   * carries.
+   *
+   * The answer of a search is bounded — so a caller that asked for a
+   * thousand records was handed two hundred of them, and nothing said
+   * that there were eight hundred more.
+   *
+   * So the count is told apart — and the caller may say "there are more"
+   * to the person, instead of showing a number that is smaller than the
+   * truth and calling it the whole.
+   */
+  public searchPage(
+    modelName: string,
+    opts: OrmSearchOptions = {}
+  ): { records: OrmRecord[]; total: number; limit: number; hasMore: boolean } {
+    const records = this.search(modelName, opts);
+    const total = this.count(
+      modelName,
+      opts.workspaceId,
+      opts.filters as Record<string, string | number | boolean> | undefined
+    );
+    const asked = Number(opts.limit);
+    const limit = Number.isFinite(asked) ? Math.min(Math.max(asked, 1), 500) : 200;
+    return { records, total, limit, hasMore: records.length < total };
+  }
+
   public read(modelName: string, id: string, workspaceId?: string): OrmRecord | null {
     const model = this.getModelOrThrow(modelName);
     const table = assertSafeIdentifier(model.tableName, 'table');

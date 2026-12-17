@@ -165,6 +165,8 @@ services:
       # asks the data plane at an address the browser can reach, and not
       # at an address inside the network of the containers.
       NEXT_PUBLIC_CRAFT_API_URL: ${CRAFT_PUBLIC_API_URL:-http://localhost:3000}
+      # The origins the development server of the interface answers to.
+      CRAFT_PUBLIC_WEB_ORIGIN: ${CRAFT_PUBLIC_WEB_ORIGIN:-http://localhost:3001}
     volumes:
       - ..:/workspace
     ports:

@@ -6,8 +6,41 @@ const fastifyApiOrigin =
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 
+/**
+ * The origins the development server of the interface answers to.
+ *
+ * The framework blocks a request that comes from an origin it does not
+ * know — and it does not know an address that is not `localhost`.
+ *
+ * So a person who reached the workspace at the address of the machine
+ * (`http://163.61.134.104:3001`) was shown nothing but
+ * "BOOTING CRAFT 99 BELLUM UNIVERSE…" — for ever, because the
+ * javascript of the interface never arrived.
+ *
+ * So the origins are named here — and the address of the deployment is
+ * one of them, because the environment says which it is.
+ */
+const allowedDevOrigins = [
+  'localhost',
+  '127.0.0.1',
+  ...(process.env.CRAFT_PUBLIC_WEB_ORIGIN ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0)
+    .map((origin) => {
+      try {
+        return new URL(origin).hostname;
+      } catch {
+        return origin;
+      }
+    }),
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The origins the development server answers to — so the interface is
+  // reachable at the address of the machine, and not only at localhost.
+  allowedDevOrigins,
   transpilePackages: [
     '@craft/contracts',
     '@craft/kernel',

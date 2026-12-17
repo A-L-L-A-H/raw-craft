@@ -90,6 +90,39 @@
       "description": "Comma-separated list of allowed browser origins for the Data Plane HTTP perimeter (CORS). Empty means same-origin only."
     },
     {
+      "key": "CRAFT_SERVE_WEB",
+      "ownerPlane": "plane-data",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": false,
+      "default": "true",
+      "purpose": "Whether the data plane serves the web interface as well as the API \u2014 a deployment that runs the interface as a service of its own turns it off"
+    },
+    {
+      "key": "CRAFT_PUBLIC_API_URL",
+      "ownerPlane": "surface-web",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": false,
+      "purpose": "The public address the browser reaches the data plane at \u2014 the interface asks the data plane at an address the browser can reach"
+    },
+    {
+      "key": "CRAFT_PUBLIC_WEB_ORIGIN",
+      "ownerPlane": "surface-web",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": false,
+      "purpose": "The origins the development server of the interface answers to \u2014 so the interface is reachable at the public address of the machine, and not only at localhost"
+    },
+    {
+      "key": "NEXT_PUBLIC_CRAFT_API_URL",
+      "ownerPlane": "surface-web",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": false,
+      "purpose": "The public address the browser reaches the data plane at \u2014 the variable the framework of the interface publishes to the browser"
+    },
+    {
       "key": "CRAFT_DB_PATH",
       "sensitivity": "internal",
       "inEnvExample": true,
