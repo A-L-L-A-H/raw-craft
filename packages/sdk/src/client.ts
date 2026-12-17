@@ -25,6 +25,7 @@ import { createMegaWaveDomains } from './domains/megaWaveDomains.ts';
 import type {
   AddonSummary,
   DataPlaneHealthDto,
+  DeepHealthDto,
   GraphAnalysisDto,
   LedgerEntryInputDto,
   LedgerReconciliationDto,
@@ -82,6 +83,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
 
   const system = {
     getHealth: () => transport.requestJson<HealthStatus>('/api/health'),
+    getDeepHealth: () => transport.requestJson<DeepHealthDto>('/api/health/deep'),
     getMeta: () => transport.requestJson<MetaInfo>('/api/meta'),
     getDataPlaneHealth: () =>
       transport.requestJson<DataPlaneHealthDto>('/api/data-plane/health'),
