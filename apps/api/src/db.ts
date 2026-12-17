@@ -39,6 +39,7 @@ import { LOCAL_AUTH_ADDON_MANIFEST } from './plugins/localAuthPlugin.ts';
 import { getMarketplaceArtifact } from './plugins/marketplaceCatalog.ts';
 import { CraftOrmEngine } from './orm/ormEngine.ts';
 import { syncDeclarativeModels, type SyncReport } from './orm/schemaSync.ts';
+import { migrateSchema, type MigrationReport } from './dbMigrations.ts';
 
 export type {
   HealthStatus,
@@ -94,6 +95,8 @@ export class CraftDatabase {
   private openedPath: string;
   private startedAt: number;
   private syncReport: SyncReport;
+  /** What the migrations did when the database was opened. */
+  public readonly migrationReport: MigrationReport;
   /** Whether the database has been closed already. */
   private closed = false;
 
@@ -138,6 +141,15 @@ export class CraftDatabase {
     }
 
     this.ensurePluginTable();
+
+    // The shape of the database is brought to the version it should be at.
+    //
+    // Every change to the shape of the database is a numbered migration
+    // that is recorded when it runs — so nobody has to guess whether a
+    // change has already happened, and a database that is newer than this
+    // build is refused rather than written to.
+    this.migrationReport = migrateSchema(this.db);
+
     this.seedStarterPlugins();
     this.seedAdditionalPlugins(options.installPlugins ?? []);
     this.hydratePersistedPlugins(options);
@@ -177,23 +189,9 @@ export class CraftDatabase {
       );
     `);
 
-    // A database that was created before the binary column existed still
-    // has to carry a module somebody uploaded, so the columns are added
-    // when they are missing.
-    const columns = (
-      this.db.prepare('PRAGMA table_info("craft_installed_plugins")').all() as unknown as Array<{
-        name: string;
-      }>
-    ).map((c) => c.name);
-
-    if (!columns.includes('wasm_blob')) {
-      this.db.exec('ALTER TABLE "craft_installed_plugins" ADD COLUMN "wasm_blob" BLOB');
-    }
-    if (!columns.includes('source')) {
-      this.db.exec(
-        `ALTER TABLE "craft_installed_plugins" ADD COLUMN "source" TEXT NOT NULL DEFAULT 'catalog'`
-      );
-    }
+    // The columns that a database of an older version does not have are
+    // added by the migrations — so every change to the shape of the
+    // database is numbered and recorded, and not made here.
   }
 
   /**
