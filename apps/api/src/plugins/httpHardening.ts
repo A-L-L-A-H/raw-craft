@@ -146,6 +146,10 @@ export async function registerHttpHardening(
         url === '/api/data-plane/health' ||
         url === '/api/events/stream' ||
         url === '/api/control-plane/agent/stream' ||
+        // The stream of the changes is a stream too — so a client that
+        // reconnects to it is not slowed down by the limit of the
+        // requests.
+        url === '/api/sync/stream' ||
         !url.startsWith('/api/')
       );
     },
