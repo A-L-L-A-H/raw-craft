@@ -19,6 +19,18 @@ const DB_NAME = 'craft_local_first_outbox_v1';
 const OUTBOX_STORE = 'outbox';
 const CONFLICT_STORE = 'conflicts';
 
+/**
+ * How many changes are sent in one push.
+ *
+ * The body of a request is bounded — so a push that carries more than
+ * the bound is refused whole, and nothing of it is written.
+ *
+ * So the changes are sent in batches — and the batch is small enough
+ * that the body of it fits under the bound of the server, with room to
+ * spare.
+ */
+const MAX_PUSH_BATCH_SIZE = 500;
+
 function hasIndexedDb(): boolean {
   return typeof indexedDB !== 'undefined';
 }
@@ -206,6 +218,15 @@ export class CraftOfflineOutbox {
    * see it. It used to be removed from the outbox whatever the answer
    * was, so a change the server would not write was lost with no error
    * and no conflict to show for it.
+   *
+   * The changes are sent in batches — and the batch is bounded.
+   *
+   * They used to be sent in one — so a device that was offline long
+   * enough to gather twelve thousand changes sent them all at once, and
+   * the server refused the whole of them because the body was too large.
+   * And the next attempt sent the same twelve thousand again — and was
+   * refused again. So the changes waited for ever, and nothing was ever
+   * written, and no error reached the person.
    */
   async flush(
     pushFn: (mutations: SyncMutation[]) => Promise<{
@@ -216,63 +237,72 @@ export class CraftOfflineOutbox {
         winningHlc?: string;
         reason?: string;
       }>;
-    }>
+    }>,
+    options: { batchSize?: number } = {}
   ): Promise<{ applied: number; conflicts: number; ignored: number }> {
     const pending = await this.listPending();
     if (pending.length === 0) {
       return { applied: 0, conflicts: 0, ignored: 0 };
     }
 
-    const mutations = pending.map((p) => p.mutation);
-    const resp = await pushFn(mutations);
+    const batchSize = Math.max(1, Math.floor(options.batchSize ?? MAX_PUSH_BATCH_SIZE));
     let applied = 0;
     let conflicts = 0;
     let ignored = 0;
 
-    const byId = new Map(mutations.map((m) => [m.mutationId, m]));
-    for (const res of resp.results) {
-      if (res.outcome === 'applied') {
-        await this.removePending(res.mutationId);
-        applied += 1;
-      } else if (res.outcome === 'ignored_stale') {
-        // The server holds a newer value, so this one is of no use any
-        // more — it is dropped, and the refusal is not a conflict.
-        await this.removePending(res.mutationId);
-        ignored += 1;
-      } else if (res.outcome === 'conflict_review') {
-        // The server wants the change looked at by a person. It is taken
-        // out of the queue and recorded as a conflict, so it is sent
-        // again only when the person has dealt with it.
-        await this.removePending(res.mutationId);
-        conflicts += 1;
-        const orig = byId.get(res.mutationId);
-        if (orig) {
-          await this.recordConflict({
-            id: `cfl_${res.mutationId}`,
-            mutation: orig,
-            winningHlc: res.winningHlc,
-            reason: res.reason ?? 'Server authoritative revision conflict requires review.',
-            detectedAt: new Date().toISOString(),
-          });
-        }
-      } else {
-        // The server refused to write the change. It stays in the queue,
-        // so it is sent again and it is not lost — and it is recorded as
-        // a conflict, so the person can see what happened to it.
-        //
-        // It used to be taken out of the queue whatever the answer was,
-        // so a change the server would not write was lost with no error
-        // and no conflict to show for it.
-        conflicts += 1;
-        const orig = byId.get(res.mutationId);
-        if (orig) {
-          await this.recordConflict({
-            id: `cfl_${res.mutationId}`,
-            mutation: orig,
-            winningHlc: res.winningHlc,
-            reason: res.reason ?? 'The server refused to write this change.',
-            detectedAt: new Date().toISOString(),
-          });
+    // The changes are sent in batches — and each batch is answered on
+    // its own, so a batch that is refused does not hold back the ones
+    // after it.
+    for (let start = 0; start < pending.length; start += batchSize) {
+      const batch = pending.slice(start, start + batchSize);
+      const mutations = batch.map((p) => p.mutation);
+      const resp = await pushFn(mutations);
+
+      const byId = new Map(mutations.map((m) => [m.mutationId, m]));
+      for (const res of resp.results) {
+        if (res.outcome === 'applied') {
+          await this.removePending(res.mutationId);
+          applied += 1;
+        } else if (res.outcome === 'ignored_stale') {
+          // The server holds a newer value, so this one is of no use any
+          // more — it is dropped, and the refusal is not a conflict.
+          await this.removePending(res.mutationId);
+          ignored += 1;
+        } else if (res.outcome === 'conflict_review') {
+          // The server wants the change looked at by a person. It is taken
+          // out of the queue and recorded as a conflict, so it is sent
+          // again only when the person has dealt with it.
+          await this.removePending(res.mutationId);
+          conflicts += 1;
+          const orig = byId.get(res.mutationId);
+          if (orig) {
+            await this.recordConflict({
+              id: `cfl_${res.mutationId}`,
+              mutation: orig,
+              winningHlc: res.winningHlc,
+              reason: res.reason ?? 'Server authoritative revision conflict requires review.',
+              detectedAt: new Date().toISOString(),
+            });
+          }
+        } else {
+          // The server refused to write the change. It stays in the queue,
+          // so it is sent again and it is not lost — and it is recorded as
+          // a conflict, so the person can see what happened to it.
+          //
+          // It used to be taken out of the queue whatever the answer was,
+          // so a change the server would not write was lost with no error
+          // and no conflict to show for it.
+          conflicts += 1;
+          const orig = byId.get(res.mutationId);
+          if (orig) {
+            await this.recordConflict({
+              id: `cfl_${res.mutationId}`,
+              mutation: orig,
+              winningHlc: res.winningHlc,
+              reason: res.reason ?? 'The server refused to write this change.',
+              detectedAt: new Date().toISOString(),
+            });
+          }
         }
       }
     }
