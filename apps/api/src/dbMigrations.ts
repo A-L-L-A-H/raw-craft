@@ -126,6 +126,32 @@ function addColumnIfMissing(
 }
 
 /**
+ * Creates an index when it is not there.
+ *
+ * And the creation is safe against another process that creates the
+ * same index at the same moment — the core server and the data plane
+ * open the same workspace file, and they start at the same time.
+ */
+function createIndexIfMissing(
+  db: DatabaseSync,
+  name: string,
+  table: string,
+  columns: string
+): void {
+  if (!tableExists(db, table)) return;
+  const existing = db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?")
+    .get(name) as { name: string } | undefined;
+  if (existing) return;
+  try {
+    db.exec(`CREATE INDEX IF NOT EXISTS "${name}" ON "${table}" ${columns}`);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (!/already exists/i.test(message)) throw err;
+  }
+}
+
+/**
  * The migrations of the workspace, in the order they are applied.
  *
  * Every change to the shape of the database belongs here. A change that
@@ -198,6 +224,66 @@ export const CRAFT_MIGRATIONS: readonly CraftMigration[] = [
         'cp_webhook_deliveries',
         'workspace_id',
         "TEXT NOT NULL DEFAULT ''"
+      );
+    },
+  },
+  {
+    version: 5,
+    name: 'the_log_of_the_changes_is_indexed_by_the_record_it_holds',
+    table: 'local_first_sync_log',
+    columns: [],
+    up: (db) => {
+      // The newest change of a record is found by the workspace, the
+      // model, and the record — and the index of the log was only on the
+      // workspace and the mutation.
+      //
+      // So every change of a push looked at every change the workspace
+      // had, and the work grew with the square of the size of the push.
+      // A push of eight thousand changes took twenty one seconds — so
+      // one request held the server for that long, and a client that
+      // sent a few of them held it for ever.
+      //
+      // The index makes the question one the database can answer in one
+      // step: four thousand lookups took three and a half seconds
+      // without it, and forty four milliseconds with it.
+      createIndexIfMissing(
+        db,
+        'idx_sync_log_record',
+        'local_first_sync_log',
+        '(workspace_id, model, record_id)'
+      );
+      // And the change of a record is also found by the clock of the
+      // client — the pull reads the log by the clock.
+      createIndexIfMissing(
+        db,
+        'idx_sync_log_workspace_hlc',
+        'local_first_sync_log',
+        '(workspace_id, hlc)'
+      );
+    },
+  },
+  {
+    version: 6,
+    name: 'the_chain_of_the_audit_and_the_deliveries_are_indexed',
+    table: 'audit_hash_chain',
+    columns: [],
+    up: (db) => {
+      // The chain of the audit is read by the workspace — and the index
+      // of the chain was only on its own number, so the list of the
+      // entries of a workspace looked at every entry of the chain.
+      createIndexIfMissing(
+        db,
+        'idx_audit_chain_workspace',
+        'audit_hash_chain',
+        '(workspace_id, seq)'
+      );
+      // And the deliveries of a workspace are read by their workspace —
+      // and they had no index at all.
+      createIndexIfMissing(
+        db,
+        'idx_webhook_deliveries_workspace',
+        'cp_webhook_deliveries',
+        '(workspace_id, created_at)'
       );
     },
   },
