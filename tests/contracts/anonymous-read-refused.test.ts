@@ -155,6 +155,10 @@ test('Every route that reads the state of the workspace names a caller', () => {
   // workspace, so there is nothing of it to keep.
   const publicByDesign = [
     '/api/health',
+    // The deep health carries no record of the workspace — it says which
+    // planes answer and which do not, and the topology already says
+    // where each plane is.
+    '/api/health/deep',
     '/api/meta',
     '/api/data-plane/health',
     '/api/planes/topology',
