@@ -138,6 +138,7 @@ test('The hardening of the workspace holds', async () => {
     );
 
     // The approval of a proposal is a change of the workspace.
+    const proposalId = `p-hardening-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     db.raw
       .prepare(
         `INSERT INTO agent_proposals
@@ -145,7 +146,7 @@ test('The hardening of the workspace holds', async () => {
          VALUES (?,?,?,?,?,?,?,?,?)`
       )
       .run(
-        `p-hardening-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        proposalId,
         'ws-foundry-nine',
         'coder',
         'do',
@@ -157,7 +158,7 @@ test('The hardening of the workspace holds', async () => {
       );
     const approve = await app.inject({
       method: 'POST',
-      url: '/api/ai/proposals/p-other/approve',
+      url: `/api/ai/proposals/${proposalId}/approve`,
       headers: authed,
       payload: { workspaceId: 'ws-studio-zero' },
     });
