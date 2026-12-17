@@ -15,21 +15,55 @@
 #   cp deploy/.env.public.example deploy/.env.public
 #   docker compose -f deploy/docker-compose.public.yml --env-file deploy/.env.public up -d
 #
+# Every service of this file is held to the same rules, because the
+# workspace is exposed to the internet:
+#
+#   - it runs as a user that is not root (see `user:` below)
+#   - it has a ceiling of memory and of CPU, so one service cannot
+#     starve the machine and take the others down with it
+#   - it has a way of saying that it is ready (see `healthcheck:` below)
+#   - it comes back after a restart of the machine (`restart:` below)
+#
+# The uid of the services is the one the script `scripts/deploy-public.sh`
+# gives to the folders of the workspace — so the services can write to
+# the database and to the build of the workspace, which are on the host.
+#
 services:
   server-rust:
     image: rust:1.89-slim
     working_dir: /workspace
     command: cargo run --release -p craft-compute-rust
+    # The sidecar is not root.
+    #
+    # The image has no user of its own for this — so the uid of the
+    # workspace is used. It is the uid the folders of the workspace are
+    # given by `scripts/deploy-public.sh`, so the sidecar can write to
+    # the build of the workspace.
+    user: "${CRAFT_DEPLOY_UID:-1000}:${CRAFT_DEPLOY_GID:-1000}"
     environment:
       RUST_COMPUTE_PORT: "4000"
       RUST_LOG: info
       CRAFT_RUST_ENGINE_TOKEN: ${CRAFT_RUST_ENGINE_TOKEN:?CRAFT_RUST_ENGINE_TOKEN must be set}
+      # The home of the user — so cargo does not try to write into the
+      # home of root, which is not its own.
+      HOME: /tmp
     volumes:
       - ..:/workspace
     # Not published — the sidecar is a service of the workspace, and not
     # a door into it.
     expose:
       - "4000"
+    # The stack comes back after a restart of the machine.
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          # The build of the workspace is the work of this service — so
+          # it needs more memory than the ones that only run it.
+          memory: 4g
+          # Two cores — a build is parallel, and a build of one core is
+          # a build that never finishes.
+          cpus: "2.0"
     healthcheck:
       test:
         [
@@ -49,14 +83,26 @@ services:
     # the process — so the working directory is the folder of the crate.
     working_dir: /workspace/apps/server
     command: cargo run --release -p craft-server --bin craft-cli -- start --port 5150
+    # The core server is not root — the uid of the workspace, so it can
+    # write to the database of the workspace and to the build of it.
+    user: "${CRAFT_DEPLOY_UID:-1000}:${CRAFT_DEPLOY_GID:-1000}"
     environment:
       RUST_LOG: info
       LOCO_ENV: development
+      HOME: /tmp
+      # The database of the core server, in a place that survives a restart.
       DATABASE_URL: sqlite:////workspace/data/craft.sqlite?mode=rwc
     volumes:
       - ..:/workspace
     expose:
       - "5150"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          # The same work as the sidecar — the build of the workspace.
+          memory: 4g
+          cpus: "2.0"
     healthcheck:
       test:
         [
@@ -74,8 +120,24 @@ services:
     image: golang:1.23-alpine
     working_dir: /workspace/apps/control-plane
     command: go run ./cmd/control-plane
+    # The control plane is not root.
+    #
+    # The image has no user of its own for this — so the uid of the
+    # workspace is used. The home of the user is a place it can write
+    # to, so the cache of the compiler is not written into the home of
+    # root, which it does not own.
+    user: "${CRAFT_DEPLOY_UID:-1000}:${CRAFT_DEPLOY_GID:-1000}"
     environment:
       CRAFT_CONTROL_PLANE_PORT: "8080"
+      HOME: /tmp
+      GOCACHE: /tmp/.cache/go-build
+      GOPATH: /go
+      # The issuer is the address the clients are told to reach the
+      # control plane at, so it has to be the address of this deployment.
+      #
+      # The default was the address of the machine — so a deployment that
+      # forgot to set it issued tokens that named an address nobody could
+      # reach, and every client that checked the issuer refused them.
       OIDC_ISSUER: ${OIDC_ISSUER:?OIDC_ISSUER must be set to the public address of this deployment}
       OIDC_SIGNING_KEY: ${OIDC_SIGNING_KEY:?OIDC_SIGNING_KEY must be set}
       WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SIGNING_SECRET:?WEBHOOK_SIGNING_SECRET must be set}
@@ -84,6 +146,30 @@ services:
       - ..:/workspace
     expose:
       - "8080"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          # The compiler of Go needs more than the plane it builds — so
+          # the ceiling is above the memory of the plane itself.
+          memory: 2g
+          cpus: "2.0"
+    healthcheck:
+      # The image has neither curl nor wget, and no bash either — so the
+      # busybox of the image asks the address itself.
+      test:
+        [
+          "CMD",
+          "nc",
+          "-w",
+          "3",
+          "127.0.0.1",
+          "8080",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
 
   api-fastify:
     image: node:22-slim
@@ -96,9 +182,18 @@ services:
         condition: service_healthy
       control-plane-go:
         condition: service_started
+    # The data plane is not root.
+    #
+    # The image has a user of its own — `node`, uid 1000 — and it is the
+    # uid of the workspace, so the data plane can write to the database
+    # of the workspace.
+    user: "${CRAFT_DEPLOY_UID:-1000}:${CRAFT_DEPLOY_GID:-1000}"
     environment:
       NODE_ENV: production
       PORT: "3000"
+      # The home of the user — so npm does not try to write into the
+      # home of root, which is not its own.
+      HOME: /tmp
       # The interface is a service of its own — so the data plane does
       # not serve it as well.
       #
@@ -107,12 +202,18 @@ services:
       # started in, and the data plane refused to start.
       CRAFT_SERVE_WEB: "false"
       CRAFT_RUST_ENGINE_URL: http://server-rust:4000
+      # The same token, so the data plane may talk to the sidecar.
       CRAFT_RUST_ENGINE_TOKEN: ${CRAFT_RUST_ENGINE_TOKEN:?CRAFT_RUST_ENGINE_TOKEN must be set}
       CRAFT_CORE_SERVER_URL: http://core-server-rust:5150
       CRAFT_CONTROL_PLANE_GO_URL: http://control-plane-go:8080
       CRAFT_INGEST_TOKEN: ${CRAFT_INGEST_TOKEN:?CRAFT_INGEST_TOKEN must be set}
+      # The same issuer as the control plane — so a token the control
+      # plane issues is accepted by the data plane, and a token the data
+      # plane issues names the same issuer.
       OIDC_ISSUER: ${OIDC_ISSUER:?OIDC_ISSUER must be set to the public address of this deployment}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # The database of the workspace, in a place that survives a restart
+      # — and the same file the core server opens.
       CRAFT_DB_PATH: /workspace/data/craft.sqlite
       # The origins the browser is allowed to come from.
       #
@@ -124,6 +225,31 @@ services:
       - ..:/workspace
     ports:
       - "3000:3000"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          # The plane only runs the code that is already built — so it
+          # needs far less than the build does.
+          memory: 1g
+          cpus: "1.0"
+    healthcheck:
+      # The image has neither curl nor wget — so the shell asks the
+      # address itself.
+      #
+      # The health of the workspace is asked — so the answer says whether
+      # the database is there, and not only whether the process answers.
+      test:
+        [
+          "CMD",
+          "/bin/bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/3000 && printf 'GET /api/health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200'",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
 
   web-nextjs:
     image: node:22-slim
@@ -131,7 +257,12 @@ services:
     command: npm run dev:next
     depends_on:
       - api-fastify
+    # The interface is not root — the same user of the data plane.
+    user: "${CRAFT_DEPLOY_UID:-1000}:${CRAFT_DEPLOY_GID:-1000}"
     environment:
+      # The home of the user — so npm does not try to write into the
+      # home of root, which is not its own.
+      HOME: /tmp
       CRAFT_API_URL: http://api-fastify:3000
       # The address the browser of the person reaches — so the interface
       # asks the data plane at an address the browser can reach.
@@ -147,3 +278,26 @@ services:
       - ..:/workspace
     ports:
       - "3001:3001"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          # The interface builds the page as it is asked for it — so it
+          # needs more than the data plane, but far less than the build
+          # of the workspace.
+          memory: 2g
+          cpus: "1.0"
+    healthcheck:
+      # The image has neither curl nor wget — so the shell asks the
+      # address itself.
+      test:
+        [
+          "CMD",
+          "/bin/bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/3001 && printf 'GET / HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200'",
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 180s
