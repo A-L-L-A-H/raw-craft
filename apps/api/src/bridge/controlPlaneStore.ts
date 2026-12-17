@@ -188,6 +188,23 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         entry_hash TEXT NOT NULL,
         created_at TEXT NOT NULL
       );
+
+      -- The indexes of the tables this store reads by.
+      --
+      -- Without them the questions the store asks were answered by
+      -- looking at every row — and the work of a push of changes grew
+      -- with the square of the size of the push.
+      --
+      -- The migrations make them too — so a database that was made
+      -- before this file changed gets them.
+      CREATE INDEX IF NOT EXISTS idx_sync_log_record
+        ON local_first_sync_log (workspace_id, model, record_id);
+      CREATE INDEX IF NOT EXISTS idx_sync_log_workspace_hlc
+        ON local_first_sync_log (workspace_id, hlc);
+      CREATE INDEX IF NOT EXISTS idx_audit_chain_workspace
+        ON audit_hash_chain (workspace_id, seq);
+      CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_workspace
+        ON cp_webhook_deliveries (workspace_id, created_at);
     `);
 
     // The columns that a database of an older version does not have are
