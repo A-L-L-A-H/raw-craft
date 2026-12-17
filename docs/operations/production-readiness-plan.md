@@ -164,6 +164,14 @@ bersama** bisa gagal di satu tempat dan lulus di tempat lain. Jadi
 setiap gate harus berdiri sendiri, dan tidak menumpang pada keadaan
 yang ditinggalkan oleh gate lain.
 
+Collector span adalah satu objek untuk seluruh proses — jadi gate yang
+menghitungnya secara absolut menghitungkan juga span gate lain. Gate
+`observability-real-spans` lolos di mesin dan gagal di build, karena
+build menjalankan berkas secara paralel. Gate `gate-independence`
+sekarang menjaga aturan itu, dan menegaskan bahwa collector memang
+dipakai bersama — jadi aturannya bukan tentang sesuatu yang tidak
+ada.
+
 ---
 
 ## Urutan
