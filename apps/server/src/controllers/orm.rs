@@ -19,6 +19,28 @@ fn query_string(query: &HashMap<String, String>, name: &str) -> Option<String> {
     query.get(name).cloned().filter(|v| !v.trim().is_empty())
 }
 
+/// The workspace a request is about.
+///
+/// The body of a request names the workspace as well as the query does —
+/// and the body is read first, the way the routes of the workspaces read
+/// it.
+///
+/// It used to be the query alone — so the workspace of a body was thrown
+/// away, and the record was written in the workspace of the machine. So
+/// a caller that named a workspace in the body had its record written in
+/// another workspace, and it read that other workspace when it came back
+/// for it.
+fn workspace_of(query: &HashMap<String, String>, body: Option<&Value>) -> Option<String> {
+    if let Some(body) = body {
+        if let Some(named) = body.get("workspaceId").and_then(Value::as_str) {
+            if !named.trim().is_empty() {
+                return Some(named.trim().to_string());
+            }
+        }
+    }
+    query_string(query, "workspaceId")
+}
+
 /// The filters of a request.
 ///
 /// Every parameter that is not the workspace, the text or the limit is a
@@ -149,7 +171,9 @@ pub async fn orm_create(
         return Ok(refused);
     }
     let engine = OrmEngine::new(ctx.db.clone());
-    let workspace_id = query_string(&query, "workspaceId");
+    // The body names the workspace as well as the query does — and the
+    // body is read first.
+    let workspace_id = workspace_of(&query, Some(&values));
     // The record is of a workspace that is there.
     if let Some(named) = workspace_id.as_deref() {
         if !workspace_exists(&ctx, named).await {
@@ -178,7 +202,9 @@ pub async fn orm_write(
         return Ok(refused);
     }
     let engine = OrmEngine::new(ctx.db.clone());
-    let workspace_id = query_string(&query, "workspaceId");
+    // The body names the workspace as well as the query does — and the
+    // body is read first.
+    let workspace_id = workspace_of(&query, Some(&values));
     // The record is of a workspace that is there.
     if let Some(named) = workspace_id.as_deref() {
         if !workspace_exists(&ctx, named).await {
