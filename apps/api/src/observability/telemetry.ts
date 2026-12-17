@@ -40,7 +40,7 @@ export function registerFastifyTelemetryHooks(app: FastifyInstance): void {
 
     const routePattern = request.routeOptions?.url ?? pathname;
     const durationMs = Math.max(0.1, performance.now() - trace.startedAtMs);
-    tsApiTelemetry.recordSpan({
+    tsApiTelemetry.recordServerSpan({
       spanId: trace.ctx.spanId,
       traceId: trace.ctx.traceId,
       parentSpanId: trace.ctx.parentSpanId,
