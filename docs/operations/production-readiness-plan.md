@@ -1,0 +1,149 @@
+# Grand Plan — CRAFT Layak Produksi
+
+## Temuan yang jadi dasar plan ini
+
+Dari Wave 47–67 (69 commit, 27 defect), **22 defect adalah "janji yang tidak ditegakkan"**:
+
+| Janji di contract | Realita | Wave |
+|---|---|---|
+| `clock.maxDriftMs: 60000` | tak pernah dibaca | 54 |
+| `requiredInProd: true` | compose tak mewajibkan | 56 |
+| 99 policy RBAC | hanya 7 yang diuji | 56 |
+| `maxDiffLinesPerPatch` | hitungannya salah (103 ≠ 3) | 58 |
+| batas span 500 | data plane pakai 600 | 63 |
+| `env-schema.json` | 4 env tak terdaftar | 67 |
+| `/api/planes/topology` | Rust core server tak pernah di-probe | 67 |
+
+**Kesimpulan**: defect produksi tidak muncul dari membaca kode — hanya dari
+**mengeksekusi kontrak terhadap implementasi**. Karena itu setiap butir
+plan ini berakhir dengan gate yang **mengeksekusi**, bukan yang
+membaca teks.
+
+## Peta gap yang terukur
+
+```
+DIMENSI KESIAPAN                        KESIAPAN OPERASIONAL
+Gate yang mengeksekusi      22%  (42/191)  Backup                GAP
+Route yang meminta caller  80% (114/143)  Restore               GAP
+Angka contract ditegakkan  99% (435/438)  Migrasi skema berversi GAP
+Multi-write dalam transaksi 100%  (6/6)   Health semua plane    OK
+                                            Health komprehensif   GAP
+                                            Metrik (Prometheus)   GAP
+                                            Rate limit / CORS / Body limit / SSRF  OK
+```
+
+---
+
+## GP-1 — Skema yang berversi
+
+**Masalah**: enam migrasi `ALTER TABLE` berdiri sendiri, tanpa nomor
+versi. Urutan yang salah, atau setengah yang gagal, meninggalkan database
+dalam keadaan yang tak diketahui — dan tak ada yang mengatakannya.
+
+**Perbaikan**:
+- `craft_schema_migrations` — tabel yang mencatat setiap migrasi yang
+  sudah dijalankan, dengan nomornya.
+- Satu migrasi bernomor, bukan `ALTER TABLE` yang disebar di empat
+  berkas.
+- `PRAGMA user_version` disinkronkan dengan tabel itu — supaya
+  pemeriksaan luar (backup, migrasi) bisa tahu tanpa membaca basis data.
+
+**Gate**: menjalankan app pada database versi lama, lalu memastikan
+skema naik ke versi yang benar dan setiap migrasi tercatat satu kali.
+
+## GP-2 — Backup dan restore
+
+**Masalah**: tidak ada satu pun prosedur backup. Workspace kehilangan
+seluruh-workload-nya karena satu disk rusak.
+
+**Perbaikan**:
+- `scripts/backup.ts` — `VACUUM INTO` (aman saat database berjalan),
+ +digest SHA-256 berkas hasilnya.
+- `scripts/restore.ts` — mengembalikan backup dan memverifikasi
+  digestnya sebelum menimpa.
+- Runbook: kapan, seberapa sering, dan bagaimana memulihkannya.
+
+**Gate**: backup → restore → data sama persis.
+
+## GP-3 — Health yang komprehensif
+
+**Masalah**: `/api/health` bilang `"ok"` walau Rust core server mati.
+Operator tidak tahu apa yang rusak.
+
+**Perbaikan**: `GET /api/health?deep=1` — memeriksa semua plane
+(data, compute sidecar, Rust core server, Go control plane, edge) dan
+menyatakan keadaan tiap-tiapnya, plus status gabungan. Default tetap
+ringan agar monitor tak menunggu.
+
+**Gate**: dengan core server mati, health yang dalam melaporkan
+ degraded — dan yang dangkal tetap `ok`.
+
+## GP-4 — Gate yang mengeksekusi
+
+**Masalah**: 73 dari 191 gate hanya membaca teks berkas. Gate seperti
+itu lolos walau aturannya tak ditegakkan — dan itu persis yang
+terjadi di Wave 54–56.
+
+**Perbaikan**: tulis ulang gate yang paling berisiko menjadi gate
+eksekusi. Urutan menurut yang paling berguna:
+
+| Gate | Yang dibuktikan |
+|---|---|
+| `core-server-workspace-scope` | Rust core server menolak workspace hantu |
+| `core-server-write-gate` | Rust ORM menolak tulis tanpa workspace |
+| `core-server-record-shape` | Bentuk record Rust = bentuk TypeScript |
+| `contract-shapes-agree` | Bentuk jawaban 30 route cocok dengan Zod |
+| `control-plane-parity` | Go & edge menjawab sama dengan data plane |
+| `client-timeouts` | SDK benar-benar berhenti pada deadline |
+| `client-address-guards` | Upstream privat benar-benar ditolak |
+| `compose-reachability` | Compose benar-benar bisa berjalan |
+
+**Gate**: setiap gate yang ditulis ulang harus **gagal** kalau aturannya
+dilanggar — dibuktikan dengan mengubah aturannya sementara lalu melihat
+gate gagal.
+
+## GP-5 — Bentuk data yang konsisten
+
+**Masalah**: empat endpoint baca record workspace dengan empat bentuk
+berbeda — tiga camelCase dan satu bentuk mentah database. Hari ini
+aman, tapi rapuh: begitu ada model atau kolom baru, antarmuka bisa
+ salah membaca tanpa suara.
+
+**Perbaikan**: satu bentuk untuk setiap model — dipetakan di satu
+tempat, dan UI memakainya.
+
+**Gate**: setiap model yang punya endpoint khusus punya bentuk yang
+sama di keduanya.
+
+## GP-6 — Metrik dan tracing
+
+**Masalah**: tak ada metrik. Operator buta — tak tahu request rate,
+error rate, atau latensi.
+
+**Perbaikan**:
+- `GET /api/metrics` — format Prometheus, dari collector yang sudah ada.
+- W3C `traceparent` diteruskan ke upstream — sudah ada di separuh jalan.
+
+**Gate**: metrik naik setelah request, dan angkanya benar.
+
+---
+
+## Urutan
+
+| # | Butir | Alasan |
+|---|---|---|
+| 1 | GP-2 Backup | Kerugian data tak bisa dipulihkan |
+| 2 | GP-1 Migrasi | Upgrade yang rusak = kehilangan data |
+| 3 | GP-3 Health | Harus tahu apa yang rusak |
+| 4 | GP-4 Gate eksekusi | Mencegah pola yang berulang |
+| 5 | GP-5 Bentuk data | Mencegah UI salah baca |
+| 6 | GP-6 Metrik | Operasional jangka panjang |
+
+## Aturan yang berlaku untuk setiap butir
+
+1. **Selesai berarti gate hijau** — bukan "kodenya ada".
+2. **Gate yang baru harus gagal kalau aturannya dilanggar** — dibuktikan
+   dengan melanggarnya sementara.
+3. **Satu commit atomik per perubahan** — dan push setelahnya.
+4. **Tidak ada yang dikomit karena "kecuali"** — kalau pengecualian
+   dibutuhkan, itu dicatat di plan ini.

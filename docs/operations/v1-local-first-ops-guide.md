@@ -96,6 +96,40 @@ Lalu aktifkan di Gateway melalui env `CRAFT_RUST_ENGINE_URL=http://localhost:400
 
 ---
 
+## 2b. Cadangan & Pemulihan Workspace
+
+Workspace adalah satu berkas SQLite. Tanpa salinan, disk yang rusak
+membawa seluruh workspace bersama — dan tak ada yang bisa dipulihkan.
+
+**Mengambil salinan** (aman saat server sedang berjalan):
+
+```bash
+npm run backup                    # ke data/backups/
+npm run backup -- --out /mnt/backup # ke tempat lain
+npm run backup -- --keep 30       # berapa salinan yang disimpan (default 14)
+```
+
+Salinan ditulis dengan `VACUUM INTO` — jadi ia utuh dan aman ketika
+server sedang berjalan. Digest SHA-256 ditulis di sebelahnya, sehingga
+salinan yang rusak diketahui **sebelum** dibutuhkan, bukan sesudahnya.
+
+**Memulihkan**:
+
+```bash
+npm run restore -- --from data/backups/craft-<stempel>.sqlite
+npm run restore -- --from <file> --db <path>   # workspace lain
+```
+
+Digest diperiksa lebih dulu — salinan yang rusak tidak pernah
+ditimpa. Salinan yang sebelumnya ada disimpan sebagai
+`<workspace>.before-restore`, jadi pemulihan yang keliru dapat
+dibatalkan.
+
+**Kapan**: harian, dan sebelum setiap rilis. Salinan harus disimpan
+di luar mesin yang sama — salinan di disk yang sama bukan cadangan.
+
+---
+
 ## 3. Coding Agent Eval Arena & Deterministic Replay (Lokal SQLite)
 
 ### Via CLI

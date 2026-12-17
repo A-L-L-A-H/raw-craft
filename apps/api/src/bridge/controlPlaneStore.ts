@@ -21,6 +21,7 @@ import {
   type SyncMutation,
 } from '@craft/sync-client';
 import { defaultComputeBridge } from '@craft/compute-bridge';
+import { migrateSchema } from '../dbMigrations.ts';
 
 /**
  * One entry of the chain of the audit.
@@ -153,18 +154,19 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         rev INTEGER NOT NULL DEFAULT 1,
         device_id TEXT NOT NULL,
         outcome TEXT NOT NULL,
+        -- The sequence of the changes of the server.
+        --
+        -- The cursor of a pull used to be the clock of the client that made
+        -- the change, and a device that was offline can have a clock that is
+        -- older than the one the cursor holds. Its change was then behind the
+        -- cursor for ever, and no device ever received it.
+        --
+        -- The sequence is the order the server gave the changes in, so it
+        -- only ever grows.
+        seq INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         PRIMARY KEY (workspace_id, mutation_id)
       );
-      -- The sequence of the changes of the server.
-      --
-      -- The cursor of a pull used to be the clock of the client that made
-      -- the change, and a device that was offline can have a clock that is
-      -- older than the one the cursor holds. Its change was then behind the
-      -- cursor for ever, and no device ever received it.
-      --
-      -- The sequence is the order the server gave the changes in, so it
-      -- only ever grows.
       CREATE TABLE IF NOT EXISTS local_first_sync_sequence (
         seq INTEGER PRIMARY KEY AUTOINCREMENT
       );
@@ -188,44 +190,14 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       );
     `);
 
-    // The sequence of the changes is a column of the log of the changes.
+    // The columns that a database of an older version does not have are
+    // added by the migrations — so every change to the shape of the
+    // database is numbered and recorded, and not made here.
     //
-    // A database that was made before it existed has no such column, and
-    // `CREATE TABLE IF NOT EXISTS` does not add one — so the pull asked
-    // for a column that was not there and every pull failed.
-    const logColumns = this.db
-      .prepare('PRAGMA table_info("local_first_sync_log")')
-      .all() as Array<{ name: string }>;
-    if (logColumns.length > 0 && !logColumns.some((c) => c.name === 'seq')) {
-      this.db.exec(
-        'ALTER TABLE local_first_sync_log ADD COLUMN seq INTEGER NOT NULL DEFAULT 0'
-      );
-    }
-
-    // A database that was made before the verdict of a delivery was
-    // recorded has no such column, and `CREATE TABLE IF NOT EXISTS` does
-    // not add one.
-    //
-    // The insert of a delivery then asked for a column that was not there,
-    // and every delivery of the workspace failed to be written.
-    const deliveryColumns = this.db
-      .prepare('PRAGMA table_info("cp_webhook_deliveries")')
-      .all() as Array<{ name: string }>;
-    if (!deliveryColumns.some((c) => c.name === 'delivered')) {
-      this.db.exec(
-        'ALTER TABLE cp_webhook_deliveries ADD COLUMN delivered INTEGER NOT NULL DEFAULT 0'
-      );
-    }
-    // The delivery belongs to a workspace.
-    //
-    // It did not, so the list of the deliveries could not be narrowed to
-    // one workspace — and a caller of one workspace read the whole body
-    // of the deliveries of every other workspace.
-    if (!deliveryColumns.some((c) => c.name === 'workspace_id')) {
-      this.db.exec(
-        'ALTER TABLE cp_webhook_deliveries ADD COLUMN workspace_id TEXT NOT NULL DEFAULT \'\''
-      );
-    }
+    // The migrations run after the tables are created, so a database that
+    // is made now has the columns already, and a database that was made
+    // before a column existed gets it here.
+    migrateSchema(this.db);
   }
 
   saveAuthCode(rec: OidcAuthCodeRecord): void {

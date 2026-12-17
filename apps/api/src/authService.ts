@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { isValidWorldSlug, type WorldSlug } from '@craft/kernel';
 import type { AuthSessionSummary, AuthUserRecord } from '@craft/kernel';
+import { migrateSchema } from './dbMigrations.ts';
 
 interface RawUserRow {
   id: string;
@@ -142,20 +143,20 @@ export class CraftAuthService {
       );
     `);
 
+    // The deadline column of the sessions is added by the migrations — so
+    // every change to the shape of the database is numbered and recorded,
+    // and not made here.
+    //
     // A database that was made before sessions had a deadline has no such
     // column at all, and `CREATE TABLE IF NOT EXISTS` does not add one.
     //
     // The backfill below then asked for a column that was not there, and
     // the server refused to start at all.
-    const sessionColumns = this.db
-      .prepare('PRAGMA table_info("craft_sessions")')
-      .all() as Array<{ name: string }>;
-    if (!sessionColumns.some((c) => c.name === 'expires_at')) {
-      this.db.exec('ALTER TABLE "craft_sessions" ADD COLUMN "expires_at" TEXT');
-    }
+    //
+    // The sessions created before expiry existed have no deadline; give
+    // them one so they are not immortal.
+    migrateSchema(this.db);
 
-    // Sessions created before expiry existed have no deadline; give them one
-    // so they are not immortal.
     this.db
       .prepare(
         `UPDATE "craft_sessions"

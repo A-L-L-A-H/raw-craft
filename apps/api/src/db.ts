@@ -39,6 +39,7 @@ import { LOCAL_AUTH_ADDON_MANIFEST } from './plugins/localAuthPlugin.ts';
 import { getMarketplaceArtifact } from './plugins/marketplaceCatalog.ts';
 import { CraftOrmEngine } from './orm/ormEngine.ts';
 import { syncDeclarativeModels, type SyncReport } from './orm/schemaSync.ts';
+import { migrateSchema, type MigrationReport } from './dbMigrations.ts';
 
 export type {
   HealthStatus,
@@ -94,6 +95,8 @@ export class CraftDatabase {
   private openedPath: string;
   private startedAt: number;
   private syncReport: SyncReport;
+  /** What the migrations did when the database was opened. */
+  public readonly migrationReport: MigrationReport;
   /** Whether the database has been closed already. */
   private closed = false;
 
@@ -113,12 +116,17 @@ export class CraftDatabase {
     // so two workspaces that were opened in the same process saw each
     // other's records, and a gate that wrote a record could make another
     // gate fail. So each one is named, and each one is its own.
-    this.openedPath =
-      this.dbPath === ':memory:'
-        ? `file:craft-${process.pid}-${crypto.randomBytes(6).toString('hex')}?mode=memory&cache=shared`
-        : this.dbPath;
+    //
+    // The address is compared without its trailing colon, because
+    // ":memory" without the colon is not the memory database at all — it
+    // is a file named ":memory" written next to the repository. That file
+    // was found in the working tree, so the address is normalised here
+    // rather than left to whichever caller typed it.
+    this.openedPath = this.isInMemory()
+      ? `file:craft-${process.pid}-${crypto.randomBytes(6).toString('hex')}?mode=memory&cache=shared`
+      : this.dbPath;
 
-    if (this.dbPath !== ':memory:') {
+    if (!this.isInMemory()) {
       fs.mkdirSync(path.dirname(this.dbPath), { recursive: true });
     }
 
@@ -127,12 +135,21 @@ export class CraftDatabase {
     this.db.exec('PRAGMA busy_timeout = 5000;');
     this.db.exec('PRAGMA temp_store = MEMORY;');
     this.db.exec('PRAGMA cache_size = -16000;');
-    if (this.dbPath !== ':memory:') {
+    if (!this.isInMemory()) {
       this.db.exec('PRAGMA journal_mode = WAL;');
       this.db.exec('PRAGMA synchronous = NORMAL;');
     }
 
     this.ensurePluginTable();
+
+    // The shape of the database is brought to the version it should be at.
+    //
+    // Every change to the shape of the database is a numbered migration
+    // that is recorded when it runs — so nobody has to guess whether a
+    // change has already happened, and a database that is newer than this
+    // build is refused rather than written to.
+    this.migrationReport = migrateSchema(this.db);
+
     this.seedStarterPlugins();
     this.seedAdditionalPlugins(options.installPlugins ?? []);
     this.hydratePersistedPlugins(options);
@@ -140,6 +157,17 @@ export class CraftDatabase {
     this.syncReport = syncDeclarativeModels(this.db, this.kernel);
     this.orm = new CraftOrmEngine(this.db, this.kernel);
     this.orm.seedAll();
+  }
+
+  /**
+   * Whether this workspace lives in memory rather than on disk.
+   *
+   * The colon is optional — SQLite's own spelling is ":memory:", but
+   * ":memory" is a file. Both are treated as the memory database, so a
+   * caller that forgot the colon does not leave a file behind.
+   */
+  private isInMemory(): boolean {
+    return this.dbPath.replace(/:+$/, '') === ':memory';
   }
 
   private ensurePluginTable(): void {
@@ -161,23 +189,9 @@ export class CraftDatabase {
       );
     `);
 
-    // A database that was created before the binary column existed still
-    // has to carry a module somebody uploaded, so the columns are added
-    // when they are missing.
-    const columns = (
-      this.db.prepare('PRAGMA table_info("craft_installed_plugins")').all() as unknown as Array<{
-        name: string;
-      }>
-    ).map((c) => c.name);
-
-    if (!columns.includes('wasm_blob')) {
-      this.db.exec('ALTER TABLE "craft_installed_plugins" ADD COLUMN "wasm_blob" BLOB');
-    }
-    if (!columns.includes('source')) {
-      this.db.exec(
-        `ALTER TABLE "craft_installed_plugins" ADD COLUMN "source" TEXT NOT NULL DEFAULT 'catalog'`
-      );
-    }
+    // The columns that a database of an older version does not have are
+    // added by the migrations — so every change to the shape of the
+    // database is numbered and recorded, and not made here.
   }
 
   /**
@@ -510,7 +524,7 @@ export class CraftDatabase {
         connected,
         modelsSynced: this.syncReport.modelsSynced,
         addonsLoaded: this.kernel.listAddons().length,
-        path: this.dbPath === ':memory:' ? ':memory:' : path.basename(this.dbPath),
+        path: this.isInMemory() ? ':memory:' : path.basename(this.dbPath),
       },
       runtime: {
         activeServer: 'fastify-node-sqlite (Loco.rs canonical parity)',
