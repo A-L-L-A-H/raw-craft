@@ -163,7 +163,17 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
         };
       }
     }
-    if (db.identityMode === 'solo-local') {
+    // The workspace of one operator on one machine.
+    //
+    // It is the workspace BEFORE an administrator is claimed — and not
+    // the mode of the identity. The auth of the workspace is always
+    // there, so the mode of the identity says nothing about whether a
+    // password has been set.
+    //
+    // It used to be the mode of the identity — so a workspace that had
+    // been claimed still behaved as though nobody had claimed it, and
+    // every route of it answered whoever asked.
+    if (!db.getIdentityStatus().claimed) {
       return {
         id: 'solo-local',
         email: 'solo@local.craft',
@@ -214,7 +224,17 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
     // The workspace of one operator on one machine has no session to ask
     // for — and the stream of such a workspace is opened without one, the
     // way every other route of it is answered.
-    if (db.identityMode === 'solo-local') {
+    // The workspace of one operator on one machine.
+    //
+    // It is the workspace BEFORE an administrator is claimed — and not
+    // the mode of the identity. The auth of the workspace is always
+    // there, so the mode of the identity says nothing about whether a
+    // password has been set.
+    //
+    // It used to be the mode of the identity — so a workspace that had
+    // been claimed still behaved as though nobody had claimed it, and
+    // every route of it answered whoever asked.
+    if (!db.getIdentityStatus().claimed) {
       return {
         id: 'solo-local',
         email: 'solo@local.craft',
