@@ -144,6 +144,9 @@ export async function registerHttpHardening(
       return (
         url === '/api/health' ||
         url === '/api/health/deep' ||
+        // The scraper of the metrics asks for them every few seconds —
+        // so it is not slowed down by the limit of the requests.
+        url === '/api/metrics' ||
         url === '/api/data-plane/health' ||
         url === '/api/events/stream' ||
         url === '/api/control-plane/agent/stream' ||
