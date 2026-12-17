@@ -258,7 +258,7 @@ export class CraftComputeBridge {
     return API_ROUTES_CONTRACT.rustComputeEndpoints;
   }
 
-  private buildHeaders(): Record<string, string> {
+  private buildHeaders(traceparent?: string): Record<string, string> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'X-Craft-Contract-Checksum': this.getContractChecksum(),
@@ -266,17 +266,22 @@ export class CraftComputeBridge {
     if (this.serviceToken) {
       headers.Authorization = `Bearer ${this.serviceToken}`;
     }
+    // The trace is carried on to the sidecar — so the work it does
+    // belongs to the same trace as the work that was asked for.
+    if (traceparent) {
+      headers.traceparent = traceparent;
+    }
     return headers;
   }
 
-  private async getRust<T>(endpointPath: string): Promise<T | null> {
+  private async getRust<T>(endpointPath: string, traceparent?: string): Promise<T | null> {
     if (!this.rustUrl) return null;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
       const res = await fetch(`${this.rustUrl}${endpointPath}`, {
         method: 'GET',
-        headers: this.buildHeaders(),
+        headers: this.buildHeaders(traceparent),
         signal: controller.signal,
       });
       if (!res.ok) return null;
@@ -288,14 +293,18 @@ export class CraftComputeBridge {
     }
   }
 
-  private async postRust<T>(endpointPath: string, body: unknown): Promise<T | null> {
+  private async postRust<T>(
+    endpointPath: string,
+    body: unknown,
+    traceparent?: string
+  ): Promise<T | null> {
     if (!this.rustUrl) return null;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
       const res = await fetch(`${this.rustUrl}${endpointPath}`, {
         method: 'POST',
-        headers: this.buildHeaders(),
+        headers: this.buildHeaders(traceparent),
         body: JSON.stringify(body),
         signal: controller.signal,
       });
