@@ -23,7 +23,7 @@ membaca teks.
 
 ```
 DIMENSI KESIAPAN                        KESIAPAN OPERASIONAL
-Gate yang mengeksekusi      57%  (116/204)  Backup                OK
+Gate yang mengeksekusi      58%  (127/219)  Backup                OK
 Route yang meminta caller  80% (114/143)  Restore               OK
 Angka contract ditegakkan  99% (435/438)  Migrasi skema berversi OK
 Multi-write dalam transaksi 100%  (6/6)   Health komprehensif   OK
@@ -103,21 +103,18 @@ gate gagal.
 
 ### Yang sudah ditulis ulang — dan apa yang ditemukan
 
-Gate `core-server-workspace-scope` membaca sumber Rust dan mencari
-kata `refuse_unknown_workspace`. Gate itu **hijau** selama
-penolakan workspace hantu dijawab **200** — hanya body-nya yang
-mengandung `WORKSPACE_FORBIDDEN`. Jadi client mana pun yang memeriksa
-`response.ok` mengira itu sukses.
+Tujuh area sudah ditutup — dan setiap closure menemukan defect yang
+gate baca-teks loloskan.
 
-`core-server-orm-parity` dan turunannya membaca sumber, dan routes
-ORM tidak pernah membaca workspace dari body — sehingga record ditulis
-di workspace mesin.
-
-| Temuan | Ditemukan oleh | Wave |
+| Area | Gate baru | Temuan |
 |---|---|---|
-| Penolakan workspace hantu dijawab 200, bukan 403 | `core-server-behaviour` | 68 |
-| Routes ORM mengabaikan workspace di body | `core-server-behaviour` | 68 |
-| Bentuk jawaban core server tidak diperiksa | `core-server-contract-shapes` | 69 |
+| Rust core server | `core-server-behaviour` | penolakan workspace hantu dijawab **200**, bukan 403; routes ORM mengabaikan workspace di body |
+| Bentuk jawaban Rust | `core-server-contract-shapes` | bentuk jawaban core server tidak pernah diperiksa |
+| Go control plane | `go-plane-behaviour` | plane Go tidak pernah diasked, dan paritasnya dijaga gate baca-teks |
+| Bentuk data model | `record-shape-agreement` | tiap model punya satu bentuk — ORM dan endpoint khusus |
+| Klien SDK | `sdk-client-behaviour` | gerbang address dan timeout dijaga gate baca-teks |
+| HLC dua plane | `hlc-order-parity-live` | urutan dua plane dijaga gate baca-teks |
+| Route yang menulis | `write-route-auth-live` | gate baca-teks bisa lolos kalau panggil gate ada di berkas lain |
 
 **Pelajaran**: gate baca-teks tidak hanya lemah — ia **menyembunyikan**
 defect, karena ia memberi rasa aman yang palsu. Gate eksekusi
@@ -181,7 +178,7 @@ ada.
 | 1 | GP-2 Backup | Kerugian data tak bisa dipulihkan | selesai |
 | 2 | GP-1 Migrasi | Upgrade yang rusak = kehilangan data | selesai |
 | 3 | GP-3 Health | Harus tahu apa yang rusak | selesai |
-| 4 | GP-4 Gate eksekusi | Mencegah pola yang berulang | berjalan |
+| 4 | GP-4 Gate eksekusi | Mencegah pola yang berulang | berjalan — 7 area ditutup |
 | 5 | GP-5 Bentuk data | Mencegah UI salah baca | selesai |
 | 6 | GP-6 Metrik | Operasional jangka panjang | selesai |
 
