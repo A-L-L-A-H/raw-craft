@@ -943,7 +943,19 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
           outcome: 'rejected',
           serverHlc,
           winningHlc: decision.winningHlc,
-          reason: `the change was not written: ${err instanceof Error ? err.message : String(err)}`,
+          // The reason says what happened, and not what the database
+          // said.
+          //
+          // It used to carry the message of the driver — so a caller
+          // read the name of the table, the name of the column, and the
+          // constraint it broke, and could map the shape of the
+          // database of the workspace without ever having been inside it.
+          //
+          // So the message of the driver is not carried. A message the
+          // workspace itself wrote — the one a trigger of its own raises
+          // — is carried, because it says why the change was not
+          // written and not what the shape of the database is.
+          reason: `the change was not written: ${reasonOf(err)}`,
         });
       }
     }
@@ -1296,6 +1308,32 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       createdAt: r.created_at,
     }));
   }
+}
+
+/**
+ * The reason a change was not written, without what the database said.
+ *
+ * The message of the driver names the table, the column, and the
+ * constraint it broke — so a caller could map the shape of the database
+ * of the workspace without ever having been inside it.
+ *
+ * A message the workspace itself wrote — the one a trigger of its own
+ * raises — is kept. It says why the change was not written, and not
+ * what the shape of the database is.
+ */
+function reasonOf(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+
+  // The message of a trigger is inside the message of the driver.
+  const raised = /RAISE\(\s*(?:ABORT|FAIL|IGNORE)?\s*,?\s*'([^']+)'\)/i.exec(message);
+  if (raised?.[1]) return raised[1];
+
+  // And a message that names no table and no column is kept as it is.
+  if (!/\btable\b|\btable_name\b|\bcolumn\b|\bconstraint\b|\bSQLITE_/i.test(message)) {
+    return message;
+  }
+
+  return 'the database refused the change.';
 }
 
 export function createSqliteControlPlaneEngine(db: DatabaseSync, orm?: CraftOrmEngine) {
