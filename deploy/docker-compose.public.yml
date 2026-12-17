@@ -1,0 +1,142 @@
+# The workspace, reachable from outside.
+#
+# The compose file of the development brings every plane up, and every
+# plane is reachable from the machine. This one brings the workspace up
+# for the people who are NOT on the machine — so only the two ports
+# that a person needs are published:
+#
+#   3001 — the interface
+#   3000 — the data plane, for the client of the SDK
+#
+# The other three planes — the compute sidecar, the Rust core server,
+# and the Go control plane — are inside the network of the containers.
+# They are services of the workspace, and not doors into it.
+#
+#   cp deploy/.env.public.example deploy/.env.public
+#   docker compose -f deploy/docker-compose.public.yml --env-file deploy/.env.public up -d
+#
+services:
+  server-rust:
+    image: rust:1.89-slim
+    working_dir: /workspace
+    command: cargo run --release -p craft-compute-rust
+    environment:
+      RUST_COMPUTE_PORT: "4000"
+      RUST_LOG: info
+      CRAFT_RUST_ENGINE_TOKEN: ${CRAFT_RUST_ENGINE_TOKEN:?CRAFT_RUST_ENGINE_TOKEN must be set}
+    volumes:
+      - ..:/workspace
+    # Not published — the sidecar is a service of the workspace, and not
+    # a door into it.
+    expose:
+      - "4000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/bin/bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/4000 && printf 'GET /compute/health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200'",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
+
+  core-server-rust:
+    image: rust:1.89-slim
+    # The framework reads its configuration from the folder `config` beside
+    # the process — so the working directory is the folder of the crate.
+    working_dir: /workspace/apps/server
+    command: cargo run --release -p craft-server --bin craft-cli -- start --port 5150
+    environment:
+      RUST_LOG: info
+      LOCO_ENV: development
+      DATABASE_URL: sqlite:////workspace/data/craft.sqlite?mode=rwc
+    volumes:
+      - ..:/workspace
+    expose:
+      - "5150"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/bin/bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/5150 && printf 'GET /api/core/health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200'",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
+
+  control-plane-go:
+    image: golang:1.23-alpine
+    working_dir: /workspace/apps/control-plane
+    command: go run ./cmd/control-plane
+    environment:
+      CRAFT_CONTROL_PLANE_PORT: "8080"
+      OIDC_ISSUER: ${OIDC_ISSUER:?OIDC_ISSUER must be set to the public address of this deployment}
+      OIDC_SIGNING_KEY: ${OIDC_SIGNING_KEY:?OIDC_SIGNING_KEY must be set}
+      WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SIGNING_SECRET:?WEBHOOK_SIGNING_SECRET must be set}
+      CRAFT_INGEST_TOKEN: ${CRAFT_INGEST_TOKEN:?CRAFT_INGEST_TOKEN must be set}
+    volumes:
+      - ..:/workspace
+    expose:
+      - "8080"
+
+  api-fastify:
+    image: node:22-slim
+    working_dir: /workspace
+    command: npm run api:dev
+    depends_on:
+      server-rust:
+        condition: service_healthy
+      core-server-rust:
+        condition: service_healthy
+      control-plane-go:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # The interface is a service of its own — so the data plane does
+      # not serve it as well.
+      #
+      # It used to serve it — and the server of the interface looked for
+      # the configuration of the builder in the folder the process was
+      # started in, and the data plane refused to start.
+      CRAFT_SERVE_WEB: "false"
+      CRAFT_RUST_ENGINE_URL: http://server-rust:4000
+      CRAFT_RUST_ENGINE_TOKEN: ${CRAFT_RUST_ENGINE_TOKEN:?CRAFT_RUST_ENGINE_TOKEN must be set}
+      CRAFT_CORE_SERVER_URL: http://core-server-rust:5150
+      CRAFT_CONTROL_PLANE_GO_URL: http://control-plane-go:8080
+      CRAFT_INGEST_TOKEN: ${CRAFT_INGEST_TOKEN:?CRAFT_INGEST_TOKEN must be set}
+      OIDC_ISSUER: ${OIDC_ISSUER:?OIDC_ISSUER must be set to the public address of this deployment}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CRAFT_DB_PATH: /workspace/data/craft.sqlite
+      # The origins the browser is allowed to come from.
+      #
+      # The data plane refuses an origin that is not on the list — so the
+      # list has to name the address the interface is reached at, or the
+      # browser is refused by the plane that holds the data.
+      CRAFT_CORS_ORIGINS: ${CRAFT_CORS_ORIGINS:-http://localhost:3001}
+    volumes:
+      - ..:/workspace
+    ports:
+      - "3000:3000"
+
+  web-nextjs:
+    image: node:22-slim
+    working_dir: /workspace
+    command: npm run dev:next
+    depends_on:
+      - api-fastify
+    environment:
+      CRAFT_API_URL: http://api-fastify:3000
+      # The address the browser of the person reaches — so the interface
+      # asks the data plane at an address the browser can reach.
+      NEXT_PUBLIC_CRAFT_API_URL: ${CRAFT_PUBLIC_API_URL:-http://localhost:3001}
+    volumes:
+      - ..:/workspace
+    ports:
+      - "3001:3001"

@@ -1,7 +1,11 @@
 services:
   server-rust:
     # The workspace pulls in `time`, which needs Rust 1.88 or newer.
-    image: rust:1.88-slim
+    #
+    # The image is the one the lockfile needs — the lockfile holds
+    # `uuid 1.29.3`, and that version needs a compiler of 1.89. The image
+    # was pinned to 1.88, and the build failed.
+    image: rust:1.89-slim
     working_dir: /workspace
     command: cargo run --release -p craft-compute-rust
     environment:
@@ -40,14 +44,35 @@ services:
     # The binary is `craft-cli`, so the command names it and asks it to
     # start. The command used to name the crate alone, and the binary
     # printed its usage and stopped, so the service never became ready.
-    image: rust:1.88-slim
-    working_dir: /workspace
+    #
+    # The image is the one the lockfile needs. The lockfile holds
+    # `uuid 1.29.3`, and that version needs a compiler of 1.89 — so the
+    # image was pinned to 1.88, and the build failed with "rustc 1.88.0
+    # is not supported by the following package: uuid@1.29.3 requires
+    # rustc 1.89.0". The whole stack stayed down, because the other two
+    # services wait for this one to be healthy.
+    image: rust:1.89-slim
+    # The framework reads its configuration from the folder `config` beside
+    # the process — so the working directory has to be the folder of the
+    # crate, which is where `config/development.yaml` lives.
+    #
+    # It used to be the root of the repository — and there is no `config`
+    # folder there, so the process stopped with "no configuration file
+    # found in folder: config" before it bound a port. And because the
+    # data plane and the web wait for this service to be healthy, the
+    # whole stack never came up.
+    working_dir: /workspace/apps/server
     command: cargo run --release -p craft-server --bin craft-cli -- start --port 5150
     environment:
       RUST_LOG: info
       LOCO_ENV: development
       # The database of the core server, in a place that survives a restart.
-      DATABASE_URL: sqlite://data/craft.sqlite?mode=rwc
+      #
+      # It is the same file the data plane opens — so the two planes hold
+      # the same records. The path is absolute, because the working
+      # directory of the service is the folder of the crate, and a
+      # relative path would have opened a different file.
+      DATABASE_URL: sqlite:////workspace/data/craft.sqlite?mode=rwc
     volumes:
       - ..:/workspace
     ports:
@@ -101,6 +126,13 @@ services:
     environment:
       NODE_ENV: production
       PORT: "3000"
+      # The interface is a service of its own — so the data plane does
+      # not serve it as well.
+      #
+      # It used to serve it — and the server of the interface looked for
+      # the configuration of the builder in the folder the process was
+      # started in, and the data plane refused to start.
+      CRAFT_SERVE_WEB: "false"
       CRAFT_RUST_ENGINE_URL: http://server-rust:4000
       # The same token, so the data plane may talk to the sidecar.
       CRAFT_RUST_ENGINE_TOKEN: ${CRAFT_RUST_ENGINE_TOKEN:?CRAFT_RUST_ENGINE_TOKEN must be set}
@@ -113,6 +145,9 @@ services:
       # plane issues names the same issuer.
       OIDC_ISSUER: ${OIDC_ISSUER:?OIDC_ISSUER must be set to the public address of this deployment}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # The database of the workspace, in a place that survives a restart
+      # — and the same file the core server opens.
+      CRAFT_DB_PATH: /workspace/data/craft.sqlite
     volumes:
       - ..:/workspace
     ports:
@@ -126,6 +161,10 @@ services:
       - api-fastify
     environment:
       CRAFT_API_URL: http://api-fastify:3000
+      # The address the browser of the person reaches — so the interface
+      # asks the data plane at an address the browser can reach, and not
+      # at an address inside the network of the containers.
+      NEXT_PUBLIC_CRAFT_API_URL: ${CRAFT_PUBLIC_API_URL:-http://localhost:3000}
     volumes:
       - ..:/workspace
     ports:

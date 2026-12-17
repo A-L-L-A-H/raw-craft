@@ -69,7 +69,22 @@ export async function createCraftFastifyApp(
   options: CraftFastifyServerOptions = {}
 ): Promise<{ app: FastifyInstance; db: CraftDatabase }> {
   const isProduction = options.isProduction ?? process.env.NODE_ENV === 'production';
-  const serveWeb = options.serveWeb ?? true;
+  // Whether the data plane serves the interface as well as the API.
+  //
+  // It used to always serve it — so a deployment that runs the interface
+  // as a service of its own started a second server of the interface
+  // inside the data plane, and that one looked for the configuration of
+  // the builder of the interface in the folder the process was started
+  // in. So the data plane refused to start:
+  //
+  //   "failed to load config from /workspace/apps/api/vite.config.ts"
+  //   "[UNRESOLVED_ENTRY] Cannot resolve entry module vite.config.ts"
+  //
+  // So the environment says whether the interface is served here — and
+  // a deployment that has the interface as a service of its own turns it
+  // off.
+  const serveWeb =
+    options.serveWeb ?? process.env.CRAFT_SERVE_WEB !== 'false';
 
   const app = Fastify({
     logger: false,
