@@ -203,6 +203,12 @@ export function createCraftSdk(config?: CraftSdkConfig) {
       transport.requestJson<KnowledgeGraphSnapshotDto>(
         `/api/inventory/graph${refresh ? '?refresh=1' : ''}`
       ),
+    /**
+     * The metrics of the server, in the format Prometheus reads.
+     *
+     * They are text and not JSON — so they are read as text.
+     */
+    getMetrics: () => transport.requestText('/api/metrics'),
   };
 
   const marketplace = {
@@ -1372,6 +1378,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     getObservabilityTraces: observability.getTraces,
     ingestObservabilitySpans: observability.ingestSpans,
     getInventoryGraph: observability.getInventoryGraph,
+    getMetrics: observability.getMetrics,
   };
 
   return {
