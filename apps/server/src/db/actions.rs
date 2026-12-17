@@ -59,6 +59,18 @@ fn stage_field(model: &craft_contracts::ModelContract) -> Option<String> {
         .map(|(name, _)| name.clone())
 }
 
+/// The smallest step a metric may be raised by.
+///
+/// It is the same bound the data plane gives a field of a number — so
+/// the two planes hold to the same one.
+const MINIMUM_METRIC_STEP: i64 = -1_000_000_000;
+
+/// The largest step a metric may be raised by.
+///
+/// It is the same bound the data plane gives a field of a number — so
+/// the two planes hold to the same one.
+const MAXIMUM_METRIC_STEP: i64 = 1_000_000_000;
+
 /// The field a record is closed by.
 ///
 /// It is a field of its own, because a record is closed by the field that
@@ -368,18 +380,38 @@ async fn bump_metric<C: CraftConnection>(
         ));
     };
     let field = field.clone();
+    // The step of a metric is a number the caller gave, and it is
+    // checked before it is added.
+    //
+    // It used to be added as it was — so a step of the largest number
+    // the language holds made the sum overflow, and the handler
+    // panicked. The server stayed up and answered every request with a
+    // server error, and the panic was in the log of the server.
     let by = params.get("by").and_then(Value::as_i64).unwrap_or(1);
+    if !(MINIMUM_METRIC_STEP..=MAXIMUM_METRIC_STEP).contains(&by) {
+        return Err(ActionError::Message(format!(
+            "The step of a metric has to be between {MINIMUM_METRIC_STEP} and {MAXIMUM_METRIC_STEP}."
+        )));
+    }
     let current = context
         .record
         .get(&field)
         .and_then(Value::as_i64)
         .unwrap_or(0);
 
+    // And the sum is checked too — so a metric that is already at the
+    // edge does not overflow when it is raised.
+    let next = current.checked_add(by).ok_or_else(|| {
+        ActionError::Message(format!(
+            "The metric \"{field}\" cannot be raised by {by} — it is already at the edge of what it holds."
+        ))
+    })?;
+
     let updated = engine
         .write(
             model_name,
             id,
-            &json!({ field.clone(): current + by }),
+            &json!({ field.clone(): next }),
             workspace_id,
         )
         .await?
