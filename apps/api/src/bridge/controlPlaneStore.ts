@@ -971,6 +971,21 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     const model = mut.model;
     if (!this.orm || !this.orm.hasModel(model)) return;
 
+    // A record of a model that is not of a workspace is not changed by a
+    // mutation.
+    //
+    // The workspace itself is such a model — and it belongs to the
+    // workspace of the server, and not to any device of it. So a
+    // mutation of a device could rename it, delete it, or make a new
+    // one — and the workspace of another tenant was changed by a device
+    // that had no business touching it.
+    //
+    // So a mutation of such a model is refused — and it is refused by
+    // name, so the device is told what happened.
+    if (!this.orm.isWorkspaceScoped(model)) {
+      return `the model "${model}" is not of a workspace, so a device may not change it`;
+    }
+
     // The sync metadata columns live beside the record, not inside the model
     // payload, so they are written through the raw table rather than the
     // validated model write.
