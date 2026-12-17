@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
+import { CraftDatabase } from '../../apps/api/src/db.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const APP = path.join(ROOT, 'apps', 'api', 'src', 'index.ts');
@@ -35,7 +36,7 @@ test('The database is closed when the server stops', async () => {
 });
 
 /**
- * The database is closed when the server stops, and it still answers.
+ * The server stops cleanly and the database is closed with it.
  *
  * So the gate proves the server stops cleanly — and that the database
  * of the workspace is not held open behind it.
@@ -56,4 +57,33 @@ test('The server stops cleanly and the database is closed with it', async () => 
 
   // The database is closed with the server — so closing it again is safe.
   assert.doesNotThrow(() => db.close(), 'closing the database again is safe');
+});
+
+/**
+ * Two workspaces in memory are two workspaces.
+ *
+ * The name ":memory:" is shared by every connection of the process — so
+ * two workspaces that were opened in the same process saw each other's
+ * records, and a gate that wrote a record could make another gate fail.
+ *
+ * So each one is named, and each one is its own — and the gates of the
+ * suite do not depend on the order they run in.
+ */
+test('Two workspaces in memory are two workspaces', async () => {
+  const first = new CraftDatabase(':memory:');
+  const second = new CraftDatabase(':memory:');
+
+  try {
+    first.raw.exec('CREATE TABLE probe_shared (x TEXT PRIMARY KEY)');
+    first.raw.prepare('INSERT INTO probe_shared VALUES (?)').run('from-the-first');
+
+    assert.throws(
+      () => second.raw.prepare('INSERT INTO probe_shared VALUES (?)').run('from-the-second'),
+      /no such table/,
+      'the second workspace does not see the records of the first'
+    );
+  } finally {
+    first.close();
+    second.close();
+  }
 });
