@@ -175,7 +175,18 @@ export async function createCraftFastifyApp(
       await vite.close();
     });
 
-    app.setNotFoundHandler(async (request, reply) => {
+    // The database is closed when the server stops.
+  //
+  // It used to be left open — so every restart of the server left a
+  // handle of the database behind, and the handles of a server that
+  // restarts often fill the machine. And the writes that were not
+  // written to the file yet were not written at all — so the last
+  // changes of the workspace could be lost when the server stopped.
+  app.addHook('onClose', async () => {
+    db.close();
+  });
+
+  app.setNotFoundHandler(async (request, reply) => {
       const pathname = request.url.split('?')[0] ?? '';
       if (pathname.startsWith('/api/')) {
         return reply.code(404).send({ error: 'Not Found', path: request.url });

@@ -91,6 +91,8 @@ export class CraftDatabase {
   private dbPath: string;
   private startedAt: number;
   private syncReport: SyncReport;
+  /** Whether the database has been closed already. */
+  private closed = false;
 
   constructor(
     dbPath?: string,
@@ -796,7 +798,16 @@ export class CraftDatabase {
     return unread.length;
   }
 
+  /**
+   * Closes the database.
+   *
+   * It is safe to call it more than once — so a caller that closes the
+   * database and a server that closes it on the way out do not fight
+   * over it.
+   */
   public close(): void {
+    if (this.closed) return;
+    this.closed = true;
     this.db.close();
   }
 }
