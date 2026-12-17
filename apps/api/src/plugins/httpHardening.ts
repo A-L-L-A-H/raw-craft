@@ -85,8 +85,37 @@ export async function registerHttpHardening(
   });
 
   // 3. Explicit CORS Policy
+  //
+  // The origins that are allowed are the ones that were named, and the
+  // ones of the machine itself when the workspace runs on it.
+  //
+  // Every origin was allowed when none was named — so a site that was not
+  // part of the workspace could ask the server for anything, and it was
+  // handed the answer with the credentials of the caller with it. So the
+  // origins of the machine are allowed, and nothing else is.
+  // The origins of the machine are the ones the interface runs on: the
+  // workbench of the browser, and the surface that is served from the
+  // next door.
+  const localOrigins = [
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'http://localhost:3001',
+    'http://127.0.0.1:3001',
+  ];
+  const allowedOriginList =
+    allowedOrigins.length > 0 ? allowedOrigins : options.isProduction ? [] : localOrigins;
+
   await app.register(fastifyCors, {
-    origin: allowedOrigins.length > 0 ? allowedOrigins : true,
+    origin: (origin, cb) => {
+      // A request without an origin is not a request from a site — it is
+      // a request from a program, and it carries no credentials of a
+      // browser with it.
+      if (!origin) {
+        cb(null, true);
+        return;
+      }
+      cb(null, allowedOriginList.includes(origin));
+    },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-Craft-Signature'],
     exposedHeaders: ['X-Request-Id', 'X-Craft-Contract-Checked', 'X-RateLimit-Remaining'],
