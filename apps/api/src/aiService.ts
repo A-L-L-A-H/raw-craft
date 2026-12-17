@@ -623,15 +623,18 @@ export class CraftAiService {
   /**
    * Executes an approved proposal against the real SQLite database and marks it executed.
    */
-  public approveProposal(proposalId: string): AgentProposalRecord {
+  public approveProposal(
+    proposalId: string,
+    workspaceId?: string
+  ): AgentProposalRecord {
     const raw = this.db.getRawDb();
     const row = raw
       .prepare(
         `SELECT id, workspace_id, agent_persona, mission_prompt, tool_name, tool_args_json,
                 rationale, status, execution_result, created_at, decided_at
-         FROM agent_proposals WHERE id = ?`
+         FROM agent_proposals WHERE id = ? AND (? IS NULL OR workspace_id = ?)`
       )
-      .get(proposalId) as
+      .get(proposalId, workspaceId ?? null, workspaceId ?? null) as
       | {
           id: string;
           workspace_id: string;
@@ -744,7 +747,10 @@ export class CraftAiService {
     };
   }
 
-  public rejectProposal(proposalId: string): AgentProposalRecord {
+  public rejectProposal(
+    proposalId: string,
+    workspaceId?: string
+  ): AgentProposalRecord {
     const raw = this.db.getRawDb();
     const now = new Date().toISOString();
     const res = raw
@@ -766,9 +772,9 @@ export class CraftAiService {
       .prepare(
         `SELECT id, workspace_id, agent_persona, mission_prompt, tool_name, tool_args_json,
                 rationale, status, execution_result, created_at, decided_at
-         FROM agent_proposals WHERE id = ?`
+         FROM agent_proposals WHERE id = ? AND (? IS NULL OR workspace_id = ?)`
       )
-      .get(proposalId) as {
+      .get(proposalId, workspaceId ?? null, workspaceId ?? null) as {
       id: string;
       workspace_id: string;
       agent_persona: string;

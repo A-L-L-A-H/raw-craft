@@ -663,15 +663,15 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         '/api/ai/agent-plan',
         { method: 'POST', body: JSON.stringify(payload) }
       ),
-    approveProposal: (id: string) =>
+    approveProposal: (id: string, workspaceId: string) =>
       transport.requestJson<{ proposal: AgentProposalDto }>(
         `/api/ai/proposals/${encodeURIComponent(id)}/approve`,
-        { method: 'POST' }
+        { method: 'POST', body: JSON.stringify({ workspaceId }) }
       ),
-    rejectProposal: (id: string) =>
+    rejectProposal: (id: string, workspaceId: string) =>
       transport.requestJson<{ proposal: AgentProposalDto }>(
         `/api/ai/proposals/${encodeURIComponent(id)}/reject`,
-        { method: 'POST' }
+        { method: 'POST', body: JSON.stringify({ workspaceId }) }
       ),
   };
 

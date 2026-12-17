@@ -55,7 +55,7 @@ export function CrewAgentConsole({ workspaceId, onNotify }: CrewAgentConsoleProp
   });
 
   const approveMutation = useMutation({
-    mutationFn: (id: string) => craftApi.approveAgentProposal(id),
+    mutationFn: (id: string) => craftApi.approveAgentProposal(id, workspaceId),
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: craftQueryKeys.ai.proposals(workspaceId) });
       void queryClient.invalidateQueries({ queryKey: craftQueryKeys.workItems.all });
@@ -67,7 +67,7 @@ export function CrewAgentConsole({ workspaceId, onNotify }: CrewAgentConsoleProp
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (id: string) => craftApi.rejectAgentProposal(id),
+    mutationFn: (id: string) => craftApi.rejectAgentProposal(id, workspaceId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: craftQueryKeys.ai.proposals(workspaceId) });
       onNotify('Rejected agent proposal.');

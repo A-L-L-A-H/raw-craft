@@ -154,28 +154,56 @@ export const signalTowerServerPlugin: CraftServerPlugin = {
 
       fastify.post('/api/ai/proposals/:id/approve', (request, reply) => {
         if (!ensureMounted(reply)) return;
+        // The approval executes the tool of the proposal — so it is a
+        // change of the workspace, and it passes the gate every change
+        // passes.
+        //
+        // The route did not ask — so a caller that was not signed in at
+        // all could approve a proposal, and the tool of it was carried
+        // out.
+        if (!enforceMutationAuth(request, reply)) return;
         try {
           const params = asParams(request);
+          const body = asBody(request);
           const propRow = db
             .getRawDb()
             .prepare(`SELECT workspace_id, tool_args_json FROM agent_proposals WHERE id = ?`)
             .get(params.id) as { workspace_id: string; tool_args_json: string } | undefined;
-          if (propRow) {
-            const parsedArgs = JSON.parse(propRow.tool_args_json) as Record<string, unknown>;
-            const targetSlug =
-              typeof parsedArgs.destinationSlug === 'string'
-                ? parsedArgs.destinationSlug
-                : typeof parsedArgs.toWorldSlug === 'string'
-                  ? parsedArgs.toWorldSlug
-                  : typeof parsedArgs.worldSlug === 'string'
-                    ? parsedArgs.worldSlug
-                    : undefined;
-            if (!enforceWorldRbac(request, reply, targetSlug, 'write', propRow.workspace_id)) {
-              return;
-            }
+          if (!propRow) {
+            return reply.code(404).send({ error: 'Proposal not found.' });
           }
-          const proposal = aiService.approveProposal(params.id);
-          return reply.send({ proposal });
+          // The proposal belongs to one workspace, and the approval is
+          // made in that workspace.
+          //
+          // The workspace was not asked about — so an approval that named
+          // no workspace approved the proposal of whichever workspace
+          // the proposal was of.
+          const namedWorkspace = typeof body.workspaceId === 'string' ? body.workspaceId.trim() : '';
+          if (!namedWorkspace) {
+            return reply.code(400).send({
+              error: 'workspaceId is required to approve a proposal.',
+              code: 'WORKSPACE_REQUIRED',
+            });
+          }
+          if (namedWorkspace !== propRow.workspace_id) {
+            return reply.code(403).send({
+              error: `The proposal belongs to the workspace "${propRow.workspace_id}".`,
+              code: 'WORKSPACE_FORBIDDEN',
+            });
+          }
+          const parsedArgs = JSON.parse(propRow.tool_args_json) as Record<string, unknown>;
+          const targetSlug =
+            typeof parsedArgs.destinationSlug === 'string'
+              ? parsedArgs.destinationSlug
+              : typeof parsedArgs.toWorldSlug === 'string'
+                ? parsedArgs.toWorldSlug
+                : typeof parsedArgs.worldSlug === 'string'
+                  ? parsedArgs.worldSlug
+                  : undefined;
+          if (!enforceWorldRbac(request, reply, targetSlug, 'write', propRow.workspace_id)) {
+            return;
+          }
+          const proposal = aiService.approveProposal(params.id, propRow.workspace_id);          return reply.send({ proposal });
         } catch (err) {
           return reply.code(400).send({
             error: err instanceof Error ? err.message : 'Proposal execution failed.',
@@ -188,7 +216,9 @@ export const signalTowerServerPlugin: CraftServerPlugin = {
         if (!enforceMutationAuth(request, reply)) return;
         try {
           const params = asParams(request);
-          const proposal = aiService.rejectProposal(params.id);
+          const body = asBody(request);
+          const namedWorkspace = typeof body.workspaceId === 'string' ? body.workspaceId : undefined;
+          const proposal = aiService.rejectProposal(params.id, namedWorkspace);
           return reply.send({ proposal });
         } catch (err) {
           return reply.code(400).send({
