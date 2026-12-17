@@ -283,20 +283,38 @@ export class CraftWasmBackendHost {
           );
         }, WASM_DISPATCH_TIMEOUT_MS);
 
+        // The thread is told when it cannot be started at all — so a
+        // refusal says why, instead of waiting for the deadline.
+        worker.on('error', (err: Error) => {
+          clearTimeout(timer);
+          reject(
+            new Error(`The thread of the module could not be started: ${err.message}`)
+          );
+        });
+        worker.on('exit', (code) => {
+          clearTimeout(timer);
+          reject(
+            new Error(`The thread of the module ended before it answered (${code}).`)
+          );
+        });
+
         worker.on('message', (answer: { ok: boolean; resultCode?: number; reason?: string }) => {
           clearTimeout(timer);
           if (answer.ok) resolve(answer.resultCode ?? 0);
           else reject(new Error(answer.reason ?? 'The module could not be called.'));
         });
-        worker.on('error', (err) => {
-          clearTimeout(timer);
-          reject(err);
-        });
       });
     } finally {
       // The thread is ended whether the call answered or not — so a
       // module that loops for ever leaves nothing running.
-      await worker.terminate();
+      //
+      // The ending is given a moment of its own — so a thread that is
+      // inside a module that loops for ever, which cannot be ended
+      // politely, does not hold the caller with it.
+      await Promise.race([
+        worker.terminate(),
+        new Promise((resolve) => setTimeout(resolve, 500)),
+      ]);
     }
   }
 }

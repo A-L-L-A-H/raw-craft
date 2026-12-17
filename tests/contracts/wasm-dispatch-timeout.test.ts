@@ -96,7 +96,7 @@ test('The call of a module is made in a thread of its own', () => {
   );
   assert.match(
     host,
-    /await worker\.terminate\(\);/,
+    /worker\.terminate\(\)/,
     'and the thread is ended'
   );
   assert.match(
