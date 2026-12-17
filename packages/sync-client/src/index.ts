@@ -25,6 +25,33 @@ export interface SyncMergeDecision {
 }
 
 /**
+ * The outcomes a decision of a merge may have.
+ */
+const SYNC_MERGE_OUTCOMES = new Set(['applied', 'ignored_stale', 'conflict_review']);
+
+/**
+ * Whether an answer is a decision of a merge.
+ *
+ * The answer comes from another plane — and it is used as it is. So it
+ * used to be taken as a decision even when it carried no outcome — and
+ * the outcome was written to the log of the changes, where it may not be
+ * empty. So every change of the workspace was refused, and the message
+ * of the database went to the caller.
+ *
+ * So the answer is checked here — and an answer that is not a decision
+ * is not taken.
+ */
+export function isSyncMergeDecision(value: unknown): value is SyncMergeDecision {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Partial<SyncMergeDecision>;
+  if (typeof candidate.outcome !== 'string') return false;
+  if (!SYNC_MERGE_OUTCOMES.has(candidate.outcome)) return false;
+  if (typeof candidate.winningHlc !== 'string') return false;
+  if (typeof candidate.reason !== 'string') return false;
+  return true;
+}
+
+/**
  * Monotonic Hybrid Logical Clock (HLC) matching `contracts/sync-protocol.json`
  * and `crates/craft-sync-core`.
  * Format: `<13-digit-epoch-ms>#<4-digit-counter>@<device-id>`

@@ -6,7 +6,12 @@ import {
   SCHEMA_VERSION_CONTRACT,
   WORKFLOWS_CONTRACT,
 } from '@craft/contracts';
-import { compareBytes, resolveSyncConflict, type SyncMergeDecision } from '@craft/sync-client';
+import {
+  compareBytes,
+  isSyncMergeDecision,
+  resolveSyncConflict,
+  type SyncMergeDecision,
+} from '@craft/sync-client';
 
 export type ComputeEngineSource = 'rust-compute' | 'ts-parity-fallback';
 
@@ -576,7 +581,21 @@ export class CraftComputeBridge {
     incomingBaseRev?: number;
   }): Promise<SyncMergeDecision & { engine: ComputeEngineSource }> {
     const remote = await this.postRust<SyncMergeDecision>('/compute/sync/merge', params);
-    if (remote) return { ...remote, engine: 'rust-compute' };
+
+    // The answer of the sidecar has to be a decision — with the outcome
+    // it gives.
+    //
+    // It used to be taken as it was — so a sidecar that answered with
+    // something else, or with nothing at all, gave a decision with no
+    // outcome. And the outcome was written to the log of the changes,
+    // where it may not be empty — so every change of the workspace was
+    // refused, and the message of the database went to the caller.
+    //
+    // So an answer that is not a decision is not taken — and the merge
+    // of this plane answers it.
+    if (remote && isSyncMergeDecision(remote)) {
+      return { ...remote, engine: 'rust-compute' };
+    }
     return {
       ...resolveSyncConflict(params),
       engine: 'ts-parity-fallback',
