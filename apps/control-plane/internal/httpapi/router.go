@@ -19,6 +19,20 @@ import (
 	"github.com/craft-universe/craft-control-plane/internal/webhook"
 )
 
+// maxTasksPerPush is how many tasks one push of the brain may carry.
+//
+// A push used to carry as many tasks as its body held — so a push of
+// two hundred thousand tasks was accepted, and the memory of the plane
+// grew with it.
+const maxTasksPerPush = 10000
+
+// maxTasksPerPull is how many tasks one pull of the brain may answer
+// with.
+//
+// A pull used to answer with every task the plane held — so one pull
+// could hand out everything the plane had, in one answer.
+const maxTasksPerPull = 10000
+
 // randomHex returns n random bytes as a hexadecimal string.
 //
 // The pattern is the one the other packages of this control plane use for
@@ -556,6 +570,17 @@ func (s *Server) registerRoutes() {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid Brain sync payload"})
 			return
 		}
+		// A push carries a bounded number of tasks.
+		//
+		// It used to carry as many as the body held — so a push of two
+		// hundred thousand tasks was accepted, and the memory of the
+		// plane grew with it.
+		if len(req.Tasks) > maxTasksPerPush {
+			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{
+				"error": fmt.Sprintf("A push carries at most %d tasks, but it carried %d.", maxTasksPerPush, len(req.Tasks)),
+			})
+			return
+		}
 		applied, stale := s.brain.Push(req.Tasks)
 		writeJSON(w, http.StatusOK, map[string]any{"synced": true, "applied": applied, "ignoredStale": stale})
 	})
@@ -567,6 +592,13 @@ func (s *Server) registerRoutes() {
 			return
 		}
 		tasks := s.brain.Pull(r.URL.Query().Get("sinceHlc"))
+		// The answer carries a bounded number of tasks.
+		//
+		// It used to carry every task the plane held — so one pull could
+		// hand out everything the plane had, in one answer.
+		if len(tasks) > maxTasksPerPull {
+			tasks = tasks[:maxTasksPerPull]
+		}
 		writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks, "count": len(tasks)})
 	})
 	s.mux.HandleFunc("GET /api/control-plane/v1/brain/status", func(w http.ResponseWriter, r *http.Request) {

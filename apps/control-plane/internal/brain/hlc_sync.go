@@ -21,6 +21,19 @@ type SyncedTask struct {
 	UpdatedAt   string   `json:"updatedAt"`
 }
 
+// MaxSyncedTasks is how many tasks the store holds.
+//
+// The store is in memory, and it grows with every task that is pushed
+// to it — so a service that pushed two hundred thousand tasks filled the
+// memory of the control plane, and a pull handed all of them back in
+// one answer.
+//
+// So the store holds a bounded number of tasks, and the oldest are
+// removed when there are more. The oldest are the ones with the
+// smallest clock — and a device that asks for them again gets them from
+// the device that has them.
+const MaxSyncedTasks = 10000
+
 type SyncStore struct {
 	mu    sync.RWMutex
 	tasks map[string]SyncedTask
@@ -29,6 +42,28 @@ type SyncStore struct {
 func NewSyncStore() *SyncStore {
 	return &SyncStore{
 		tasks: make(map[string]SyncedTask),
+	}
+}
+
+// evict removes the oldest tasks when there are more than the store holds.
+//
+// The oldest are the ones with the smallest clock — so the tasks that
+// are removed are the ones a device that is behind would ask for first,
+// and the ones a device that is up to date would not.
+func (s *SyncStore) evict() {
+	if len(s.tasks) <= MaxSyncedTasks {
+		return
+	}
+	ordered := make([]SyncedTask, 0, len(s.tasks))
+	for _, t := range s.tasks {
+		ordered = append(ordered, t)
+	}
+	sort.Slice(ordered, func(i, j int) bool {
+		return CompareHlc(ordered[i].HLC, ordered[j].HLC) < 0
+	})
+	// The number that is removed is the number that is over the cap.
+	for _, t := range ordered[:len(ordered)-MaxSyncedTasks] {
+		delete(s.tasks, t.TaskID)
 	}
 }
 
@@ -66,6 +101,9 @@ func (s *SyncStore) Push(incoming []SyncedTask) (applied int, ignoredStale int) 
 		s.tasks[t.TaskID] = t
 		applied++
 	}
+	// The store holds a bounded number of tasks — so a push that brings
+	// more than it holds does not fill the memory of the plane.
+	s.evict()
 	return applied, ignoredStale
 }
 
