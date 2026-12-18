@@ -3,6 +3,15 @@ export { EnterpriseSettingsBlock } from './EnterpriseSettingsBlock';
 export { OverviewDashboardBlock } from './OverviewDashboardBlock';
 
 export {
+  computeContinentWorldCounts,
+  countUniverseWorlds,
+  describeWorkItemCount,
+  summarizeWorkItems,
+  type ContinentWorldCount,
+  type WorkItemCountSummary,
+} from './honestCounters';
+
+export {
   ModelListView,
   type ModelListViewProps,
 } from './model-views/ModelListView';

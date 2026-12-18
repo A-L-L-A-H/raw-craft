@@ -25,6 +25,21 @@ export interface WorldWidgetProps {
   workspaceId: string;
   /** The cross-world events the Nexus recorded, for the widgets that show them. */
   nexusEvents?: readonly NexusEventRecord[];
+  /**
+   * How many work items the workspace really holds.
+   *
+   * The list of the work items is bounded — so the panel that shows it
+   * was holding a page and calling it the whole. The server counts the
+   * whole, and this is that count.
+   */
+  workItemsTotal?: number;
+  /**
+   * How many work items the reader is holding.
+   *
+   * The panel says this beside the total — so a person knows that it is
+   * looking at the first page of the work and not at the whole of it.
+   */
+  workItemsShown?: number;
   health?: HealthStatus;
   meta?: MetaInfo;
   isHealthError?: boolean;
@@ -78,6 +93,8 @@ export function WorldWidgetRenderer(props: WorldWidgetProps) {
       return (
         <PortalDiagnosticsWidget
           workspaceId={props.workspaceId}
+          workItemsTotal={props.workItemsTotal}
+          workItemsShown={props.workItemsShown}
           health={props.health}
           meta={props.meta}
           isError={Boolean(props.isHealthError)}
@@ -344,6 +361,8 @@ function CircuitSchematicWidget({
 
 function PortalDiagnosticsWidget({
   workspaceId,
+  workItemsTotal,
+  workItemsShown,
   health,
   meta,
   isError,
@@ -352,6 +371,8 @@ function PortalDiagnosticsWidget({
   onNotify,
 }: {
   workspaceId: string;
+  workItemsTotal?: number;
+  workItemsShown?: number;
   health?: HealthStatus;
   meta?: MetaInfo;
   isError: boolean;
@@ -359,6 +380,21 @@ function PortalDiagnosticsWidget({
   onRefresh?: () => void;
   onNotify: (msg: string) => void;
 }) {
+  /**
+   * The number of the work items of the workspace — and how many of them
+   * the reader is holding.
+   *
+   * The panel used to show one number and call it the whole. The reader
+   * holds a bounded page of the work, so the panel says the page is a
+   * page — the total of the workspace, and how much of it is in hand.
+   */
+  const workItemTotal = workItemsTotal ?? meta?.workItemsCount;
+  const workItemCountText =
+    typeof workItemTotal === 'number' && Number.isFinite(workItemTotal)
+      ? typeof workItemsShown === 'number' && workItemsShown < workItemTotal
+        ? `${workItemTotal} total · showing first ${workItemsShown}`
+        : `${workItemTotal} total`
+      : undefined;
   return (
     <section className="space-y-4">
       <SectionHeader
@@ -396,7 +432,7 @@ function PortalDiagnosticsWidget({
           <dt className="text-steel">Rust Parity Scaffold</dt>
           <dd className="text-right">{health?.runtime.rustScaffoldPath ?? 'apps/server'}</dd>
           <dt className="text-steel">Stored Work Items</dt>
-          <dd className="text-right">{meta?.workItemsCount ?? '—'}</dd>
+          <dd className="text-right">{workItemCountText ?? '—'}</dd>
         </dl>
       </div>
 

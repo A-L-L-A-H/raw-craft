@@ -172,6 +172,18 @@ function CraftShellLayout() {
     staleTime: 15_000,
   });
 
+  // How many work items the workspace really holds.
+  //
+  // The list of the work items of the bootstrap is bounded — so it holds a
+  // page of them and not the whole. The ORM counts them, and the panel
+  // shows that count and says how many of them it holds — so the panel
+  // never calls a page the whole.
+  const workItemsTotalQuery = useQuery({
+    queryKey: craftQueryKeys.orm.search('craft.work_item', activeWorkspaceId),
+    queryFn: () => craftApi.ormSearch('craft.work_item', { workspaceId: activeWorkspaceId }),
+    staleTime: 15_000,
+  });
+
   // Live SSE EventBus subscription + IndexedDB local-first offline outbox
   const realtime = useCraftRealtime(activeWorkspaceId);
   const offlineOutbox = useOfflineOutbox(activeWorkspaceId);
@@ -182,6 +194,7 @@ function CraftShellLayout() {
       qc.invalidateQueries({ queryKey: craftQueryKeys.marketplace.catalog() }),
       qc.invalidateQueries({ queryKey: craftQueryKeys.addons.list(activeWorkspaceId) }),
       qc.invalidateQueries({ queryKey: craftQueryKeys.orm.models() }),
+      qc.invalidateQueries({ queryKey: craftQueryKeys.orm.all }),
     ]);
   }, [activeWorkspaceId, qc]);
 
@@ -633,6 +646,9 @@ function CraftShellLayout() {
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0];
   const notifications = bootstrapQuery.data?.notifications ?? [];
   const allWorkItems = bootstrapQuery.data?.workItems ?? [];
+  // The count of the work items is the count of the server — and not the
+  // length of the bounded page the bootstrap holds.
+  const workItemsTotal = workItemsTotalQuery.data?.total;
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   const demoUsers = bootstrapQuery.data?.demoUsers ?? [];
   const nexusEvents = bootstrapQuery.data?.nexusEvents ?? [];
@@ -665,6 +681,7 @@ function CraftShellLayout() {
         graphFocusSlug,
         nexusEvents,
         allWorkItems,
+        workItemsTotal,
         currentUser,
         demoUsers,
         authSessions,
@@ -808,6 +825,8 @@ function CraftShellLayout() {
             open={systemOpen}
             health={bootstrapQuery.data?.health}
             meta={bootstrapQuery.data?.meta}
+            workItemsTotal={workItemsTotal}
+            workItemsShown={allWorkItems.length}
             isError={bootstrapQuery.isError}
             isFetching={bootstrapQuery.isFetching}
             onRefresh={() => {
@@ -856,6 +875,7 @@ function OverviewPage() {
     activeWorkspaceName,
     enabledWorlds,
     allWorkItems,
+    workItemsTotal,
     nexusEvents,
     navigateUniverse,
     navigateContinent,
@@ -870,6 +890,7 @@ function OverviewPage() {
       workspaceName={activeWorkspaceName}
       enabledWorlds={enabledWorlds}
       workItems={allWorkItems}
+      workItemsTotal={workItemsTotal}
       nexusEvents={nexusEvents}
       onNavigateUniverse={navigateUniverse}
       onNavigateContinent={navigateContinent}
@@ -1103,6 +1124,7 @@ function DestinationPage() {
     currentUser,
     nexusEvents,
     allWorkItems,
+    workItemsTotal,
     showToast,
     navigateWorld,
     navigateGraph,
@@ -1225,6 +1247,8 @@ function DestinationPage() {
         workspaceId={activeWorkspaceId}
         items={allWorkItems}
         nexusEvents={nexusEvents}
+        workItemsTotal={workItemsTotal}
+        workItemsShown={allWorkItems.length}
         activeWing={activeWing}
         hideContextRail={companionOpen}
         isWorldInstalled={isWorldInstalled}

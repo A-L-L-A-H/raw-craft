@@ -21,6 +21,12 @@ import {
   type WorkItemRecord,
   type WorldSlug,
 } from '@craft/kernel';
+import {
+  computeContinentWorldCounts,
+  countUniverseWorlds,
+  describeWorkItemCount,
+  summarizeWorkItems,
+} from './honestCounters';
 
 interface OverviewDashboardBlockProps {
   user: AuthUserRecord | null;
@@ -28,6 +34,14 @@ interface OverviewDashboardBlockProps {
   enabledWorlds: string[];
   workItems: WorkItemRecord[];
   nexusEvents: NexusEventRecord[];
+  /**
+   * How many work items the workspace really holds.
+   *
+   * The list of the work items is bounded — so the panel that shows it
+   * was holding a page and calling it the whole. The server counts the
+   * whole, and this is that count.
+   */
+  workItemsTotal?: number;
   onNavigateUniverse: () => void;
   onNavigateContinent: (id: ContinentId) => void;
   onNavigateWorld: (slug: WorldSlug) => void;
@@ -78,6 +92,7 @@ export function OverviewDashboardBlock({
   enabledWorlds,
   workItems,
   nexusEvents,
+  workItemsTotal,
   onNavigateUniverse,
   onNavigateContinent,
   onNavigateWorld,
@@ -88,6 +103,21 @@ export function OverviewDashboardBlock({
   const sdk = useCraftSdk();
   const openTasks = workItems.filter((i) => i.status !== 'done').length;
   const coverage = computeContinentCoverage(enabledWorlds, workItems);
+
+  // The number of the work items is the number the server counted — and
+  // the page the panel holds is said out loud.
+  //
+  // The panel used to show the length of the page and call it the whole,
+  // so it said "200 persisted in SQLite" while the workspace held a
+  // thousand and eight hundred.
+  const workItemCount = summarizeWorkItems(workItems, workItemsTotal);
+  const workItemCountText = describeWorkItemCount(workItemCount);
+
+  // The counters of the continents are counted from the registry — so the
+  // denominator is the number of worlds the continent really holds, and
+  // the numerator is the number of those that are on.
+  const continentCounts = computeContinentWorldCounts(enabledWorlds);
+  const universeWorldCount = countUniverseWorlds();
 
   // The number of models is the number the registry really holds. It used
   // to be written down, and it was wrong.
@@ -159,19 +189,28 @@ export function OverviewDashboardBlock({
         metrics={[
           {
             label: 'Active Worlds',
-            value: `${enabledWorlds.length}/27`,
+            value: `${enabledWorlds.length}/${universeWorldCount}`,
             detail: '3 Continents · Plug-and-play',
           },
           {
             label: 'Open Work Items',
             value: openTasks,
-            detail: `${workItems.length} persisted in SQLite`,
+            // The number of the work items of the workspace, and the page
+            // the panel holds — said out loud, so a reader knows that the
+            // panel is not showing all of them.
+            detail: workItemCountText,
             accent: openTasks > 0,
           },
           {
             label: 'Live Nexus Pulses',
             value: nexusEvents.length,
-            detail: 'Cross-department handoffs',
+            // The pulses are the events the Nexus recorded for the
+            // workspace — and the panel says how many of them it holds,
+            // so the reader knows whether it is the whole of the wire.
+            detail:
+              nexusEvents.length > 0
+                ? `${nexusEvents.length} cross-department handoff${nexusEvents.length === 1 ? '' : 's'} recorded`
+                : 'No cross-department handoff recorded',
           },
           {
             label: 'Auto-Synced Models',
@@ -271,6 +310,10 @@ export function OverviewDashboardBlock({
           {CONTINENTS.map((cont) => {
             const worlds = getWorldsByContinent(cont.id);
             const cov = coverage.find((c) => c.id === cont.id);
+            // The count of the continent is the count of the worlds of
+            // that continent that are on — and the denominator is counted
+            // from the registry, and not written down beside the code.
+            const contCount = continentCounts.find((c) => c.id === cont.id);
             return (
               <div key={cont.id} className="p-5 sm:p-7 space-y-4">
                 <div className="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-[var(--craft-border)]/25">
@@ -291,8 +334,8 @@ export function OverviewDashboardBlock({
 
                   <div className="flex items-center gap-4 font-mono text-xs">
                     <span className="text-[var(--craft-muted)] tabular-nums">
-                      {cov?.activeCount ?? 0}/{worlds.length} active · {cov?.openItemCount ?? 0}{' '}
-                      open
+                      {contCount?.activeCount ?? 0}/{contCount?.totalCount ?? worlds.length} active ·{' '}
+                      {cov?.openItemCount ?? 0} open
                     </span>
                     <button
                       type="button"

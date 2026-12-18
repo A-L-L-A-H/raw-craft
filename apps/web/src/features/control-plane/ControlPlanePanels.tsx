@@ -33,6 +33,29 @@ function randomVerifierHex(): string {
   return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/**
+ * Says, in words, that the brain could not be read.
+ *
+ * A refusal with a 401 is not a brain that is empty — so the panel says
+ * what happened, and what it would take to read it. A person must never
+ * read "there is nothing there" when the truth is "you were not allowed
+ * to look".
+ */
+function describeBrainReadError(error: unknown): string {
+  const status =
+    typeof error === 'object' && error !== null && 'status' in error
+      ? Number((error as { status?: unknown }).status)
+      : Number.NaN;
+  if (status === 401 || status === 403) {
+    return 'The Control Plane refused the read (401 Unauthorized). The Brain of this workspace is not readable with the credentials of this session — so the numbers below are unknown, not zero.';
+  }
+  const message =
+    error instanceof Error && error.message.trim()
+      ? error.message.trim()
+      : 'The Brain could not be read.';
+  return `The Brain could not be read: ${message}`;
+}
+
 /* ============================================================================
  * 1. CENTRALIZED OIDC CONTROL PLANE PANEL (85 Identity Keep)
  * ==========================================================================*/
@@ -523,6 +546,25 @@ export function BrainTaskSyncPanel({ onNotify }: { onNotify: (msg: string) => vo
   const tasks = brainPullQuery.data?.tasks ?? [];
   const contracts = brainStatusQuery.data?.contracts;
 
+  /**
+   * The panel says that it could not read the brain.
+   *
+   * It used to show an empty state that looked like "there is nothing
+   * there" — a count of zero, a dash where the checksum was, and a table
+   * that said no task has been synced. But the calls to the brain were
+   * refused with a 401, so the panel was not looking at an empty brain —
+   * it was looking at a brain it was not allowed to read.
+   *
+   * So the refusal is said out loud, and the numbers that could not be
+   * read are not shown as zeros.
+   */
+  const brainReadError =
+    brainPullQuery.error ?? brainStatusQuery.error ?? null;
+  const brainUnreadable = brainReadError !== null;
+  const brainErrorMessage = brainUnreadable
+    ? describeBrainReadError(brainReadError)
+    : null;
+
   return (
     <section
       data-testid="control-plane-brain-panel"
@@ -553,24 +595,39 @@ export function BrainTaskSyncPanel({ onNotify }: { onNotify: (msg: string) => vo
         </CraftButton>
       </div>
 
+      {/* The panel says that it could not read the brain. */}
+      {brainUnreadable && brainErrorMessage ? (
+        <CraftAlert tone="warning" title="The Brain could not be read">
+          <p>{brainErrorMessage}</p>
+          <p className="mt-1.5 text-[var(--craft-muted)]">
+            The numbers below are unknown — they are not zero. Sign in to the Control Plane, or
+            give this session the scope of the Brain, and re-check.
+          </p>
+        </CraftAlert>
+      ) : null}
+
       {/* Parity & DAG Meta Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 border border-[var(--craft-border)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--craft-hairline)] bg-[var(--craft-surface-alt)] font-mono">
         <div className="p-3.5">
           <div className="text-[10px] uppercase text-[var(--craft-muted)]">Synced Brain Tasks</div>
           <div className="text-xl font-extrabold tabular-nums text-[var(--craft-text)] mt-0.5">
-            {tasks.length}
+            {brainUnreadable ? '—' : tasks.length}
           </div>
         </div>
         <div className="p-3.5">
           <div className="text-[10px] uppercase text-[var(--craft-muted)]">Contract Checksum</div>
           <div className="text-xs font-bold text-signal mt-1.5">
-            {contracts?.masterChecksum?.slice(0, 14) ?? '—'}
+            {brainUnreadable ? 'not readable' : (contracts?.masterChecksum?.slice(0, 14) ?? '—')}
           </div>
         </div>
         <div className="p-3.5">
           <div className="text-[10px] uppercase text-[var(--craft-muted)]">Contract Parity</div>
           <div className="text-xs font-bold text-[var(--craft-text)] mt-1.5">
-            {contracts ? `${contracts.totalWorlds} Worlds · ${contracts.workflowsCount} Workflows` : '—'}
+            {brainUnreadable
+              ? 'not readable'
+              : contracts
+                ? `${contracts.totalWorlds} Worlds · ${contracts.workflowsCount} Workflows`
+                : '—'}
           </div>
         </div>
         <div className="p-3.5">
@@ -597,7 +654,13 @@ export function BrainTaskSyncPanel({ onNotify }: { onNotify: (msg: string) => vo
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--craft-hairline)]">
-            {tasks.length === 0 ? (
+            {brainUnreadable ? (
+              <tr>
+                <td colSpan={5} className="px-3 py-6 text-center text-[var(--craft-muted)]">
+                  The Brain tasks could not be read — so the list is unknown, not empty.
+                </td>
+              </tr>
+            ) : tasks.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-3 py-6 text-center text-[var(--craft-muted)]">
                   No Brain tasks synced into the Control Plane yet. Click "Sync Brain to Control Plane" above.
