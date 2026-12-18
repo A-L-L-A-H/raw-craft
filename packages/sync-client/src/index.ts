@@ -102,6 +102,14 @@ export function formatHlc(physicalMs: number, counter: number, deviceId: string)
 }
 
 export function parseHlc(raw: string): ParsedHlc | null {
+  // The clock of a mutation that is not there.
+  //
+  // It was read as a string without a check — so a mutation without a
+  // clock took the whole plane down with it, and the caller was told
+  // the server had crashed. It was the body of the caller that was
+  // wrong, and the answer had to say so.
+  if (typeof raw !== 'string') return null;
+
   const match = /^(\d{13})#(\d{4})@([a-zA-Z0-9_-]{1,32})$/.exec(raw.trim());
   if (!match) return null;
   return {

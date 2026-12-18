@@ -109,8 +109,22 @@ export class CraftOfflineOutbox {
       attempts: 0,
     };
 
+    // The outbox is bounded — so a device that was offline long enough
+    // does not fill the storage of the browser for ever.
+    //
+    // The check is BEFORE the branch of the storage — the browser
+    // without the storage of the database keeps the changes in the
+    // memory of the page, and that memory is bounded by nothing at all.
+    if (!(await this.hasRoom())) {
+      throw new Error(
+        `The outbox holds ${CraftOfflineOutbox.MAX_QUEUED_CHANGES} changes, and it cannot hold more. The change "${mutation.mutationId}" was not queued.`
+      );
+    }
+
     if (!hasIndexedDb()) {
       this.memoryOutbox.set(mutation.mutationId, item);
+      this.countTheChangeInMemory(mutation.workspaceId, 1);
+      this.waitingCount = null;
       return item;
     }
 
@@ -121,9 +135,97 @@ export class CraftOfflineOutbox {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('Failed to enqueue outbox mutation'));
     });
+    this.waitingCount = null;
     return item;
   }
 
+  /**
+   * The most changes the outbox holds.
+   *
+   * The outbox is where the changes wait for the server — so it cannot
+   * grow for ever: a device that was offline for a month would hold
+   * every change of the month in the storage of the browser, and the
+   * browser would refuse to give it any more.
+   *
+   * A change that does not fit is refused — and it is refused out loud,
+   * so the person is told that the queue is full rather than finding out
+   * later that a change was lost.
+   *
+   * The bound is well above the number of changes a device gathers
+   * while it is away — because the changes are sent in batches, and a
+   * device that gathered thousands of them is exactly the device that
+   * the batching of the pushes is for.
+   */
+  private static readonly MAX_QUEUED_CHANGES = 50_000;
+
+  /**
+   * Whether the outbox has room for one more change.
+   *
+   * The changes that are waiting are counted — and the ones of other
+   * workspaces are not, because the outbox of a workspace holds only the
+   * changes of that workspace.
+   *
+   * The number is counted once and then kept — the counting reads the
+   * whole queue, and the queue is read for every change that is put
+   * into it. So a device that was offline long enough spent all of its
+   * time counting the queue instead of holding its changes.
+   */
+  private async hasRoom(): Promise<boolean> {
+    if (!hasIndexedDb()) {
+      // The queue of the memory is counted as it is filled — the copy
+      // of twelve thousand changes, sorted, for every change that is
+      // put into the queue, took the whole time of the device.
+      return this.memoryWaiting() < CraftOfflineOutbox.MAX_QUEUED_CHANGES;
+    }
+
+    if (this.waitingCount === null) {
+      this.waitingCount = (await this.listPending()).length;
+    }
+    return this.waitingCount < CraftOfflineOutbox.MAX_QUEUED_CHANGES;
+  }
+
+  /**
+   * The number of the changes that are waiting in the memory.
+   *
+   * It is counted as the queue is filled and emptied — so the number
+   * is always the number of the queue, and the queue is never read
+   * whole to learn how big it is.
+   */
+  private memoryWaiting(): number {
+    if (this.workspaceId === undefined) return this.memoryOutbox.size;
+
+    let waiting = 0;
+    for (const count of this.memoryWaitingByWorkspace.values()) {
+      waiting += count;
+    }
+    return waiting;
+  }
+
+  /**
+   * The number of the changes that are waiting, per workspace.
+   */
+  private memoryWaitingByWorkspace = new Map<string, number>();
+
+  /**
+   * Counts a change that was put into the queue of the memory, or that
+   * was taken out of it.
+   */
+  private countTheChangeInMemory(workspaceId: string, by: number): void {
+    const next = (this.memoryWaitingByWorkspace.get(workspaceId) ?? 0) + by;
+    if (next <= 0) {
+      this.memoryWaitingByWorkspace.delete(workspaceId);
+      return;
+    }
+    this.memoryWaitingByWorkspace.set(workspaceId, next);
+  }
+
+  /**
+   * The number of the changes that are waiting, when it is known.
+   *
+   * It is forgotten when the queue changes in a way that could change
+   * it — so the count is never a lie about the queue.
+   */
+  private waitingCount: number | null = null;
   /**
    * The changes that are waiting to be sent.
    *
@@ -157,13 +259,17 @@ export class CraftOfflineOutbox {
 
   async removePending(mutationId: string): Promise<void> {
     if (!hasIndexedDb()) {
+      const gone = this.memoryOutbox.get(mutationId);
       this.memoryOutbox.delete(mutationId);
+      if (gone) this.countTheChangeInMemory(gone.mutation.workspaceId, -1);
+      this.waitingCount = null;
       return;
     }
     const db = await openOutboxDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(OUTBOX_STORE, 'readwrite');
       tx.objectStore(OUTBOX_STORE).delete(mutationId);
+      this.waitingCount = null;
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('Failed to remove pending item'));
     });
@@ -269,10 +375,15 @@ export class CraftOfflineOutbox {
           await this.removePending(res.mutationId);
           ignored += 1;
         } else if (res.outcome === 'conflict_review') {
-          // The server wants the change looked at by a person. It is taken
-          // out of the queue and recorded as a conflict, so it is sent
-          // again only when the person has dealt with it.
-          await this.removePending(res.mutationId);
+          // The server wants the change looked at by a person. It is
+          // recorded as a conflict FIRST and taken out of the queue only
+          // after the conflict was written down.
+          //
+          // It used to be taken out of the queue first — so a store of
+          // conflicts that could not be written lost the change: it was
+          // in no queue and in no list of conflicts, and it was never
+          // sent again. So the change was lost with no error and nothing
+          // to show for it.
           conflicts += 1;
           const orig = byId.get(res.mutationId);
           if (orig) {
@@ -284,6 +395,7 @@ export class CraftOfflineOutbox {
               detectedAt: new Date().toISOString(),
             });
           }
+          await this.removePending(res.mutationId);
         } else {
           // The server refused to write the change. It stays in the queue,
           // so it is sent again and it is not lost — and it is recorded as

@@ -70,9 +70,18 @@ CRAFT_RUST_ENGINE_TOKEN=$SECRET_ENGINE
 CRAFT_INGEST_TOKEN=$SECRET_INGEST
 OIDC_SIGNING_KEY=$SECRET_OIDC
 WEBHOOK_SIGNING_SECRET=$SECRET_WEBHOOK
-OIDC_ISSUER=http://$ADDRESS:8080
+OIDC_ISSUER=http://$ADDRESS:3000/api/control-plane
 CRAFT_CORS_ORIGINS=http://$ADDRESS:3001,http://localhost:3001
 CRAFT_PUBLIC_API_URL=http://$ADDRESS:3000
+# The origin the interface is reached at — the address of the machine.
+#
+# It was not written here — so the interface fell back to the default,
+# which is `http://localhost:3001`. And the framework of the interface
+# blocks a request that comes from an origin it does not know — so the
+# javascript of the interface was refused with 403 to everybody who came
+# to the public address of the machine, and the person was shown a boot
+# screen for ever.
+CRAFT_PUBLIC_WEB_ORIGIN=http://$ADDRESS:3001
 GEMINI_API_KEY=
 
 # The user the services of the stack run as. It is not root.
@@ -107,11 +116,34 @@ for folder in data target apps/web/.next brain; do
 done
 
 # The address is refreshed, because the machine may have moved.
-if grep -q '^OIDC_ISSUER=' "$ENV_FILE"; then
-  sed -i "s|^OIDC_ISSUER=.*|OIDC_ISSUER=http://$ADDRESS:8080|" "$ENV_FILE"
-  sed -i "s|^CRAFT_CORS_ORIGINS=.*|CRAFT_CORS_ORIGINS=http://$ADDRESS:3001,http://localhost:3001|" "$ENV_FILE"
-  sed -i "s|^CRAFT_PUBLIC_API_URL=.*|CRAFT_PUBLIC_API_URL=http://$ADDRESS:3000|" "$ENV_FILE"
-fi
+#
+# A key that is not in the file yet is added — so a file that was written
+# by an older version of this script, which did not know the origin of
+# the interface, is brought up to date instead of being left as it was.
+set_env_value() {
+  local key="$1"
+  local value="$2"
+  if grep -q "^${key}=" "$ENV_FILE"; then
+    # The `|` is the separator — so an address that holds a `/` is not
+    # mistaken for the end of the pattern.
+    sed -i "s|^${key}=.*|${key}=${value}|" "$ENV_FILE"
+  else
+    printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
+  fi
+}
+
+# The issuer is the address the clients are told to reach the control
+# plane at — and it has to be an address they may REACH.
+#
+# It was the port of the control plane itself — and that port is not
+# published, so the issuer named an address that answered nothing, and
+# the token endpoint of the discovery document pointed into a wall. So
+# the issuer is the port of the data plane and the prefix the data
+# plane hands over to the control plane.
+set_env_value "OIDC_ISSUER" "http://$ADDRESS:3000/api/control-plane"
+set_env_value "CRAFT_CORS_ORIGINS" "http://$ADDRESS:3001,http://localhost:3001"
+set_env_value "CRAFT_PUBLIC_API_URL" "http://$ADDRESS:3000"
+set_env_value "CRAFT_PUBLIC_WEB_ORIGIN" "http://$ADDRESS:3001"
 
 echo "==> Building the workspace"
 docker compose -f deploy/docker-compose.public.yml --env-file "$ENV_FILE" build 2>&1 | tail -5 || true

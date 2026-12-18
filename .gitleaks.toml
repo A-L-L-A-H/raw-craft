@@ -12,6 +12,23 @@ paths = [
   "^scripts/validate-.*\\.test\\.ts$",
 ]
 
+# The tests of the Rust crates hold the values they take out of the texts
+# that hold them — and a value that has the shape of a key of a provider
+# of models is read as a credential that was committed.
+#
+# The value in a test is a value that was made up for the test — but the
+# history of the workspace cannot be cleaned without rewriting it. So the
+# values themselves are allowlisted, and not the files — a real credential
+# in a file of Rust is still a credential that was committed.
+#
+# The values are the ones that the tests of the redaction use: they are
+# made up, and they are the shape of a key only so that the scanner of
+# secrets reads them.
+[[allowlists]]
+regexes = [
+  '''sk_LIVE_PROBE_SECRET_(123|456)''',
+]
+
 # The contract checksum manifest stores SHA-256 digests of every canonical
 # contract file. Those digests are 64-hex strings and trip the generic
 # api-key rule, but they are content hashes, not credentials.

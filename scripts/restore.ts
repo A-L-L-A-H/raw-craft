@@ -24,7 +24,7 @@ interface RestoreOptions {
 
 function parseArgs(argv: string[]): RestoreOptions {
   let from = '';
-  const databasePath =
+  let databasePath =
     process.env.CRAFT_DB_PATH ?? path.resolve(process.cwd(), 'data', 'craft.sqlite');
   let keepTheOldOne = true;
 
@@ -34,6 +34,16 @@ function parseArgs(argv: string[]): RestoreOptions {
       from = argv[i + 1] ?? '';
       i += 1;
     } else if (arg === '--db') {
+      // The path of the workspace that is restored.
+      //
+      // It was parsed and thrown away — so the restore always went to
+      // the workspace of the working directory, whatever the caller
+      // asked for. So a restore of a copy of another workspace put it
+      // back into this one, and the workspace that was meant to be
+      // restored was left as it was.
+      const value = argv[i + 1];
+      if (!value) throw new Error('--db needs the path of the workspace that is restored.');
+      databasePath = value;
       i += 1;
     } else if (arg === '--keep') {
       keepTheOldOne = true;
@@ -95,6 +105,30 @@ export function restoreWorkspace(options: RestoreOptions): RestoreResult {
   // — so the workspace is never half a file.
   const staged = `${options.databasePath}.restoring`;
   fs.copyFileSync(options.from, staged);
+
+  // The journal of the old workspace is removed before the new one is
+  // put in place.
+  //
+  // It was left behind — and SQLite replays that journal onto the file
+  // that is there now. So the pages of the OLD workspace were written
+  // into the copy that was just put back, and the workspace was corrupt:
+  // the integrity check of it failed, and the Rust core server refused
+  // to open it.
+  //
+  // So the journal and the shared memory of the old workspace go before
+  // the copy is put in place — and they are the journal of a file that
+  // is about to be replaced, so nothing is lost that is not in the copy
+  // that is being put back.
+  for (const suffix of ['-wal', '-shm']) {
+    const journal = `${options.databasePath}${suffix}`;
+    try {
+      if (fs.existsSync(journal)) fs.rmSync(journal, { force: true });
+    } catch {
+      // A journal that cannot be removed is a journal that SQLite will
+      // not use for a file it did not write.
+    }
+  }
+
   fs.renameSync(staged, options.databasePath);
 
   return { restored: options.databasePath, keptTheOldOne, digest };

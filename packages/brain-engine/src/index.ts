@@ -68,6 +68,16 @@ export interface BrainGraphDocument {
   edges: Array<{ from: string; to: string; kind: 'depends_on' }>;
   cycles: string[][];
   readyQueue: string[];
+  /** The dependencies that point at a task the brain does not hold. */
+  danglingDependencies: BrainDanglingDependency[];
+}
+
+/** A dependency that points at a task the brain does not hold. */
+export interface BrainDanglingDependency {
+  /** The task that carries the dependency. */
+  from: string;
+  /** The task it depends on — which is not there. */
+  to: string;
 }
 
 const VALID_STATUSES = new Set<BrainTaskStatus>([
@@ -191,13 +201,203 @@ function momentOf(stamp: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function confinePath(baseDir: string, targetPath: string): string {
-  const normalizedBase = path.resolve(baseDir);
-  const resolved = path.resolve(targetPath);
-  if (resolved !== normalizedBase && !resolved.startsWith(normalizedBase + path.sep)) {
-    throw new Error(`Path escapes brain boundary: ${targetPath}`);
+/**
+ * The real path of a path, as the filesystem sees it.
+ *
+ * The lexical form of a path is not the path the filesystem walks: a
+ * symbolic link inside the brain can point at a file outside of it, and
+ * every read of that link follows it. So the boundary is checked against
+ * the path the filesystem resolves — the one the read really reaches.
+ *
+ * A path that is not there yet has no real path of its own, so the
+ * nearest ancestor that exists is resolved instead, and the rest of the
+ * path is appended to it. A file that is about to be written is checked
+ * against the folder it will land in.
+ *
+ * A symbolic link that points at nothing cannot be resolved, and it
+ * cannot be placed inside the boundary either — so it is refused rather
+ * than guessed at.
+ */
+function realPathOf(targetPath: string): string {
+  let current = path.resolve(targetPath);
+  const trailing: string[] = [];
+
+  for (;;) {
+    // The link itself is looked at, not what it points at — so a link that
+    // points at nothing is seen to be a link.
+    try {
+      fs.lstatSync(current);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') throw err;
+
+      // The path is not there — so the folder it will land in is what
+      // decides whether it is inside the boundary.
+      const parent = path.dirname(current);
+      if (parent === current) return path.resolve(targetPath);
+      trailing.push(path.basename(current));
+      current = parent;
+      continue;
+    }
+
+    try {
+      const real = fs.realpathSync(current);
+      return trailing.length > 0 ? path.join(real, ...trailing.reverse()) : real;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') throw err;
+      // The link points at nothing — so it is not a path that can be
+      // placed inside the boundary.
+      throw new Error('A symbolic link of the brain points at nothing.');
+    }
   }
+}
+
+/**
+ * Keeps a path inside the brain — and the boundary is the real one.
+ *
+ * The check was lexical: `path.resolve` removes the `..` of a path but it
+ * does not follow a symbolic link. So a task file inside the brain that
+ * was a link to a file outside of it passed the check, and the content
+ * that was outside of the brain was read into the compiled index — and
+ * from there into the title, the summary and the digest of the task.
+ *
+ * So the path is resolved twice — once lexically, and once as the
+ * filesystem resolves it — and BOTH have to be inside the brain. The
+ * lexical check refuses a path that leaves the brain by naming it; the
+ * real check refuses a path that leaves the brain by being a link.
+ *
+ * The boundary is always the brain itself and never a folder inside it:
+ * a folder of the brain that is a link to a place outside of it would
+ * make the folder the boundary, and every file under it would be inside
+ * that boundary — and outside the brain.
+ *
+ * The name that is reported is the one relative to the brain — so the
+ * refusal says which file of the brain it is about, and never says where
+ * the machine keeps its files.
+ */
+function confinePath(brainRoot: string, targetPath: string): string {
+  const normalizedBase = path.resolve(brainRoot);
+  const resolved = path.resolve(targetPath);
+  const label = path.relative(normalizedBase, resolved) || path.basename(resolved);
+
+  if (resolved !== normalizedBase && !resolved.startsWith(normalizedBase + path.sep)) {
+    throw new Error(`Path escapes brain boundary: ${label}`);
+  }
+
+  // The boundary itself is resolved as well — so a brain that is a link
+  // out of the repository is judged by where it really is.
+  const realBase = realPathOf(normalizedBase);
+  const realTarget = realPathOf(resolved);
+  if (realTarget !== realBase && !realTarget.startsWith(realBase + path.sep)) {
+    throw new Error(`Path escapes brain boundary through a symbolic link: ${label}`);
+  }
+
   return resolved;
+}
+
+/**
+ * The brain directory of a workspace.
+ *
+ * The brain is a folder of the workspace — so a brain that is a symbolic
+ * link is not the brain of this workspace at all: it is a link to
+ * another place, and the content of that place would be compiled into
+ * the index of this one. So a brain that is a link is refused, and the
+ * place it really points at is checked as well — so that the brain
+ * cannot be a link out of the workspace it belongs to.
+ *
+ * The name that is reported is not the path of the machine — so a
+ * refusal never carries the inside of the machine.
+ */
+function resolveBrainDir(brainDir: string): string {
+  const root = path.resolve(brainDir);
+
+  let stats: fs.Stats | undefined;
+  try {
+    stats = fs.lstatSync(root);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    // A brain that is not there yet is not a link — it is a folder that
+    // is about to be made.
+    if (code !== 'ENOENT' && code !== 'ENOTDIR') throw err;
+  }
+
+  if (stats?.isSymbolicLink()) {
+    throw new Error(
+      'The brain directory is a symbolic link, and not a folder of the workspace it belongs to.'
+    );
+  }
+
+  const realParent = realPathOf(path.dirname(root));
+  const realRoot = realPathOf(root);
+  if (realRoot !== realParent && !realRoot.startsWith(realParent + path.sep)) {
+    throw new Error(
+      'The brain directory is a symbolic link to a place outside of the workspace it belongs to.'
+    );
+  }
+
+  return root;
+}
+
+/**
+ * The digest of the index — and it covers the WHOLE record.
+ *
+ * It used to be made of the id and the digest of the content of every
+ * task. So the digest was a digest of the FILES of the brain, and not of
+ * the RECORD the index holds. So a record that was edited — a status
+ * that was stale, a dependency that was wrong, a title that was not the
+ * one of the file — carried the digest of the fresh index, and every
+ * gate that compared the digest said that everything was in place.
+ *
+ * So the digest is made of the record, field by field and in the order
+ * the fields are written. A field that changes changes the digest, and
+ * the digest can be recomputed from the record alone — so a record that
+ * was edited cannot carry the digest that says it was not.
+ *
+ * It is exported, so that the gate that checks it and the engine that
+ * writes it cannot drift apart: there is one recipe, and it is the one
+ * that is used.
+ */
+export function computeBrainIndexChecksum(payload: {
+  tasks: BrainTaskRecord[];
+  decisions: BrainDecisionRecord[];
+  contextPacks: Array<{ id: string; title: string; filePath: string; contentHash: string }>;
+}): string {
+  const hashPayload = JSON.stringify({
+    tasks: payload.tasks.map((t) => [
+      t.id,
+      t.title,
+      t.status,
+      t.priority,
+      t.epicId ?? null,
+      t.domain,
+      t.worldSlug,
+      t.owner,
+      t.dependsOn,
+      t.tags,
+      t.filesTouched,
+      t.hlc,
+      t.updatedAt,
+      t.filePath,
+      t.bodySummary,
+      t.contentHash,
+    ]),
+    decisions: payload.decisions.map((d) => [
+      d.id,
+      d.title,
+      d.status,
+      d.date,
+      d.filePath,
+      d.contentHash,
+    ]),
+    contextPacks: payload.contextPacks.map((p) => [
+      p.id,
+      p.title,
+      p.filePath,
+      p.contentHash,
+    ]),
+  });
+  return crypto.createHash('sha256').update(hashPayload).digest('hex');
 }
 
 export function detectDependencyCycles(
@@ -237,7 +437,7 @@ export function buildBrainIndex(brainDir: string): {
   index: BrainIndexDocument;
   graph: BrainGraphDocument;
 } {
-  const root = path.resolve(brainDir);
+  const root = resolveBrainDir(brainDir);
   const tasksDir = confinePath(root, path.join(root, 'tasks'));
   const decisionsDir = confinePath(root, path.join(root, 'decisions'));
   const packsDir = confinePath(root, path.join(root, 'context-packs'));
@@ -245,7 +445,7 @@ export function buildBrainIndex(brainDir: string): {
   const tasks: BrainTaskRecord[] = [];
   if (fs.existsSync(tasksDir)) {
     for (const file of fs.readdirSync(tasksDir).filter((f) => f.endsWith('.md')).sort()) {
-      const full = confinePath(tasksDir, path.join(tasksDir, file));
+      const full = confinePath(root, path.join(tasksDir, file));
       const raw = fs.readFileSync(full, 'utf8');
       const { meta, body } = parseFrontmatter(raw);
       const statusRaw = asString(meta.status, 'backlog') as BrainTaskStatus;
@@ -275,7 +475,7 @@ export function buildBrainIndex(brainDir: string): {
   const decisions: BrainDecisionRecord[] = [];
   if (fs.existsSync(decisionsDir)) {
     for (const file of fs.readdirSync(decisionsDir).filter((f) => f.endsWith('.md')).sort()) {
-      const full = confinePath(decisionsDir, path.join(decisionsDir, file));
+      const full = confinePath(root, path.join(decisionsDir, file));
       const raw = fs.readFileSync(full, 'utf8');
       const { meta } = parseFrontmatter(raw);
       decisions.push({
@@ -292,7 +492,7 @@ export function buildBrainIndex(brainDir: string): {
   const contextPacks: Array<{ id: string; title: string; filePath: string; contentHash: string }> = [];
   if (fs.existsSync(packsDir)) {
     for (const file of fs.readdirSync(packsDir).filter((f) => f.endsWith('.md')).sort()) {
-      const full = confinePath(packsDir, path.join(packsDir, file));
+      const full = confinePath(root, path.join(packsDir, file));
       const raw = fs.readFileSync(full, 'utf8');
       const { meta } = parseFrontmatter(raw);
       contextPacks.push({
@@ -311,17 +511,30 @@ export function buildBrainIndex(brainDir: string): {
     byDomain[t.domain] = (byDomain[t.domain] ?? 0) + 1;
   }
 
-  const hashPayload = JSON.stringify({
-    tasks: tasks.map((t) => [t.id, t.contentHash]),
-    decisions: decisions.map((d) => [d.id, d.contentHash]),
-    contextPacks: contextPacks.map((p) => [p.id, p.contentHash]),
-  });
-  const checksum = crypto.createHash('sha256').update(hashPayload).digest('hex');
+  const checksum = computeBrainIndexChecksum({ tasks, decisions, contextPacks });
 
   const doneSet = new Set(tasks.filter((t) => t.status === 'done').map((t) => t.id));
+  const knownTaskIds = new Set(tasks.map((t) => t.id));
   const edges: BrainGraphDocument['edges'] = [];
+  const danglingDependencies: BrainDanglingDependency[] = [];
   for (const t of tasks) {
     for (const dep of t.dependsOn) {
+      // A dependency that points at a task the brain does not hold is a
+      // DANGLING dependency.
+      //
+      // It used to be kept as an edge of the graph, and the task that
+      // carried it was never ready — because the task it waits for is
+      // never done, since it does not exist. So one wrong name in a
+      // front of a task silently removed a task from the queue, and
+      // nothing said so.
+      //
+      // So it is reported — as an edge that is still there (the graph is
+      // the truth of what the tasks declare), and as a dangling
+      // dependency that names the task that waits for a task that is not
+      // there.
+      if (!knownTaskIds.has(dep)) {
+        danglingDependencies.push({ from: t.id, to: dep });
+      }
       edges.push({ from: t.id, to: dep, kind: 'depends_on' });
     }
   }
@@ -370,6 +583,7 @@ export function buildBrainIndex(brainDir: string): {
     edges,
     cycles,
     readyQueue,
+    danglingDependencies,
   };
 
   return { index, graph };
@@ -379,7 +593,7 @@ export function writeBrainCompiledFiles(brainDir: string): {
   index: BrainIndexDocument;
   graph: BrainGraphDocument;
 } {
-  const root = path.resolve(brainDir);
+  const root = resolveBrainDir(brainDir);
   const { index, graph } = buildBrainIndex(root);
   fs.writeFileSync(
     confinePath(root, path.join(root, 'index.json')),
@@ -427,7 +641,7 @@ export function upsertBrainTaskMarkdown(
   brainDir: string,
   input: BrainTaskUpsertInput
 ): { task: BrainTaskRecord; index: BrainIndexDocument; graph: BrainGraphDocument } {
-  const root = path.resolve(brainDir);
+  const root = resolveBrainDir(brainDir);
   const tasksDir = confinePath(root, path.join(root, 'tasks'));
   fs.mkdirSync(tasksDir, { recursive: true });
 
@@ -465,7 +679,7 @@ export function upsertBrainTaskMarkdown(
     );
   }
 
-  const targetFile = confinePath(tasksDir, path.join(tasksDir, `${id}.md`));
+  const targetFile = confinePath(root, path.join(tasksDir, `${id}.md`));
   const existingBody =
     !input.bodyMarkdown && fs.existsSync(targetFile)
       ? parseFrontmatter(fs.readFileSync(targetFile, 'utf8')).body
@@ -503,10 +717,10 @@ export function deleteBrainTaskMarkdown(
   brainDir: string,
   rawId: string
 ): { deletedId: string; index: BrainIndexDocument; graph: BrainGraphDocument } {
-  const root = path.resolve(brainDir);
+  const root = resolveBrainDir(brainDir);
   const tasksDir = confinePath(root, path.join(root, 'tasks'));
   const id = sanitizeTaskId(rawId);
-  const targetFile = confinePath(tasksDir, path.join(tasksDir, `${id}.md`));
+  const targetFile = confinePath(root, path.join(tasksDir, `${id}.md`));
   if (!fs.existsSync(targetFile)) {
     throw new Error(`Brain task '${id}' not found.`);
   }

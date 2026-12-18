@@ -108,16 +108,38 @@ test('The bundle of the shared Go package is whole', { timeout: 300_000 }, () =>
 test('The pipeline fills the bundle of the shared Go package', () => {
   const source = fs.readFileSync(SYNC, 'utf8');
 
+  // The bundle of the shared Go package is named among the bundles
+  // that the tool fills.
+  //
+  // The gate used to look for the NAME of a variable — and the variable
+  // was renamed when the tool learned to fill several bundles at once.
+  // So the gate stopped saying anything about the tool, and it said
+  // nothing about the bundle either. The rule is the behaviour: the
+  // bundle of the shared Go package is one of the bundles that are
+  // filled.
   assert.match(
     source,
-    /SHARED_GO_CONTRACT_BUNDLE_DIR/,
+    /packages\/go-contracts\/bundle/,
     'the pipeline knows the bundle of the shared Go package'
   );
-  assert.match(
-    source,
-    /SHARED_GO_CONTRACT_BUNDLE_DIR, file\)/,
-    'and writes the contracts into it'
-  );
+
+  // And the bundle really is filled — the contracts of the workspace
+  // are in it, and they are the canonical ones.
+  const bundle = path.join(GO_PACKAGE, 'bundle');
+  const contracts = path.join(ROOT, 'contracts');
+  const names = fs.readdirSync(bundle).filter((file) => file.endsWith('.json'));
+
+  assert.ok(names.length > 0, 'the bundle holds the contracts');
+
+  for (const name of names) {
+    const inBundle = fs.readFileSync(path.join(bundle, name), 'utf8');
+    const inContracts = fs.readFileSync(path.join(contracts, name), 'utf8');
+    assert.equal(
+      inBundle,
+      inContracts,
+      `${name} is the canonical one — the Go plane that embeds it must answer from the contract the other planes have`
+    );
+  }
 });
 
 /**

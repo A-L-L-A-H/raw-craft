@@ -89,5 +89,6 @@
   "cycles": [],
   "readyQueue": [
     "TASK-005"
-  ]
+  ],
+  "danglingDependencies": []
 }

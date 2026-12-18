@@ -14,9 +14,24 @@ CRAFT is a 3-Continent, 27-World interactive creative operating universe anchore
 
 - **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Router (`/` Universe, `/universe/$continentId`, `/world/$slug`), TanStack Query, Lucide Icons, and a 7-layer modular SVG scene engine.
 - **Brand & Vector Asset Pipeline (`scripts/build-craft-assets.ts`)**: 27 standalone `640×640` World vector masters + `1600×1600` transparent PNG exports, 81 destination icons, 5 original CRAFT character vectors, environmental props, textures, and 7 preview sheets indexed in `src/assets/manifest.json` & `public/assets/manifest.json`.
-- **Active Runtime API (Port 3000)**: Modular Express + native SQLite (`node:sqlite` + SQL migrations `001_init.sql` & `002_universe_nexus.sql`) exposing `/api/health`, `/api/meta`, `/api/workspaces`, `/api/workspaces/:id/settings`, `/api/work-items`, `/api/notifications`, and `/api/nexus/events`.
-- **Rust / Loco.rs Backend Module (`apps/server`)**: Modular monolith scaffold built for Loco.rs + SeaORM with SQLite dev config and PostgreSQL production readiness, sharing the identical `/api/health` and `/api/meta` contract.
+- **Active Runtime API (Port 3000)**: pure Fastify 5 + native SQLite (`node:sqlite`) with **numbered schema migrations** (`apps/api/src/dbMigrations.ts`, versions 1–6, recorded in `craft_schema_migrations` and `PRAGMA user_version`) — exposing `/api/health`, `/api/health/deep`, `/api/metrics`, `/api/meta`, `/api/auth/status`, `/api/workspaces`, `/api/workspaces/:id/settings`, `/api/work-items`, `/api/notifications`, `/api/nexus/events`, the `/api/orm/*` router, and the `/api/control-plane/*` bridge.
+- **Rust / Loco.rs Backend Module (`apps/server`)**: modular monolith built for Loco.rs + SeaORM with SQLite dev config and PostgreSQL production readiness, sharing the identical `/api/health` and `/api/meta` contract.
 - **Desktop Compatibility**: Pure client SPA + REST API architecture ready for Tauri 2 packaging.
+
+### The workspace and its identity
+
+The auth of the workspace is **always mounted** — it is not an add-on that
+may be left out. The identity mode says whether a **password has been set**,
+not whether the auth is mounted: an unclaimed workspace is the workspace of
+one operator on one machine and answers everyone; a claimed one asks for a
+password, and the routes that hold the workspace's state refuse a caller
+who names nobody. See [`AGENTS.md`](AGENTS.md#the-rules-of-the-repository)
+for the rules of the repository and the gate that enforces each one.
+
+### Operating the workspace
+
+Health of every plane, backup and restore, what to do when a plane is down,
+and how to add a migration: [`docs/operations/workspace-runbook.md`](docs/operations/workspace-runbook.md).
 
 ## Running Locally & Release Verification
 

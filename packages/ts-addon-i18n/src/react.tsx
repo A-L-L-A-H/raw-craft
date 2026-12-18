@@ -20,6 +20,29 @@ export interface I18nContextValue {
 
 const STORAGE_KEY = 'craft.locale';
 
+/**
+ * The locale the browser remembers, if it lets us ask.
+ *
+ * The storage is not always there: a private window of Safari and a
+ * browser with a policy that blocks it both throw a `SecurityError` when
+ * it is asked. The read used to be made without a guard — so the
+ * provider threw during the render, and the whole interface died with a
+ * white screen instead of showing English.
+ *
+ * The pattern is the one of the theme package, so a blocked storage
+ * costs the interface the remembered locale and nothing else.
+ */
+function readStoredLocale(): CraftLocale {
+  if (typeof window === 'undefined') return 'en';
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw === 'en' || raw === 'id') return raw;
+  } catch {
+    // The storage is blocked — the locale of the workspace is English.
+  }
+  return 'en';
+}
+
 function interpolate(template: string, params?: Record<string, string | number>): string {
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (_m, k: string) =>
@@ -67,11 +90,7 @@ export function I18nProvider({
 }) {
   const [locale, setLocaleState] = useState<CraftLocale>(() => {
     if (initialLocale === 'en' || initialLocale === 'id') return initialLocale;
-    if (typeof window !== 'undefined') {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === 'en' || saved === 'id') return saved;
-    }
-    return 'en';
+    return readStoredLocale();
   });
 
   useEffect(() => {
@@ -89,8 +108,13 @@ export function I18nProvider({
   const setLocale = useCallback(
     (next: CraftLocale) => {
       setLocaleState(next);
-      if (typeof window !== 'undefined') {
+      // The write is guarded too — a storage that is full, or that is
+      // blocked, must not take the interface down with it.
+      try {
         window.localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // The storage refused the write — the locale of the workspace is
+        // still the one that was asked for.
       }
       onLocaleChange?.(next);
     },

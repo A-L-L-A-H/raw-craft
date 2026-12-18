@@ -46,14 +46,6 @@
       "sensitivity": "public",
       "inEnvExample": true,
       "required": false,
-      "default": "0",
-      "description": "Set to 'enforce' to check every response against the Zod schema of the contract, and to report a drift instead of sending the answer as it is."
-    },
-    {
-      "key": "CRAFT_CONTRACT_DRIFT_MODE",
-      "sensitivity": "public",
-      "inEnvExample": true,
-      "required": false,
       "default": "report",
       "description": "How a response contract drift is handled: 'off' disables the check, 'report' logs it, 'enforce' fails the response."
     },

@@ -20,6 +20,18 @@ use tokio::sync::mpsc;
 /// waiting.
 const GATEWAY_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// Puts the token of the caller on the request, when there is one.
+///
+/// The request goes without it when the caller has not signed in — and
+/// the gateway answers that it does not know the caller. That is the
+/// honest answer: a request without a token is a request of nobody.
+fn authorized(request: reqwest::RequestBuilder, token: Option<&str>) -> reqwest::RequestBuilder {
+    match token {
+        Some(value) if !value.trim().is_empty() => request.bearer_auth(value),
+        _ => request,
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TuiTab {
     BrainAndPipeline,
@@ -330,9 +342,10 @@ impl AgentTuiState {
     /// interface once more.
     pub(crate) fn request_agent_status(&self, tx: &mpsc::Sender<AgentStatusUpdate>) {
         let base = self.edge_url.trim_end_matches('/').to_string();
+        let token = self.auth.token().map(ToString::to_string);
         let tx = tx.clone();
         tokio::spawn(async move {
-            let update = fetch_agent_status(&base).await;
+            let update = fetch_agent_status(&base, token.as_deref()).await;
             let _ = tx.send(update).await;
         });
     }
@@ -383,8 +396,9 @@ impl AgentTuiState {
     /// It is used where the state is asked for once, and not from the
     /// loop of the drawing.
     pub(crate) async fn refresh_agent_status(&mut self) {
-        let base = self.edge_url.trim_end_matches('/');
-        let update = fetch_agent_status(base).await;
+        let base = self.edge_url.trim_end_matches('/').to_string();
+        let token = self.auth.token().map(ToString::to_string);
+        let update = fetch_agent_status(&base, token.as_deref()).await;
         self.apply_agent_status(update);
     }
 }
@@ -404,14 +418,19 @@ pub(crate) struct AgentStatusUpdate {
 }
 
 /// Asks the gateway for the state of the agent.
-async fn fetch_agent_status(base: &str) -> AgentStatusUpdate {
+///
+/// The token of the caller goes with the request — the gateway refuses
+/// the state of the agent of a caller it does not know. So the panel of
+/// the live state showed "refused (401)" to a person who had signed in
+/// successfully, and the cartridges could not be exported.
+async fn fetch_agent_status(base: &str, token: Option<&str>) -> AgentStatusUpdate {
     let mut update = AgentStatusUpdate::default();
     let client = reqwest::Client::builder()
         .timeout(GATEWAY_TIMEOUT)
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
     let status_url = format!("{base}/agent/status");
-    match client.get(status_url).send().await {
+    match authorized(client.get(status_url), token).send().await {
         Ok(res) if !res.status().is_success() => {
             // The answer was refused, and it is said so.
             //
@@ -467,7 +486,7 @@ async fn fetch_agent_status(base: &str) -> AgentStatusUpdate {
 
     // Sync offline starter cartridge marketplace catalog
     let catalog_url = format!("{base}/cartridges/catalog");
-    if let Ok(res) = client.get(catalog_url).send().await {
+    if let Ok(res) = authorized(client.get(catalog_url), token).send().await {
         if let Ok(body) = res.json::<Value>().await {
             update.cartridge_catalog = body.get("catalog").and_then(Value::as_array).cloned();
         }
@@ -1097,7 +1116,11 @@ impl AgentTuiState {
             .build()
             .unwrap_or_else(|_| reqwest::Client::new());
         let url = format!("{}/cartridges/export", self.edge_url.trim_end_matches('/'));
-        match client.get(url).send().await {
+        // The token of the caller goes with the request — the gateway
+        // refuses the export of the cartridges of a caller it does not
+        // know. So the export was refused to a person who had signed in.
+        let token = self.auth.token().map(ToString::to_string);
+        match authorized(client.get(url), token.as_deref()).send().await {
             Ok(res) if res.status().is_success() => {
                 if let Ok(body) = res.json::<Value>().await {
                     let pack_id = body.get("packId").and_then(Value::as_str).unwrap_or("pack");
