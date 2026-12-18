@@ -30,7 +30,7 @@ const DEFAULT_WORKSPACE = 'ws-studio-zero';
  * with a piece missing in the middle of it.
  */
 function wrongPartOf(mutation: SyncMutation | undefined): string | null {
-  if (!mutation || typeof mutation !== 'object') return 'The change';
+  if (!mutation || typeof mutation !== 'object') return 'The change itself';
 
   if (typeof mutation.mutationId !== 'string' || mutation.mutationId.trim().length === 0) {
     return 'The identifier';
@@ -115,7 +115,7 @@ export function registerSyncComputeRoutes(
       const wrong = wrongPartOf(mutation);
       if (wrong) {
         return reply.code(400).send({
-          error: `${wrong} of the mutation is not a mutation — so the batch is refused. The change was not written.`,
+          error: `${wrong} of the mutation is not valid — so the batch is refused, and the change was not written.`,
           code: 'SYNC_MUTATION_INVALID',
         });
       }
