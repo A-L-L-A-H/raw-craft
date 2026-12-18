@@ -201,7 +201,7 @@ export function EcosystemGraphScene({
   return (
     <main
       data-testid="ecosystem-graph-scene"
-      className="min-h-[calc(100dvh-50px)] bg-[var(--craft-canvas)] text-[var(--craft-text)] flex flex-col"
+      className="h-[calc(100dvh-50px)] min-h-0 bg-[var(--craft-canvas)] text-[var(--craft-text)] flex flex-col overflow-hidden"
     >
       {/* TOP EDITORIAL BLUEPRINT CONTROL STRIP */}
       <header className="px-4 sm:px-6 py-2.5 bg-[var(--craft-surface)] border-b border-[var(--craft-border)] flex flex-wrap items-center justify-between gap-3">
@@ -351,7 +351,7 @@ export function EcosystemGraphScene({
         {/* INTERACTIVE SVG CONSTELLATION VIEWPORT */}
         <section
           aria-label="Interactive 99-World Constellation Canvas"
-          className="relative flex-1 min-h-[520px] lg:min-h-0 overflow-hidden craft-blueprint-grid select-none"
+          className="relative flex-1 min-h-0 overflow-hidden craft-blueprint-grid select-none"
           style={{ backgroundColor: bgCanvas }}
           onPointerDown={(e) => {
             if ((e.target as HTMLElement).closest('button, g[data-node="true"]')) return;

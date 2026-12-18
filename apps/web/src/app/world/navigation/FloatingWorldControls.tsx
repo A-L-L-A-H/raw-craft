@@ -35,6 +35,8 @@ import { CraftCrownMark, CraftIconButton } from '@craft/ui';
 interface FloatingWorldControlsProps {
   pathname: string;
   currentWorld: { number: string; name: string } | null;
+  /** The name of the workspace — it is written on the crest. */
+  workspaceName?: string;
   workspaces: WorkspaceRecord[];
   activeWorkspaceId: string;
   currentUser: AuthUserRecord | null;
@@ -65,6 +67,7 @@ interface FloatingWorldControlsProps {
 export function FloatingWorldControls({
   pathname,
   currentWorld,
+  workspaceName,
   workspaces,
   activeWorkspaceId,
   currentUser,
@@ -250,6 +253,54 @@ export function FloatingWorldControls({
             )}
           </div>
         )}
+
+        {/* TOP-CENTER CREST — it sits BETWEEN the two clusters of the
+            header, so the layout of the header decides where it goes.
+
+            It was drawn in the middle of the canvas of the panorama, at a
+            fixed coordinate — and the clusters of the header are HTML
+            that floats over the canvas, and they grew towards the middle
+            as the search box appeared. So the cluster of the right
+            covered the right half of the wordmark, and the name of the
+            workspace was under it.
+
+            So the crest is here now — and the flex of the header keeps
+            it in the space that is left. */}
+        <div
+          className={`pointer-events-none hidden lg:flex min-w-0 flex-1 justify-center ${
+            isSpatialScene ? '' : 'text-ink'
+          }`}
+        >
+          <div
+            className="min-w-0 max-w-full px-3 py-1 text-center"
+            style={{
+              background: isSpatialScene ? 'var(--craft-ink)' : 'transparent',
+              border: isSpatialScene ? '2px solid var(--craft-paper)' : 'none',
+              clipPath: isSpatialScene
+                ? 'polygon(2% 0, 98% 4%, 95% 96%, 4% 100%)'
+                : undefined,
+            }}
+          >
+            <div
+              className="font-display font-extrabold tracking-[0.28em] leading-none"
+              style={{ color: isSpatialScene ? 'var(--craft-paper)' : 'inherit', fontSize: '1.35rem' }}
+            >
+              CRAFT
+            </div>
+            {/* The line under the wordmark is short when there is not
+                enough room for it — so it is never cut in the middle
+                of a word. */}
+            <div
+              className="font-mono font-extrabold tracking-[0.12em] truncate"
+              style={{ color: 'var(--craft-signal)', fontSize: '0.58rem' }}
+            >
+              <span className="hidden xl:inline">
+                MAKE WORK MOVE · 99 BELLUM · {(workspaceName ?? 'Studio Zero').toUpperCase()}
+              </span>
+              <span className="xl:hidden">99 BELLUM</span>
+            </div>
+          </div>
+        </div>
 
         {/* TOP-RIGHT FLOATING UTILITY CLUSTER: Search | Workspace | Create | Focus/Theme/SFX/Inbox | Operator */}
         <div

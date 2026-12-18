@@ -752,6 +752,7 @@ function CraftShellLayout() {
       <FloatingWorldControls
         pathname={pathname}
         currentWorld={currentBellumWorld ?? currentWorld}
+        workspaceName={activeWorkspace.name}
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspace.id}
         currentUser={currentUser}
@@ -1057,7 +1058,6 @@ function UniverseHomePage() {
   return (
     <UniverseScene
       workspaceId={activeWorkspaceId}
-      workspaceName={activeWorkspaceName}
       enabledWorlds={enabledWorlds}
       industryPackSlug={industryPackSlug}
       focusMode={focusMode}
