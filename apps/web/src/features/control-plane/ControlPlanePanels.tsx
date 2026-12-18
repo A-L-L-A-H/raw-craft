@@ -334,6 +334,22 @@ export function WebhookHubPanel({
   const endpoints = endpointsQuery.data?.endpoints ?? [];
   const deliveries = deliveriesQuery.data?.deliveries ?? [];
 
+  // The list of the subscribers and the list of the deliveries are
+  // UNKNOWN when they could not be read — and not empty.
+  //
+  // The error of the query was never looked at — so a refusal of the
+  // control plane was shown as "no subscribers registered yet" and "no
+  // deliveries recorded yet". So the panel said a thing about the
+  // workspace that it did not know: it said "none" where it should have
+  // said "unknown".
+  const webhookReadError = endpointsQuery.error ?? deliveriesQuery.error ?? null;
+  const webhookUnreadable = webhookReadError !== null;
+  const webhookErrorMessage = webhookUnreadable
+    ? webhookReadError instanceof Error
+      ? webhookReadError.message
+      : 'The control plane refused to answer.'
+    : null;
+
   return (
     <section
       data-testid="control-plane-webhook-panel"
@@ -435,9 +451,13 @@ export function WebhookHubPanel({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-5 border border-[var(--craft-border)]">
           <div className="px-3.5 py-2.5 bg-[var(--craft-surface-alt)] border-b border-[var(--craft-border)] font-mono text-[10.5px] font-bold uppercase tracking-wider text-[var(--craft-muted)]">
-            Registered Subscribers ({endpoints.length})
+            Registered Subscribers ({webhookUnreadable ? '?' : endpoints.length})
           </div>
-          {endpoints.length === 0 ? (
+          {webhookUnreadable ? (
+            <div className="p-4 font-mono text-xs text-signal">
+              The list could not be read — so it is unknown, and not empty. {webhookErrorMessage}
+            </div>
+          ) : endpoints.length === 0 ? (
             <div className="p-4 font-mono text-xs text-[var(--craft-muted)]">
               No HTTPS endpoints registered yet. Register one above to test HMAC-SHA256 signing.
             </div>
@@ -457,7 +477,7 @@ export function WebhookHubPanel({
 
         <div className="lg:col-span-7 border border-[var(--craft-border)] overflow-x-auto">
           <div className="px-3.5 py-2.5 bg-[var(--craft-surface-alt)] border-b border-[var(--craft-border)] font-mono text-[10.5px] font-bold uppercase tracking-wider text-[var(--craft-muted)]">
-            Signed Delivery Ledger ({deliveries.length})
+            Signed Delivery Ledger ({webhookUnreadable ? '?' : deliveries.length})
           </div>
           <table className="w-full text-left border-collapse font-mono text-xs">
             <thead>
@@ -469,7 +489,13 @@ export function WebhookHubPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--craft-hairline)]">
-              {deliveries.length === 0 ? (
+              {webhookUnreadable ? (
+                <tr>
+                  <td colSpan={4} className="px-3 py-5 text-center text-signal">
+                    The ledger could not be read — so it is unknown, and not empty.
+                  </td>
+                </tr>
+              ) : deliveries.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-3 py-5 text-center text-[var(--craft-muted)]">
                     No webhook deliveries recorded yet.

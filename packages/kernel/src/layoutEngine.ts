@@ -9,16 +9,26 @@ import {
 } from './universeRegistry.ts';
 import type { WorkItemRecord } from './types.ts';
 
-export type SpineSection = 'universe' | 'broadsheet' | 'settings' | 'profile' | 'auth';
+export type SpineSection = 'universe' | 'graph' | 'broadsheet' | 'settings' | 'profile' | 'auth';
 
 /**
  * Resolves which Zine Spine navigation tab is active for any CRAFT route.
+ *
+ * The graph is a section of its own — and it was not named here. So
+ * every path that was not the dashboard, the settings, the profile or
+ * the sign-in fell to the universe — and the button of the universe was
+ * marked as the one that was active while the graph was open.
+ *
+ * So the person was told they were in the universe while they were
+ * looking at the graph — and the graph was the one of the two that was
+ * NOT marked.
  */
 export function resolveSpineSection(pathname: string): SpineSection {
   if (pathname === '/dashboard') return 'broadsheet';
   if (pathname === '/settings') return 'settings';
   if (pathname === '/profile') return 'profile';
   if (pathname === '/auth') return 'auth';
+  if (pathname === '/graph' || pathname.startsWith('/graph/')) return 'graph';
   return 'universe';
 }
 
