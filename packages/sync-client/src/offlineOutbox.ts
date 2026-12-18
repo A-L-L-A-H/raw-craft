@@ -109,6 +109,18 @@ export class CraftOfflineOutbox {
       attempts: 0,
     };
 
+    // The outbox is bounded — so a device that was offline long enough
+    // does not fill the storage of the browser for ever.
+    //
+    // The check is BEFORE the branch of the storage — the browser
+    // without the storage of the database keeps the changes in the
+    // memory of the page, and that memory is bounded by nothing at all.
+    if (!(await this.hasRoom())) {
+      throw new Error(
+        `The outbox holds ${CraftOfflineOutbox.MAX_QUEUED_CHANGES} changes, and it cannot hold more. The change "${mutation.mutationId}" was not queued.`
+      );
+    }
+
     if (!hasIndexedDb()) {
       this.memoryOutbox.set(mutation.mutationId, item);
       return item;
@@ -124,6 +136,31 @@ export class CraftOfflineOutbox {
     return item;
   }
 
+  /**
+   * The most changes the outbox holds.
+   *
+   * The outbox is where the changes wait for the server — so it cannot
+   * grow for ever: a device that was offline for a week would hold every
+   * change of the week in the storage of the browser, and the browser
+   * would refuse to give it any more.
+   *
+   * A change that does not fit is refused — and it is refused out loud,
+   * so the person is told that the queue is full rather than finding out
+   * later that a change was lost.
+   */
+  private static readonly MAX_QUEUED_CHANGES = 10_000;
+
+  /**
+   * Whether the outbox has room for one more change.
+   *
+   * The changes that are waiting are counted — and the ones of other
+   * workspaces are not, because the outbox of a workspace holds only the
+   * changes of that workspace.
+   */
+  private async hasRoom(): Promise<boolean> {
+    const waiting = await this.listPending();
+    return waiting.length < CraftOfflineOutbox.MAX_QUEUED_CHANGES;
+  }
   /**
    * The changes that are waiting to be sent.
    *
@@ -269,10 +306,15 @@ export class CraftOfflineOutbox {
           await this.removePending(res.mutationId);
           ignored += 1;
         } else if (res.outcome === 'conflict_review') {
-          // The server wants the change looked at by a person. It is taken
-          // out of the queue and recorded as a conflict, so it is sent
-          // again only when the person has dealt with it.
-          await this.removePending(res.mutationId);
+          // The server wants the change looked at by a person. It is
+          // recorded as a conflict FIRST and taken out of the queue only
+          // after the conflict was written down.
+          //
+          // It used to be taken out of the queue first — so a store of
+          // conflicts that could not be written lost the change: it was
+          // in no queue and in no list of conflicts, and it was never
+          // sent again. So the change was lost with no error and nothing
+          // to show for it.
           conflicts += 1;
           const orig = byId.get(res.mutationId);
           if (orig) {
@@ -284,6 +326,7 @@ export class CraftOfflineOutbox {
               detectedAt: new Date().toISOString(),
             });
           }
+          await this.removePending(res.mutationId);
         } else {
           // The server refused to write the change. It stays in the queue,
           // so it is sent again and it is not lost — and it is recorded as

@@ -805,6 +805,28 @@ fn prune_synced_in(tx: &Transaction<'_>) -> Result<usize, rusqlite::Error> {
 
     let mut pruned = 0usize;
     for (workspace, mutation_id, hlc, sent_cursor) in rows {
+        // The change was delivered, and the server named no cursor.
+        //
+        // The watermark of the workspace is what says whether the change
+        // was delivered — and the watermark is written only when the
+        // server sends a cursor. So a change that was marked without a
+        // cursor waited for a watermark that never came, and it stayed
+        // in the queue for ever. And the queue counts every row — so the
+        // queue filled with changes that had already been sent, and it
+        // refused new changes for ever, while nothing was waiting.
+        //
+        // So a change that was marked without a cursor is pruned as it
+        // is: it was delivered, and there is nothing to wait for.
+        if sent_cursor.trim().is_empty() {
+            tx.execute(
+                "DELETE FROM sync_outbox
+                 WHERE workspace_id = ?1 AND mutation_id = ?2 AND synced = 1",
+                params![workspace, mutation_id],
+            )?;
+            pruned += 1;
+            continue;
+        }
+
         // The watermark of the workspace of the change is the one that
         // says whether the change was delivered — and the watermark of
         // every workspace is the one that says it when the workspace has
@@ -1475,6 +1497,53 @@ mod tests {
     /// A change that was sent and whose row was pruned is not sent again.
     ///
     /// The rows of the sent changes are let go — so the queue alone does
+    /// A change that was sent without a cursor is let go.
+    ///
+    /// The watermark of the workspace is what says whether the change
+    /// was delivered — and the watermark is written only when the
+    /// server sends a cursor. So a change that was marked without a
+    /// cursor waited for a watermark that never came, and it stayed in
+    /// the queue for ever. And the queue counts every row — so the
+    /// queue filled with changes that had already been sent, and it
+    /// refused new changes for ever, while nothing was waiting.
+    #[test]
+    fn a_change_that_was_sent_without_a_cursor_is_let_go() {
+        let (db, path) = open_the_queue("pruned-no-cursor");
+
+        let item = change(
+            "mut-1",
+            "ws-a",
+            "record-1",
+            "{\"a\":1}",
+            "1740000000001#0001@desktop",
+        );
+        db.enqueue_mutation(&item).expect("the change is queued");
+
+        // The server named no cursor.
+        db.mark_synced(&["mut-1".to_string()], "", WorkspaceScope::One("ws-a"))
+            .expect("the change is marked");
+
+        assert_eq!(
+            db.pending_count().expect("the queue is read"),
+            0,
+            "nothing is waiting — the change was delivered"
+        );
+
+        assert_eq!(
+            db.prune_synced().expect("the queue is pruned"),
+            1,
+            "the change that was sent without a cursor is let go — there is nothing to wait for"
+        );
+
+        let total: i64 = db
+            .conn
+            .query_row("SELECT COUNT(*) FROM sync_outbox", [], |row| row.get(0))
+            .expect("the queue is read");
+        assert_eq!(total, 0, "and the row is gone");
+
+        let _ = std::fs::remove_file(&path);
+    }
+
     /// not remember them, and the memory of what was sent does.
     #[test]
     fn a_change_that_was_sent_is_not_sent_again_after_it_was_pruned() {

@@ -184,7 +184,14 @@ fn summarize_sse_payload(event_name: &str, raw_json: &str) -> String {
             return format!("{event_name}: {status}");
         }
     }
-    let clipped: String = raw_json.chars().take(72).collect();
+    // The summary of a frame that says nothing else is the frame itself.
+    //
+    // It was put on the screen as it was — and the frame carries the
+    // values of the records of the workspace, so a secret in a record
+    // was shown on the screen of the terminal, and written into the
+    // scrollback of it. So the summary goes through the same taking out
+    // of secrets that every other path of the interface uses.
+    let clipped: String = redact_secrets(raw_json).chars().take(72).collect();
     format!("{event_name}: {clipped}")
 }
 
@@ -213,6 +220,42 @@ mod tests {
         assert!(
             message.contains("the gateway could not be reached"),
             "the message of the failure says what happened"
+        );
+    }
+
+    /// A secret in a frame of the stream does not reach the screen.
+    ///
+    /// The summary of a frame that says nothing else is the frame
+    /// itself — and the frame carries the values of the records of the
+    /// workspace. So a secret that was in a record was put on the screen
+    /// of the terminal, and written into the scrollback of it.
+    #[test]
+    fn a_secret_in_a_frame_does_not_reach_the_screen() {
+        let frame = r#"{"count":1,"values":{"title":"the deployment key is api_key=sk_LIVE_PROBE_SECRET_123 please rotate"}}"#;
+        let summary = summarize_sse_payload("sync.delta", frame);
+
+        assert!(
+            !summary.contains("sk_LIVE_PROBE_SECRET_123"),
+            "the secret is not on the screen: {summary}"
+        );
+        assert!(
+            summary.contains("REDACTED"),
+            "and the place of it says that it was taken out: {summary}"
+        );
+    }
+
+    /// A secret in a frame that is not JSON does not reach the screen.
+    ///
+    /// The frame of a plane that does not answer in JSON is shown as it
+    /// is — so the path of the taking out of secrets has to cover it too.
+    #[test]
+    fn a_secret_in_a_frame_that_is_not_json_does_not_reach_the_screen() {
+        let frame = "the upstream said: api_key=sk_LIVE_PROBE_SECRET_456";
+        let summary = summarize_sse_payload("forge.event", frame);
+
+        assert!(
+            !summary.contains("sk_LIVE_PROBE_SECRET_456"),
+            "the secret is not on the screen: {summary}"
         );
     }
 
