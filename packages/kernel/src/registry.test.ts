@@ -4,19 +4,16 @@ import { AddonKernelRegistry } from './registry.ts';
 import type { AddonDefinition } from './types.ts';
 
 /**
- * A model that is extended keeps the same shape whichever order the
- * add-ons were registered in.
+ * The add-on that owns the model the extensions extend.
  *
- * The extensions were applied in the order of the registration, so two
- * add-ons that extend the same model produced a different contract
- * depending on which was registered first — and the contract is what the
- * Rust core server reads its schema from. Registering an add-on again
- * moved it to the end, which changed the contract with it.
+ * Only one add-on may own a model name — the second one used to win
+ * silently — so the model lives in one add-on and the other add-ons only
+ * extend it.
  */
-function addonWithExtension(id: string, column: string): AddonDefinition {
+function baseAddon(): AddonDefinition {
   return {
-    id,
-    name: id,
+    id: 'addon.base',
+    name: 'addon.base',
     version: '1.0.0',
     depends: [],
     layoutPreset: 'main-rail',
@@ -33,6 +30,22 @@ function addonWithExtension(id: string, column: string): AddonDefinition {
         },
       },
     ],
+    extensions: [],
+  } as unknown as AddonDefinition;
+}
+
+/**
+ * An add-on that extends the model of the base, and declares no model of
+ * its own.
+ */
+function addonWithExtension(id: string, column: string): AddonDefinition {
+  return {
+    id,
+    name: id,
+    version: '1.0.0',
+    depends: [],
+    layoutPreset: 'main-rail',
+    models: [],
     extensions: [
       {
         inherit: 'craft.probe',
@@ -46,10 +59,12 @@ function addonWithExtension(id: string, column: string): AddonDefinition {
 
 test('The extensions are applied in the same order whatever the registration order is', () => {
   const first = new AddonKernelRegistry();
+  first.registerAddon(baseAddon());
   first.registerAddon(addonWithExtension('addon.alpha', 'ext_alpha'));
   first.registerAddon(addonWithExtension('addon.beta', 'ext_beta'));
 
   const second = new AddonKernelRegistry();
+  second.registerAddon(baseAddon());
   second.registerAddon(addonWithExtension('addon.beta', 'ext_beta'));
   second.registerAddon(addonWithExtension('addon.alpha', 'ext_alpha'));
 
@@ -65,6 +80,7 @@ test('The extensions are applied in the same order whatever the registration ord
 
 test('Registering an add-on again does not change the model', () => {
   const registry = new AddonKernelRegistry();
+  registry.registerAddon(baseAddon());
   registry.registerAddon(addonWithExtension('addon.alpha', 'ext_alpha'));
   registry.registerAddon(addonWithExtension('addon.beta', 'ext_beta'));
 

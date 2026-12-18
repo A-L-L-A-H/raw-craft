@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createCraftKernel } from '../packages/addons/src/index.ts';
+import { compareNames, type AddonKernelRegistry } from '../packages/kernel/src/registry.ts';
 import type { ModelDefinition } from '../packages/kernel/src/types.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -79,13 +80,24 @@ export interface ModelsContractDocument {
  *
  * The registry is the one the workspace itself uses, so the contract cannot
  * drift from what the workspace actually keeps.
+ *
+ * The models are written in the order of their name, so the file does not
+ * depend on the order the add-ons were registered in. The registry resolves
+ * them in that order too — but the contract does not rely on it: the file
+ * is sorted here as well, so the contract is the same whatever the
+ * registry hands over.
+ *
+ * The registry can be handed over, so the check of that rule can be made
+ * against a registry that hands its models over in the wrong order.
  */
-export function buildModelsContract(): ModelsContractDocument {
-  const kernel = createCraftKernel();
+export function buildModelsContract(
+  kernel: AddonKernelRegistry = createCraftKernel()
+): ModelsContractDocument {
   const models = kernel.resolveModels();
 
   const entries: ModelContractEntry[] = [];
-  for (const [name, model] of models) {
+  for (const name of Array.from(models.keys()).sort(compareNames)) {
+    const model = models.get(name)!;
     entries.push({
       name: model.name ?? name,
       tableName: model.tableName,
