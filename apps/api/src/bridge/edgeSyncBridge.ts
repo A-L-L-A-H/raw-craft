@@ -10,6 +10,17 @@ import type { D1DatabaseLike, D1PreparedStatementLike } from '../../../edge-clou
 import cloudflareWorker from '../../../edge-cloudflare/src/worker.ts';
 import type { SqliteControlPlaneStore } from './controlPlaneStore.ts';
 
+/**
+ * The root of the monorepo.
+ *
+ * The root used to be the working directory of the process — and in a
+ * container the working directory is the folder of the data plane, so
+ * every path the bridge needed was looked for one folder too low. So the
+ * root is resolved from the place of this module: it is in
+ * `apps/api/src/bridge/`, and the root is four folders above it.
+ */
+const MONOREPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..');
+
 export interface EdgeSyncLogEntry {
   id: string;
   action: 'probe' | 'dry_run' | 'push' | 'pull';
@@ -246,7 +257,7 @@ export class HybridEdgeSyncBridge {
     this.db = params.db;
     this.store = params.store;
     this.engine = params.engine;
-    this.rootDir = params.rootDir ?? process.cwd();
+    this.rootDir = params.rootDir ?? MONOREPO_ROOT;
     this.ensureSchema();
   }
 

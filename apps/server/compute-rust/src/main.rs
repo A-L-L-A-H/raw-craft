@@ -18,7 +18,7 @@ struct WebhookSignRequest {
 }
 use craft_contracts::load_schema_version;
 use craft_graph::{analyze_constellation, GraphEdgeInput};
-use craft_ledger::{reconcile_double_entry, LedgerEntryInput};
+use craft_ledger::{reconcile_double_entry_checked, LedgerEntryInput};
 use craft_rbac::{evaluate_access, AccessMode};
 use craft_sync_core::{resolve_sync_conflict, SyncMergeInput};
 use craft_workflow::build_workflow_plan;
@@ -85,7 +85,26 @@ async fn rbac_eval(Json(req): Json<RbacEvalRequest>) -> Json<Value> {
 }
 
 async fn ledger_reconcile(Json(req): Json<ReconcileRequest>) -> Json<Value> {
-    Json(json!(reconcile_double_entry(&req.entries)))
+    // A ledger whose total is out of range is refused — and the refusal is
+    // carried in the answer, so the caller is told that the ledger was not
+    // reconciled instead of being handed a number that is wrong.
+    //
+    // The totals used to be saturated, and the saturation hid the
+    // difference — so the verdict of the ledger depended on whether this
+    // sidecar happened to be running.
+    match reconcile_double_entry_checked(&req.entries) {
+        Ok(result) => Json(json!(result)),
+        Err(err) => Json(json!({
+            "engine": "rust-compute",
+            "balanced": false,
+            "totalDebitCents": "",
+            "totalCreditCents": "",
+            "varianceCents": "",
+            "entryCount": req.entries.len(),
+            "checksum": "",
+            "refused": err.to_string(),
+        })),
+    }
 }
 
 async fn workflow_plan(Json(req): Json<WorkflowPlanRequest>) -> Result<Json<Value>, StatusCode> {

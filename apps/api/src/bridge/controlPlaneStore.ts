@@ -744,6 +744,18 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     // The number of the last change of this batch — and the cursor of
     // the answer.
     let lastSeqOfBatch = 0;
+    // The number of the last change of the workspace before this batch.
+    //
+    // It is what a batch that writes nothing is answered with — so the
+    // device pulls again from the place it knows, and it does not skip
+    // the changes of the other devices.
+    const cursorBeforeBatch = (
+      this.db
+        .prepare(
+          'SELECT COALESCE(MAX(seq), 0) AS seq FROM local_first_sync_log WHERE workspace_id = ?'
+        )
+        .get(workspaceId) as { seq: number }
+    ).seq;
 
     for (const mut of mutations) {
       // The clock of a mutation has to be within the drift the protocol
@@ -779,12 +791,21 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       // revision it holds saw a change that never happened. The client
       // that retried the push was told it had succeeded, which it had, but
       // the record had been changed twice.
+      //
+      // The model, the record and the clock are read too — because the
+      // mutation id alone does not name a change.
       const already = this.db
         .prepare(
-          'SELECT hlc, rev, outcome FROM local_first_sync_log WHERE workspace_id = ? AND mutation_id = ?'
+          'SELECT hlc, rev, outcome, model, record_id FROM local_first_sync_log WHERE workspace_id = ? AND mutation_id = ?'
         )
         .get(mut.workspaceId, mut.mutationId) as
-        | { hlc: string; rev: number; outcome: string }
+        | {
+            hlc: string;
+            rev: number;
+            outcome: string;
+            model: string;
+            record_id: string;
+          }
         | undefined;
       // A mutation that was applied is not applied again.
       //
@@ -792,7 +813,29 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       // so it has to be tried again. It used to be refused as a repeat, so
       // the client dropped it from its outbox on the next try — and the
       // change was lost without ever having been written.
+      //
+      // A mutation id that names a DIFFERENT change is a collision, and it
+      // is refused as such.
+      //
+      // It used to be judged stale — so the second change was never
+      // written, and the client was told its change was old, which is
+      // not what had happened. The id was taken for a repeat of the first
+      // change, even though it named another record with another clock.
       if (already?.outcome === 'applied') {
+        const namesTheSameChange =
+          already.model === mut.model &&
+          already.record_id === mut.recordId &&
+          already.hlc === mut.hlc;
+        if (!namesTheSameChange) {
+          results.push({
+            mutationId: mut.mutationId,
+            outcome: 'rejected',
+            serverHlc: this.hlc.tick(),
+            winningHlc: already.hlc,
+            reason: `The mutation id "${mut.mutationId}" already names another change — the change of "${already.model}/${already.record_id}" at ${already.hlc}. A mutation id names one change, so this one is refused as a collision.`,
+          });
+          continue;
+        }
         results.push({
           mutationId: mut.mutationId,
           outcome: 'ignored_stale',
@@ -809,9 +852,17 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       // text — and a counter of five digits comes before a counter of
       // four. So the newest change was not always the one that was read,
       // and the revision that was compared against was the wrong one.
+      // Only a change that was APPLIED changed the record.
+      //
+      // The query took every row of the record — including the ones
+      // that were refused. And a refused row keeps the clock of the
+      // client — so a refused change became "the newest change of the
+      // record", and the next valid change — from a device that was
+      // offline, so with an older clock — was judged stale and never
+      // written. The change was lost, and no conflict was reported.
       const existingRows = this.db
         .prepare(
-          'SELECT hlc, rev FROM local_first_sync_log WHERE workspace_id = ? AND model = ? AND record_id = ?'
+          "SELECT hlc, rev FROM local_first_sync_log WHERE workspace_id = ? AND model = ? AND record_id = ? AND outcome = 'applied'"
         )
         .all(mut.workspaceId, mut.model, mut.recordId) as Array<{
         hlc: string;
@@ -823,9 +874,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         !newest || compareHlc(row.hlc, newest.hlc) > 0 ? row : newest,
       undefined);
 
-      const worldSlug = mut.model.startsWith('bellum.')
-        ? mut.model.slice('bellum.'.length).replace(/_/g, '-')
-        : undefined;
+      const worldSlug = this.worldOfModel(mut.model);
 
       // The merge compares the incoming client clock with the client clock
       // that was recorded last. Comparing against the server clock would make
@@ -915,7 +964,19 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
             // The log keeps the client clock, because that is the value the
             // next mutation is compared against. The server clock is recorded
             // on the record itself.
-            outcome === 'applied' ? mut.hlc : existing?.hlc ?? mut.hlc,
+            //
+            // Only a change that was APPLIED changed the record — so only
+            // that one keeps the clock of the client. A refused row used to
+            // keep the clock of the client as well, so a refused change
+            // became "the newest change of the record" — and the next
+            // valid change, from a device that was offline and so had an
+            // older clock, was judged stale and never written. The change
+            // was lost, and no conflict was reported.
+            //
+            // So a refused row keeps the clock of the record as it was —
+            // the clock of the last change that was really applied — and
+            // not the clock of the client that was refused.
+            outcome === 'applied' ? mut.hlc : (existing?.hlc ?? ''),
             nextRev,
             mut.deviceId,
             outcome,
@@ -924,6 +985,30 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
           );
 
         this.db.exec('COMMIT');
+
+        // A conflict is written to the chain of the audit.
+        //
+        // The protocol declares that the authoritative policy emits an
+        // audit event — and the chain held no entry of a conflict, so a
+        // conflict happened in the workspace and nobody could prove it.
+        if (outcome === 'conflict_review') {
+          await this.appendAuditEntry({
+            workspaceId: mut.workspaceId,
+            actorId: mut.deviceId,
+            action: 'sync.conflict_review',
+            target: `${mut.model}/${mut.recordId}`,
+            payload: {
+              mutationId: mut.mutationId,
+              model: mut.model,
+              recordId: mut.recordId,
+              worldSlug: worldSlug ?? null,
+              incomingHlc: mut.hlc,
+              winningHlc: decision.winningHlc,
+              baseRev: mut.baseRev ?? null,
+              reason: reason ?? '',
+            },
+          });
+        }
 
         results.push({
           mutationId: mut.mutationId,
@@ -973,19 +1058,85 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     // device that pulls with it gets every change of the workspace that
     // came after its own last change — including the ones of the other
     // devices.
-    const lastSeq = this.db
-      .prepare(
-        'SELECT COALESCE(MAX(seq), 0) AS seq FROM local_first_sync_log WHERE workspace_id = ?'
-      )
-      .get(workspaceId) as { seq: number };
     const answer = {
       results,
       // The cursor is the number of the last change this batch wrote —
       // and not the number of the last change of the workspace.
-      cursorHlc: String(lastSeqOfBatch || lastSeq?.seq || 0),
+      //
+      // It used to fall back to the number of the last change of the
+      // workspace — so a batch that wrote nothing (every change of it
+      // was refused) was answered with a cursor that was past the
+      // changes of the other devices. And a device that pulled with it
+      // never received those changes again — so they were lost for
+      // ever, and neither device ever knew it was gone.
+      //
+      // So a batch that wrote nothing is answered with the cursor it
+      // was given — the position the device already knows — so it pulls
+      // again from the same place.
+      cursorHlc: String(lastSeqOfBatch || cursorBeforeBatch || 0),
     };
     this.rememberBatch(batchId ?? '', workspaceId, answer);
     return answer;
+  }
+
+  /**
+   * The world a model belongs to.
+   *
+   * The world used to be taken from the NAME of the model — so a model
+   * whose name began with "bellum." was resolved to a world by chopping
+   * the prefix off and turning the underscores into dashes. And the
+   * protected worlds of the protocol are named without that prefix — so
+   * the world of the model was never one of them, and the outcome that
+   * sends a change to a person was never reached.
+   *
+   * So the world is read from the contract of the access — the same
+   * contract the RBAC kernel reads — and the name of the model is only a
+   * last resort.
+   */
+  private worldOfModel(model: string): string | undefined {
+    // The world of the model, as the registry of the add-ons holds it.
+    //
+    // The registry is where the contract of the models is built from, so
+    // the two cannot disagree about the world of a model.
+    return this.orm?.worldOfModel(model);
+  }
+
+  /**
+   * Whether the identifier of a record is held by another workspace.
+   *
+   * The identifier of a record is unique inside its workspace — and two
+   * workspaces may hold a record of the same identifier. So a mutation
+   * of one workspace that names the identifier of a record of another
+   * one is a mutation of the other one, and it is refused.
+   */
+  private recordOfAnotherWorkspace(
+    model: string,
+    recordId: string,
+    workspaceId: string
+  ): boolean {
+    if (!this.orm?.hasModel(model)) return false;
+    const row = this.db
+      .prepare(
+        'SELECT 1 AS found FROM _craft_orm_models WHERE model_name = ? LIMIT 1'
+      )
+      .get(model);
+    if (!row) return false;
+
+    // The table of the model — and the rows of it that carry the
+    // identifier, whoever holds them.
+    let table: string | undefined;
+    try {
+      table = this.orm.getModelOrThrow(model).tableName;
+    } catch {
+      return false;
+    }
+
+    const holders = this.db
+      .prepare(
+        `SELECT DISTINCT workspace_id FROM "${table}" WHERE id = ? AND workspace_id != ? LIMIT 1`
+      )
+      .get(recordId, workspaceId) as { workspace_id: string } | undefined;
+    return Boolean(holders);
   }
 
   /**
@@ -1029,6 +1180,22 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     }
 
     const op = mut.op === 'delete' ? 'delete' : 'upsert';
+
+    // The identifier of a record belongs to the workspace that holds it.
+    //
+    // It used to be checked only for the delete — so an upsert of a
+    // mutation that named the identifier of a record of ANOTHER workspace
+    // did not overwrite it. It made a SHADOW of it in the workspace of
+    // the caller: a record with the same identifier, with the same
+    // contents, in a workspace it never belonged to. And the server said
+    // the change was applied — while nothing that anybody could reach
+    // had changed.
+    //
+    // So the identifier is checked here, for every mutation.
+    const foreign = this.recordOfAnotherWorkspace(model, mut.recordId, mut.workspaceId);
+    if (foreign) {
+      return `the record "${mut.recordId}" is one of another workspace, so it is not changed here`;
+    }
 
     try {
       const exists = this.orm?.read(model, mut.recordId, mut.workspaceId) ?? null;
@@ -1129,34 +1296,57 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
     return Number(changed.changes ?? 0) > 0;
   }
 
-  pullLocalFirstDeltas(workspaceId: string, sinceSeq?: string, limit = 100) {
+  /**
+   * The changes of a workspace that the client has not seen yet.
+   *
+   * The cursor is the number of the last change the client received.
+   *
+   * It used to be the clock of the client that made the change, and a
+   * device that was offline has a clock that is older than the one the
+   * cursor holds — so its change was behind the cursor for ever and
+   * no device ever received it.
+   *
+   * The number the server gave the change only ever grows, so a change
+   * that arrives late is still delivered.
+   *
+   * The clock of a change is also accepted as a cursor — the protocol
+   * declares it — and it is turned into the place it stands at in the
+   * sequence of the server.
+   */
+  pullLocalFirstDeltas(
+    workspaceId: string,
+    sinceSeq?: string,
+    limit = 100,
+    options: { includeConflicts?: boolean } = {}
+  ) {
     const safeLimit = Math.min(500, Math.max(1, limit));
 
-    // The cursor is the number of the last change the client received.
+    const after = this.cursorOf(workspaceId, sinceSeq);
+    const hasCursor = after > 0;
+
+    // The changes that were applied are the changes of the record.
     //
-    // It used to be the clock of the client that made the change, and a
-    // device that was offline has a clock that can be older than the one
-    // the cursor holds — so its change was behind the cursor for ever and
-    // no device ever received it.
-    //
-    // The number the server gave the change only ever grows, so a change
-    // that arrives late is still delivered.
-    const after = sinceSeq ? Number(sinceSeq) : 0;
-    const hasCursor = Number.isFinite(after) && after > 0;
+    // The changes that are waiting for a person are delivered as well —
+    // with the outcome they carry. They used to be left out — so a
+    // change that needed a person never reached one, and the workspace
+    // never learned that it was waiting for an answer.
+    const outcomes = options.includeConflicts
+      ? "('applied', 'conflict_review')"
+      : "('applied')";
 
     const rows = (
       hasCursor
         ? this.db
             .prepare(
               `SELECT * FROM local_first_sync_log
-               WHERE workspace_id = ? AND outcome = 'applied' AND seq > ?
+               WHERE workspace_id = ? AND outcome IN ${outcomes} AND seq > ?
                ORDER BY seq ASC LIMIT ?`
             )
             .all(workspaceId, after, safeLimit)
         : this.db
             .prepare(
               `SELECT * FROM local_first_sync_log
-               WHERE workspace_id = ? AND outcome = 'applied'
+               WHERE workspace_id = ? AND outcome IN ${outcomes}
                ORDER BY seq ASC LIMIT ?`
             )
             .all(workspaceId, safeLimit)
@@ -1170,6 +1360,7 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
       hlc: string;
       rev: number;
       device_id: string;
+      outcome: string;
       created_at: string;
       seq: number;
     }>;
@@ -1189,6 +1380,9 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
         hlc: d.hlc,
         rev: d.rev,
         deviceId: d.device_id,
+        // The outcome of the change — so a client can tell a change that
+        // was applied from one that is waiting for a person.
+        outcome: d.outcome,
         createdAt: d.created_at,
       })),
       // The cursor is the number of the last change that was delivered.
@@ -1202,6 +1396,100 @@ export class SqliteControlPlaneStore implements ControlPlaneStore {
           : sinceSeq ?? '0',
     };
   }
+
+  /**
+   * The place in the sequence of the server that a cursor stands at.
+   *
+   * The cursor is a number of the sequence — and the protocol also names
+   * the clock of a change as a cursor.
+   *
+   * The clock was read as a number — and a clock is not a number, so it
+   * became "NaN", and the pull always started from the beginning. So a
+   * client that follows the contract received the whole backlog of the
+   * workspace on every pull.
+   *
+   * So a clock is turned into the place it stands at: the number of the
+   * last change whose clock is not newer than it.
+   */
+  private cursorOf(workspaceId: string, since?: string): number {
+    const text = since?.trim();
+    if (!text) return 0;
+
+    // A number is the number of the sequence.
+    if (/^\d+$/.test(text)) {
+      const parsed = Number(text);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    }
+
+    // A clock is the clock of a change — and the place it stands at is
+    // the number of the last change that is not newer than it.
+    if (!parseHlc(text)) {
+      // A cursor that is neither is refused by the route, so the store
+      // does not have to guess.
+      return 0;
+    }
+    let newest = 0;
+    const rows = this.db
+      .prepare(
+        `SELECT seq, hlc FROM local_first_sync_log
+         WHERE workspace_id = ? AND outcome IN ('applied', 'conflict_review')
+         ORDER BY seq ASC`
+      )
+      .all(workspaceId) as Array<{ seq: number; hlc: string }>;
+    for (const candidate of rows) {
+      if (compareHlc(candidate.hlc, text) <= 0) {
+        newest = Math.max(newest, candidate.seq);
+      }
+    }
+    return newest;
+  }
+
+  /**
+   * The changes of a workspace that are waiting for a person.
+   *
+   * The changes that were refused by the merge are held here — and they
+   * were held nowhere anybody could reach, so a conflict was never seen
+   * by a person.
+   */
+  listSyncConflicts(workspaceId: string, limit = 100) {
+    const safeLimit = Math.min(500, Math.max(1, limit));
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM local_first_sync_log
+         WHERE workspace_id = ? AND outcome = 'conflict_review'
+         ORDER BY seq DESC LIMIT ?`
+      )
+      .all(workspaceId, safeLimit) as Array<{
+      mutation_id: string;
+      workspace_id: string;
+      model: string;
+      record_id: string;
+      op: string;
+      values_json: string;
+      hlc: string;
+      rev: number;
+      device_id: string;
+      outcome: string;
+      created_at: string;
+      seq: number;
+    }>;
+
+    return rows.map((d) => ({
+      mutationId: d.mutation_id,
+      workspaceId: d.workspace_id,
+      model: d.model,
+      recordId: d.record_id,
+      op: d.op,
+      values: JSON.parse(d.values_json || '{}') as Record<string, unknown>,
+      hlc: d.hlc,
+      rev: d.rev,
+      deviceId: d.device_id,
+      outcome: d.outcome,
+      createdAt: d.created_at,
+      seq: d.seq,
+    }));
+  }
+
 
   async appendAuditEntry(params: {
     workspaceId: string;

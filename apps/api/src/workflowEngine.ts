@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { getAnyBellumWorldBySlug } from '@craft/kernel';
 import workflowsContract from '../../../contracts/workflows-a-j.json' with { type: 'json' };
 import type { CraftDatabase } from './db.ts';
+import { NotFoundError } from './errors.ts';
 
 interface ContractWorkflowStep {
   worldSlug: string;
@@ -227,7 +228,12 @@ export class WorkflowRunEngine {
   } {
     const run = this.getRun(runId);
     if (!run) {
-      throw new Error(`Workflow run "${runId}" not found.`);
+      // The run is not there.
+      //
+      // It used to be a plain error with the words "not found" — and the
+      // route turned every error into a 400, so a caller was told its own
+      // body was wrong when the run it named had never existed.
+      throw new NotFoundError(`Workflow run "${runId}" not found.`);
     }
     if (run.status === 'completed') {
       return { run, committedEventSummary: null };
@@ -377,7 +383,8 @@ export class WorkflowRunEngine {
   public resetRun(runId: string): WorkflowRunRecord {
     const run = this.getRun(runId);
     if (!run) {
-      throw new Error(`Workflow run "${runId}" not found.`);
+      // The run is not there — and the caller is told so with a 404.
+      throw new NotFoundError(`Workflow run "${runId}" not found.`);
     }
     const now = new Date().toISOString();
     const raw = this.db.getRawDb();

@@ -21,6 +21,17 @@ import {
   registerMarketplaceRoutes,
 } from './plugins/marketplaceRoutes.ts';
 
+/**
+ * The root of the monorepo.
+ *
+ * The root used to be the working directory of the process — and in a
+ * container the working directory is the folder of the data plane, so the
+ * interface was looked for one folder too low and was never served. So
+ * the root is resolved from the place of this module: it is in
+ * `apps/api/src/`, and the root is three folders above it.
+ */
+const MONOREPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+
 export { CraftDatabase } from './db.ts';
 export { registerKernelRoutes } from './ormRouter.ts';
 export { registerControlPlaneRoutes } from './bridge/controlPlaneRouter.ts';
@@ -69,7 +80,22 @@ export async function createCraftFastifyApp(
   options: CraftFastifyServerOptions = {}
 ): Promise<{ app: FastifyInstance; db: CraftDatabase }> {
   const isProduction = options.isProduction ?? process.env.NODE_ENV === 'production';
-  const serveWeb = options.serveWeb ?? true;
+  // Whether the data plane serves the interface as well as the API.
+  //
+  // It used to always serve it — so a deployment that runs the interface
+  // as a service of its own started a second server of the interface
+  // inside the data plane, and that one looked for the configuration of
+  // the builder of the interface in the folder the process was started
+  // in. So the data plane refused to start:
+  //
+  //   "failed to load config from /workspace/apps/api/vite.config.ts"
+  //   "[UNRESOLVED_ENTRY] Cannot resolve entry module vite.config.ts"
+  //
+  // So the environment says whether the interface is served here — and
+  // a deployment that has the interface as a service of its own turns it
+  // off.
+  const serveWeb =
+    options.serveWeb ?? process.env.CRAFT_SERVE_WEB !== 'false';
 
   const app = Fastify({
     logger: false,
@@ -144,7 +170,7 @@ export async function createCraftFastifyApp(
   });
 
   // 5. Web surface hosting (apps/web via Vite SPA)
-  const distDir = path.resolve(process.cwd(), 'dist');
+  const distDir = path.join(MONOREPO_ROOT, 'dist');
   const hasBuiltDist = fs.existsSync(path.join(distDir, 'index.html'));
 
   if (serveWeb && isProduction && hasBuiltDist) {
@@ -166,7 +192,7 @@ export async function createCraftFastifyApp(
   } else if (serveWeb) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      configFile: path.resolve(process.cwd(), 'vite.config.ts'),
+      configFile: path.join(MONOREPO_ROOT, 'vite.config.ts'),
       server: { middlewareMode: true, hmr: false },
       appType: 'spa',
     });

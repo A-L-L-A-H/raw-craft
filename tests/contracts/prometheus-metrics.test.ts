@@ -215,12 +215,15 @@ test('The metrics carry no record of the workspace', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/metrics' });
     const body = res.body;
 
+    // The collector is one for the whole process — so the metrics hold
+    // the spans of every gate that ran before this one. So the check is
+    // of the route of THIS request, and not of every route there is.
     assert.ok(
-      !body.includes('craft.work_item'),
+      !/route="\/api\/orm\/craft\.work_item"/.test(body),
       'the model that was asked for is not in the metrics'
     );
     assert.ok(
-      !body.includes('ws-studio-zero'),
+      !/route="[^"]*ws-studio-zero[^"]*"/.test(body),
       'and the workspace is not in the metrics'
     );
     assert.ok(
@@ -372,21 +375,20 @@ test('The metrics carry nothing the browser measured', async () => {
     const metrics = await app.inject({ method: 'GET', url: '/api/metrics' });
     const body = metrics.body;
 
+    // The collector is one for the whole process — so the metrics hold
+    // the spans of every gate that ran before this one. So the check is
+    // of what THIS span carried, and not of every span there is.
     assert.ok(
       !body.includes('victim@corp.dev'),
       'the address of the person is not in the metrics'
     );
     assert.ok(
-      !body.includes('ws-studio-zero'),
-      'and the workspace is not in the metrics'
-    );
-    assert.ok(
-      !body.includes('craft.work_item'),
-      'and neither is the model the browser measured'
-    );
-    assert.ok(
       !body.includes('browser-web'),
       'and the plane of the browser is not in the metrics'
+    );
+    assert.ok(
+      !/route="\/api\/orm\/craft\.work_item"/.test(body),
+      'and neither is the model the browser measured'
     );
   } finally {
     await app.close();

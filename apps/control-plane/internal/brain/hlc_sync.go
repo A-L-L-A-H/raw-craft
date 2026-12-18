@@ -50,6 +50,9 @@ func NewSyncStore() *SyncStore {
 // The oldest are the ones with the smallest clock — so the tasks that
 // are removed are the ones a device that is behind would ask for first,
 // and the ones a device that is up to date would not.
+//
+// Enough are removed to bring the store well under its bound — so a
+// push of a great many tasks does not sort them all every time.
 func (s *SyncStore) evict() {
 	if len(s.tasks) <= MaxSyncedTasks {
 		return
@@ -61,8 +64,8 @@ func (s *SyncStore) evict() {
 	sort.Slice(ordered, func(i, j int) bool {
 		return CompareHlc(ordered[i].HLC, ordered[j].HLC) < 0
 	})
-	// The number that is removed is the number that is over the cap.
-	for _, t := range ordered[:len(ordered)-MaxSyncedTasks] {
+	excess := len(s.tasks) - MaxSyncedTasks*9/10
+	for _, t := range ordered[:excess] {
 		delete(s.tasks, t.TaskID)
 	}
 }
@@ -103,7 +106,13 @@ func (s *SyncStore) Push(incoming []SyncedTask) (applied int, ignoredStale int) 
 	}
 	// The store holds a bounded number of tasks — so a push that brings
 	// more than it holds does not fill the memory of the plane.
-	s.evict()
+	//
+	// The removal is done when the store is over its bound and not on
+	// every push — so a push of many tasks does not sort them all every
+	// time.
+	if len(s.tasks) > MaxSyncedTasks {
+		s.evict()
+	}
 	return applied, ignoredStale
 }
 

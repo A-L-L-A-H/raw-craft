@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
+import { claimedWorkspace } from './helpers/claimedWorkspace.ts';
 import { createCraftKernel } from '../../packages/addons/src/index.ts';
 import { SqliteControlPlaneStore } from '../../apps/api/src/bridge/controlPlaneStore.ts';
 import { countChangedLines } from '../../apps/coding-agent/ts-cli/src/toolSandbox.ts';
@@ -58,16 +59,18 @@ test('The hardening of the workspace holds', async () => {
       `an anonymous caller does not read the work items: ${anonymous.body.slice(0, 160)}`
     );
 
-    // A workspace of no workspace is refused.
+    // A workspace of no workspace is refused — and it is a 404, because
+    // the workspace does not exist.
     const ghost = await app.inject({
       method: 'GET',
       url: '/api/work-items?workspaceId=ws-ghost',
     });
     assert.equal(
       ghost.statusCode,
-      403,
+      404,
       `a workspace of no workspace is refused: ${ghost.body.slice(0, 160)}`
     );
+    assert.match(ghost.body, /WORKSPACE_NOT_FOUND/);
 
     // The chain of the audit answers with the names of the contract.
     await store.appendAuditEntry({

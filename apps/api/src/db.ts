@@ -295,7 +295,21 @@ export class CraftDatabase {
       }
     }
 
-    if (options.installAuth && !authRowFound) {
+    // The auth of the workspace is always there.
+    //
+    // It used to be mounted only when the registry held a row for it, or
+    // when the caller of the server asked for it. So a deployment that
+    // never installed it had no auth at all — and the workspace behaved
+    // as though nobody had claimed it, whatever the database said.
+    //
+    // So every route of the workspace answered whoever asked, and the
+    // administrator of a workspace that HAD been claimed was never
+    // asked for a password — because the workspace believed it was still
+    // the workspace of one operator on one machine.
+    //
+    // The auth of the workspace is not an add-on that may be left out.
+    // It is part of the workspace.
+    if (!authRowFound) {
       this.mountBuiltinAuth(options.seedDemoOperators ?? true);
     }
   }
@@ -312,8 +326,23 @@ export class CraftDatabase {
     });
   }
 
+  /**
+   * The mode of the identity of the workspace.
+   *
+   * It is the solo local mode while nobody has claimed the workspace —
+   * and not while the auth is not mounted.
+   *
+   * It used to be the mode of the auth — and the auth is always there
+   * now, so the mode was always the mode of the auth. And a workspace
+   * that HAD been claimed still said it was the workspace of one
+   * operator on one machine — so every route of it answered whoever
+   * asked, and the administrator of it was never asked for a password.
+   *
+   * So the mode says whether a password has been set. That is what it
+   * was always meant to say.
+   */
   public get identityMode(): IdentityMode {
-    return this.identityProvider ? 'auth-plugin' : 'solo-local';
+    return this.getIdentityStatus().claimed ? 'auth-plugin' : 'solo-local';
   }
 
   public getIdentityStatus(): IdentityStatus {
@@ -326,11 +355,14 @@ export class CraftDatabase {
         providerLabel: 'Solo Local Mode',
       };
     }
+    const claimed = this.identityProvider.isClaimed();
     return {
-      mode: 'auth-plugin',
+      // The mode says whether a password has been set — and not whether
+      // the auth is mounted, because it always is.
+      mode: claimed ? 'auth-plugin' : 'solo-local',
       authPluginInstalled: true,
       activeAuthPluginId: this.identityProvider.pluginId,
-      claimed: this.identityProvider.isClaimed(),
+      claimed,
       providerLabel: this.identityProvider.label,
     };
   }

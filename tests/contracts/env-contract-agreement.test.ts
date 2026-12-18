@@ -35,10 +35,20 @@ test('Every variable the code reads is named by the contract', () => {
   // The places the code reads a variable.
   const roots = ['apps', 'packages', 'crates', 'tooling', 'scripts'];
   const sources: string[] = [];
+
+  // The compose file names the variables of a deployment — so a variable
+  // that is only named there is read by something.
+  const composeFiles = fs
+    .readdirSync(path.join(ROOT, 'deploy'))
+    .filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'))
+    .map((name) => path.join(ROOT, 'deploy', name));
   const walk = (dir: string): void => {
     if (!fs.existsSync(dir)) return;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (['node_modules', 'target', 'dist', '.git'].includes(entry.name)) continue;
+      // The folder of the build of the interface is the output of the
+      // framework — and it holds the variables the framework reads, which
+      // are not ours.
+      if (['node_modules', 'target', 'dist', '.git', '.next'].includes(entry.name)) continue;
       const full = `${dir}/${entry.name}`;
       if (entry.isDirectory()) walk(full);
       else if (/\.(ts|tsx|go|rs|mjs|js)$/.test(entry.name)) sources.push(full);
@@ -47,12 +57,18 @@ test('Every variable the code reads is named by the contract', () => {
   for (const root of roots) walk(root);
 
   const read = new Set<string>();
-  for (const file of sources) {
+  for (const file of [...sources, ...composeFiles]) {
     const text = fs.readFileSync(file, 'utf8');
     for (const pattern of [
       /process\.env\.([A-Z_][A-Z0-9_]*)/g,
       /env::var\("([A-Z_][A-Z0-9_]*)"\)/g,
       /os\.Getenv\("([A-Z_][A-Z0-9_]*)"\)/g,
+      // The compose file names a variable as ${NAME} — and a variable
+      // of the workspace always begins with CRAFT_ or with the prefix
+      // the framework of the interface publishes.
+      /\$\{((?:CRAFT|NEXT_PUBLIC)_[A-Z0-9_]*)(?::[^}]*)?\}/g,
+      // And it passes one on under another name — "NAME: ${OTHER}".
+      /^\s*((?:CRAFT|NEXT_PUBLIC)_[A-Z0-9_]*):/gm,
     ]) {
       for (const match of text.matchAll(pattern)) read.add(match[1]);
     }
@@ -84,7 +100,7 @@ test('Every variable the contract names is read by something', () => {
   const walk = (dir: string): void => {
     if (!fs.existsSync(dir)) return;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (['node_modules', 'target', 'dist', '.git'].includes(entry.name)) continue;
+      if (['node_modules', 'target', 'dist', '.git', '.next'].includes(entry.name)) continue;
       const full = `${dir}/${entry.name}`;
       if (entry.isDirectory()) walk(full);
       else if (/\.(ts|tsx|go|rs|mjs|js)$/.test(entry.name)) sources.push(full);
@@ -92,13 +108,26 @@ test('Every variable the contract names is read by something', () => {
   };
   for (const root of roots) walk(root);
 
+  // The compose file names the variables of a deployment — so a variable
+  // that is only named there is read by something.
+  const composeFiles = fs
+    .readdirSync(path.join(ROOT, 'deploy'))
+    .filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'))
+    .map((name) => path.join(ROOT, 'deploy', name));
+
   const read = new Set<string>();
-  for (const file of sources) {
+  for (const file of [...sources, ...composeFiles]) {
     const text = fs.readFileSync(file, 'utf8');
     for (const pattern of [
       /process\.env\.([A-Z_][A-Z0-9_]*)/g,
       /env::var\("([A-Z_][A-Z0-9_]*)"\)/g,
       /os\.Getenv\("([A-Z_][A-Z0-9_]*)"\)/g,
+      // The compose file names a variable as ${NAME} — and a variable
+      // of the workspace always begins with CRAFT_ or with the prefix
+      // the framework of the interface publishes.
+      /\$\{((?:CRAFT|NEXT_PUBLIC)_[A-Z0-9_]*)(?::[^}]*)?\}/g,
+      // And it passes one on under another name — "NAME: ${OTHER}".
+      /^\s*((?:CRAFT|NEXT_PUBLIC)_[A-Z0-9_]*):/gm,
     ]) {
       for (const match of text.matchAll(pattern)) read.add(match[1]);
     }

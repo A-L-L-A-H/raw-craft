@@ -10,14 +10,17 @@ import (
 	"github.com/craft-universe/craft-control-plane/internal/config"
 )
 
-// The caller of the authorization may be a demo operator.
+// A caller that names a demo operator is refused.
 //
-// The TypeScript plane accepts a demo operator for the bootstrap of the
-// workspace, and the coding agent uses it — so the Go plane accepts it
-// too. It did not, so the agent could never obtain a code from the plane
-// that is deployed on its own, and every sync of the agent failed with a
-// refusal it could not act on.
-func TestAuthorizeAcceptsADemoOperator(t *testing.T) {
+// The body used to be able to name the operator — so anybody who could
+// reach the plane was given a code, and the code was exchanged for a
+// token of the role Admin. And that token could register webhooks, read
+// the endpoints of another workspace, and introspect tokens.
+//
+// The identity of a caller comes from the token it presents — and not
+// from the body of the request. So a body that names an operator is
+// refused, like any other caller that says nothing.
+func TestAuthorizeRefusesACallerThatNamesADemoOperator(t *testing.T) {
 	srv := NewServer(config.Config{
 		OidcIssuer:           "https://control-test.craft.dev",
 		OidcSigningKey:       []byte("test-signing-key-256bit-verified"),
@@ -33,18 +36,20 @@ func TestAuthorizeAcceptsADemoOperator(t *testing.T) {
 	rec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(rec, req)
 
-	if rec.Code != http.StatusCreated {
-		t.Fatalf("the demo operator is refused: %d %s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("the caller that names an operator is refused: %d %s", rec.Code, rec.Body.String())
 	}
 
+	// And no code is handed out — so there is nothing to exchange for a
+	// token.
 	var answer struct {
 		Code string `json:"code"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil {
 		t.Fatalf("the answer is not JSON: %v", err)
 	}
-	if answer.Code == "" {
-		t.Fatal("the answer carries no code")
+	if answer.Code != "" {
+		t.Fatalf("a code was handed out anyway: %s", answer.Code)
 	}
 }
 

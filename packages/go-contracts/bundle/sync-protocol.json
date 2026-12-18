@@ -68,6 +68,7 @@
       "queryParams": [
         "workspaceId",
         "sinceHlc",
+        "sinceSeq",
         "limit"
       ]
     },

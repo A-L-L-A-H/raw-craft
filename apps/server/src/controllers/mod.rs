@@ -5,3 +5,6 @@ pub mod health;
 pub mod meta;
 pub mod orm;
 pub mod workspaces;
+
+#[cfg(test)]
+mod security_tests;

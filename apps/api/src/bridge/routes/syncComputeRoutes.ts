@@ -3,6 +3,7 @@ import { getContractParitySummary } from '@craft/contracts';
 import { defaultComputeBridge, type LedgerEntryInput } from '@craft/compute-bridge';
 import { scopeWorkspace } from '@craft/kernel';
 import type { SyncMutation } from '@craft/sync-client';
+import { isSyncCursor } from '@craft/sync-client';
 import { craftEventBus } from '../../realtime/eventBus.ts';
 import { asQuery, queryStr, type ControlPlaneBridgeContext } from './bridgeContext.ts';
 
@@ -142,12 +143,25 @@ export function registerSyncComputeRoutes(
       });
     }
     const workspaceId = workspace.workspaceId;
-    // The cursor is the number of the last change the client received.
+
+    // The cursor is the number of the last change the client received —
+    // and the protocol also names the clock of a change as a cursor.
     //
-    // It used to be the clock of a client, and a device that was offline
-    // has a clock that can be older than the one the cursor holds — so
-    // its change was never delivered.
-    const sinceHlc = queryStr(req, 'sinceSeq') ?? queryStr(req, 'sinceHlc');
+    // The clock was read as a number — and a clock is not a number, so
+    // it became "NaN", and the pull always started from the beginning. So
+    // a client that follows the contract received the whole backlog of
+    // the workspace on every pull.
+    //
+    // So a cursor that is neither a number nor a clock is REFUSED — a
+    // parameter that is not recognized is never ignored in silence.
+    const cursor = queryStr(req, 'sinceSeq') ?? queryStr(req, 'sinceHlc');
+    if (cursor !== undefined && !isSyncCursor(cursor)) {
+      return reply.code(400).send({
+        error: `The cursor "${cursor}" is neither the number of the sequence nor the clock of a change.`,
+        code: 'SYNC_CURSOR_INVALID',
+      });
+    }
+
     // The limit is a number, and a limit that is not a number is the
     // default one.
     //
@@ -155,8 +169,39 @@ export function registerSyncComputeRoutes(
     // database as nothing and the request failed with a server error.
     const asked = Number(asQuery(req).limit ?? 100);
     const limit = Number.isFinite(asked) ? asked : 100;
-    return reply.send(store.pullLocalFirstDeltas(workspaceId, sinceHlc, limit));
+    return reply.send(
+      store.pullLocalFirstDeltas(workspaceId, cursor, limit, { includeConflicts: true })
+    );
   });
+
+  /**
+   * The changes of a workspace that are waiting for a person.
+   *
+   * The rows whose outcome is a conflict were held nowhere anybody could
+   * reach — the pull only read the changes that were applied, and the
+   * chain of the audit held no entry of a conflict. So a conflict was
+   * never seen by a person, and the workspace never learned that it was
+   * waiting for an answer.
+   */
+  fastify.get('/api/sync/conflicts', (req, reply) => {
+    const caller = resolveCaller(req);
+    if (!caller) {
+      return reply.code(401).send({ error: 'Authentication required to read the conflicts.' });
+    }
+    const workspace = workspaceOf(asQuery(req).workspaceId);
+    if (!workspace.ok) {
+      return reply.code(403).send({
+        error: workspace.reason,
+        code: 'SYNC_TENANT_FORBIDDEN',
+      });
+    }
+    const asked = Number(asQuery(req).limit ?? 100);
+    const limit = Number.isFinite(asked) ? Math.min(200, Math.max(1, asked)) : 100;
+    return reply.send({
+      conflicts: store.listSyncConflicts(workspace.workspaceId, limit),
+    });
+  });
+
 
   fastify.get('/api/sync/stream', (req, reply) => {
     // The stream carries the changes of the workspace.

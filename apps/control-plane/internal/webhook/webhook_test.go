@@ -1,6 +1,7 @@
 package webhook
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -120,7 +121,7 @@ func TestADeliveryReachesTheEndpoint(t *testing.T) {
 	body := `{"hello":"world"}`
 	signature := SignPayload([]byte(ep.secret), timestamp, body)
 
-	status, delivered := deliver(ep, "craft.brain.synced", body, timestamp, signature)
+	status, delivered := deliver(context.Background(), ep, "craft.brain.synced", body, timestamp, signature)
 	if !delivered {
 		t.Error("the delivery was not marked as delivered")
 	}
@@ -157,7 +158,7 @@ func TestADeliveryThatCannotReachItsEndpointIsReportedAsSuch(t *testing.T) {
 	body := `{"hello":"world"}`
 	signature := SignPayload([]byte(ep.secret), timestamp, body)
 
-	_, delivered := deliver(ep, "craft.brain.synced", body, timestamp, signature)
+	_, delivered := deliver(context.Background(), ep, "craft.brain.synced", body, timestamp, signature)
 	if delivered {
 		t.Error("a delivery that reached nothing was marked as delivered")
 	}
@@ -189,7 +190,7 @@ func TestAnEndpointIsOnlySentTheEventsItAskedFor(t *testing.T) {
 	})
 
 	// An event it did not ask for reaches nobody.
-	deliveries, _, _ := hub.Dispatch("ws-studio-zero", "brain.task.synced", map[string]any{"x": 1})
+	deliveries, _, _ := hub.Dispatch(context.Background(), "ws-studio-zero", "brain.task.synced", map[string]any{"x": 1})
 	if len(deliveries) != 0 {
 		t.Errorf("the endpoint received %d deliveries of an event it did not ask for", len(deliveries))
 	}
@@ -200,7 +201,7 @@ func TestAnEndpointIsOnlySentTheEventsItAskedFor(t *testing.T) {
 	}
 
 	// The event it asked for reaches it.
-	deliveries, _, _ = hub.Dispatch("ws-studio-zero", "brain.task.completed", map[string]any{"x": 1})
+	deliveries, _, _ = hub.Dispatch(context.Background(), "ws-studio-zero", "brain.task.completed", map[string]any{"x": 1})
 	if len(deliveries) != 1 {
 		t.Errorf("the endpoint received %d deliveries of the event it asked for, expected 1", len(deliveries))
 	}
@@ -232,7 +233,7 @@ func TestAnEndpointThatNamedNoEventIsSentEverything(t *testing.T) {
 		secret:      "test-webhook-hmac-secret-256bit",
 	})
 
-	deliveries, _, _ := hub.Dispatch("ws-studio-zero", "brain.task.synced", map[string]any{"x": 1})
+	deliveries, _, _ := hub.Dispatch(context.Background(), "ws-studio-zero", "brain.task.synced", map[string]any{"x": 1})
 	if len(deliveries) != 1 {
 		t.Errorf("the endpoint received %d deliveries, expected 1", len(deliveries))
 	}

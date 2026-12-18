@@ -88,20 +88,31 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
   enforceStreamReadAuth: MutationAuthEnforcer;
 } {
   const resolveRequestRole = (request: FastifyRequest): AuthRole => {
-    if (db.identityMode === 'solo-local') {
-      return 'Admin';
-    }
+    // The role of the caller is the role of its session.
+    //
+    // And only a caller that names nobody is the operator of one machine
+    // — the one who is the workspace before an administrator is claimed.
+    //
+    // It used to be the other way round: the role was Admin for every
+    // caller while the workspace had no administrator. So an operator
+    // that had registered itself was still an administrator — and the
+    // worlds that are closed to an operator were open to it.
     const token = extractBearerToken(request.headers.authorization);
-    const session = db.resolveSession(token);
-    return session?.user.role ?? 'Operator';
+    const session = token ? db.resolveSession(token) : null;
+    if (session?.user.role) return session.user.role;
+    if (!db.getIdentityStatus().claimed) return 'Admin';
+    return 'Operator';
   };
 
   const enforceMutationAuth: MutationAuthEnforcer = (request, reply): boolean => {
-    if (db.identityMode === 'solo-local') {
-      return true;
-    }
-    const identity = db.getIdentityStatus();
-    if (!identity.claimed) {
+    // The workspace of one operator on one machine is open — and it is
+    // open until an administrator is claimed.
+    //
+    // It used to be open while the mode of the identity was the solo
+    // local one — and the mode of the identity is the mode of the auth,
+    // and the auth is always there. So the gate was open for ever, and
+    // a workspace that HAD been claimed answered whoever asked.
+    if (!db.getIdentityStatus().claimed) {
       return true;
     }
     const token = extractBearerToken(request.headers.authorization);
@@ -129,11 +140,14 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
    * say who it is — the way the Go control plane refuses it.
    */
   const enforceReadAuth: MutationAuthEnforcer = (request, reply): boolean => {
-    if (db.identityMode === 'solo-local') {
-      return true;
-    }
-    const identity = db.getIdentityStatus();
-    if (!identity.claimed) {
+    // The workspace of one operator on one machine is open — and it is
+    // open until an administrator is claimed.
+    //
+    // It used to be open while the mode of the identity was the solo
+    // local one — and the mode of the identity is the mode of the auth,
+    // and the auth is always there. So the gate was open for ever, and
+    // a workspace that HAD been claimed answered whoever asked.
+    if (!db.getIdentityStatus().claimed) {
       return true;
     }
     const token = extractBearerToken(request.headers.authorization);
@@ -161,11 +175,14 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
    * an address of a request that is not a stream buys nothing.
    */
   const enforceStreamReadAuth: MutationAuthEnforcer = (request, reply): boolean => {
-    if (db.identityMode === 'solo-local') {
-      return true;
-    }
-    const identity = db.getIdentityStatus();
-    if (!identity.claimed) {
+    // The workspace of one operator on one machine is open — and it is
+    // open until an administrator is claimed.
+    //
+    // It used to be open while the mode of the identity was the solo
+    // local one — and the mode of the identity is the mode of the auth,
+    // and the auth is always there. So the gate was open for ever, and
+    // a workspace that HAD been claimed answered whoever asked.
+    if (!db.getIdentityStatus().claimed) {
       return true;
     }
     const query = (request.query ?? {}) as Record<string, unknown>;
@@ -191,14 +208,20 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
     mode,
     workspaceId = 'ws-studio-zero'
   ): boolean => {
-    if (db.identityMode === 'solo-local') {
-      return true;
-    }
-
     const identity = db.getIdentityStatus();
     const token = extractBearerToken(request.headers.authorization);
     const session = db.resolveSession(token);
 
+    // The gate of the world applies as soon as there is a caller.
+    //
+    // It used to be skipped while the workspace had no administrator —
+    // so an operator that had registered itself could write to a world
+    // that is closed to an operator, and the world of the payroll was
+    // written by whoever asked.
+    //
+    // So the gate applies whenever a caller is known — and when the
+    // workspace has no administrator, the caller that names nobody is the
+    // one operator of the machine, and it is the administrator of it.
     if (identity.claimed && !session && mode === 'write') {
       reply.code(401).send({
         error: 'Authentication required to modify workspace data.',
@@ -208,7 +231,7 @@ export function createRequestRbacHelpers(db: CraftDatabase): {
     }
 
     if (!worldSlug) return true;
-    const role = session?.user.role ?? 'Operator';
+    const role = session?.user.role ?? (identity.claimed ? 'Operator' : 'Admin');
     const check = canRoleAccessWorld(role, worldSlug, mode);
     if (check.allowed) {
       return true;

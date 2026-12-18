@@ -1,3 +1,4 @@
+use crate::auth::redact_secrets;
 use serde_json::Value;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
@@ -18,6 +19,14 @@ pub(crate) enum SseMessage {
 /// stream again when the stream it had was refused.
 pub(crate) type SharedAccessToken = Arc<RwLock<Option<String>>>;
 
+/// What the interface is told when the gateway cannot be reached.
+///
+/// The error of the client holds the whole address of the stream — and
+/// the address holds the token of the caller. So the error of the client
+/// is never shown as it is: the interface is told that the gateway could
+/// not be reached, and the detail is written down with the secret taken
+/// out of it.
+pub(crate) const GATEWAY_UNREACHABLE: &str = "SSE offline: the gateway could not be reached";
 /// Spawns a non-blocking Tokio task that consumes `/api/control-plane/agent/stream`
 /// using chunked HTTP reads and forwards parsed SSE frames over a bounded channel.
 ///
@@ -132,8 +141,18 @@ pub(crate) fn spawn_sse_listener(
                         .await;
                 }
                 Err(err) => {
+                    // The error of the client holds the whole address of
+                    // the stream — and the address holds the token of the
+                    // caller. So the interface is told that the gateway
+                    // could not be reached, and the detail is written
+                    // down with the secret taken out of it.
+                    //
+                    // The error used to be shown as it was — so the
+                    // token was on the screen of the interface.
+                    let detail = redact_the_address(&err.to_string());
+                    crate::auth::log_redacted("sse", &detail);
                     let _ = tx
-                        .send(SseMessage::Disconnected(format!("SSE offline: {err}")))
+                        .send(SseMessage::Disconnected(GATEWAY_UNREACHABLE.to_string()))
                         .await;
                 }
             }
@@ -142,6 +161,17 @@ pub(crate) fn spawn_sse_listener(
     });
 
     rx
+}
+
+/// Removes the token of the caller from an address.
+///
+/// The address of the stream holds the token of the caller — and the
+/// address travels in the error of the client and in the log of the
+/// gateway. So the address is put through this before it is written
+/// down anywhere.
+#[must_use]
+pub(crate) fn redact_the_address(address: &str) -> String {
+    redact_secrets(address)
 }
 
 fn summarize_sse_payload(event_name: &str, raw_json: &str) -> String {
@@ -156,4 +186,71 @@ fn summarize_sse_payload(event_name: &str, raw_json: &str) -> String {
     }
     let clipped: String = raw_json.chars().take(72).collect();
     format!("{event_name}: {clipped}")
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    /// The token of the caller is not in the message of the failure.
+    ///
+    /// The error of the client holds the whole address of the stream —
+    /// and the address holds the token. So the error was shown as it
+    /// was, and the token was on the screen of the interface.
+    #[test]
+    fn the_token_of_the_caller_is_not_in_the_message_of_the_failure() {
+        let message = GATEWAY_UNREACHABLE;
+        assert!(
+            !message.contains("access_token"),
+            "the message of the failure names no field of a secret"
+        );
+        assert!(
+            !message.contains("at_REAL_SESSION_TOKEN_abc123"),
+            "the message of the failure holds no token"
+        );
+        assert!(
+            message.contains("the gateway could not be reached"),
+            "the message of the failure says what happened"
+        );
+    }
+
+    /// The token of the caller is taken out of an address.
+    ///
+    /// The address travels in the error of the client — and the error
+    /// was written down with the whole of it.
+    #[test]
+    fn the_token_of_the_caller_is_taken_out_of_an_address() {
+        let address = "http://127.0.0.1:3000/api/control-plane/agent/stream?access_token=at_REAL_SESSION_TOKEN_abc123";
+        let redacted = redact_the_address(address);
+
+        assert!(
+            !redacted.contains("at_REAL_SESSION_TOKEN_abc123"),
+            "the token is not in the address any more: {redacted}"
+        );
+        assert!(
+            redacted.contains("access_token="),
+            "the name of the field is still there: {redacted}"
+        );
+        assert!(
+            redacted.contains("/agent/stream"),
+            "the address itself is still there: {redacted}"
+        );
+    }
+
+    /// The summary of a frame holds no secret.
+    ///
+    /// The summary is shown on the screen of the interface.
+    #[test]
+    fn the_summary_of_a_frame_holds_no_secret() {
+        let summary = summarize_sse_payload(
+            "message",
+            r#"{"type":"session","access_token":"at_REAL_SESSION_TOKEN_abc123"}"#,
+        );
+        assert!(
+            !summary.contains("at_REAL_SESSION_TOKEN_abc123"),
+            "the summary holds no token: {summary}"
+        );
+    }
 }

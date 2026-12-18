@@ -24,8 +24,37 @@ test('The right of a module is given by the server, not by the module', () => {
   );
   assert.match(
     source,
-    /if \(trusted\) return handle\.capabilities;\s*return 0;/,
+    /if \(trusted\) return declaredCapabilities;\s*return 0;/,
     'a module that is not trusted starts with nothing'
+  );
+});
+
+/**
+ * The answer of a call says what the server gave, not what the module claims.
+ *
+ * The answer used to carry the right the module claimed for itself — so
+ * a module that was uploaded said it had the right to write the
+ * workspace and to publish on the bus, while the bundle of the same
+ * module said it had none. So the two answers of the server disagreed,
+ * and the one of the call was the one that lied.
+ */
+test('The answer of a call says what the server gave', () => {
+  const routes = fs.readFileSync(ROUTES, 'utf8');
+
+  assert.match(
+    routes,
+    /capabilities: mod\.capabilities,/,
+    'the answer of the call carries the right the server gave'
+  );
+  assert.match(
+    routes,
+    /declaredCapabilities: mod\.declaredCapabilities,/,
+    'and the claim of the module is shown as a claim, under a name of its own'
+  );
+  assert.doesNotMatch(
+    routes,
+    /capabilities: exec\.handle\.capabilities,/,
+    'and the right the module claims is never reported as the right of the module'
   );
 });
 

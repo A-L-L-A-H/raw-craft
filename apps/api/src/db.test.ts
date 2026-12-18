@@ -13,25 +13,44 @@ test('Zero-Bloat Solo Local cold start boots with only Base, Mission Yard, and B
     assert.equal(health.status, 'ok');
     assert.equal(health.database.engine, 'sqlite');
     assert.equal(health.database.connected, true);
-    assert.equal(health.database.addonsLoaded, STARTER_ADDON_IDS.length);
+    // The auth of the workspace is one of the add-ons now — because it
+    // is always mounted, and not only when it is asked for.
+    assert.equal(
+      health.database.addonsLoaded,
+      STARTER_ADDON_IDS.length + 1,
+      'the auth of the workspace is mounted as well'
+    );
     assert.equal(health.runtime.kernelMode, 'odoo-style-orm-auto-sync');
 
-    assert.equal(db.auth, null);
+    // The auth of the workspace is always there.
+    //
+    // It used to be mounted only when it was asked for — so a
+    // deployment that never installed it had no auth at all, and the
+    // workspace behaved as though nobody had claimed it, whatever the
+    // database said. So every route of it answered whoever asked.
+    //
+    // So the auth is part of the workspace, and it is always mounted.
+    assert.notEqual(db.auth, null);
     assert.equal(db.identityMode, 'solo-local');
     const identity = db.getIdentityStatus();
     assert.equal(identity.mode, 'solo-local');
-    assert.equal(identity.authPluginInstalled, false);
+    assert.equal(identity.authPluginInstalled, true);
     assert.equal(identity.claimed, false);
 
-    // Ensure craft_users and craft_sessions do NOT exist at cold start
+    // And the tables of the accounts are there — so the claim of an
+    // administrator has a place to be written.
     const tables = db
       .getRawDb()
       .prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name IN ('craft_users', 'craft_sessions')`)
       .all() as Array<{ name: string }>;
-    assert.equal(tables.length, 0);
+    assert.equal(tables.length, 2, 'the tables of the accounts are there');
 
     const installedAddons = db.kernel.listAddons().map((a) => a.id);
-    assert.deepEqual(installedAddons.sort(), [...STARTER_ADDON_IDS].sort());
+    assert.deepEqual(
+      installedAddons.sort(),
+      [...STARTER_ADDON_IDS, 'auth.local'].sort(),
+      'the starter bundle and the auth of the workspace'
+    );
 
     const settings = db.getWorkspaceSettings('ws-studio-zero');
     assert.equal(settings.industryPackSlug, 'minimal-starter');
@@ -218,10 +237,11 @@ test('All 27 Worlds own live SQLite ORM models and generic declarative actions p
 test('Auth plugin mounts dynamically, supports claimAdmin lock, scrypt passwords, and uninstalls cleanly', () => {
   const db = new CraftDatabase(':memory:');
   try {
-    assert.equal(db.auth, null);
-    const auth = mountLocalAuthPlugin(db);
-    assert.ok(db.auth);
-    assert.equal(db.identityMode, 'auth-plugin');
+    // The auth of the workspace is always mounted — so it is there
+    // before anybody asks for it.
+    assert.ok(db.auth, 'the auth of the workspace is mounted');
+    const auth = db.auth!;
+    assert.equal(db.identityMode, 'solo-local');
     assert.equal(db.getIdentityStatus().claimed, false);
 
     const demos = auth.listDemoUsers();

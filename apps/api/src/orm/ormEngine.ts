@@ -71,6 +71,28 @@ export class CraftOrmEngine {
     return this.kernel.getModel(modelName)?.workspaceScoped === true;
   }
 
+  /**
+   * The world a model belongs to.
+   *
+   * The world is the one the add-on that owns the model belongs to — and
+   * the registry of the add-ons is where that is written down, so the two
+   * planes cannot disagree about the world of a model.
+   *
+   * The name of the model is only a last resort — so a model that is not
+   * registered still finds its world. The name was the only source
+   * before, and it held "bellum." for a prefix — while the worlds that
+   * are held by the server are named without it, so the world of the
+   * model was never one of them.
+   */
+  public worldOfModel(modelName: string): string | undefined {
+    const registered = this.kernel.getWorldSlugForModel(modelName);
+    if (registered) return registered;
+    if (modelName.startsWith('bellum.')) {
+      return modelName.slice('bellum.'.length).replace(/_/g, '-');
+    }
+    return undefined;
+  }
+
   private deserializeRow(model: ModelDefinition, row: Record<string, unknown>): OrmRecord {
     const out: OrmRecord = {
       id: String(row.id),
@@ -190,6 +212,33 @@ export class CraftOrmEngine {
       .all(...params) as Array<Record<string, unknown>>;
 
     return rows.map((r) => this.deserializeRow(model, r));
+  }
+
+  /**
+   * How many records the model holds, and how many of them the answer
+   * carries.
+   *
+   * The answer of a search is bounded — so a caller that asked for a
+   * thousand records was handed two hundred of them, and nothing said
+   * that there were eight hundred more.
+   *
+   * So the count is told apart — and the caller may say "there are more"
+   * to the person, instead of showing a number that is smaller than the
+   * truth and calling it the whole.
+   */
+  public searchPage(
+    modelName: string,
+    opts: OrmSearchOptions = {}
+  ): { records: OrmRecord[]; total: number; limit: number; hasMore: boolean } {
+    const records = this.search(modelName, opts);
+    const total = this.count(
+      modelName,
+      opts.workspaceId,
+      opts.filters as Record<string, string | number | boolean> | undefined
+    );
+    const asked = Number(opts.limit);
+    const limit = Number.isFinite(asked) ? Math.min(Math.max(asked, 1), 500) : 200;
+    return { records, total, limit, hasMore: records.length < total };
   }
 
   public read(modelName: string, id: string, workspaceId?: string): OrmRecord | null {

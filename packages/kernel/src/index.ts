@@ -8,3 +8,4 @@ export * from './workflowChains.ts';
 export * from './wasmAbi.ts';
 export * from './upstreamGuard.ts';
 export * from './workspaceScope.ts';
+export * from './redact.ts';

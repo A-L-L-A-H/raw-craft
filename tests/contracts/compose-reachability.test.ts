@@ -83,20 +83,29 @@ test('The command of the core server names the binary that starts it', () => {
 test('The services wait for each other to be ready', () => {
   const compose = fs.readFileSync(COMPOSE, 'utf8');
 
+  // The block of a service — from its name to the name of the next one.
+  //
+  // It used to be a fixed number of characters — so a service whose
+  // block grew was cut short, and the healthcheck of it was not found.
+  // The block of the service is what is read, and not a guess of how
+  // long it is.
+  const blockOf = (service: string): string => {
+    const start = compose.indexOf(`\n  ${service}:`);
+    assert.ok(start > 0, `the service ${service} is in the compose file`);
+    const rest = compose.slice(start + 1);
+    const next = rest.search(/\n  [a-z][a-z0-9-]*:/);
+    return next > 0 ? rest.slice(0, next) : rest;
+  };
+
   // Every service that answers something has a way of saying it is ready.
   for (const service of ['server-rust', 'core-server-rust']) {
-    const block = compose.slice(
-      compose.indexOf(`${service}:`),
-      compose.indexOf(`${service}:`) + 900
-    );
-    assert.match(block, /healthcheck:/, `${service} says when it is ready`);
+    assert.match(blockOf(service), /healthcheck:/, `${service} says when it is ready`);
   }
 
   // And the data plane waits for them.
-  const apiBlock = compose.slice(
-    compose.indexOf('api-fastify:'),
-    compose.indexOf('api-fastify:') + 1200
+  assert.match(
+    blockOf('api-fastify'),
+    /condition:\s*service_healthy/,
+    'the data plane waits for the services to be healthy'
   );
-  assert.match(apiBlock, /condition:\s*service_healthy/,
-    'the data plane waits for the services to be healthy');
 });

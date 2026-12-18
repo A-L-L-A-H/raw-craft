@@ -1,6 +1,7 @@
 package webhook
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/rand"
@@ -48,9 +49,25 @@ type Delivery struct {
 	StatusCode     int    `json:"statusCode"`
 	// Delivered says whether the endpoint answered. A status without it was
 	// never observed.
-	Delivered   bool   `json:"delivered"`
+	Delivered bool `json:"delivered"`
+	// PayloadJSON is the body of the delivery.
+	//
+	// It is the body of a delivery that this plane SENT, and it is empty
+	// for one that came IN.
+	//
+	// The body of an inbound delivery used to be kept whole — and the route
+	// of the inbound is not authenticated, so anybody who could reach it
+	// could fill the memory of the machine with bodies of their own making,
+	// and every one of them was handed back by the list of the deliveries.
+	// So the body of an inbound delivery is not kept: what is kept is the
+	// size of it and the hash of it, which is enough to tell two deliveries
+	// apart and to prove what arrived, and is small enough to be harmless.
 	PayloadJSON string `json:"payloadJson"`
-	CreatedAt   string `json:"createdAt"`
+	// PayloadBytes is how many bytes the body of the delivery had.
+	PayloadBytes int `json:"payloadBytes"`
+	// PayloadSHA256 is the hash of the body of the delivery.
+	PayloadSHA256 string `json:"payloadSha256,omitempty"`
+	CreatedAt     string `json:"createdAt"`
 }
 
 type Hub struct {
@@ -260,6 +277,13 @@ func VerifySignature(secret []byte, timestamp, rawBody, signatureHeader string) 
 	return hmac.Equal([]byte(expected), []byte(strings.TrimSpace(signatureHeader)))
 }
 
+// Register adds an endpoint to a workspace.
+//
+// A workspace holds a bounded number of endpoints.
+//
+// The register used to grow without end — so a caller with a role could
+// register endpoints for ever, and every one of them was called by every
+// dispatch of the workspace.
 func (h *Hub) Register(workspaceID, targetURL string, events []string) (Endpoint, string, error) {
 	if err := ValidateSafeWebhookURL(targetURL); err != nil {
 		return Endpoint{}, "", err
@@ -278,6 +302,19 @@ func (h *Hub) Register(workspaceID, targetURL string, events []string) (Endpoint
 		secret:      secret,
 	}
 	h.mu.Lock()
+	existing := 0
+	for _, held := range h.endpoints {
+		if held.WorkspaceID == workspaceID {
+			existing++
+		}
+	}
+	if existing >= maxEndpointsPerWorkspace {
+		h.mu.Unlock()
+		return Endpoint{}, "", fmt.Errorf(
+			"the workspace %q holds %d endpoints already, which is the most it may hold",
+			workspaceID, maxEndpointsPerWorkspace,
+		)
+	}
 	h.endpoints = append([]Endpoint{ep}, h.endpoints...)
 	h.mu.Unlock()
 	// The secret is given whole and once. It used to be cut short, so the
@@ -416,11 +453,19 @@ const dispatchMaxBackoff = 2 * time.Second
 // The webhook used to be recorded as delivered with a fixed status of 202,
 // and nothing ever reached the address. The status is now the one the
 // endpoint answered with, and a failure to reach it is reported as such.
-func deliver(ep Endpoint, eventType, rawBody, timestamp, signature string) (int, bool) {
+//
+// The context is the context of the request that asked for the dispatch —
+// so a delivery that is still to be made is not made when the caller goes
+// away.
+func deliver(ctx context.Context, ep Endpoint, eventType, rawBody, timestamp, signature string) (int, bool) {
 	client := dispatchClient
 	var lastStatus int
 	for attempt := 0; attempt < dispatchAttempts; attempt++ {
-		req, err := http.NewRequest(http.MethodPost, ep.URL, strings.NewReader(rawBody))
+		if ctx.Err() != nil {
+			// The caller is gone, so the delivery is given up on.
+			return lastStatus, false
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, ep.URL, strings.NewReader(rawBody))
 		if err != nil {
 			return 0, false
 		}
@@ -433,8 +478,8 @@ func deliver(ep Endpoint, eventType, rawBody, timestamp, signature string) (int,
 		if err != nil {
 			// The wait grows with every attempt, so the subscriber is
 			// given room to come back.
-			if attempt < dispatchAttempts-1 {
-				time.Sleep(backoffFor(attempt))
+			if attempt < dispatchAttempts-1 && !sleepFor(ctx, backoffFor(attempt)) {
+				return lastStatus, false
 			}
 			continue
 		}
@@ -452,11 +497,27 @@ func deliver(ep Endpoint, eventType, rawBody, timestamp, signature string) (int,
 		}
 		// The endpoint is down or busy, so the wait grows before the next
 		// attempt.
-		if attempt < dispatchAttempts-1 {
-			time.Sleep(backoffFor(attempt))
+		if attempt < dispatchAttempts-1 && !sleepFor(ctx, backoffFor(attempt)) {
+			return lastStatus, false
 		}
 	}
 	return lastStatus, false
+}
+
+// sleepFor waits, and says whether the wait was over before the context
+// was given up.
+//
+// The wait used to be a sleep that nothing could interrupt — so a
+// delivery that was given up on still waited for the whole of it.
+func sleepFor(ctx context.Context, wait time.Duration) bool {
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return true
+	case <-ctx.Done():
+		return false
+	}
 }
 
 // backoffFor is how long to wait before the attempt that follows.
@@ -482,7 +543,157 @@ type dispatchEnvelope struct {
 	Data        map[string]any `json:"data"`
 }
 
-func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([]Delivery, string, string) {
+// BuildDispatchBody writes the body of a delivery.
+//
+// The two planes are two implementations of the same contract, and they
+// have to write the same bytes for the same event — because the
+// signature of a delivery is made over those bytes, and a subscriber
+// that checks the signature made by one plane refuses the delivery of
+// the other.
+//
+// It used to be different, and in two ways:
+//
+//   - The Go plane wrote the body with json.Marshal(dispatchEnvelope{...}),
+//     and that escapes the characters of HTML. So the Go plane sent the
+//     bytes of {"html":"\u003cb\u003ea \u0026 b\u003c/b\u003e"}
+//     and the edge worker sent the bytes of
+//     {"html":"<b>a & b</b>"}. The two planes signed different bytes, so
+//     the signature of one plane was refused by the subscriber of the
+//     other.
+//
+//   - The order of the fields of a map is the order of their names — so a
+//     payload written as a map was written in the alphabetical order,
+//     while the edge worker writes the fields in the order they are named.
+//
+// So the body is written here, in one place, and the way it is written is
+// the way the edge worker writes it:
+//
+//   - The characters of HTML are not escaped. The encoder of Go is told
+//     not to escape them, which is what JSON.stringify does by itself.
+//
+//   - The fields of the envelope are written in the order they are named,
+//     so the order does not depend on the order of the names of a map.
+//
+// The payload of the event is a map, and a map of Go does not carry the
+// order of its names — so the fields of the payload are written in the
+// alphabetical order of their names on this plane. The edge worker
+// writes the fields of the payload in the alphabetical order of their
+// names as well, so the two planes write the same bytes.
+func BuildDispatchBody(eventType, workspaceID, timestamp string, payload map[string]any) ([]byte, error) {
+	if payload == nil {
+		payload = map[string]any{}
+	}
+	var buffer bytes.Buffer
+	encoder := json.NewEncoder(&buffer)
+	// The characters of HTML are not escaped.
+	//
+	// The encoder of Go escapes them by itself — so the Go plane signed
+	// bytes that the edge worker never wrote, and the subscriber of the
+	// other plane refused the delivery.
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(dispatchEnvelope{
+		EventType:   eventType,
+		WorkspaceID: workspaceID,
+		Timestamp:   timestamp,
+		Data:        payload,
+	}); err != nil {
+		return nil, err
+	}
+	// The encoder writes a line break at the end of what it writes — so it
+	// is cut off, and what is left is the body.
+	raw := bytes.TrimRight(buffer.Bytes(), "\n")
+	// The line separators are written as they are.
+	//
+	// The encoder of Go escapes U+2028 and U+2029, and JSON.stringify
+	// escapes neither — so the two planes would still sign different bytes
+	// over a payload that holds one of them.
+	return unescapeLineSeparators(raw), nil
+}
+
+// unescapeLineSeparators writes the line separators as they are.
+//
+// The encoder of Go writes U+2028 and U+2029 as \u2028 and \u2029, and
+// JSON.stringify writes them as they are.
+//
+// The body is read a token at a time, because a backslash that is in the
+// payload itself is written as two backslashes — and the text that
+// follows it is text, and not an escape.
+func unescapeLineSeparators(raw []byte) []byte {
+	out := make([]byte, 0, len(raw))
+	inString := false
+	for index := 0; index < len(raw); index++ {
+		character := raw[index]
+		if !inString {
+			out = append(out, character)
+			if character == '"' {
+				inString = true
+			}
+			continue
+		}
+		if character == '\\' && index+1 < len(raw) {
+			next := raw[index+1]
+			if next == 'u' && index+5 < len(raw) {
+				switch string(raw[index+2 : index+6]) {
+				case "2028":
+					// The line separator.
+					out = append(out, 0xE2, 0x80, 0xA8)
+					index += 5
+					continue
+				case "2029":
+					// The paragraph separator.
+					out = append(out, 0xE2, 0x80, 0xA9)
+					index += 5
+					continue
+				}
+			}
+			// The backslash and whatever follows it are written as they are.
+			out = append(out, character, next)
+			index++
+			continue
+		}
+		if character == '"' {
+			inString = false
+		}
+		out = append(out, character)
+	}
+	return out
+}
+
+// maxDispatchEndpoints is how many endpoints one dispatch may call.
+//
+// The fan-out used to be of every endpoint of the workspace, and it was
+// made one after the other — so a workspace with a thousand subscribers
+// held one dispatch for as long as the slowest of them, and the caller
+// of the dispatch got nothing back at all.
+//
+// So one dispatch calls a bounded number of endpoints.
+const maxDispatchEndpoints = 32
+
+// maxEndpointsPerWorkspace is how many endpoints one workspace may have.
+//
+// The register of the endpoints is a part of the state of the workspace,
+// and it grew without end — so a caller with a role could register
+// endpoints for ever, and every one of them was called by every dispatch.
+const maxEndpointsPerWorkspace = 64
+
+// dispatchWorkers is how many deliveries are made at the same time.
+//
+// The deliveries used to follow each other one after the other — so six
+// slow endpoints held the dispatch for fifty one seconds, and the server
+// had already given up on the answer (its WriteTimeout is thirty
+// seconds), so the caller got an empty reply and never learned what
+// happened to the deliveries.
+//
+// So the deliveries are made by a bounded number of workers at the same
+// time, and the fan-out is given the context of the request — so when the
+// caller goes away, the deliveries that are still to be made are not made.
+const dispatchWorkers = 8
+
+// Dispatch sends an event to the endpoints of a workspace.
+//
+// The context is the context of the request that asked for the dispatch —
+// so the fan-out is given up on when the caller goes away.
+func (h *Hub) Dispatch(ctx context.Context, workspaceID, eventType string, payload map[string]any) ([]Delivery, string, string) {
 	// The timestamp of a delivery is the number of seconds since the epoch,
 	// the way the edge worker writes it. It used to be a date and a time,
 	// which the other plane could not read, so a signature made here was
@@ -495,21 +706,7 @@ func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([
 	// It used to be the payload alone, so the two planes handed the
 	// subscriber two different bodies for the same event — and the fields
 	// of the event were only in one of them.
-	//
-	// The envelope is a struct and not a map, because the order of the
-	// fields of a map is the order of their names — so the body of the
-	// delivery was written in the alphabetical order, and the edge worker
-	// writes it in the order the fields are named. The two planes
-	// delivered the same event with different bytes, and the signature
-	// each made over its own bytes was different — so a subscriber that
-	// checked the signature of one plane refused the delivery of the
-	// other.
-	rawBytes, err := json.Marshal(dispatchEnvelope{
-		EventType:   eventType,
-		WorkspaceID: workspaceID,
-		Timestamp:   ts,
-		Data:        payload,
-	})
+	rawBytes, err := BuildDispatchBody(eventType, workspaceID, ts, payload)
 	if err != nil {
 		// A body that cannot be written is not delivered — a delivery of
 		// an empty body is signed over the empty body, so the subscriber
@@ -536,32 +733,99 @@ func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([
 	}
 	h.mu.RUnlock()
 
-	var created []Delivery
-	for _, ep := range targets {
-		// Each endpoint has its own secret, so the signature it receives is
-		// one it can check.
-		signature := SignPayload([]byte(ep.secret), ts, rawBody)
-		statusCode, delivered := deliver(ep, eventType, rawBody, ts, signature)
+	// One dispatch calls a bounded number of endpoints.
+	//
+	// The fan-out used to be of every endpoint of the workspace — so one
+	// dispatch could hold the plane for as long as the slowest of the
+	// subscribers, and the caller got nothing back.
+	if len(targets) > maxDispatchEndpoints {
+		targets = targets[:maxDispatchEndpoints]
+	}
 
-		d := Delivery{
-			ID:             "del_" + randomHex(8),
-			EndpointID:     ep.ID,
-			WorkspaceID:    ep.WorkspaceID,
-			Direction:      "outbound",
-			Source:         ep.URL,
-			EventType:      eventType,
-			SignatureValid: true,
-			StatusCode:     statusCode,
-			Delivered:      delivered,
-			PayloadJSON:    rawBody,
-			CreatedAt:      ts,
+	// The deliveries are made by a bounded number of workers at the same
+	// time.
+	//
+	// They used to follow each other one after the other — so the answer
+	// of the dispatch was as slow as the slowest subscriber, and the server
+	// gave up on the answer before the last delivery was made.
+	//
+	// The context of the request is carried into the deliveries — so when
+	// the caller goes away, the deliveries that are still to be made are
+	// not made, and the plane is not held by a subscriber that will never
+	// be answered.
+	fanOutCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	created := make([]Delivery, len(targets))
+	if len(targets) > 0 {
+		positions := make(chan int)
+		var wait sync.WaitGroup
+		workers := dispatchWorkers
+		if workers > len(targets) {
+			workers = len(targets)
 		}
-		h.mu.Lock()
-		h.deliveries = append([]Delivery{d}, h.deliveries...)
-		h.mu.Unlock()
-		created = append(created, d)
+		for i := 0; i < workers; i++ {
+			wait.Add(1)
+			go func() {
+				defer wait.Done()
+				for index := range positions {
+					if fanOutCtx.Err() != nil {
+						// The caller is gone, so the deliveries that are still
+						// to be made are not made.
+						return
+					}
+					ep := targets[index]
+					// Each endpoint has its own secret, so the signature it
+					// receives is one it can check.
+					signature := SignPayload([]byte(ep.secret), ts, rawBody)
+					statusCode, delivered := deliver(fanOutCtx, ep, eventType, rawBody, ts, signature)
+
+					created[index] = Delivery{
+						ID:             "del_" + randomHex(8),
+						EndpointID:     ep.ID,
+						WorkspaceID:    ep.WorkspaceID,
+						Direction:      "outbound",
+						Source:         ep.URL,
+						EventType:      eventType,
+						SignatureValid: true,
+						StatusCode:     statusCode,
+						Delivered:      delivered,
+						PayloadJSON:    rawBody,
+						PayloadBytes:   len(rawBody),
+						CreatedAt:      ts,
+					}
+				}
+			}()
+		}
+		// The endpoints are handed to the workers one after the other — and
+		// the hand stops when the caller is gone.
+		handing := true
+		for index := range targets {
+			select {
+			case positions <- index:
+			case <-fanOutCtx.Done():
+				handing = false
+			}
+			if !handing {
+				break
+			}
+		}
+		close(positions)
+		wait.Wait()
+	}
+
+	kept := make([]Delivery, 0, len(created))
+	for _, delivery := range created {
+		if delivery.ID == "" {
+			// The delivery was not made — the caller was gone.
+			continue
+		}
+		kept = append(kept, delivery)
 	}
 	h.mu.Lock()
+	for index := len(kept) - 1; index >= 0; index-- {
+		h.deliveries = append([]Delivery{kept[index]}, h.deliveries...)
+	}
 	if len(h.deliveries) > 200 {
 		h.deliveries = h.deliveries[:200]
 	}
@@ -572,32 +836,57 @@ func (h *Hub) Dispatch(workspaceID, eventType string, payload map[string]any) ([
 	// inbound route checks the very same secret. So any caller of the
 	// dispatch could sign a webhook of its own, and the inbound route
 	// would take it as one that was really sent.
-	return created, "", ts
+	return kept, "", ts
 }
 
 // ReceiveInbound receives a webhook that comes in, for one workspace.
 //
 // The delivery belongs to a workspace — so the list of the deliveries of
 // one workspace does not carry the deliveries of another.
+//
+// The body is checked before anything is written down.
+//
+// The delivery used to be written down whether the signature was good or
+// not, and the body was kept whole — and the route of the inbound is not
+// authenticated. So anybody who could reach it could fill the memory of
+// the machine with bodies of their own making, and every one of them was
+// handed back by the list of the deliveries. So a delivery whose
+// signature is not good is not written down at all, and the body of an
+// inbound delivery is not kept: what is kept is the size of it and the
+// hash of it.
+//
+// The body is the body that arrived. It used to be a body that had been
+// cut short — so a signature made over the first two megabytes of a
+// body was taken as a signature of the whole of it, and the rest of the
+// body arrived without a signature at all.
 func (h *Hub) ReceiveInbound(workspaceID, source, eventType, timestamp, sigHeader, rawBody string) (Delivery, error) {
 	if strings.TrimSpace(workspaceID) == "" {
 		workspaceID = "ws-studio-zero"
 	}
 	valid := VerifySignature(h.masterSecret, timestamp, rawBody, sigHeader)
-	status := 200
 	if !valid {
-		status = 401
+		// Nothing is written down.
+		//
+		// The delivery used to be written down whether the signature was
+		// good or not — and the body of it was kept whole. So the route of
+		// the inbound, which is not authenticated, was a way of writing
+		// anything at all into the memory of the machine, and of reading
+		// it back again.
+		return Delivery{}, errors.New("invalid HMAC-SHA256 webhook signature")
 	}
+
 	d := Delivery{
 		ID:             "del_" + randomHex(8),
 		WorkspaceID:    workspaceID,
 		Direction:      "inbound",
 		Source:         source,
 		EventType:      eventType,
-		SignatureValid: valid,
-		StatusCode:     status,
-		PayloadJSON:    rawBody,
-		CreatedAt:      time.Now().UTC().Format(time.RFC3339),
+		SignatureValid: true,
+		StatusCode:     200,
+		// The body is not kept — only what it was and what it hashes to.
+		PayloadBytes:  len(rawBody),
+		PayloadSHA256: hashOf(rawBody),
+		CreatedAt:     time.Now().UTC().Format(time.RFC3339),
 	}
 	h.mu.Lock()
 	h.deliveries = append([]Delivery{d}, h.deliveries...)
@@ -610,10 +899,17 @@ func (h *Hub) ReceiveInbound(workspaceID, source, eventType, timestamp, sigHeade
 		h.deliveries = h.deliveries[:200]
 	}
 	h.mu.Unlock()
-	if !valid {
-		return d, errors.New("invalid HMAC-SHA256 webhook signature")
-	}
 	return d, nil
+}
+
+// hashOf is the hash of a body.
+//
+// It is what is kept of the body of an inbound delivery — so two
+// deliveries can be told apart, and what arrived can be proved, without
+// the body itself being kept in the memory of the machine.
+func hashOf(rawBody string) string {
+	sum := sha256.Sum256([]byte(rawBody))
+	return "sha256=" + hex.EncodeToString(sum[:])
 }
 
 // ListDeliveries returns the deliveries of one workspace.

@@ -5,7 +5,7 @@ import { createCraftFastifyApp } from './index.ts';
 import { CraftWasmBackendHost } from './plugins/wasmRuntimeHost.ts';
 import { getMarketplaceArtifact } from './plugins/marketplaceCatalog.ts';
 
-test('Cold-start Fastify server boots in Solo Local mode without Auth and allows local mutations', async () => {
+test('Cold-start Fastify server boots in Solo Local mode and allows local mutations', async () => {
   const { app, db } = await createCraftFastifyApp({ dbPath: ':memory:', serveWeb: false });
   try {
     const bootRes = await app.inject({
@@ -14,19 +14,30 @@ test('Cold-start Fastify server boots in Solo Local mode without Auth and allows
     });
     assert.equal(bootRes.statusCode, 200);
     const boot = bootRes.json();
+    // The mode says whether a password has been set — and not whether
+    // the auth is mounted, because the auth of the workspace is always
+    // there.
+    //
+    // It used to say that the auth was not mounted — so a workspace that
+    // HAD been claimed still said it was the workspace of one operator
+    // on one machine, and every route of it answered whoever asked.
     assert.equal(boot.identity.mode, 'solo-local');
-    assert.equal(boot.identity.authPluginInstalled, false);
-    assert.deepEqual(boot.demoUsers, []);
+    assert.equal(boot.identity.claimed, false);
+    assert.equal(boot.identity.authPluginInstalled, true);
+    // The demo operators are there — the auth of the workspace is always
+    // there, and they are what the operator of one machine signs in as.
+    assert.ok(Array.isArray(boot.demoUsers), 'the demo operators are offered');
     assert.deepEqual(boot.settings.enabledWorlds, ['mission-yard', 'bazaar']);
 
-    // Auth endpoints fail cleanly with 404 when auth.local is not installed
+    // The sign-in answers — and it refuses the wrong password, because
+    // the auth of the workspace is there.
     const loginRes = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
       payload: { email: 'mina@craft.studio', password: 'password123' },
     });
-    assert.equal(loginRes.statusCode, 404);
-    assert.equal(loginRes.json().code, 'AUTH_PLUGIN_NOT_INSTALLED');
+    assert.notEqual(loginRes.statusCode, 404, 'the auth of the workspace answers');
+    assert.notEqual(loginRes.statusCode, 200, 'and it refuses the wrong password');
 
     // Solo Local mutations work seamlessly without login
     const createRes = await app.inject({
@@ -113,7 +124,10 @@ test('Installing auth.local + First-Run Admin Claim enforces fail-closed 401/403
       payload: { pluginId: 'auth.local', workspaceId: 'ws-studio-zero' },
     });
     assert.equal(installRes.statusCode, 201);
-    assert.equal(installRes.json().identity.mode, 'auth-plugin');
+    // The mode says whether a password has been set — and the workspace
+    // has not been claimed yet, so it is the workspace of one operator
+    // on one machine.
+    assert.equal(installRes.json().identity.mode, 'solo-local');
     assert.equal(installRes.json().identity.claimed, false);
 
     // Claim First-Run Admin
@@ -130,7 +144,10 @@ test('Installing auth.local + First-Run Admin Claim enforces fail-closed 401/403
     const claimBody = claimRes.json();
     assert.ok(claimBody.token);
     assert.equal(claimBody.user.role, 'Admin');
+    // And now that it has been claimed, the mode is the mode of the
+    // auth — so the routes of the workspace ask who the caller is.
     assert.equal(claimBody.identity.mode, 'auth-plugin');
+    assert.equal(claimBody.identity.claimed, true);
     assert.equal(claimBody.identity.claimed, true);
 
     // Second claim attempt fails closed with 409 Conflict
@@ -213,12 +230,16 @@ test('Bazaar Marketplace installs World plugin, syncs ORM tables, purges on unin
     assert.equal(uninstallRes.statusCode, 200);
     assert.equal(db.kernel.hasAddon('addon.signal_tower'), false);
 
-    // Uninstalled plugin endpoint returns 404 PLUGIN_NOT_INSTALLED
+    // An uninstalled plugin answers 501 PLUGIN_NOT_INSTALLED.
+    //
+    // The capability is missing — not one record of it — so the answer is
+    // a 501, and the code stays so a client can still tell which
+    // capability is missing.
     const dormantRes = await app.inject({
       method: 'GET',
       url: '/api/ai/status',
     });
-    assert.equal(dormantRes.statusCode, 404);
+    assert.equal(dormantRes.statusCode, 501);
     assert.equal(dormantRes.json().code, 'PLUGIN_NOT_INSTALLED');
 
     // Reinstall succeeds cleanly without duplicate Fastify route error

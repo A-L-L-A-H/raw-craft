@@ -20,6 +20,15 @@ export interface ShellActionsContextValue {
   graphFocusSlug?: string;
   nexusEvents: NexusEventRecord[];
   allWorkItems: WorkItemRecord[];
+  /**
+   * How many work items the workspace really holds.
+   *
+   * The list of the work items is bounded — so `allWorkItems` holds a
+   * page of them and not the whole. This is the count of the server, and
+   * the panels that show the number of the work show it — and say how
+   * many of them they hold.
+   */
+  workItemsTotal: number | undefined;
   currentUser: AuthUserRecord | null;
   demoUsers: AuthUserRecord[];
   authSessions: AuthSessionSummary[];

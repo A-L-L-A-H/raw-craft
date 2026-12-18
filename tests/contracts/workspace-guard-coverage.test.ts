@@ -70,12 +70,18 @@ test('The routes of the state of a workspace ask for a workspace that is there',
         headers,
         ...(payload ? { payload } : {}),
       });
+      // A workspace that is not in the registry does not exist — so the
+      // answer is a 404, and the code says so.
+      //
+      // It used to be a 403, which says "it is not yours" — and a caller
+      // that named a workspace that had never existed could not tell a
+      // mistake of its own from a refusal.
       assert.equal(
         res.statusCode,
-        403,
+        404,
         `${method} ${url} reads a workspace of no workspace: ${res.body.slice(0, 160)}`
       );
-      assert.match(res.body, /WORKSPACE_FORBIDDEN/, `${method} ${url} says why`);
+      assert.match(res.body, /WORKSPACE_NOT_FOUND/, `${method} ${url} says why`);
     }
 
     // And no workspace of the caller's own making was brought into being.

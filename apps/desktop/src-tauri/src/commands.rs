@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 use tauri::State;
 
 use crate::agent_bridge::{DesktopAgentBridge, DesktopHarnessConfig};
-use crate::outbox::{LocalFirstDb, LocalOutboxItem};
+use crate::outbox::{LocalFirstDb, LocalOutboxItem, OutboxError, WorkspaceScope};
 use crate::DESKTOP_HARNESS_COMMANDS;
 
 /// The state every command works with.
@@ -101,8 +101,15 @@ pub fn outbox_enqueue_mutation(
         .map_err(|e| format!("the mutation is not a valid outbox item: {e}"))?;
     let path = default_outbox_path();
     state.with_outbox(&path, |db| {
-        db.enqueue_mutation(&item)
-            .map_err(|e| format!("the mutation could not be queued: {e}"))?;
+        db.enqueue_mutation(&item).map_err(|e| match e {
+            OutboxError::Conflict(reason) => format!("the mutation is a conflict: {reason}"),
+            OutboxError::QueueFull(reason) => format!("the queue is full: {reason}"),
+            OutboxError::InvalidMutation(reason) => {
+                format!("the mutation is not a valid one: {reason}")
+            }
+            OutboxError::InvalidScope(reason) => format!("the scope is not a valid one: {reason}"),
+            OutboxError::Database(err) => format!("the mutation could not be queued: {err}"),
+        })?;
         Ok(json!({ "queued": true, "pending": db.pending_count().unwrap_or(0) }))
     })
 }
@@ -131,21 +138,44 @@ pub fn outbox_list_pending(
 ///
 /// The watermark belongs to the workspace of the changes, because the
 /// changes of one workspace are the changes of that workspace.
+///
+/// The scope of the marking is named — so the changes of another
+/// workspace are never marked by accident. "Every workspace" is a scope
+/// of its own, and it is said out loud: a call that names no workspace
+/// and does not ask for every one of them is refused.
 #[tauri::command]
 pub fn outbox_mark_synced(
     state: State<'_, DesktopState>,
     item_ids: Vec<String>,
     cursor_hlc: Option<String>,
     workspace_id: Option<String>,
+    every_workspace: Option<bool>,
 ) -> Result<Value, String> {
     let path = default_outbox_path();
     state.with_outbox(&path, |db| {
+        // The scope of the marking.
+        //
+        // It used to be the workspace of the caller — and the marking
+        // itself carried no workspace in it, so marking a change of one
+        // workspace marked the change of another one, and it was gone
+        // from the durable queue without ever having been sent.
+        //
+        // So the scope is asked for out loud: a call that names no
+        // workspace and does not ask for every one of them is refused,
+        // and it never means "every workspace" by accident.
+        let every = every_workspace.unwrap_or(false);
+        let scope = if every {
+            WorkspaceScope::All
+        } else if let Some(workspace) = workspace_id.as_deref() {
+            WorkspaceScope::One(workspace)
+        } else {
+            return Err(
+                "the scope of the marking has to be named: the workspace of the changes, or every workspace"
+                    .to_string(),
+            );
+        };
         let marked = db
-            .mark_synced(
-                &item_ids,
-                cursor_hlc.as_deref().unwrap_or_default(),
-                workspace_id.as_deref(),
-            )
+            .mark_synced(&item_ids, cursor_hlc.as_deref().unwrap_or_default(), scope)
             .map_err(|e| format!("the mutations could not be marked: {e}"))?;
         Ok(json!({ "marked": marked, "pending": db.pending_count().unwrap_or(0) }))
     })

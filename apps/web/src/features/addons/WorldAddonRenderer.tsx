@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Radio, Send } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { craftQueryKeys, useCraftSdk } from '@craft/sdk';
 import {
   getWorkflowsForWorld,
   getWorldBySlug,
@@ -42,6 +44,19 @@ interface WorldAddonRendererProps {
   workspaceId: string;
   items: WorkItemRecord[];
   nexusEvents?: NexusEventRecord[];
+  /**
+   * How many work items the workspace really holds.
+   *
+   * The list of the work items is bounded — so the panel that shows it
+   * was holding a page and calling it the whole. The server counts the
+   * whole, and this is that count.
+   */
+  workItemsTotal?: number;
+  /**
+   * How many work items the reader is holding — said beside the total,
+   * so a person knows the panel is not showing all of them.
+   */
+  workItemsShown?: number;
   activeWing?: string;
   hideContextRail?: boolean;
   isWorldInstalled?: boolean;
@@ -69,6 +84,8 @@ export function WorldAddonRenderer({
   workspaceId,
   items,
   nexusEvents = [],
+  workItemsTotal,
+  workItemsShown,
   activeWing,
   hideContextRail = false,
   isWorldInstalled = true,
@@ -85,6 +102,7 @@ export function WorldAddonRenderer({
   onEmitNexusEvent,
 }: WorldAddonRendererProps) {
   const addon = craftKernel.getAddonByWorldSlug(world.slug);
+  const sdk = useCraftSdk();
   // The views are kept as they are, so the memo that reads them is not
   // rebuilt on every render.
   const views = useMemo(() => addon?.views ?? [], [addon?.views]);
@@ -204,6 +222,29 @@ export function WorldAddonRenderer({
   const primaryNeighborSlug = world.neighborRelationships[0] ?? 'headquarters';
   const primaryNeighbor = getWorldBySlug(primaryNeighborSlug);
 
+  /**
+   * How many work items the world really holds.
+   *
+   * The list of the work items is bounded — so the panel was holding a
+   * page of them and calling it the whole. The ORM counts them for this
+   * world, and that count is what the panel says.
+   */
+  const worldWorkItemsQuery = useQuery({
+    queryKey: craftQueryKeys.orm.search(
+      'craft.work_item',
+      workspaceId,
+      undefined,
+      { destination_slug: world.slug }
+    ),
+    queryFn: () =>
+      sdk.orm.search('craft.work_item', {
+        workspaceId,
+        filters: { destination_slug: world.slug },
+      }),
+    staleTime: 15_000,
+  });
+  const worldWorkItemsTotal = worldWorkItemsQuery.data?.total;
+
   const kpiMetrics: WorldKpiMetric[] = useMemo(
     () => [
       {
@@ -214,13 +255,23 @@ export function WorldAddonRenderer({
       {
         label: 'Open Queue',
         value: openQueueCount,
-        detail: `${worldQueueItems.length} total in SQLite`,
+        // The number of the work items of the world, and the page the
+        // panel holds — said out loud, so the panel is not taken for the
+        // whole of the work.
+        detail:
+          typeof worldWorkItemsTotal === 'number'
+            ? worldQueueItems.length < worldWorkItemsTotal
+              ? `${openQueueCount} open · holding first ${worldQueueItems.length} of ${worldWorkItemsTotal}`
+              : `${openQueueCount} open of ${worldWorkItemsTotal}`
+            : `${worldQueueItems.length} in SQLite`,
         accent: openQueueCount > 0,
       },
       {
         label: 'Nexus Pulses',
+        // The pulses that involve this world, out of the events the
+        // Nexus recorded for the workspace.
         value: worldPulses.length,
-        detail: `${workflows.length} active workflow arcs`,
+        detail: `${nexusEvents.length} pulse${nexusEvents.length === 1 ? '' : 's'} recorded in the workspace`,
       },
       {
         label: 'World Bridges',
@@ -234,8 +285,9 @@ export function WorldAddonRenderer({
       primarySlots.length,
       openQueueCount,
       worldQueueItems.length,
+      worldWorkItemsTotal,
       worldPulses.length,
-      workflows.length,
+      nexusEvents.length,
       world.neighborRelationships.length,
       primaryNeighbor?.name,
       primaryNeighborSlug,
@@ -268,6 +320,8 @@ export function WorldAddonRenderer({
           world={world}
           workspaceId={workspaceId}
           nexusEvents={nexusEvents}
+          workItemsTotal={workItemsTotal}
+          workItemsShown={workItemsShown}
           health={health}
           meta={meta}
           isHealthError={isHealthError}

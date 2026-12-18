@@ -4,6 +4,7 @@ import fastifyCompress from '@fastify/compress';
 import fastifyCors from '@fastify/cors';
 import fastifyHelmet from '@fastify/helmet';
 import fastifyRateLimit from '@fastify/rate-limit';
+import { redactSecretsInUrl } from '@craft/kernel';
 
 export interface HttpHardeningOptions {
   isProduction: boolean;
@@ -56,7 +57,14 @@ export async function registerHttpHardening(
           service: 'craft-api',
           requestId: meta.craftRequestId ?? request.id,
           method: request.method,
-          url: request.url,
+          // The address is written without the secrets it may carry.
+          //
+          // The token of the caller travels in the address of a stream —
+          // the browser cannot name itself in a header of an
+          // `EventSource`. So the address of every stream carried the
+          // token of the caller, and the access log wrote it down — so
+          // the log of the server held the sessions of every caller.
+          url: redactSecretsInUrl(request.url),
           statusCode: reply.statusCode,
           durationMs,
           timestamp: new Date().toISOString(),

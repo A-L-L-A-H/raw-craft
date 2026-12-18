@@ -346,9 +346,20 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         }
       }
       const qs = query.toString();
-      return transport.requestJson<{ records: OrmRecord[] }>(
-        `/api/orm/${encodeURIComponent(model)}${qs ? `?${qs}` : ''}`
-      );
+      // The answer says how many records there are, and how many of them
+      // it carries.
+      //
+      // It used to carry only the records — so a caller that asked for a
+      // thousand records was handed two hundred of them, and nothing said
+      // that there were eight hundred more. And the panel showed the
+      // number of the records it held and called it the number of the
+      // workspace.
+      return transport.requestJson<{
+        records: OrmRecord[];
+        total: number;
+        limit: number;
+        hasMore: boolean;
+      }>(`/api/orm/${encodeURIComponent(model)}${qs ? `?${qs}` : ''}`);
     },
     create: (model: string, workspaceId: string, values: Record<string, unknown>) =>
       transport.requestJson<{ record: OrmRecord }>(`/api/orm/${encodeURIComponent(model)}`, {

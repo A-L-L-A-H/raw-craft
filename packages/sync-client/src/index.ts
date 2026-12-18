@@ -1,4 +1,4 @@
-import { SYNC_PROTOCOL_CONTRACT } from '@craft/contracts';
+import { RBAC_CONTRACT, SYNC_PROTOCOL_CONTRACT } from '@craft/contracts';
 
 export interface ParsedHlc {
   physicalMs: number;
@@ -189,6 +189,46 @@ const PROTECTED_SLUGS = new Set<string>(
   SYNC_PROTOCOL_CONTRACT.conflictPolicies.financial_authoritative.protectedWorldSlugs
 );
 
+/**
+ * The tiers the protocol names for the authoritative policy.
+ *
+ * The protocol says which worlds the authoritative policy applies to — and
+ * it says it by their tier, and the tier of a world lives in the contract
+ * of the access.
+ */
+const AUTHORITATIVE_TIERS = new Set<string>(
+  SYNC_PROTOCOL_CONTRACT.conflictPolicies.financial_authoritative.appliesToSensitivity
+);
+
+/**
+ * The tier of a world, as the contract of the access holds it.
+ *
+ * The contract is the one the RBAC kernel reads, so the tier of a world is
+ * the same one whichever plane answered.
+ */
+export function sensitivityOfWorld(worldSlug: string): string {
+  const policy = RBAC_CONTRACT.policies.find((entry) => entry.worldSlug === worldSlug);
+  return policy?.sensitivity ?? 'standard';
+}
+
+/**
+ * Whether a world is held by the server.
+ *
+ * The world used to be judged by whether its name was in the list the
+ * protocol writes down — and the list holds only some of the worlds that
+ * are really held by the server. So a change to a world of a tier the
+ * protocol names was merged without anybody seeing it.
+ *
+ * The list is still honoured, and the tier of the world is honoured too —
+ * so a world that is held by the server is held by it whichever way it is
+ * named.
+ */
+export function isAuthoritativeWorld(worldSlug: string | undefined): boolean {
+  if (!worldSlug) return false;
+  if (PROTECTED_SLUGS.has(worldSlug)) return true;
+  return AUTHORITATIVE_TIERS.has(sensitivityOfWorld(worldSlug).toLowerCase());
+}
+
 export function resolveSyncConflict(params: {
   worldSlug?: string;
   currentHlc: string;
@@ -196,7 +236,7 @@ export function resolveSyncConflict(params: {
   incomingHlc: string;
   incomingBaseRev?: number;
 }): SyncMergeDecision {
-  const isProtected = Boolean(params.worldSlug && PROTECTED_SLUGS.has(params.worldSlug));
+  const isProtected = isAuthoritativeWorld(params.worldSlug);
   if (
     isProtected &&
     typeof params.incomingBaseRev === 'number' &&
@@ -222,6 +262,21 @@ export function resolveSyncConflict(params: {
     winningHlc: params.currentHlc,
     reason: 'Local/server HLC is newer than incoming offline mutation.',
   };
+}
+
+/**
+ * Whether a cursor of a pull is a cursor.
+ *
+ * The protocol names two of them: the number of the sequence of the
+ * server, and the clock of a change. A cursor that is neither is
+ * refused — because a parameter that is not recognized is never ignored
+ * in silence.
+ */
+export function isSyncCursor(raw: string): boolean {
+  const text = raw.trim();
+  if (!text) return false;
+  if (/^\d+$/.test(text)) return true;
+  return parseHlc(text) !== null;
 }
 
 export {

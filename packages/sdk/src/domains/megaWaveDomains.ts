@@ -65,6 +65,31 @@ export interface SyncPullResultDto {
   deltas: Array<Record<string, unknown>>;
 }
 
+/**
+ * A change of a workspace that is waiting for a person.
+ *
+ * The server writes a change it wants looked at here — and it used to
+ * write it nowhere anybody could reach, so a conflict was never seen.
+ */
+export interface SyncConflictDto {
+  mutationId: string;
+  workspaceId: string;
+  model: string;
+  recordId: string;
+  op: string;
+  values: Record<string, unknown>;
+  hlc: string;
+  rev: number;
+  deviceId: string;
+  outcome: 'applied' | 'ignored_stale' | 'conflict_review' | 'rejected';
+  createdAt: string;
+  seq: number;
+}
+
+export interface SyncConflictsResultDto {
+  conflicts: SyncConflictDto[];
+}
+
 export interface SwarmDagNodeDto {
   id: string;
   phase: 1 | 2 | 3;
@@ -155,6 +180,18 @@ export function createMegaWaveDomains(transport: CraftTransport) {
       const qs = new URLSearchParams({ workspaceId, limit: String(limit) });
       if (sinceSeq) qs.set('sinceSeq', sinceSeq);
       return transport.requestJson<SyncPullResultDto>(`/api/sync/pull?${qs.toString()}`);
+    },
+    /**
+     * The changes of a workspace that are waiting for a person.
+     *
+     * A change the server wants looked at is held here — and it used to
+     * be held nowhere anybody could reach, so a conflict was never seen.
+     */
+    listConflicts: (workspaceId = 'ws-studio-zero', limit = 100) => {
+      const qs = new URLSearchParams({ workspaceId, limit: String(limit) });
+      return transport.requestJson<SyncConflictsResultDto>(
+        `/api/sync/conflicts?${qs.toString()}`
+      );
     },
   };
 

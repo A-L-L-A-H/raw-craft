@@ -7,6 +7,14 @@ coverage/
 .env*
 !.env.example
 
+# The example of the file of the secrets of a deployment is kept.
+#
+# It names the secrets that have to be set, and it holds placeholders —
+# so a deployment that does not know which secrets it needs is a
+# deployment that starts with an empty secret. The rule above ignores
+# every file of the form `.env*` — so this one is named back.
+!deploy/.env.public.example
+
 # Rust build artifacts. Cargo.lock IS tracked: this workspace ships binaries.
 target/
 **/target/
@@ -38,3 +46,18 @@ data/
 :memory
 :memory-shm
 :memory-wal
+
+# What the build of the interface writes.
+#
+# The folder of the build changes with every build, so it is not kept in
+# the history — and the rules of the framework are written by the
+# framework itself, so they are not ours to keep either.
+apps/web/.next/
+apps/web/AGENTS.md
+
+# The secrets of a deployment.
+#
+# The file of the example is kept — it names the secrets that have to be
+# set. The file of the secrets themselves is not.
+deploy/.env.public
+deploy/.env

@@ -292,6 +292,19 @@ interface SystemProfileDrawerProps {
   open: boolean;
   health?: HealthStatus;
   meta?: MetaInfo;
+  /**
+   * How many work items the workspace really holds.
+   *
+   * The list of the work items is bounded — so the panel that shows it
+   * was holding a page and calling it the whole. The server counts the
+   * whole, and this is that count.
+   */
+  workItemsTotal?: number;
+  /**
+   * How many work items the reader is holding — said beside the total,
+   * so a person knows the panel is not showing all of them.
+   */
+  workItemsShown?: number;
   isError: boolean;
   isFetching: boolean;
   onRefresh: () => void;
@@ -303,12 +316,27 @@ export function SystemProfileDrawer({
   open,
   health,
   meta,
+  workItemsTotal,
+  workItemsShown,
   isError,
   isFetching,
   onRefresh,
   onClose,
   onOpenPortalGate,
 }: SystemProfileDrawerProps) {
+  /**
+   * The number of the work items of the workspace — and how many of them
+   * the reader is holding.
+   *
+   * The drawer used to show one number and call it the whole.
+   */
+  const workItemTotal = workItemsTotal ?? meta?.workItemsCount;
+  const workItemCountText =
+    typeof workItemTotal === 'number' && Number.isFinite(workItemTotal)
+      ? typeof workItemsShown === 'number' && workItemsShown < workItemTotal
+        ? `${workItemTotal} total · showing first ${workItemsShown}`
+        : `${workItemTotal} total`
+      : '—';
   return (
     <CraftDrawer
       open={open}
@@ -399,7 +427,7 @@ export function SystemProfileDrawer({
               </div>
               <div className="px-3 py-2 flex justify-between gap-2">
                 <dt className="text-charcoal/75">Stored Work Items</dt>
-                <dd className="font-mono font-semibold">{meta.workItemsCount}</dd>
+                <dd className="font-mono font-semibold">{workItemCountText}</dd>
               </div>
             </dl>
           </section>

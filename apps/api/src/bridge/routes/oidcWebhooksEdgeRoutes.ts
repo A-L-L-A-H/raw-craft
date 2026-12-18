@@ -449,7 +449,17 @@ export function registerOidcWebhooksEdgeRoutes(
       });
       return reply.send({ ...result, status: edgeBridge.getReadinessStatus() });
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Edge probe failed' });
+      // The inside of the server is not sent.
+      //
+      // The message of the error carries the path of the machine — the
+      // name of the migration that was missing, and the folder it was
+      // looked for in. So it is logged on the server, and the answer is a
+      // short sentence with the code that says what happened.
+      req.log.error({ err, route: '/api/control-plane/edge/probe' }, 'the edge probe failed');
+      return reply.code(500).send({
+        error: 'The Edge Control Plane could not be probed.',
+        code: 'EDGE_PROBE_FAILED',
+      });
     }
   });
 

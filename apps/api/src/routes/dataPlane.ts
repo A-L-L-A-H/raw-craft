@@ -9,6 +9,18 @@ import { craftEventBus } from '../realtime/eventBus.ts';
 import { probeGoControlPlane } from './controlPlaneProxy.ts';
 import { probeCoreServer } from './coreServerProxy.ts';
 
+/**
+ * The root of the monorepo.
+ *
+ * The root used to be the working directory of the process — and in a
+ * container the working directory is the folder of the data plane, so
+ * the topology looked for the folders of the monorepo one folder too low
+ * and reported every plane of it as missing. So the root is resolved
+ * from the place of this module: it is in `apps/api/src/routes/`, and the
+ * root is four folders above it.
+ */
+const MONOREPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..');
+
 function renderApiDocsHtml(): string {
   return `<!doctype html>
 <html lang="en">
@@ -123,7 +135,7 @@ export async function registerDataPlaneRoutes(
   });
 
   fastify.get('/api/planes/topology', async () => {
-    const rootDir = process.cwd();
+    const rootDir = MONOREPO_ROOT;
     const parity = getContractParitySummary();
     const [computeHealth, goControlPlane, rustCoreServer] = await Promise.all([
       defaultComputeBridge.checkHealth(),
@@ -216,9 +228,15 @@ export async function registerDataPlaneRoutes(
     // bootstrap of it, and every record of it would be a record of a
     // workspace that nothing else reaches.
     if (!db.listWorkspaces().some((workspace) => workspace.id === workspaceId)) {
-      return reply.code(403).send({
-        error: `The workspace "${workspaceId}" is not one of this workspace.`,
-        code: 'WORKSPACE_FORBIDDEN',
+      // The workspace is not in the registry — so it does not exist, and
+      // the answer says so with a 404.
+      //
+      // It used to be a 403, which says "it is not yours" — and a caller
+      // that named a workspace that had never existed could not tell a
+      // mistake of its own from a refusal.
+      return reply.code(404).send({
+        error: `The workspace "${workspaceId}" does not exist.`,
+        code: 'WORKSPACE_NOT_FOUND',
       });
     }
 
