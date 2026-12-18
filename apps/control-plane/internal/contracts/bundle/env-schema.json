@@ -90,6 +90,32 @@
       "description": "Comma-separated list of allowed browser origins for the Data Plane HTTP perimeter (CORS). Empty means same-origin only."
     },
     {
+      "key": "CRAFT_DEPLOY_UID",
+      "ownerPlane": "plane-deploy",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": false,
+      "default": "1000",
+      "purpose": "The user the containers of the deployment run as \u2014 so they do not run as the root of the machine"
+    },
+    {
+      "key": "CRAFT_DEPLOY_GID",
+      "ownerPlane": "plane-deploy",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": false,
+      "default": "1000",
+      "purpose": "The group the containers of the deployment run as \u2014 so they do not run as the root of the machine"
+    },
+    {
+      "key": "CRAFT_TUI_LOG",
+      "ownerPlane": "surface-agent",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": false,
+      "purpose": "Where the interface of the coding agent writes its log \u2014 so the detail of a failure is readable without a secret in it"
+    },
+    {
       "key": "CRAFT_SERVE_WEB",
       "ownerPlane": "plane-data",
       "sensitivity": "internal",

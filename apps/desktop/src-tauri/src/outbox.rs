@@ -129,10 +129,10 @@ impl fmt::Display for OutboxError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Database(err) => write!(formatter, "the database refused the write: {err}"),
-            Self::InvalidMutation(reason) => write!(formatter, "{reason}"),
-            Self::InvalidScope(reason) => write!(formatter, "{reason}"),
-            Self::Conflict(reason) => write!(formatter, "{reason}"),
-            Self::QueueFull(reason) => write!(formatter, "{reason}"),
+            Self::InvalidMutation(reason)
+            | Self::InvalidScope(reason)
+            | Self::Conflict(reason)
+            | Self::QueueFull(reason) => write!(formatter, "{reason}"),
         }
     }
 }
@@ -254,12 +254,7 @@ fn write_canonical_value(value: &serde_json::Value, out: &mut String) {
 ///
 /// The clock of a change is not part of it: the same change queued
 /// again with a later clock is the same change.
-fn change_fingerprint(
-    model: &str,
-    record_id: &str,
-    op: &str,
-    values_json: &str,
-) -> String {
+fn change_fingerprint(model: &str, record_id: &str, op: &str, values_json: &str) -> String {
     let values = canonical_values(values_json);
     let mut hasher = Sha256::new();
     for part in [model, record_id, op, values.as_str()] {
@@ -271,12 +266,7 @@ fn change_fingerprint(
 
 /// The mark of the change that is at hand.
 fn change_fingerprint_of(item: &LocalOutboxItem) -> String {
-    change_fingerprint(
-        &item.model,
-        &item.record_id,
-        &item.op,
-        &item.values_json,
-    )
+    change_fingerprint(&item.model, &item.record_id, &item.op, &item.values_json)
 }
 
 /// A watermark, read as the kind of counter it is.
@@ -312,8 +302,9 @@ fn horizon_is_past(horizon: &Horizon, acknowledgement: &str) -> bool {
             .trim()
             .parse::<u64>()
             .is_ok_and(|sent| *count >= sent),
-        Horizon::Clock(clock) => Hlc::parse(acknowledgement.trim())
-            .is_some_and(|sent| *clock >= sent),
+        Horizon::Clock(clock) => {
+            Hlc::parse(acknowledgement.trim()).is_some_and(|sent| *clock >= sent)
+        }
     }
 }
 
@@ -559,9 +550,8 @@ impl LocalFirstDb {
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         let mut updated = 0usize;
         for chunk in ids.chunks(MARK_CHUNK) {
-            let placeholders: Vec<String> = (1..=chunk.len())
-                .map(|index| format!("?{index}"))
-                .collect();
+            let placeholders: Vec<String> =
+                (1..=chunk.len()).map(|index| format!("?{index}")).collect();
             // Only the changes that are still waiting are marked — so
             // the number that is returned is the number of the changes
             // that were marked now, and not the number of the rows the
@@ -582,10 +572,7 @@ impl LocalFirstDb {
                 ),
             };
 
-            let mut bound: Vec<Value> = chunk
-                .iter()
-                .map(|id| Value::Text(id.clone()))
-                .collect();
+            let mut bound: Vec<Value> = chunk.iter().map(|id| Value::Text(id.clone())).collect();
             bound.push(Value::Text(cursor.clone()));
             if let Some(workspace) = &workspace {
                 bound.push(Value::Text(workspace.clone()));
@@ -627,6 +614,16 @@ impl LocalFirstDb {
             [],
             |r| r.get(0),
         )
+    }
+
+    /// Carries out a statement of the database of the device.
+    ///
+    /// It is what the operator of the device needs — to look at the
+    /// queue, to make a repair, or to prove a thing about the queue.
+    /// The queue itself is never changed through it: the changes of the
+    /// queue go through the queue.
+    pub fn execute(&self, sql: &str) -> Result<(), rusqlite::Error> {
+        self.conn.execute_batch(sql)
     }
 
     pub fn stats(&self, workspace_id: Option<&str>) -> Result<OutboxStats, rusqlite::Error> {
@@ -725,9 +722,8 @@ fn remember_the_sent(
     workspace_id: Option<&str>,
 ) -> Result<(), rusqlite::Error> {
     for chunk in ids.chunks(MARK_CHUNK) {
-        let placeholders: Vec<String> = (1..=chunk.len())
-            .map(|index| format!("?{index}"))
-            .collect();
+        let placeholders: Vec<String> =
+            (1..=chunk.len()).map(|index| format!("?{index}")).collect();
         let sql = match workspace_id {
             Some(_) => format!(
                 "INSERT OR REPLACE INTO sync_sent_log
@@ -757,17 +753,16 @@ fn remember_the_sent(
 
     // The memory of what was sent is bounded — the oldest of it is let
     // go, so it cannot grow for ever.
-    let workspaces: Vec<String> = match workspace_id {
-        Some(workspace) => vec![workspace.to_string()],
-        None => {
-            let mut stmt = tx.prepare("SELECT DISTINCT workspace_id FROM sync_sent_log")?;
-            let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
-            let mut held = Vec::new();
-            for row in rows {
-                held.push(row?);
-            }
-            held
+    let workspaces: Vec<String> = if let Some(workspace) = workspace_id {
+        vec![workspace.to_string()]
+    } else {
+        let mut stmt = tx.prepare("SELECT DISTINCT workspace_id FROM sync_sent_log")?;
+        let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+        let mut held = Vec::new();
+        for row in rows {
+            held.push(row?);
         }
+        held
     };
     for workspace in workspaces {
         tx.execute(
@@ -967,9 +962,8 @@ fn ensure_the_column(conn: &Connection, column: &str) -> Result<(), rusqlite::Er
             return Ok(());
         }
     }
-    let statement = format!(
-        "ALTER TABLE sync_outbox ADD COLUMN {column} TEXT NOT NULL DEFAULT '';"
-    );
+    let statement =
+        format!("ALTER TABLE sync_outbox ADD COLUMN {column} TEXT NOT NULL DEFAULT '';");
     conn.execute_batch(&statement)?;
     Ok(())
 }
@@ -1108,7 +1102,7 @@ mod tests {
         db.conn.trace(Some(count_one));
         work(db);
         db.conn.trace(None);
-        COUNTER.with(|counter| counter.get())
+        COUNTER.with(std::cell::Cell::get)
     }
 
     /// The watermark is not reset by a call that carries no cursor.
@@ -1236,14 +1230,8 @@ mod tests {
 
         // A clock that is not a clock.
         assert!(
-            db.enqueue_mutation(&change(
-                "m-1",
-                "ws-studio-zero",
-                "r-1",
-                "{}",
-                "garbage",
-            ))
-            .is_err(),
+            db.enqueue_mutation(&change("m-1", "ws-studio-zero", "r-1", "{}", "garbage",))
+                .is_err(),
             "a clock that is not a clock is refused"
         );
 
@@ -1415,7 +1403,11 @@ mod tests {
         // The change that was waiting is still there, and it is still
         // the change that was queued.
         let pending = db.list_pending(50, None).expect("the queue is read");
-        assert_eq!(pending.len(), 1, "the change that was waiting is still there");
+        assert_eq!(
+            pending.len(),
+            1,
+            "the change that was waiting is still there"
+        );
         assert_eq!(
             pending[0].record_id, "record-1",
             "the change that was waiting was not replaced"
@@ -1447,7 +1439,8 @@ mod tests {
         db.enqueue_mutation(&item).expect("the change is queued");
 
         // The same change, queued again, is still one change that waits.
-        db.enqueue_mutation(&item).expect("the change is queued again");
+        db.enqueue_mutation(&item)
+            .expect("the change is queued again");
         assert_eq!(
             db.pending_count().expect("the queue is read"),
             1,
@@ -1468,7 +1461,8 @@ mod tests {
         );
 
         // The same change, queued again, is not sent a second time.
-        db.enqueue_mutation(&item).expect("the change is queued again");
+        db.enqueue_mutation(&item)
+            .expect("the change is queued again");
         assert_eq!(
             db.pending_count().expect("the queue is read"),
             0,
@@ -1514,7 +1508,8 @@ mod tests {
         );
 
         // The change, queued again, is not sent a second time.
-        db.enqueue_mutation(&item).expect("the change is queued again");
+        db.enqueue_mutation(&item)
+            .expect("the change is queued again");
         assert_eq!(
             db.pending_count().expect("the queue is read"),
             0,
@@ -1674,7 +1669,11 @@ mod tests {
 
         let ids: Vec<String> = (0..200).map(|index| format!("mut-{index}")).collect();
         let marked = db
-            .mark_synced(&ids, "1740000000009#0001@desktop", WorkspaceScope::One("ws-a"))
+            .mark_synced(
+                &ids,
+                "1740000000009#0001@desktop",
+                WorkspaceScope::One("ws-a"),
+            )
             .expect("the changes are marked");
         assert_eq!(marked, 200, "every change was marked");
         assert_eq!(
@@ -1710,8 +1709,12 @@ mod tests {
 
         let ids: Vec<String> = (0..count).map(|index| format!("mut-{index}")).collect();
         let statements = count_the_statements(&mut db, |db| {
-            db.mark_synced(&ids, "1740000000009#0001@desktop", WorkspaceScope::One("ws-a"))
-                .expect("the changes are marked");
+            db.mark_synced(
+                &ids,
+                "1740000000009#0001@desktop",
+                WorkspaceScope::One("ws-a"),
+            )
+            .expect("the changes are marked");
         });
 
         // The marking was one statement per change — so the marking of
@@ -1750,25 +1753,24 @@ mod tests {
             .expect("the change is queued");
         }
 
+        let few = usize::try_from(OUTBOX_MIN_LIMIT).expect("the bound of the queue fits");
+        let many = usize::try_from(OUTBOX_MAX_LIMIT).expect("the bound of the queue fits");
+
         assert_eq!(
-            db.list_pending(-1, None)
-                .expect("the queue is read")
-                .len(),
-            OUTBOX_MIN_LIMIT as usize,
+            db.list_pending(-1, None).expect("the queue is read").len(),
+            few,
             "a bound of less than nothing reads a handful of changes"
         );
         assert_eq!(
-            db.list_pending(0, None)
-                .expect("the queue is read")
-                .len(),
-            OUTBOX_MIN_LIMIT as usize,
+            db.list_pending(0, None).expect("the queue is read").len(),
+            few,
             "a bound of nothing reads a handful of changes"
         );
         assert_eq!(
             db.list_pending(i64::MAX, None)
                 .expect("the queue is read")
                 .len(),
-            OUTBOX_MAX_LIMIT as usize,
+            many,
             "a bound beyond the queue reads the bound of the queue"
         );
 
@@ -1859,12 +1861,8 @@ mod tests {
 
         // The sixth change is delivered at the tenth change of the
         // server — so the watermark moves past it too.
-        db.mark_synced(
-            &["mut-5".to_string()],
-            "10",
-            WorkspaceScope::One("ws-a"),
-        )
-        .expect("the change is marked");
+        db.mark_synced(&["mut-5".to_string()], "10", WorkspaceScope::One("ws-a"))
+            .expect("the change is marked");
         assert_eq!(
             db.prune_synced().expect("the queue is pruned"),
             1,

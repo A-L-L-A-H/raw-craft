@@ -141,7 +141,8 @@ pub fn outbox_list_pending(
 ///
 /// The scope of the marking is named — so the changes of another
 /// workspace are never marked by accident. "Every workspace" is a scope
-/// of its own, and it is said out loud.
+/// of its own, and it is said out loud: a call that names no workspace
+/// and does not ask for every one of them is refused.
 #[tauri::command]
 pub fn outbox_mark_synced(
     state: State<'_, DesktopState>,
@@ -158,18 +159,23 @@ pub fn outbox_mark_synced(
         // itself carried no workspace in it, so marking a change of one
         // workspace marked the change of another one, and it was gone
         // from the durable queue without ever having been sent.
-        let scope = match (workspace_id.as_deref(), every_workspace.unwrap_or(false)) {
-            (Some(workspace), false) => WorkspaceScope::One(workspace),
-            (None, true) => WorkspaceScope::All,
-            (Some(_), true) => WorkspaceScope::All,
-            (None, false) => WorkspaceScope::All,
+        //
+        // So the scope is asked for out loud: a call that names no
+        // workspace and does not ask for every one of them is refused,
+        // and it never means "every workspace" by accident.
+        let every = every_workspace.unwrap_or(false);
+        let scope = if every {
+            WorkspaceScope::All
+        } else if let Some(workspace) = workspace_id.as_deref() {
+            WorkspaceScope::One(workspace)
+        } else {
+            return Err(
+                "the scope of the marking has to be named: the workspace of the changes, or every workspace"
+                    .to_string(),
+            );
         };
         let marked = db
-            .mark_synced(
-                &item_ids,
-                cursor_hlc.as_deref().unwrap_or_default(),
-                scope,
-            )
+            .mark_synced(&item_ids, cursor_hlc.as_deref().unwrap_or_default(), scope)
             .map_err(|e| format!("the mutations could not be marked: {e}"))?;
         Ok(json!({ "marked": marked, "pending": db.pending_count().unwrap_or(0) }))
     })

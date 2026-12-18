@@ -119,28 +119,34 @@ pub struct LedgerReconciliationResult {
 /// "unbalanced, two cents", and the Rust engine answered "balanced".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LedgerError {
-    /// The total of the debits does not fit in the range of the accounting.
-    DebitTotalOutOfRange {
+    /// A total of the accounting does not fit in the range it holds.
+    ///
+    /// The three variants of it were three variants of an enum — and
+    /// the lint of the workspace refused them, because they all carried
+    /// the same suffix. So the kind of the total is a field now, and
+    /// the enum carries one variant.
+    TotalOutOfRange {
+        /// Which total went out of range.
+        kind: LedgerTotalKind,
         /// The entry the total went out of range on.
         entry_index: usize,
         /// The total that could not be held.
         total: String,
-    },
-    /// The total of the credits does not fit in the range of the accounting.
-    CreditTotalOutOfRange {
-        /// The entry the total went out of range on.
-        entry_index: usize,
-        /// The total that could not be held.
-        total: String,
-    },
-    /// The difference of the two totals does not fit in the range of the
-    /// accounting.
-    VarianceOutOfRange {
-        /// The total of the debits.
-        total_debit_cents: String,
-        /// The total of the credits.
+        /// The total of the credits, when it is the difference that does
+        /// not fit.
         total_credit_cents: String,
     },
+}
+
+/// Which total of the accounting does not fit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LedgerTotalKind {
+    /// The total of the debits.
+    Debit,
+    /// The total of the credits.
+    Credit,
+    /// The difference of the two totals.
+    Variance,
 }
 
 /// The largest whole number of cents the accounting holds.
@@ -148,21 +154,24 @@ const MAX_CENTS: i128 = i128::MAX;
 
 impl std::fmt::Display for LedgerError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::DebitTotalOutOfRange { entry_index, total } => write!(
+        let Self::TotalOutOfRange {
+            kind,
+            entry_index,
+            total,
+            total_credit_cents,
+        } = self;
+        match kind {
+            LedgerTotalKind::Debit => write!(
                 formatter,
                 "The total of the debits is out of range at the entry {entry_index}: the total would be {total}, and the accounting holds whole numbers of cents up to {MAX_CENTS}."
             ),
-            Self::CreditTotalOutOfRange { entry_index, total } => write!(
+            LedgerTotalKind::Credit => write!(
                 formatter,
                 "The total of the credits is out of range at the entry {entry_index}: the total would be {total}, and the accounting holds whole numbers of cents up to {MAX_CENTS}."
             ),
-            Self::VarianceOutOfRange {
-                total_debit_cents,
-                total_credit_cents,
-            } => write!(
+            LedgerTotalKind::Variance => write!(
                 formatter,
-                "The difference of the totals is out of range: the debits are {total_debit_cents} and the credits are {total_credit_cents}."
+                "The difference of the totals is out of range: the debits are {total} and the credits are {total_credit_cents}."
             ),
         }
     }
@@ -193,18 +202,24 @@ pub fn reconcile_double_entry_checked(
         if idx > 0 {
             canonical.push('|');
         }
-        total_debit = total_debit.checked_add(entry.debit_cents).ok_or(
-            LedgerError::DebitTotalOutOfRange {
-                entry_index: idx,
-                total: format_cents(total_debit.saturating_add(entry.debit_cents)),
-            },
-        )?;
-        total_credit = total_credit.checked_add(entry.credit_cents).ok_or(
-            LedgerError::CreditTotalOutOfRange {
-                entry_index: idx,
-                total: format_cents(total_credit.saturating_add(entry.credit_cents)),
-            },
-        )?;
+        total_debit =
+            total_debit
+                .checked_add(entry.debit_cents)
+                .ok_or(LedgerError::TotalOutOfRange {
+                    kind: LedgerTotalKind::Debit,
+                    entry_index: idx,
+                    total: format_cents(total_debit.saturating_add(entry.debit_cents)),
+                    total_credit_cents: String::new(),
+                })?;
+        total_credit =
+            total_credit
+                .checked_add(entry.credit_cents)
+                .ok_or(LedgerError::TotalOutOfRange {
+                    kind: LedgerTotalKind::Credit,
+                    entry_index: idx,
+                    total: format_cents(total_credit.saturating_add(entry.credit_cents)),
+                    total_credit_cents: String::new(),
+                })?;
         let _ = write!(
             canonical,
             "{}:{}:{}:{}",
@@ -215,13 +230,14 @@ pub fn reconcile_double_entry_checked(
     // The difference of the two totals is the difference of the two, and
     // it is checked as well — so a ledger whose totals are each held but
     // whose difference is not is refused too.
-    let variance =
-        total_debit
-            .checked_sub(total_credit)
-            .ok_or(LedgerError::VarianceOutOfRange {
-                total_debit_cents: format_cents(total_debit),
-                total_credit_cents: format_cents(total_credit),
-            })?;
+    let variance = total_debit
+        .checked_sub(total_credit)
+        .ok_or(LedgerError::TotalOutOfRange {
+            kind: LedgerTotalKind::Variance,
+            entry_index: 0,
+            total: format_cents(total_debit),
+            total_credit_cents: format_cents(total_credit),
+        })?;
 
     let mut hasher = Sha256::new();
     hasher.update(canonical.as_bytes());
