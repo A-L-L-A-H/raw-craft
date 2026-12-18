@@ -80,6 +80,11 @@ test('A module that was uploaded is given a deadline', { timeout: 30_000 }, asyn
  *
  * And the thread is ended whether the call answered or not — so a module
  * that loops for ever leaves nothing running.
+ *
+ * And every module is given the thread — not only the ones that were
+ * uploaded. The module of the catalogue used to be called in the thread
+ * of the server, so a module of the catalogue could hold the whole
+ * server with it as well.
  */
 test('The call of a module is made in a thread of its own', () => {
   const host = fs.readFileSync(HOST, 'utf8');
@@ -99,10 +104,28 @@ test('The call of a module is made in a thread of its own', () => {
     /worker\.terminate\(\)/,
     'and the thread is ended'
   );
+
+  // Every module is called in the thread — there is no making of a
+  // module in the thread of the server any more.
+  assert.doesNotMatch(
+    host,
+    /handle\.dispatchIntent\(opcode, arg\)/,
+    'no module is called in the thread of the server'
+  );
+  assert.doesNotMatch(
+    host,
+    /instantiateCraftWasmBytes/,
+    'no module is made in the thread of the server'
+  );
   assert.match(
     host,
-    /mod\.trusted\s*\n\s*\? handle\.dispatchIntent\(opcode, arg\)\n\s*: await this\.dispatchInThread/,
-    'and a module that was uploaded is the one that is given the thread'
+    /await this\.runInWorker\(\{/,
+    'and the call of every module goes through the thread'
+  );
+  assert.match(
+    host,
+    /await this\.inspectInThread\(moduleBytes\)/,
+    'and so does the making of it'
   );
 });
 

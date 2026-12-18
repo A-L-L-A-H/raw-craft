@@ -395,6 +395,320 @@ export async function computeSha256HexWeb(bytes: Uint8Array): Promise<string> {
     .join('');
 }
 
+/* ========================================================================= */
+/* THE SIZE OF THE MEMORY OF A MODULE                                        */
+/* ========================================================================= */
+
+/**
+ * A page of the memory of a module is 64 KiB.
+ */
+export const WASM_PAGE_BYTES = 64 * 1024;
+
+/**
+ * The most memory a module may ask for.
+ *
+ * A module of the workspace is a set of views and a few calls — so it
+ * needs very little. A module that asks for a memory of hundreds of
+ * megabytes is not doing something the workspace needs: it is asking the
+ * machine for memory it will never use, and the machine may not have it.
+ *
+ * 16 MiB is 256 pages — and it is more than the largest module of the
+ * catalogue needs.
+ */
+export const WASM_MAX_MEMORY_PAGES = 256;
+
+/**
+ * The most memory a module may grow to while it runs.
+ *
+ * The memory a module declares is the memory it is given. A module that
+ * grows its memory asks for more — and it may not ask for more than the
+ * ceiling, or the machine runs out of memory while the module is still
+ * running.
+ */
+export const WASM_MAX_MEMORY_GROW_PAGES = WASM_MAX_MEMORY_PAGES;
+
+/**
+ * Reads the memory a module declares, without running it.
+ *
+ * The size of the memory is read out of the binary of the module — the
+ * section of the memory — so a module that asks for a memory of
+ * gigabytes is refused before anything is made of it. A module that is
+ * made first and refused afterwards has already asked the machine for
+ * the memory.
+ *
+ * The read is of the bytes of the module alone: nothing of the module is
+ * run, so nothing of it can hold the thread that reads it.
+ */
+export function readDeclaredWasmMemoryPages(wasmBytes: Uint8Array): number | null {
+  const bytes = wasmBytes;
+  if (bytes.byteLength < 8) return null;
+  // The magic number and the version of the binary.
+  if (
+    bytes[0] !== 0x00 ||
+    bytes[1] !== 0x61 ||
+    bytes[2] !== 0x73 ||
+    bytes[3] !== 0x6d
+  ) {
+    return null;
+  }
+
+  let offset = 8;
+  while (offset < bytes.byteLength) {
+    const sectionId = bytes[offset];
+    offset += 1;
+    const size = readUnsignedLeb128(bytes, offset);
+    if (size === null) return null;
+    offset += size.bytes;
+    const sectionStart = offset;
+    const sectionEnd = sectionStart + size.value;
+    if (sectionEnd > bytes.byteLength) return null;
+
+    // The section of the memory is the fifth one.
+    if (sectionId === 5) {
+      const count = readUnsignedLeb128(bytes, sectionStart);
+      if (count === null || count.value < 1) return null;
+      const limits = readUnsignedLeb128(bytes, sectionStart + count.bytes);
+      if (limits === null) return null;
+      // The flag of the limits says whether a maximum is named: 0x00 is a
+      // minimum alone, 0x01 is a minimum and a maximum.
+      const flags = limits.value;
+      const minimum = readUnsignedLeb128(bytes, sectionStart + count.bytes + limits.bytes);
+      if (minimum === null) return null;
+      if (flags === 0x01) {
+        const maximum = readUnsignedLeb128(
+          bytes,
+          sectionStart + count.bytes + limits.bytes + minimum.bytes
+        );
+        if (maximum === null) return null;
+      }
+      return minimum.value;
+    }
+
+    offset = sectionEnd;
+  }
+  return null;
+}
+
+/**
+ * Whether a module may be given the memory it asks for.
+ *
+ * The memory a module declares has to be inside the ceiling, and the
+ * memory it may grow to has to be inside it as well.
+ */
+export function isWasmMemoryWithinBounds(wasmBytes: Uint8Array): {
+  ok: boolean;
+  declaredPages: number | null;
+  maxPages: number | null;
+  reason?: string;
+} {
+  const declaredPages = readDeclaredWasmMemoryPages(wasmBytes);
+  const maxPages = readDeclaredWasmMaximumPages(wasmBytes);
+
+  if (declaredPages !== null && declaredPages > WASM_MAX_MEMORY_PAGES) {
+    return {
+      ok: false,
+      declaredPages,
+      maxPages,
+      reason: `The module asks for ${declaredPages} pages of memory (${Math.round(
+        (declaredPages * WASM_PAGE_BYTES) / (1024 * 1024)
+      )} MiB), and the most a module may hold is ${WASM_MAX_MEMORY_PAGES} pages (${Math.round(
+        (WASM_MAX_MEMORY_PAGES * WASM_PAGE_BYTES) / (1024 * 1024)
+      )} MiB).`,
+    };
+  }
+  if (maxPages !== null && maxPages > WASM_MAX_MEMORY_GROW_PAGES) {
+    return {
+      ok: false,
+      declaredPages,
+      maxPages,
+      reason: `The module may grow its memory to ${maxPages} pages (${Math.round(
+        (maxPages * WASM_PAGE_BYTES) / (1024 * 1024)
+      )} MiB), and the most a module may grow to is ${WASM_MAX_MEMORY_GROW_PAGES} pages (${Math.round(
+        (WASM_MAX_MEMORY_GROW_PAGES * WASM_PAGE_BYTES) / (1024 * 1024)
+      )} MiB).`,
+    };
+  }
+  return { ok: true, declaredPages, maxPages };
+}
+
+/**
+ * The most memory a module may grow to, as the binary declares it.
+ *
+ * A module that does not name a maximum may grow as far as the machine
+ * allows — so the ceiling of the host is the one that holds.
+ */
+export function readDeclaredWasmMaximumPages(wasmBytes: Uint8Array): number | null {
+  const bytes = wasmBytes;
+  if (bytes.byteLength < 8) return null;
+
+  let offset = 8;
+  while (offset < bytes.byteLength) {
+    const sectionId = bytes[offset];
+    offset += 1;
+    const size = readUnsignedLeb128(bytes, offset);
+    if (size === null) return null;
+    offset += size.bytes;
+    const sectionStart = offset;
+    const sectionEnd = sectionStart + size.value;
+    if (sectionEnd > bytes.byteLength) return null;
+
+    if (sectionId === 5) {
+      const count = readUnsignedLeb128(bytes, sectionStart);
+      if (count === null || count.value < 1) return null;
+      const limits = readUnsignedLeb128(bytes, sectionStart + count.bytes);
+      if (limits === null) return null;
+      if (limits.value !== 0x01) return null;
+      const minimum = readUnsignedLeb128(bytes, sectionStart + count.bytes + limits.bytes);
+      if (minimum === null) return null;
+      const maximum = readUnsignedLeb128(
+        bytes,
+        sectionStart + count.bytes + limits.bytes + minimum.bytes
+      );
+      if (maximum === null) return null;
+      return maximum.value;
+    }
+
+    offset = sectionEnd;
+  }
+  return null;
+}
+
+/**
+ * Reads an unsigned number of the LEB128 encoding.
+ *
+ * The number of bytes it takes is returned with the number, because the
+ * caller has to know where the next thing begins.
+ */
+function readUnsignedLeb128(
+  bytes: Uint8Array,
+  start: number
+): { value: number; bytes: number } | null {
+  let result = 0;
+  let shift = 0;
+  let index = start;
+  while (index < bytes.byteLength) {
+    const byte = bytes[index];
+    result += (byte & 0x7f) * 2 ** shift;
+    index += 1;
+    if ((byte & 0x80) === 0) {
+      return { value: result, bytes: index - start };
+    }
+    shift += 7;
+    if (shift > 35) return null;
+  }
+  return null;
+}
+
+/**
+ * Puts bytes into a buffer of their own.
+ *
+ * The engine takes a buffer, and a view over a buffer that is shared is
+ * not one — so the bytes are copied into a buffer that belongs to them
+ * alone.
+ */
+function copyIntoOwnBuffer(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  const copy = new Uint8Array(new ArrayBuffer(bytes.byteLength));
+  copy.set(bytes);
+  return copy;
+}
+
+/**
+ * Holds the memory of a module inside the ceiling.
+ *
+ * The ceiling is put into the binary of the module — so the module
+ * itself cannot grow its memory past it. A module that asks for more
+ * than the ceiling is told by the engine that it may not — so the memory
+ * is never asked for in the first place.
+ *
+ * The check of the memory that is read afterwards is the second net: a
+ * module that reached the memory some other way is still seen.
+ */
+export function capWasmMemoryLimits(
+  wasmBytes: Uint8Array,
+  maxPages: number = WASM_MAX_MEMORY_GROW_PAGES
+): Uint8Array<ArrayBuffer> {
+  const bytes = wasmBytes;
+  if (bytes.byteLength < 8) return copyIntoOwnBuffer(bytes);
+
+  const sections: number[][] = [];
+  let offset = 8;
+  while (offset < bytes.byteLength) {
+    const sectionId = bytes[offset];
+    offset += 1;
+    const size = readUnsignedLeb128(bytes, offset);
+    if (size === null) return copyIntoOwnBuffer(bytes);
+    offset += size.bytes;
+    const sectionStart = offset;
+    const sectionEnd = sectionStart + size.value;
+    if (sectionEnd > bytes.byteLength) return copyIntoOwnBuffer(bytes);
+    sections.push([sectionId, ...bytes.slice(sectionStart, sectionEnd)]);
+    offset = sectionEnd;
+  }
+
+  const out: number[] = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
+  for (const section of sections) {
+    const sectionId = section[0];
+    const payload = section.slice(1);
+
+    if (sectionId !== 5) {
+      out.push(sectionId, ...writeUnsignedLeb128(payload.length), ...payload);
+      continue;
+    }
+
+    // The section of the memory: the number of memories, and the limits
+    // of each of them. The maximum of each is held inside the ceiling.
+    const capped: number[] = [];
+    let index = 0;
+    const count = readUnsignedLeb128(Uint8Array.from(payload), index);
+    if (count === null) {
+      out.push(sectionId, ...writeUnsignedLeb128(payload.length), ...payload);
+      continue;
+    }
+    capped.push(...writeUnsignedLeb128(count.value));
+    index += count.bytes;
+
+    for (let memory = 0; memory < count.value; memory += 1) {
+      const flags = readUnsignedLeb128(Uint8Array.from(payload), index);
+      if (flags === null) return copyIntoOwnBuffer(bytes);
+      index += flags.bytes;
+      const minimum = readUnsignedLeb128(Uint8Array.from(payload), index);
+      if (minimum === null) return copyIntoOwnBuffer(bytes);
+      index += minimum.bytes;
+
+      // The flag of the limits says whether a maximum is named.
+      const hasMaximum = flags.value === 0x01;
+      let maximum = 0;
+      if (hasMaximum) {
+        const read = readUnsignedLeb128(Uint8Array.from(payload), index);
+        if (read === null) return copyIntoOwnBuffer(bytes);
+        index += read.bytes;
+        maximum = read.value;
+      }
+
+      // The ceiling is the smaller of the maximum the module names and
+      // the ceiling of the host — and a module that names no maximum is
+      // given the ceiling of the host.
+      const held = Math.min(hasMaximum ? maximum : maxPages, maxPages);
+      capped.push(0x01, ...writeUnsignedLeb128(minimum.value), ...writeUnsignedLeb128(held));
+    }
+
+    out.push(sectionId, ...writeUnsignedLeb128(capped.length), ...capped);
+  }
+
+  // The bytes are put into a buffer of their own — the engine takes a
+  // buffer, and a view over a shared buffer is not one.
+  const result = new Uint8Array(new ArrayBuffer(out.length));
+  result.set(out);
+  return result;
+}
+
+/**
+ * Makes a module of the CRAFT ABI, and refuses one that is too big.
+ *
+ * The memory a module declares is checked before the module is made —
+ * so a module that asks for a memory of gigabytes never asks the
+ * machine for it.
+ */
 export async function instantiateCraftWasmBytes(
   wasmBytes: Uint8Array,
   onSyscall?: (opcode: number, arg: number) => number
@@ -406,7 +720,27 @@ export async function instantiateCraftWasmBytes(
     throw new Error('Invalid WebAssembly component binary.');
   }
 
-  const { instance } = await WebAssembly.instantiate(moduleBytes.buffer, {
+  // The memory is checked before the module is made — a module that asks
+  // for a memory of gigabytes has to be refused before the machine is
+  // asked for it.
+  const bounds = isWasmMemoryWithinBounds(moduleBytes);
+  if (!bounds.ok) {
+    throw new Error(bounds.reason ?? 'The module asks for more memory than it may hold.');
+  }
+
+  // And the memory the module may grow to is held inside the ceiling —
+  // so the module itself cannot ask for more than it may have.
+  const cappedBytes = capWasmMemoryLimits(moduleBytes);
+  if (!WebAssembly.validate(cappedBytes)) {
+    throw new Error('Invalid WebAssembly component binary.');
+  }
+
+  // The bytes are copied into a buffer of their own — the engine takes
+  // a buffer, and a view over a shared buffer is not one.
+  const cappedBuffer = new ArrayBuffer(cappedBytes.byteLength);
+  new Uint8Array(cappedBuffer).set(cappedBytes);
+
+  const { instance } = await WebAssembly.instantiate(cappedBuffer, {
     craft_host: {
       syscall: (opcode: number, arg: number) => (onSyscall ? onSyscall(opcode, arg) : 0),
     },
