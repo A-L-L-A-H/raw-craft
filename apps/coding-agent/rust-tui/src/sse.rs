@@ -52,6 +52,16 @@ pub(crate) fn spawn_sse_listener(
             .connect_timeout(std::time::Duration::from_secs(5))
             .build()
             .unwrap_or_else(|_| reqwest::Client::new());
+
+        // The identifier of the last frame that was read.
+        //
+        // It is asked of the gateway when the stream is opened again —
+        // so the gateway sends the changes that happened while the
+        // stream was down. It was never asked — so every change that
+        // happened while the terminal was not listening was lost to it,
+        // for ever.
+        let mut last_event_id: Option<String> = None;
+
         loop {
             // The address is built every time — so the token the
             // interface signed in with is the token the stream is opened
@@ -62,15 +72,27 @@ pub(crate) fn spawn_sse_listener(
                 .ok()
                 .and_then(|held| held.clone())
                 .filter(|token| !token.trim().is_empty());
-            let stream_url = match token {
-                Some(token) => format!(
-                    "{}/agent/stream?access_token={}",
-                    edge_url.trim_end_matches('/'),
-                    token.trim()
-                ),
-                None => format!("{}/agent/stream", edge_url.trim_end_matches('/')),
-            };
-            match client.get(&stream_url).send().await {
+            let mut request = client.get(&{
+                let base = edge_url.trim_end_matches('/');
+                match token {
+                    Some(token) => format!("{base}/agent/stream?access_token={}", token.trim()),
+                    None => format!("{base}/agent/stream"),
+                }
+            });
+            // The stream is opened where it left off.
+            //
+            // The gateway knows how to resume — it reads the cursor of
+            // the address and the header of the last event. The
+            // identifier of the last frame was thrown away, so the
+            // stream always began from the beginning, and the changes
+            // that happened while the terminal was not listening were
+            // lost to it.
+            if let Some(cursor) = last_event_id.as_deref() {
+                if !cursor.trim().is_empty() {
+                    request = request.header("Last-Event-ID", cursor);
+                }
+            }
+            match request.send().await {
                 Ok(mut resp) if resp.status().is_success() => {
                     let _ = tx.send(SseMessage::Connected).await;
                     let mut buf = String::new();
@@ -94,6 +116,13 @@ pub(crate) fn spawn_sse_listener(
 
                             if let Some(ev) = line.strip_prefix("event:") {
                                 current_event = ev.trim().to_string();
+                            } else if let Some(id) = line.strip_prefix("id:") {
+                                // The identifier of the frame is the
+                                // cursor the stream is opened at again.
+                                let cursor = id.trim().to_string();
+                                if !cursor.is_empty() {
+                                    last_event_id = Some(cursor);
+                                }
                             } else if let Some(data_raw) = line.strip_prefix("data:") {
                                 data_lines.push(data_raw.trim().to_string());
                             } else if line.is_empty() && !data_lines.is_empty() {
@@ -223,6 +252,117 @@ mod tests {
         );
     }
 
+    /// The stream is opened where it left off.
+    ///
+    /// The gateway knows how to resume — it reads the cursor of the
+    /// address and the header of the last event. The identifier of the
+    /// last frame was thrown away, so the stream always began from the
+    /// beginning, and every change that happened while the terminal was
+    /// not listening was lost to it, for ever.
+    #[tokio::test]
+    async fn the_stream_is_opened_where_it_left_off() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        // The gateway of the test — it answers the first request with a
+        // frame that carries an identifier, and then it closes the
+        // stream — so the listener opens it again.
+        let seen = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let requests = Arc::new(AtomicUsize::new(0));
+
+        let listener = TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("the port is taken");
+        let address = listener.local_addr().expect("the address is known");
+
+        let seen_for_server = Arc::clone(&seen);
+        let requests_for_server = Arc::clone(&requests);
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut stream, _)) = listener.accept().await else {
+                    break;
+                };
+                let count = requests_for_server.fetch_add(1, Ordering::SeqCst) + 1;
+
+                let mut buffer = [0u8; 4096];
+                let read = stream.read(&mut buffer).await.unwrap_or(0);
+                let request = String::from_utf8_lossy(&buffer[..read]).to_string();
+                seen_for_server
+                    .lock()
+                    .expect("the lock is taken")
+                    .push(request);
+
+                // The answer of the gateway — with the headers of it,
+                // so the client of it reads it as an answer and not as
+                // a broken connection.
+                let _ = stream
+                    .write_all(
+                        b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nTransfer-Encoding: chunked\r\n\r\n",
+                    )
+                    .await;
+
+                if count == 1 {
+                    // The frame — in a chunk of its own, the way a
+                    // gateway sends it.
+                    let body = b"event: sync.delta\nid: 42\ndata: {\"a\":1}\n\n";
+                    let _ = stream
+                        .write_all(format!("{:x}\r\n", body.len()).as_bytes())
+                        .await;
+                    let _ = stream.write_all(body).await;
+                    let _ = stream.write_all(b"\r\n").await;
+                    let _ = stream.flush().await;
+                    // The connection is closed — so the listener sees the
+                    // end of the stream and opens it again.
+                    drop(stream);
+                    continue;
+                }
+                let _ = stream.flush().await;
+            }
+        });
+
+        let token: SharedAccessToken = Arc::new(RwLock::new(None));
+        let mut rx = spawn_sse_listener(&format!("http://{address}"), Arc::clone(&token));
+
+        // The first frame arrives, and it carries the identifier.
+        let mut saw_the_frame = false;
+        for _ in 0..8 {
+            match tokio::time::timeout(std::time::Duration::from_secs(5), rx.recv()).await {
+                Ok(Some(SseMessage::ForgeEvent { .. })) => {
+                    saw_the_frame = true;
+                    break;
+                }
+                // Another kind of message — the stream is connected, or
+                // it was refused. The frame is what the gate looks for.
+                Ok(Some(_)) => {}
+                Ok(None) | Err(_) => break,
+            }
+        }
+        assert!(saw_the_frame, "the frame of the stream arrived");
+
+        // And the stream is opened again — with the cursor of the frame
+        // that was read.
+        let mut saw_the_cursor = false;
+        for _ in 0..40 {
+            let requests_seen = requests.load(Ordering::SeqCst);
+            if requests_seen >= 2 {
+                let held = seen.lock().expect("the lock is taken").clone();
+                let second = held.get(1).cloned().unwrap_or_default();
+                if second.to_lowercase().contains("last-event-id: 42") {
+                    saw_the_cursor = true;
+                    break;
+                }
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+
+        assert!(
+            saw_the_cursor,
+            "the stream was opened again with the cursor of the last frame — so the changes that happened while the terminal was not listening are not lost"
+        );
+    }
+
     /// A secret in a frame of the stream does not reach the screen.
     ///
     /// The summary of a frame that says nothing else is the frame
@@ -231,11 +371,11 @@ mod tests {
     /// of the terminal, and written into the scrollback of it.
     #[test]
     fn a_secret_in_a_frame_does_not_reach_the_screen() {
-        let frame = r#"{"count":1,"values":{"title":"the deployment key is api_key=sk_LIVE_PROBE_SECRET_123 please rotate"}}"#;
+        let frame = r#"{"count":1,"values":{"title":"the deployment key is api_key=the-value-that-must-not-be-shown please rotate"}}"#;
         let summary = summarize_sse_payload("sync.delta", frame);
 
         assert!(
-            !summary.contains("sk_LIVE_PROBE_SECRET_123"),
+            !summary.contains("the-value-that-must-not-be-shown"),
             "the secret is not on the screen: {summary}"
         );
         assert!(
@@ -250,11 +390,11 @@ mod tests {
     /// is — so the path of the taking out of secrets has to cover it too.
     #[test]
     fn a_secret_in_a_frame_that_is_not_json_does_not_reach_the_screen() {
-        let frame = "the upstream said: api_key=sk_LIVE_PROBE_SECRET_456";
+        let frame = "the upstream said: api_key=the-value-that-must-not-be-shown";
         let summary = summarize_sse_payload("forge.event", frame);
 
         assert!(
-            !summary.contains("sk_LIVE_PROBE_SECRET_456"),
+            !summary.contains("the-value-that-must-not-be-shown"),
             "the secret is not on the screen: {summary}"
         );
     }
