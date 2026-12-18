@@ -172,6 +172,28 @@ function CraftShellLayout() {
     staleTime: 15_000,
   });
 
+  // The state of the identity of the workspace — and it is asked of the
+  // route that answers it to everybody.
+  //
+  // It used to be read out of the bootstrap — and the bootstrap is
+  // behind the gate of the sign-in. So a person who had not signed in
+  // was told the workspace was in solo-local mode, and the page of the
+  // sign-in showed "Solo Local Mode Active" with a button to install
+  // the plugin of the sign-in — on a workspace where the plugin was
+  // already installed and the operator was already there.
+  //
+  // So the form of the sign-in was never shown, and the operator could
+  // not sign in from the browser at all.
+  //
+  // The route of the state of the identity is open — it says what the
+  // workspace is, and not what the caller may see.
+  const authStatusQuery = useQuery({
+    queryKey: craftQueryKeys.auth.status(),
+    queryFn: () => craftApi.getAuthStatus(),
+    staleTime: 30_000,
+    retry: 1,
+  });
+
   // How many work items the workspace really holds.
   //
   // The list of the work items of the bootstrap is bounded — so it holds a
@@ -493,8 +515,20 @@ function CraftShellLayout() {
   const industryPackSlug = settings?.industryPackSlug ?? 'minimal-starter';
   const focusMode = settings?.focusMode ?? false;
   const progressiveMode: 'focused' | 'full-99' = settings?.progressiveMode ?? 'focused';
+  // The state of the identity of the workspace.
+  //
+  // The bootstrap is behind the gate of the sign-in — so it says the
+  // state of the identity only to a caller that has signed in. And the
+  // state of the identity is what the page of the sign-in needs to know
+  // BEFORE anyone has signed in.
+  //
+  // So the route that answers it to everybody is asked too — and the
+  // answer of the bootstrap is used only when there is one, because it
+  // is the fresher of the two.
   const identityStatus: IdentityStatusDto =
-    bootstrapQuery.data?.identity ?? DEFAULT_IDENTITY_STATUS;
+    bootstrapQuery.data?.identity ??
+    authStatusQuery.data ??
+    DEFAULT_IDENTITY_STATUS;
   const installedPlugins: InstalledPluginRecord[] =
     bootstrapQuery.data?.installedPlugins ?? [];
 
@@ -718,6 +752,7 @@ function CraftShellLayout() {
       <FloatingWorldControls
         pathname={pathname}
         currentWorld={currentBellumWorld ?? currentWorld}
+        workspaceName={activeWorkspace.name}
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspace.id}
         currentUser={currentUser}
@@ -1023,7 +1058,6 @@ function UniverseHomePage() {
   return (
     <UniverseScene
       workspaceId={activeWorkspaceId}
-      workspaceName={activeWorkspaceName}
       enabledWorlds={enabledWorlds}
       industryPackSlug={industryPackSlug}
       focusMode={focusMode}

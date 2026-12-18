@@ -11,6 +11,14 @@ export const craftQueryKeys = {
     all: ['craft', 'auth'] as const,
     demoUsers: () => ['craft', 'auth', 'demo-users'] as const,
     me: (tokenPresent?: boolean) => ['craft', 'auth', 'me', Boolean(tokenPresent)] as const,
+    /**
+     * The state of the identity of the workspace.
+     *
+     * It is asked of the route that answers it to everybody — so the
+     * interface knows whether the workspace is claimed before anyone
+     * has signed in.
+     */
+    status: () => ['craft', 'auth', 'status'] as const,
   },
   workspaces: {
     all: ['craft', 'workspaces'] as const,

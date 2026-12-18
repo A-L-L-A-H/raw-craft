@@ -38,6 +38,14 @@ const allowedDevOrigins = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The folder of the build.
+  //
+  // It is the folder of the framework — and it can be named by the
+  // environment, so a second build can run beside the first one
+  // without the two of them fighting over the same folder. The gate of
+  // the assets needs that: it starts a server of its own, and the
+  // server that is running must not be disturbed by it.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // The origins the development server answers to — so the interface is
   // reachable at the address of the machine, and not only at localhost.
   allowedDevOrigins,

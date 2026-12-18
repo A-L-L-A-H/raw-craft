@@ -115,6 +115,21 @@ for folder in data target apps/web/.next brain; do
   fi
 done
 
+# The interface writes one file of the workspace beside its build — the
+# file of the types of the routes.
+#
+# It belonged to root — so the interface of the deployment could not
+# write it, and it stopped with "permission denied" before it served
+# anything. So the deployment was up and the interface was not.
+#
+# So the files the interface writes are given to the user of it too.
+for file in apps/web/next-env.d.ts apps/web/next.config.ts apps/web/tsconfig.json; do
+  if [ -e "$ROOT/$file" ]; then
+    chown "$DEPLOY_UID:$DEPLOY_GID" "$ROOT/$file" 2>/dev/null || \
+      echo "    WARN: could not give $file to $DEPLOY_UID:$DEPLOY_GID — the interface may not be able to write there"
+  fi
+done
+
 # The address is refreshed, because the machine may have moved.
 #
 # A key that is not in the file yet is added — so a file that was written

@@ -24,7 +24,6 @@ import { WorkflowSimulatorBar } from './WorkflowSimulatorBar';
 
 interface UniverseSceneProps {
   workspaceId?: string;
-  workspaceName?: string;
   enabledWorlds: string[];
   industryPackSlug: string;
   focusMode: boolean;
@@ -113,7 +112,6 @@ const CONTINENT_PORTALS: Array<{
 
 export function UniverseScene({
   workspaceId = 'ws-studio-zero',
-  workspaceName = 'Studio Zero',
   enabledWorlds,
   industryPackSlug,
   focusMode,
@@ -601,37 +599,16 @@ export function UniverseScene({
           }
           layer06Foreground={
             <>
-              {/* Top-Center Graphic-Novel CRAFT Master Crest (Framed between Floating Top HUDs) */}
-              <g transform="translate(800, 62)">
-                <path
-                  d="M-192 -28 L192 -32 L182 26 L-182 30 Z"
-                  fill="#17191E"
-                  stroke="#F1EEE6"
-                  strokeWidth="3"
-                />
-                <text
-                  y="1"
-                  textAnchor="middle"
-                  fill="#FAF8F2"
-                  fontFamily="Bricolage Grotesque, sans-serif"
-                  fontWeight="900"
-                  fontSize="28"
-                  letterSpacing="4"
-                >
-                  CRAFT
-                </text>
-                <text
-                  y="19"
-                  textAnchor="middle"
-                  fill="#FF6A24"
-                  fontFamily="JetBrains Mono, monospace"
-                  fontWeight="800"
-                  fontSize="9.5"
-                  letterSpacing="2.4"
-                >
-                  MAKE WORK MOVE · 99 BELLUM · {workspaceName.toUpperCase()}
-                </text>
-              </g>
+              {/* The crest of the workspace is in the header of the
+                  interface — and it used to be drawn here, at a fixed
+                  coordinate of the canvas.
+
+                  The header floats over the canvas, and it grows towards
+                  the middle as the search box appears — so the crest of
+                  the canvas ended up under the cluster of the right,
+                  and the wordmark was half covered. The crest of the
+                  header is placed by the layout of the header, so it
+                  cannot be under anything. */}
 
               {/* Bottom-Left Graphic-Novel Overlook: Jagged Cliff + Industrial Railing + Rocksoul */}
               <g>

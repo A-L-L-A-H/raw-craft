@@ -35,6 +35,8 @@ import { CraftCrownMark, CraftIconButton } from '@craft/ui';
 interface FloatingWorldControlsProps {
   pathname: string;
   currentWorld: { number: string; name: string } | null;
+  /** The name of the workspace — it is written on the crest. */
+  workspaceName?: string;
   workspaces: WorkspaceRecord[];
   activeWorkspaceId: string;
   currentUser: AuthUserRecord | null;
@@ -65,6 +67,7 @@ interface FloatingWorldControlsProps {
 export function FloatingWorldControls({
   pathname,
   currentWorld,
+  workspaceName,
   workspaces,
   activeWorkspaceId,
   currentUser,
@@ -153,19 +156,19 @@ export function FloatingWorldControls({
               sfx.play('portal');
               onNavigateUniverse();
             }}
-            aria-current={activeSection === 'universe' && pathname !== '/graph' ? 'page' : undefined}
+            aria-current={activeSection === 'universe' ? 'page' : undefined}
             className={`px-2.5 py-1.5 font-display font-extrabold text-xs tracking-wide inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
-              activeSection === 'universe' && pathname !== '/graph'
+              activeSection === 'universe'
                 ? 'bg-signal text-ink border-ink'
                 : 'bg-charcoal text-warm border-slate-line hover:border-signal'
             }`}
           >
             <CraftCrownMark
               className="w-4 h-3.5 shrink-0"
-              fill={activeSection === 'universe' && pathname !== '/graph' ? 'var(--craft-ink)' : 'var(--craft-accent)'}
-              stroke={activeSection === 'universe' && pathname !== '/graph' ? 'var(--craft-paper)' : 'var(--craft-ink)'}
+              fill={activeSection === 'universe' ? 'var(--craft-ink)' : 'var(--craft-accent)'}
+              stroke={activeSection === 'universe' ? 'var(--craft-paper)' : 'var(--craft-ink)'}
             />
-            <span>{t('nav.universe')}</span>
+            <span className="hidden lg:inline">{t('nav.universe')}</span>
           </button>
 
           <button
@@ -174,7 +177,7 @@ export function FloatingWorldControls({
               sfx.play('click');
               onNavigateGraph();
             }}
-            aria-current={pathname === '/graph' ? 'page' : undefined}
+            aria-current={activeSection === 'graph' ? 'page' : undefined}
             title="Open 99-Node Living Constellation Graph"
             className={`px-2.5 py-1.5 font-mono text-[11px] font-bold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
               pathname === '/graph'
@@ -186,7 +189,7 @@ export function FloatingWorldControls({
               className={`w-3.5 h-3.5 ${pathname === '/graph' ? 'text-ink' : 'text-acid'}`}
               aria-hidden="true"
             />
-            <span>{t('nav.graph')}</span>
+            <span className="hidden lg:inline">{t('nav.graph')}</span>
           </button>
 
           <button
@@ -199,7 +202,7 @@ export function FloatingWorldControls({
             className="px-2.5 py-1.5 bg-charcoal hover:bg-slate-ink text-warm border border-slate-line hover:border-acid font-mono text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Map className="w-3.5 h-3.5 text-acid" aria-hidden="true" />
-            <span>{t('nav.atlas')}</span>
+            <span className="hidden lg:inline">{t('nav.atlas')}</span>
           </button>
 
           <button
@@ -212,7 +215,7 @@ export function FloatingWorldControls({
             className="px-2.5 py-1.5 bg-charcoal hover:bg-slate-ink text-warm border border-slate-line hover:border-signal font-mono text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Command className="w-3.5 h-3.5 text-signal" aria-hidden="true" />
-            <span>{t('nav.command')}</span>
+            <span className="hidden lg:inline">{t('nav.command')}</span>
           </button>
 
           <button
@@ -251,9 +254,57 @@ export function FloatingWorldControls({
           </div>
         )}
 
+        {/* TOP-CENTER CREST — it sits BETWEEN the two clusters of the
+            header, so the layout of the header decides where it goes.
+
+            It was drawn in the middle of the canvas of the panorama, at a
+            fixed coordinate — and the clusters of the header are HTML
+            that floats over the canvas, and they grew towards the middle
+            as the search box appeared. So the cluster of the right
+            covered the right half of the wordmark, and the name of the
+            workspace was under it.
+
+            So the crest is here now — and the flex of the header keeps
+            it in the space that is left. */}
+        <div
+          className={`pointer-events-none hidden lg:flex min-w-0 flex-1 justify-center ${
+            isSpatialScene ? '' : 'text-ink'
+          }`}
+        >
+          <div
+            className="min-w-0 max-w-full px-3 py-1 text-center"
+            style={{
+              background: isSpatialScene ? 'var(--craft-ink)' : 'transparent',
+              border: isSpatialScene ? '2px solid var(--craft-paper)' : 'none',
+              clipPath: isSpatialScene
+                ? 'polygon(2% 0, 98% 4%, 95% 96%, 4% 100%)'
+                : undefined,
+            }}
+          >
+            <div
+              className="font-display font-extrabold tracking-[0.28em] leading-none"
+              style={{ color: isSpatialScene ? 'var(--craft-paper)' : 'inherit', fontSize: '1.35rem' }}
+            >
+              CRAFT
+            </div>
+            {/* The line under the wordmark is short when there is not
+                enough room for it — so it is never cut in the middle
+                of a word. */}
+            <div
+              className="font-mono font-extrabold tracking-[0.12em] truncate"
+              style={{ color: 'var(--craft-signal)', fontSize: '0.58rem' }}
+            >
+              <span className="hidden xl:inline">
+                MAKE WORK MOVE · 99 BELLUM · {(workspaceName ?? 'Studio Zero').toUpperCase()}
+              </span>
+              <span className="xl:hidden">99 BELLUM</span>
+            </div>
+          </div>
+        </div>
+
         {/* TOP-RIGHT FLOATING UTILITY CLUSTER: Search | Workspace | Create | Focus/Theme/SFX/Inbox | Operator */}
         <div
-          className={`pointer-events-auto flex items-center gap-1.5 ${
+          className={`pointer-events-auto flex items-center gap-1.5 min-w-0 shrink ${
             isSpatialScene
               ? 'bg-ink/95 border-[2px] border-bone/60 shadow-[4px_4px_0_var(--craft-ink)] p-1'
               : ''
@@ -271,7 +322,7 @@ export function FloatingWorldControls({
           >
             <span className="inline-flex items-center gap-1.5">
               <Search className="w-3.5 h-3.5 text-signal" aria-hidden="true" />
-              <span>Search World…</span>
+              <span className="hidden lg:inline">{t('nav.searchWorld')}</span>
             </span>
             <kbd className="text-[9.5px] px-1 py-0.5 bg-charcoal text-acid border border-slate-line">
               ⌘K
@@ -291,7 +342,13 @@ export function FloatingWorldControls({
               aria-label={`Switch Workspace (${activeWorkspace?.name ?? 'Studio Zero'})`}
               className="px-2.5 py-1.5 bg-charcoal hover:bg-slate-ink text-warm border border-slate-line hover:border-acid font-mono text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <span className="max-w-[106px] truncate">{activeWorkspace?.name ?? 'Studio Zero'}</span>
+              {/* The name of the workspace is short in the band where
+                  there is not enough room for it — so the cluster of the
+                  right fits, and nothing is pushed off the edge. */}
+              <span className="max-w-[106px] truncate">
+                <span className="hidden xl:inline">{activeWorkspace?.name ?? 'Studio Zero'}</span>
+                <span className="xl:hidden">{(activeWorkspace?.name ?? 'Studio Zero').split(' ')[0]}</span>
+              </span>
               <ChevronDown className="w-3 h-3 text-signal" aria-hidden="true" />
             </button>
 
@@ -567,7 +624,7 @@ export function FloatingWorldControls({
       >
         <MobileDockButton
           active={activeSection === 'universe'}
-          label="Universe"
+          label={t('nav.universe')}
           onClick={() => {
             sfx.play('portal');
             onNavigateUniverse();
@@ -576,8 +633,8 @@ export function FloatingWorldControls({
           <Compass className="w-4 h-4" aria-hidden="true" />
         </MobileDockButton>
         <MobileDockButton
-          active={pathname === '/graph'}
-          label="Graph"
+          active={activeSection === 'graph'}
+          label={t('nav.graph')}
           onClick={() => {
             sfx.play('click');
             onNavigateGraph();
@@ -587,7 +644,7 @@ export function FloatingWorldControls({
         </MobileDockButton>
         <MobileDockButton
           active={false}
-          label="Atlas"
+          label={t('nav.atlas')}
           onClick={() => {
             sfx.play('click');
             onOpenAtlas();
@@ -608,7 +665,7 @@ export function FloatingWorldControls({
         </button>
         <MobileDockButton
           active={false}
-          label="Search"
+          label={t('nav.searchWorld')}
           onClick={() => {
             sfx.play('click');
             onOpenCommand();
@@ -618,7 +675,7 @@ export function FloatingWorldControls({
         </MobileDockButton>
         <MobileDockButton
           active={activeSection === 'settings'}
-          label="Settings"
+          label={t('nav.settings')}
           onClick={() => {
             sfx.play('click');
             onNavigateSettings();
