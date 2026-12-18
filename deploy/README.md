@@ -196,13 +196,15 @@ that was there — so a restore that was a mistake can be undone.
 
 ---
 
-## The known finding of this deployment
+## The finding that was in this deployment, and what was done about it
 
-The issuer of the tokens (`OIDC_ISSUER`) is written as
+The issuer of the tokens (`OIDC_ISSUER`) was written as
 `http://<address>:8080` — the address of the Go control plane. **That
 port is not published in `docker-compose.public.yml`**, so a client that
-reads the discovery document of the control plane is told to reach an
-address that nobody outside the machine can reach.
+reads the discovery document of the control plane was told to reach an
+address that nobody outside the machine could reach. And the issuer was
+missing the prefix `/api/control-plane` — so even the port of it was
+wrong.
 
 The document of the discovery is built by the Go control plane
 (`apps/control-plane/internal/oidc/oidc.go`) by appending the paths of
@@ -213,8 +215,62 @@ address that is really published.
 The routes of the control plane are handed over by the data plane under
 the prefix `/api/control-plane` (`apps/api/src/routes/controlPlaneProxy.ts`),
 so the address that is published is the data plane (`3000`) — and the
-issuer should name it.
+issuer names it:
 
-**This is not changed here.** The control plane and the data plane are
-owned elsewhere, and the change has to be made where the issuer is read
-and where the tokens are verified — so that the two agree.
+```
+OIDC_ISSUER=http://<address>:3000/api/control-plane
+```
+
+The gate of it holds the issuer to the ports that the compose file
+publishes — so an issuer that names a port of the inside cannot come
+back (`tests/contracts/oidc-issuer-is-reachable.test.ts`).
+
+---
+
+## The check from outside the machine
+
+A deployment that is exposed to the internet is checked **from outside
+it** — because the failure it has to catch is a failure of the boundary,
+and the boundary is only real from the other side of it.
+
+```bash
+# The public surface answers.
+curl -s -o /dev/null -w '%{http_code}\n' http://<address>:3000/api/health      # 200
+curl -s -o /dev/null -w '%{http_code}\n' http://<address>:3001/                 # 200
+
+# The javascript of the interface is served too — a page without it is a boot screen.
+curl -s -o /dev/null -w '%{http_code}\n' \
+  -H "Origin: http://<address>:3001" \
+  http://<address>:3001/_next/static/chunks/webpack.js                          # 200
+
+# The three planes of the inside are refused — they are services of the
+# workspace, and not doors into it.
+for port in 4000 5150 8080; do
+  curl -s -m 5 -o /dev/null -w "$port: %{http_code}\n" http://<address>:$port/   # 000 = refused
+done
+```
+
+A port that answers at all — even with an error of its own — is a port
+that is published when it should not be.
+
+The gate of it runs the stack and asks exactly these questions:
+`tests/contracts/deploy-public-surface-live.test.ts`.
+
+---
+
+## The deployment runs the code that was deployed
+
+The source of the workspace is bound into the containers, so a change of
+it is on the disk of the container the moment it is made. **But the
+process that was started before the change keeps the code it had in its
+memory.** So bringing the stack up left the old stack running — and the
+deployment said it was up while it was serving the code of an hour ago.
+
+So the services are **recreated**, and not only started:
+
+```bash
+docker compose -f deploy/docker-compose.public.yml --env-file deploy/.env.public up -d --force-recreate
+```
+
+> Gate: `tests/contracts/deploy-public-surface-live.test.ts`
+> — "The deployment runs the code that was deployed".
