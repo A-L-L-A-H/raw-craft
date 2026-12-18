@@ -3,6 +3,15 @@ mod auth;
 mod sse;
 mod ui;
 
+// The proof that the token of the caller never reaches the screen.
+//
+// It runs the real listener against a real address that nothing answers
+// on — so the error of the client holds the address of the stream, and
+// the address holds the token — and it reads the feed of the interface
+// that comes out of it.
+#[cfg(test)]
+mod proof_test;
+
 use crate::app::{AgentTuiState, BrainSearch, TuiTab};
 use crossterm::{
     event::{self, Event, KeyCode, KeyModifiers},

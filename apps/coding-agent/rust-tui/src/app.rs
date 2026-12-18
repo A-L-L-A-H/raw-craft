@@ -450,8 +450,18 @@ async fn fetch_agent_status(base: &str) -> AgentStatusUpdate {
         }
         Err(err) => {
             // The gateway could not be reached, and it is said so.
+            //
+            // The error of the client holds the whole address of the
+            // request — and the address holds the token of the caller.
+            // So the error is not shown as it is: the interface is told
+            // that the gateway could not be reached, and the detail is
+            // written down with the secret taken out of it.
             update.sse_connected = false;
-            update.status_line = format!("Agent status unreachable: {err}");
+            update.status_line = crate::auth::report_failure(
+                "agent-status",
+                "Agent status unreachable",
+                &err.to_string(),
+            );
         }
     }
 
@@ -500,7 +510,11 @@ impl AgentTuiState {
                 match res.json::<CraftAuthorizationCode>().await {
                     Ok(issued) => issued.code,
                     Err(err) => {
-                        self.status_line = format!("Authorize response unreadable: {err}");
+                        self.status_line = crate::auth::report_unreadable(
+                            "oauth-authorize",
+                            "Authorize response unreadable",
+                            &err.to_string(),
+                        );
                         return;
                     }
                 }
@@ -508,11 +522,18 @@ impl AgentTuiState {
             Ok(res) => {
                 let status = res.status();
                 let body = res.text().await.unwrap_or_default();
-                self.status_line = format!("Authorize refused ({status}): {body}");
+                self.status_line = format!(
+                    "Authorize refused ({status}): {}",
+                    crate::auth::redact_secrets(&body)
+                );
                 return;
             }
             Err(err) => {
-                self.status_line = format!("Authorize failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "oauth-authorize",
+                    "Authorize failed",
+                    &err.to_string(),
+                );
                 return;
             }
         };
@@ -558,16 +579,27 @@ impl AgentTuiState {
                         "Signed in with the authorization code flow (PKCE S256).".to_string();
                 }
                 Err(err) => {
-                    self.status_line = format!("Token response unreadable: {err}");
+                    self.status_line = crate::auth::report_unreadable(
+                        "oauth-token",
+                        "Token response unreadable",
+                        &err.to_string(),
+                    );
                 }
             },
             Ok(res) => {
                 let status = res.status();
                 let body = res.text().await.unwrap_or_default();
-                self.status_line = format!("Token exchange refused ({status}): {body}");
+                self.status_line = format!(
+                    "Token exchange refused ({status}): {}",
+                    crate::auth::redact_secrets(&body)
+                );
             }
             Err(err) => {
-                self.status_line = format!("Token exchange failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "oauth-token",
+                    "Token exchange failed",
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -624,7 +656,11 @@ impl AgentTuiState {
                 self.status_line = format!("Span export refused ({status})");
             }
             Err(err) => {
-                self.status_line = format!("Span export failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "otel-export",
+                    "Span export failed",
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -686,10 +722,17 @@ impl AgentTuiState {
             Ok(res) => {
                 let status = res.status();
                 let body = res.text().await.unwrap_or_default();
-                self.status_line = format!("Dispatch rejected ({status}): {body}");
+                self.status_line = format!(
+                    "Dispatch rejected ({status}): {}",
+                    crate::auth::redact_secrets(&body)
+                );
             }
             Err(err) => {
-                self.status_line = format!("Dispatch failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "pipeline-dispatch",
+                    "Dispatch failed",
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -728,7 +771,11 @@ impl AgentTuiState {
                 self.status_line = format!("Pipeline resume rejected (HTTP {})", res.status());
             }
             Err(err) => {
-                self.status_line = format!("Pipeline resume failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "pipeline-resume",
+                    "Pipeline resume failed",
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -761,7 +808,8 @@ impl AgentTuiState {
                 self.status_line = format!("Doctor endpoint returned HTTP {}", res.status());
             }
             Err(err) => {
-                self.status_line = format!("Doctor unreachable: {err}");
+                self.status_line =
+                    crate::auth::report_failure("doctor", "Doctor unreachable", &err.to_string());
             }
         }
     }
@@ -812,7 +860,11 @@ impl AgentTuiState {
                 if let Some(ver) = self.sub_agents.iter_mut().find(|s| s.role == "verifier") {
                     ver.status = "OFFLINE".to_string();
                 }
-                self.status_line = format!("Verifier unreachable: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "verifier",
+                    "Verifier unreachable",
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -849,7 +901,11 @@ impl AgentTuiState {
                 self.status_line = format!("Patch {action} rejected (HTTP {})", res.status());
             }
             Err(err) => {
-                self.status_line = format!("Patch {action} failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "patch-hitl",
+                    &format!("Patch {action} failed"),
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -890,7 +946,11 @@ impl AgentTuiState {
                 self.status_line = format!("Rollback rejected (HTTP {})", res.status());
             }
             Err(err) => {
-                self.status_line = format!("Rollback failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "patch-rollback",
+                    "Rollback failed",
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -926,10 +986,17 @@ impl AgentTuiState {
             Ok(res) => {
                 let status = res.status();
                 let body = res.text().await.unwrap_or_default();
-                self.status_line = format!("Batch {action} blocked ({status}): {body}");
+                self.status_line = format!(
+                    "Batch {action} blocked ({status}): {}",
+                    crate::auth::redact_secrets(&body)
+                );
             }
             Err(err) => {
-                self.status_line = format!("Batch {action} failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "batch-hitl",
+                    &format!("Batch {action} failed"),
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -971,7 +1038,11 @@ impl AgentTuiState {
                 self.status_line = format!("Batch rollback rejected (HTTP {})", res.status());
             }
             Err(err) => {
-                self.status_line = format!("Batch rollback failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "batch-rollback",
+                    "Batch rollback failed",
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -1011,7 +1082,11 @@ impl AgentTuiState {
                 self.status_line = format!("Cartridge install rejected (HTTP {})", res.status());
             }
             Err(err) => {
-                self.status_line = format!("Cartridge install failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "cartridge-install",
+                    "Cartridge install failed",
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -1041,7 +1116,11 @@ impl AgentTuiState {
                 self.status_line = format!("Cartridge export returned HTTP {}", res.status());
             }
             Err(err) => {
-                self.status_line = format!("Cartridge export failed: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "cartridge-export",
+                    "Cartridge export failed",
+                    &err.to_string(),
+                );
             }
         }
     }
@@ -1154,7 +1233,11 @@ impl AgentTuiState {
                 self.status_line = format!("Brain sync returned HTTP {}", res.status());
             }
             Err(err) => {
-                self.status_line = format!("Brain sync offline: {err}");
+                self.status_line = crate::auth::report_failure(
+                    "brain-sync",
+                    "Brain sync offline",
+                    &err.to_string(),
+                );
             }
         }
     }
