@@ -25,10 +25,7 @@ const GATEWAY_TIMEOUT: Duration = Duration::from_secs(30);
 /// The request goes without it when the caller has not signed in — and
 /// the gateway answers that it does not know the caller. That is the
 /// honest answer: a request without a token is a request of nobody.
-fn authorized(
-    request: reqwest::RequestBuilder,
-    token: Option<&str>,
-) -> reqwest::RequestBuilder {
+fn authorized(request: reqwest::RequestBuilder, token: Option<&str>) -> reqwest::RequestBuilder {
     match token {
         Some(value) if !value.trim().is_empty() => request.bearer_auth(value),
         _ => request,
@@ -345,7 +342,7 @@ impl AgentTuiState {
     /// interface once more.
     pub(crate) fn request_agent_status(&self, tx: &mpsc::Sender<AgentStatusUpdate>) {
         let base = self.edge_url.trim_end_matches('/').to_string();
-        let token = self.auth.token().map(|value| value.to_string());
+        let token = self.auth.token().map(ToString::to_string);
         let tx = tx.clone();
         tokio::spawn(async move {
             let update = fetch_agent_status(&base, token.as_deref()).await;
@@ -400,7 +397,7 @@ impl AgentTuiState {
     /// loop of the drawing.
     pub(crate) async fn refresh_agent_status(&mut self) {
         let base = self.edge_url.trim_end_matches('/').to_string();
-        let token = self.auth.token().map(|value| value.to_string());
+        let token = self.auth.token().map(ToString::to_string);
         let update = fetch_agent_status(&base, token.as_deref()).await;
         self.apply_agent_status(update);
     }
@@ -1122,7 +1119,7 @@ impl AgentTuiState {
         // The token of the caller goes with the request — the gateway
         // refuses the export of the cartridges of a caller it does not
         // know. So the export was refused to a person who had signed in.
-        let token = self.auth.token().map(|value| value.to_string());
+        let token = self.auth.token().map(ToString::to_string);
         match authorized(client.get(url), token.as_deref()).send().await {
             Ok(res) if res.status().is_success() => {
                 if let Ok(body) = res.json::<Value>().await {
