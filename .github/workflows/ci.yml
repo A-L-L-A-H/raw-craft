@@ -32,11 +32,24 @@ jobs:
     name: branch-guard
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # The guard only has a meaningful head branch on a pull request event or on
-    # an explicit dispatch that names one. A plain push carries no head branch.
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.head_ref != '')
+    # The guard runs on a pull request event AND on a plain push.
+    #
+    # It used to run only on a pull request — so on a push it was
+    # SKIPPED, and the gate of the release read a skipped gate as a
+    # gate that passed. So a required check that could never run was a
+    # required check that held nothing.
+    #
+    # On a push there is no head branch of a pull request — so the
+    # guard checks the branch that was pushed: only `dev` may be pushed
+    # with the source of a release, and `main` is only ever written by
+    # the pipeline itself.
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && inputs.head_ref != '') ||
+      github.ref == 'refs/heads/dev'
     steps:
       - name: Verify the pull request head branch
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.head_ref != '')
         env:
           HEAD_REF: ${{ inputs.head_ref || github.head_ref }}
           PR_AUTHOR: ${{ inputs.pr_author || github.actor }}
@@ -70,6 +83,21 @@ jobs:
           fi
           echo "OK: Promotion PR from 'dev' -> 'main' authorized."
 
+      - name: Verify the branch that was pushed
+        if: github.event_name == 'push'
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # Only the branch of the development carries the source of the
+          # releases — so a push into a branch that is not it is refused
+          # here, and not by the fact that the gates of it did not run.
+          if [ "${BRANCH}" != "dev" ]; then
+            echo "::error::BLOCKED — Only 'dev' is pushed with the source of a release (pushed '${BRANCH}'). The branch of the release is written by the pipeline itself."
+            exit 1
+          fi
+          echo "OK: the branch of the development was pushed."
+
   version-drift:
     name: version-drift
     runs-on: ubuntu-latest
@@ -91,7 +119,14 @@ jobs:
   commitlint:
     name: commitlint
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev'
+    # It runs on the branch of the development AND on the branch of the
+    # release.
+    #
+    # It used to run only on the development — so on the push to main,
+    # where the release waits for it, it was skipped. And the release
+    # was cut with the gate of the shape of the commits not having run
+    # at all.
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

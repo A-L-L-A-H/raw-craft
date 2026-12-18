@@ -345,6 +345,30 @@ test(
 );
 
 test(
+  'The deployment runs the code that was deployed',
+  () => {
+    // The source of the workspace is bound into the containers — so a
+    // change of it is on the disk of the container the moment it is
+    // made. But the process that was started before the change keeps
+    // the code it had in its memory.
+    //
+    // So `up -d` left the old stack running — and the deployment said
+    // it was up while it was serving the code of an hour ago. The
+    // person who deployed a fix waited for a fix that was not there.
+    const script = fs.readFileSync(DEPLOY_SCRIPT, 'utf8');
+
+    const up = /docker compose [^\n]*up -d[^\n]*/.exec(script);
+    assert.ok(up, 'the script brings the stack up');
+
+    assert.match(
+      up[0],
+      /--force-recreate/,
+      `the stack is RECREATED — and not only started — so the code that was deployed is the code that runs: ${up[0]}`
+    );
+  }
+);
+
+test(
   'The script gives the interface the origin of the public address',
   () => {
     // The origin the interface is reached at.
