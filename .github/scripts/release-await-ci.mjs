@@ -138,11 +138,14 @@ for (;;) {
           // Another run on this SHA superseded it, or it is held for
           // approval — keep waiting for the one that is still going.
           pending.push(required);
-        } else if (
-          found.conclusion !== 'success' &&
-          found.conclusion !== 'neutral' &&
-          found.conclusion !== 'skipped'
-        ) {
+        } else if (found.conclusion !== 'success' && found.conclusion !== 'neutral') {
+          // A gate that was SKIPPED is a gate that never ran.
+          //
+          // It was read as a gate that passed — so a gate that was
+          // skipped because the workflow of it did not apply, or
+          // because a condition of it was not met, was counted as a
+          // green gate, and the release went on without it. A gate that
+          // never ran holds nothing.
           failed.push(`${required} (${found.conclusion})`);
         }
       } else {
