@@ -70,7 +70,7 @@ CRAFT_RUST_ENGINE_TOKEN=$SECRET_ENGINE
 CRAFT_INGEST_TOKEN=$SECRET_INGEST
 OIDC_SIGNING_KEY=$SECRET_OIDC
 WEBHOOK_SIGNING_SECRET=$SECRET_WEBHOOK
-OIDC_ISSUER=http://$ADDRESS:8080
+OIDC_ISSUER=http://$ADDRESS:3000/api/control-plane
 CRAFT_CORS_ORIGINS=http://$ADDRESS:3001,http://localhost:3001
 CRAFT_PUBLIC_API_URL=http://$ADDRESS:3000
 # The origin the interface is reached at — the address of the machine.
@@ -132,7 +132,15 @@ set_env_value() {
   fi
 }
 
-set_env_value "OIDC_ISSUER" "http://$ADDRESS:8080"
+# The issuer is the address the clients are told to reach the control
+# plane at — and it has to be an address they may REACH.
+#
+# It was the port of the control plane itself — and that port is not
+# published, so the issuer named an address that answered nothing, and
+# the token endpoint of the discovery document pointed into a wall. So
+# the issuer is the port of the data plane and the prefix the data
+# plane hands over to the control plane.
+set_env_value "OIDC_ISSUER" "http://$ADDRESS:3000/api/control-plane"
 set_env_value "CRAFT_CORS_ORIGINS" "http://$ADDRESS:3001,http://localhost:3001"
 set_env_value "CRAFT_PUBLIC_API_URL" "http://$ADDRESS:3000"
 set_env_value "CRAFT_PUBLIC_WEB_ORIGIN" "http://$ADDRESS:3001"
