@@ -118,7 +118,14 @@ func main() {
 
   // The program has to live inside the module — so it can reach the
   // package of the plane.
-  const cmdDir = path.join(GO_DIR, 'cmd', 'body-parity-probe');
+  // The folder of the probe has a name of its own for this process —
+  // so two gates that build a probe at the same moment do not write the
+  // same folder.
+  const cmdDir = path.join(
+    GO_DIR,
+    'cmd',
+    `body-parity-probe-${process.pid}-${Date.now().toString(36)}`
+  );
   fs.mkdirSync(cmdDir, { recursive: true });
   fs.copyFileSync(program, path.join(cmdDir, 'main.go'));
 
@@ -130,13 +137,14 @@ func main() {
       payload: entry.payload,
     }));
 
-    const build = spawnSync('go', ['build', '-o', '/tmp/craft-body-parity', './cmd/body-parity-probe'], {
+    const binary = path.join(dir, 'craft-body-parity');
+    const build = spawnSync('go', ['build', '-o', binary, `./cmd/${path.basename(cmdDir)}`], {
       cwd: GO_DIR,
       encoding: 'utf8',
     });
     assert.equal(build.status, 0, `the probe is built: ${build.stderr.slice(0, 600)}`);
 
-    const answer = spawnSync('/tmp/craft-body-parity', [], {
+    const answer = spawnSync(binary, [], {
       cwd: GO_DIR,
       input: JSON.stringify({ cases }),
       encoding: 'utf8',

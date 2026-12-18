@@ -26,7 +26,16 @@ const GO_DIR = path.join(ROOT, 'apps', 'control-plane');
 
 function askGo(): { signature: string; timestamp: string; deliveries: number } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'craft-master-secret-'));
-  const cmdDir = path.join(GO_DIR, 'cmd', 'master-secret-probe');
+  // The folder of the probe has a name of its own for this process.
+  //
+  // It used to be a fixed name — and two gates built the same folder at
+  // the same moment, so one of them found a half-written file, and the
+  // build failed with nothing in the output.
+  const cmdDir = path.join(
+    GO_DIR,
+    'cmd',
+    `master-secret-probe-${process.pid}-${Date.now().toString(36)}`
+  );
   fs.mkdirSync(cmdDir, { recursive: true });
 
   try {
@@ -61,14 +70,15 @@ func main() {
       'utf8'
     );
 
+    const binary = path.join(dir, 'craft-master-secret');
     const build = spawnSync(
       'go',
-      ['build', '-o', '/tmp/craft-master-secret', './cmd/master-secret-probe'],
+      ['build', '-o', binary, `./cmd/${path.basename(cmdDir)}`],
       { cwd: GO_DIR, encoding: 'utf8' }
     );
     assert.equal(build.status, 0, `the probe is built: ${build.stderr.slice(0, 600)}`);
 
-    const answer = spawnSync('/tmp/craft-master-secret', [], {
+    const answer = spawnSync(binary, [], {
       cwd: GO_DIR,
       encoding: 'utf8',
     });
