@@ -47,6 +47,18 @@ function isKnownWorkspace(db: CraftDatabase, workspaceId: string): boolean {
   return db.listWorkspaces().some((workspace) => workspace.id === workspaceId);
 }
 
+/**
+ * The routes of the companion plugins are bound.
+ *
+ * The route of a plugin is a route of the workspace — and it is bound
+ * whether the plugin is installed or not, so the answer of it can say
+ * that the capability is missing.
+ */
+function bindCompanionRoutes(pluginHost: CraftServerPluginHost): void {
+  pluginHost.bindRoutes(observatoryServerPlugin);
+  pluginHost.bindRoutes(signalTowerServerPlugin);
+}
+
 function mountServerCompanionPlugin(
   addonId: string,
   pluginHost: CraftServerPluginHost
@@ -99,6 +111,21 @@ export async function hydrateMarketplaceRuntime(
     }
     mountServerCompanionPlugin(rec.id, pluginHost);
   }
+
+  // The routes of the plugins are BOUND — and not only when the plugin
+  // is installed.
+  //
+  // They were bound with the plugin — so a workspace that never
+  // installed the Observatory had no route of it at all, and the
+  // request was answered with a 404. But the contract of the routes
+  // names it, so a client that follows the contract asks a route that
+  // does not exist, and it is told "the record is not there" for a
+  // capability that the workspace simply does not have.
+  //
+  // So the route is there, and it says that the capability is missing
+  // — a 501 with the code of it, so a client can tell the difference
+  // between "not there" and "not installed".
+  bindCompanionRoutes(pluginHost);
 }
 
 /**
