@@ -430,10 +430,18 @@ function CraftShellLayout() {
       setAuthToken(res.token);
       setCurrentUser(res.user);
       await refreshAuthMe();
+      // The state of the workspace is asked again — because the payload
+      // of the start was refused before the sign-in, and it holds the
+      // list of the workspaces.
+      //
+      // It was not asked again — so the picker of the workspace kept
+      // the one workspace of the fallback, and the other workspace of
+      // the deployment could not be reached from the browser at all.
+      await qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
       showToast(`Welcome back, ${res.user.name}.`);
       navigate({ to: '/' });
     },
-    [navigate, refreshAuthMe, showToast]
+    [activeWorkspaceId, navigate, qc, refreshAuthMe, showToast]
   );
 
   const registerAccount = useCallback(
@@ -449,10 +457,14 @@ function CraftShellLayout() {
       setAuthToken(res.token);
       setCurrentUser(res.user);
       await refreshAuthMe();
+      // And the state of the workspace is asked again — the payload of
+      // the start was refused before the sign-in, and it holds the list
+      // of the workspaces.
+      await qc.invalidateQueries({ queryKey: craftQueryKeys.bootstrap(activeWorkspaceId) });
       showToast(`Account created for ${res.user.name}.`);
       navigate({ to: '/' });
     },
-    [navigate, refreshAuthMe, showToast]
+    [activeWorkspaceId, navigate, qc, refreshAuthMe, showToast]
   );
 
   const updateProfile = useCallback(
