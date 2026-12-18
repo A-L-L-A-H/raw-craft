@@ -3,7 +3,7 @@ import { getContractParitySummary } from '@craft/contracts';
 import { defaultComputeBridge, type LedgerEntryInput } from '@craft/compute-bridge';
 import { scopeWorkspace } from '@craft/kernel';
 import type { SyncMutation } from '@craft/sync-client';
-import { isSyncCursor } from '@craft/sync-client';
+import { isSyncCursor, parseHlc } from '@craft/sync-client';
 import { craftEventBus } from '../../realtime/eventBus.ts';
 import { asQuery, queryStr, type ControlPlaneBridgeContext } from './bridgeContext.ts';
 
@@ -14,6 +14,46 @@ import { asQuery, queryStr, type ControlPlaneBridgeContext } from './bridgeConte
  * other is named.
  */
 const DEFAULT_WORKSPACE = 'ws-studio-zero';
+
+/**
+ * The part of a mutation that is not a mutation.
+ *
+ * It names the part — so the caller is told WHICH part of its change
+ * was wrong, and not only that its change was wrong.
+ *
+ * The parts that are checked are the ones the protocol names: the
+ * identifier of the change, the model and the record it changes, the
+ * workspace it belongs to, what it does, and the clock it carries.
+ */
+function wrongPartOf(mutation: SyncMutation | undefined): string | null {
+  if (!mutation || typeof mutation !== 'object') return 'the change';
+
+  if (typeof mutation.mutationId !== 'string' || mutation.mutationId.trim().length === 0) {
+    return 'the identifier';
+  }
+  if (typeof mutation.model !== 'string' || mutation.model.trim().length === 0) {
+    return 'the model';
+  }
+  if (typeof mutation.recordId !== 'string' || mutation.recordId.trim().length === 0) {
+    return 'the record';
+  }
+  if (typeof mutation.workspaceId !== 'string' || mutation.workspaceId.trim().length === 0) {
+    return 'the workspace';
+  }
+  if (mutation.op !== 'upsert' && mutation.op !== 'delete') {
+    return 'what it does';
+  }
+  // The clock — it is what orders the changes, so a change without a
+  // clock of its own has no place in the order.
+  if (!parseHlc(mutation.hlc as unknown as string)) {
+    return 'the clock';
+  }
+  if (typeof mutation.deviceId !== 'string' || mutation.deviceId.trim().length === 0) {
+    return 'the device';
+  }
+
+  return null;
+}
 
 export function registerSyncComputeRoutes(
   fastify: FastifyInstance,
@@ -57,6 +97,22 @@ export function registerSyncComputeRoutes(
         return reply.code(403).send({
           error: workspace.reason,
           code: 'SYNC_TENANT_FORBIDDEN',
+        });
+      }
+    }
+
+    // Every mutation has to be a mutation.
+    //
+    // It was not checked — so a mutation without a clock took the whole
+    // plane down with it, and the answer was a server error that carried
+    // the internals of the engine. It was the body of the caller that
+    // was wrong, and the answer has to say so.
+    for (const mutation of mutations) {
+      const wrong = wrongPartOf(mutation);
+      if (wrong) {
+        return reply.code(400).send({
+          error: `The mutation ${wrong} is not a mutation — so the batch is refused.`,
+          code: 'SYNC_MUTATION_INVALID',
         });
       }
     }

@@ -1008,9 +1008,19 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
     if (!caller || !['Admin', 'Director', 'Engineer'].includes(caller.role)) {
       return reply.code(403).send({ error: 'Admin, Director, or Engineer role required to delete custom skills.' });
     }
+    const id = String(asParams(req).id);
+    // The skill has to be there to be deleted.
+    //
+    // It was not checked — so a skill that was not there was answered
+    // with a 400 and a message that read like a bad request, while the
+    // sibling that changes a skill answers a 404 for the very same
+    // thing. A client cannot tell the two apart.
+    if (!codingAgent.store.getSkill(id)) {
+      return reply.code(404).send({ error: 'Skill not found.' });
+    }
     try {
-      codingAgent.store.deleteCustomSkill(String(asParams(req).id));
-      return reply.send({ deleted: true, id: String(asParams(req).id) });
+      codingAgent.store.deleteCustomSkill(id);
+      return reply.send({ deleted: true, id });
     } catch (err) {
       return reply.code(400).send({ error: err instanceof Error ? err.message : 'Skill delete failed' });
     }
