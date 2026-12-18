@@ -2,7 +2,15 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ROOT = process.cwd();
+/**
+ * The root of the workspace.
+ *
+ * It is the folder the tool lives in — and not the folder the command
+ * was run from. A gate that is run from a subfolder looked for the
+ * boundaries of the workspace in that subfolder — and found none, and
+ * said everything was in order.
+ */
+const ROOT = path.resolve(import.meta.dirname, '..');
 
 function walk(dir: string, exts = /\.(ts|tsx|rs)$/): string[] {
   if (!fs.existsSync(dir)) return [];

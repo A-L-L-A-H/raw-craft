@@ -2,7 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildBrainIndex } from '../packages/brain-engine/src/index.ts';
 
-const ROOT = process.cwd();
+/**
+ * The root of the workspace.
+ *
+ * It is the folder the tool lives in — and not the folder the command
+ * was run from. The command was run from a subfolder once — and the
+ * brain of the workspace was written into that subfolder, and the
+ * workspace kept the brain of a day that was not there.
+ */
+const ROOT = path.resolve(import.meta.dirname, '..');
 const BRAIN_DIR = path.join(ROOT, 'brain');
 const INDEX_PATH = path.join(BRAIN_DIR, 'index.json');
 const GRAPH_PATH = path.join(BRAIN_DIR, 'graph.json');
