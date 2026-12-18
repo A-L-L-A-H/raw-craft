@@ -7,6 +7,14 @@ coverage/
 .env*
 !.env.example
 
+# The example of the file of the secrets of a deployment is kept.
+#
+# It names the secrets that have to be set, and it holds placeholders —
+# so a deployment that does not know which secrets it needs is a
+# deployment that starts with an empty secret. The rule above ignores
+# every file of the form `.env*` — so this one is named back.
+!deploy/.env.public.example
+
 # Rust build artifacts. Cargo.lock IS tracked: this workspace ships binaries.
 target/
 **/target/

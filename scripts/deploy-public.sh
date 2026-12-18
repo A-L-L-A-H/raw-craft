@@ -17,6 +17,17 @@ cd "$ROOT"
 ADDRESS="${1:-}"
 ENV_FILE="$ROOT/deploy/.env.public"
 
+# The user the services of the stack run as.
+#
+# They are not root — a service that is root inside the container is a
+# service that is root on the host, because the workspace is bind-mounted
+# from the host. So the uid is named here, and the compose file reads it.
+#
+# The default is 1000 — the uid of the `node` user of the image of the
+# data plane, and the uid that is free on most machines.
+DEPLOY_UID="${CRAFT_DEPLOY_UID:-1000}"
+DEPLOY_GID="${CRAFT_DEPLOY_GID:-1000}"
+
 if [ -z "$ADDRESS" ]; then
   ADDRESS="$(curl -s -m 5 https://api.ipify.org 2>/dev/null || true)"
   if [ -z "$ADDRESS" ]; then
@@ -43,6 +54,16 @@ if [ ! -f "$ENV_FILE" ]; then
   SECRET_OIDC="$(openssl rand -hex 32)"
   SECRET_WEBHOOK="$(openssl rand -hex 32)"
 
+  # The file is closed before the secrets are written into it.
+  #
+  # It used to be written first and closed after — so between the two
+  # there was a moment when the file held the secrets of the deployment
+  # and was readable by every account of the machine. The mode is set
+  # on an empty file, and the secrets are written into a file that is
+  # already closed.
+  : > "$ENV_FILE"
+  chmod 600 "$ENV_FILE"
+
   cat > "$ENV_FILE" <<ENVEOF
 # The secrets of this deployment. Written once, on $(date -u +%Y-%m-%dT%H:%M:%SZ).
 CRAFT_RUST_ENGINE_TOKEN=$SECRET_ENGINE
@@ -53,12 +74,37 @@ OIDC_ISSUER=http://$ADDRESS:8080
 CRAFT_CORS_ORIGINS=http://$ADDRESS:3001,http://localhost:3001
 CRAFT_PUBLIC_API_URL=http://$ADDRESS:3000
 GEMINI_API_KEY=
+
+# The user the services of the stack run as. It is not root.
+CRAFT_DEPLOY_UID=$DEPLOY_UID
+CRAFT_DEPLOY_GID=$DEPLOY_GID
 ENVEOF
-  chmod 600 "$ENV_FILE"
   echo "    written to deploy/.env.public"
 else
   echo "==> The secrets are already there — they are kept"
 fi
+
+# The folders of the workspace are given to the user of the services.
+#
+# The workspace is bind-mounted from the host — so a file that belongs to
+# root cannot be written by a service that is not root. The services
+# need to write to four places:
+#
+#   data/            — the database of the workspace and its journal
+#   target/          — the build of the workspace (cargo)
+#   apps/web/.next/  — the build of the interface (next)
+#   brain/           — the cache of the knowledge graph
+#
+# The folders were owned by root — so the data plane could not open the
+# database it was given, and it stopped with "permission denied". The
+# ownership is given to the user of the services, so they can write.
+echo "==> Giving the folders of the workspace to the user $DEPLOY_UID:$DEPLOY_GID"
+for folder in data target apps/web/.next brain; do
+  if [ -e "$ROOT/$folder" ]; then
+    chown -R "$DEPLOY_UID:$DEPLOY_GID" "$ROOT/$folder" 2>/dev/null || \
+      echo "    WARN: could not give $folder to $DEPLOY_UID:$DEPLOY_GID — the services may not be able to write there"
+  fi
+done
 
 # The address is refreshed, because the machine may have moved.
 if grep -q '^OIDC_ISSUER=' "$ENV_FILE"; then
