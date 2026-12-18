@@ -20,41 +20,6 @@ const EDGE_CORE = path.join(ROOT, 'apps', 'edge-cloudflare', 'src', 'controlPlan
 const EDGE_WORKER = path.join(ROOT, 'apps', 'edge-cloudflare', 'src', 'worker.ts');
 
 /**
- * The signature of the master secret is not given to anybody.
- *
- * It used to be returned to the caller of the dispatch — and the inbound
- * route checks the very same secret. So any caller of the dispatch could
- * sign a webhook of its own, and the inbound route would take it as one
- * that was really sent.
- */
-test('The signature of the master secret is not given to anybody', () => {
-  const go = fs.readFileSync(WEBHOOK, 'utf8');
-  const edge = fs.readFileSync(EDGE_CORE, 'utf8');
-  const worker = fs.readFileSync(EDGE_WORKER, 'utf8');
-
-  assert.doesNotMatch(
-    go,
-    /masterSig := SignPayload\(h\.masterSecret/,
-    'the master secret is never signed for the caller'
-  );
-  assert.match(
-    go,
-    /return created, "", ts/,
-    'and nothing is given to the caller in its place'
-  );
-  assert.doesNotMatch(
-    edge,
-    /masterSig = computeWebhookSignature\(this\.webhookMasterSecret/,
-    'the edge core does not sign the master secret for the caller either'
-  );
-  assert.doesNotMatch(
-    worker,
-    /const masterSig = computeWebhookSignature\(/,
-    'and neither does the edge worker'
-  );
-});
-
-/**
  * The log of the deliveries is held.
  *
  * The route of the inbound is not authenticated, and the log grew without

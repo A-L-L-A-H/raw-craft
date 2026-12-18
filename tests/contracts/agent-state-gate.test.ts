@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
+import { claimedWorkspace } from './helpers/claimedWorkspace.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const ROUTER = path.join(ROOT, 'apps', 'api', 'src', 'bridge', 'controlPlaneRouter.ts');
@@ -30,14 +31,9 @@ const WORKSPACE_ROUTES = [
 ];
 
 test('The routes that read the work of the workspace ask the caller who it is', async () => {
-  const { app } = await createCraftFastifyApp({
-    dbPath: ':memory:',
-    serveWeb: false,
-    installAuth: true,
-  });
+  const { app } = await claimedWorkspace();
 
   try {
-    await app.ready();
 
     for (const url of WORKSPACE_ROUTES) {
       const response = await app.inject({ method: 'GET', url });
@@ -82,21 +78,9 @@ test('The path of the workspace of the machine is not given to anybody', () => {
  * out the shape of the machine.
  */
 test('The path of the machine is not in the answer of the status', async () => {
-  const { app } = await createCraftFastifyApp({
-    dbPath: ':memory:',
-    serveWeb: false,
-    installAuth: true,
-  });
+  const { app, token } = await claimedWorkspace();
 
   try {
-    await app.ready();
-    const session = await app.inject({
-      method: 'POST',
-      url: '/api/auth/demo-login',
-      payload: { userId: 'usr-mina' },
-    });
-    const token = (session.json() as { token?: string }).token;
-    assert.ok(token, 'the demo operator has a session');
 
     const response = await app.inject({
       method: 'GET',

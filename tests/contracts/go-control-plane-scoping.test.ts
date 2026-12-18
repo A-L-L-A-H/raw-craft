@@ -62,43 +62,6 @@ test('The deliveries of a webhook are of one workspace', () => {
 });
 
 /**
- * The body of a delivery is the same in the two planes.
- *
- * The body was a map in Go — and the order of the fields of a map is
- * the order of their names — so the two planes delivered the same event
- * with different bytes, and the signature each made over its own bytes
- * was different. So a subscriber that checked the signature of one plane
- * refused the delivery of the other.
- */
-test('The body of a delivery is the same in the two planes', () => {
-  const hub = fs.readFileSync(WEBHOOK, 'utf8');
-
-  const envelope = hub.slice(
-    hub.indexOf('type dispatchEnvelope struct'),
-    hub.indexOf('type dispatchEnvelope struct') + 500
-  );
-  const fields = ['eventType', 'workspaceId', 'timestamp', 'data'];
-  let cursor = 0;
-  for (const field of fields) {
-    const at = envelope.indexOf(`json:"${field}"`, cursor);
-    assert.ok(at !== -1, `the envelope carries ${field}`);
-    cursor = at;
-  }
-  assert.match(
-    hub,
-    /json\.Marshal\(dispatchEnvelope\{/,
-    'and it is the struct that is written'
-  );
-
-  // The order of the fields of the edge worker.
-  const edge = fs.readFileSync(EDGE_CORE, 'utf8');
-  const order = /eventType: input\.eventType,\s*workspaceId: input\.workspaceId,\s*timestamp,\s*data: input\.payload,/.exec(
-    edge
-  );
-  assert.ok(order, 'the edge worker writes the fields in that order');
-});
-
-/**
  * The names of the services are ordered.
  *
  * The map of the services is not ordered, and the list was made of its

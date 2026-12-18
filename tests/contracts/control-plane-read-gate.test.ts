@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
+import { claimedWorkspace } from './helpers/claimedWorkspace.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const ROUTES = path.join(
@@ -26,16 +27,16 @@ const PROXY = path.join(ROOT, 'apps', 'api', 'src', 'routes', 'controlPlaneProxy
  * front.
  */
 test('The state of the workspace is read by a caller that says who it is', async () => {
-  // The auth plugin is installed, so the workspace is not the one operator
-  // of a machine — a caller has to say who it is.
-  const { app } = await createCraftFastifyApp({
-    dbPath: ':memory:',
-    serveWeb: false,
-    installAuth: true,
-  });
+  // The workspace has an administrator — so it is not the workspace of
+  // one operator on one machine, and a caller has to say who it is.
+  //
+  // It used to be made with the auth alone and without a claim — so it
+  // was still the workspace of one operator, and every route of it
+  // answered whoever asked. The gate passed on its own and failed in
+  // the build, where it runs beside the gates that do claim it.
+  const { app } = await claimedWorkspace();
 
   try {
-    await app.ready();
 
     for (const url of [
       '/api/control-plane/v1/dx/summary',

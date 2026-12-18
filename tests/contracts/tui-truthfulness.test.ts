@@ -127,7 +127,24 @@ test('An answer that was refused is said so', () => {
   );
   assert.match(
     source,
-    /Agent status unreachable: \{err\}/,
+    /Agent status unreachable/,
     'and so is a gateway that could not be reached'
+  );
+
+  // The detail of the failure is NOT put in the message of the screen.
+  //
+  // The detail of the failure of the client carries the whole address —
+  // and the token of the caller travels in the address of a stream. So a
+  // message that carried the error carried the token of the caller, on
+  // the screen of the person.
+  assert.doesNotMatch(
+    source,
+    /Agent status unreachable: \{err\}/,
+    'the detail of the failure is not put on the screen — it carries the token of the caller'
+  );
+  assert.doesNotMatch(
+    source,
+    /Agent status unreachable \{err\}/,
+    'and the detail of the failure is not put on the screen either'
   );
 });

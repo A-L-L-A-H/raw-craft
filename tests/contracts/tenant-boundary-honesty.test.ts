@@ -42,12 +42,14 @@ test('The records of a workspace are the records of that workspace', async () =>
         values: { title: 'Injected', body: 'b' },
       },
     });
+    // A workspace that is not in the registry does not exist — so the
+    // answer is a 404, and the code says so.
     assert.equal(
       created.statusCode,
-      403,
-      `a write into another workspace is refused: ${created.body}`
+      404,
+      `a write into a workspace of no workspace is refused: ${created.body}`
     );
-    assert.match(created.body, /WORKSPACE_FORBIDDEN/);
+    assert.match(created.body, /WORKSPACE_NOT_FOUND/);
 
     // A read of a workspace that does not exist.
     const read = await app.inject({
@@ -56,9 +58,10 @@ test('The records of a workspace are the records of that workspace', async () =>
     });
     assert.equal(
       read.statusCode,
-      403,
-      `a read of another workspace is refused: ${read.body}`
+      404,
+      `a read of a workspace of no workspace is refused: ${read.body}`
     );
+    assert.match(read.body, /WORKSPACE_NOT_FOUND/);
   } finally {
     await app.close();
   }

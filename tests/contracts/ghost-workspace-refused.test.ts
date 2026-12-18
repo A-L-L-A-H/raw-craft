@@ -61,12 +61,14 @@ test('A workspace of no workspace is not brought into being', async () => {
         headers,
         ...(payload ? { payload } : {}),
       });
+      // A workspace that is not in the registry does not exist — so the
+      // answer is a 404, and the code says so.
       assert.equal(
         res.statusCode,
-        403,
+        404,
         `${method} ${url} acts on a workspace of no workspace: ${res.body.slice(0, 160)}`
       );
-      assert.match(res.body, /WORKSPACE_FORBIDDEN/, `${method} ${url} says why`);
+      assert.match(res.body, /WORKSPACE_NOT_FOUND/, `${method} ${url} says why`);
     }
 
     const after = db.raw
@@ -110,12 +112,14 @@ test('The bootstrap is of a workspace that is there', async () => {
       method: 'GET',
       url: '/api/bootstrap?workspaceId=ws-ghost-bootstrap',
     });
+    // A workspace that is not in the registry does not exist — so the
+    // answer is a 404, and the code says so.
     assert.equal(
       res.statusCode,
-      403,
+      404,
       `the bootstrap of a workspace of no workspace is refused: ${res.body.slice(0, 160)}`
     );
-    assert.match(res.body, /WORKSPACE_FORBIDDEN/);
+    assert.match(res.body, /WORKSPACE_NOT_FOUND/);
 
     const after = db.raw
       .prepare('SELECT COUNT(*) AS c FROM craft_workspace_settings')

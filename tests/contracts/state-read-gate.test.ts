@@ -38,7 +38,11 @@ test('The words the people of the workspace said are read by a caller that says 
       url: '/api/auth/claim-admin',
       payload: { email: 'owner@craft.dev', name: 'Owner', password: 'supersecret1' },
     });
-    assert.equal(claim.statusCode, 201, 'the administrator is claimed');
+    assert.equal(
+      claim.statusCode,
+      201,
+      `the administrator is claimed: ${claim.statusCode} ${claim.body.slice(0, 200)}`
+    );
 
     // A session with a message in it.
     db.raw
@@ -87,7 +91,13 @@ test('The words the people of the workspace said are read by a caller that says 
       url: '/api/auth/login',
       payload: { email: 'owner@craft.dev', password: 'supersecret1' },
     });
+    assert.equal(
+      login.statusCode,
+      200,
+      `the administrator signs in: ${login.statusCode} ${login.body.slice(0, 200)}`
+    );
     const { token } = login.json() as { token: string };
+    assert.ok(token, 'and the answer carries the token of the session');
 
     const authed = await app.inject({
       method: 'GET',

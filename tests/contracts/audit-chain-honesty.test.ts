@@ -5,6 +5,7 @@ import test from 'node:test';
 import { CraftDatabase } from '../../apps/api/src/db.ts';
 import { SqliteControlPlaneStore } from '../../apps/api/src/bridge/controlPlaneStore.ts';
 import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
+import { claimedWorkspace } from './helpers/claimedWorkspace.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const STORE = path.join(ROOT, 'apps', 'api', 'src', 'bridge', 'controlPlaneStore.ts');
@@ -86,16 +87,12 @@ test('The chain of the audit is the chain of one workspace', async () => {
  * the chain of every workspace.
  */
 test('The status of the compute bridge is not read by anybody who says nothing', async () => {
-  // The auth plugin is installed, so the workspace is not the one of a
-  // single operator — and a caller that says nothing is nobody.
-  const { app, db } = await createCraftFastifyApp({
-    dbPath: ':memory:',
-    serveWeb: false,
-    installAuth: true,
-  });
+  // The workspace has an administrator — so it is not the workspace of
+  // one operator on one machine, and a caller that says nothing is
+  // nobody.
+  const { app, db, token } = await claimedWorkspace();
 
   try {
-    await app.ready();
 
     const store = new SqliteControlPlaneStore(db.raw, db.orm);
     await store.appendAuditEntry({
@@ -119,13 +116,10 @@ test('The status of the compute bridge is not read by anybody who says nothing',
     );
 
     // And a caller of one workspace does not read the head of another.
-    const login = await app.inject({
-      method: 'POST',
-      url: '/api/auth/demo-login',
-      payload: { userId: 'usr-mina' },
-    });
-    const { token } = login.json() as { token: string };
-
+    //
+    // The sign-in of a demo operator is not used — the workspace has an
+    // administrator now, and the sign-in of a demo operator is refused
+    // once it is claimed.
     const other = await app.inject({
       method: 'GET',
       url: '/api/compute/status?workspaceId=ws-foundry-nine',

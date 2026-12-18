@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
+import { claimedWorkspace } from './helpers/claimedWorkspace.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const SWARM_ROUTES = path.join(
@@ -30,14 +31,9 @@ const SWARM_ORCHESTRATOR = path.join(
  * lanes of it — and they were served to anybody who asked.
  */
 test('The state of the swarm is read by a caller that says who it is', async () => {
-  const { app } = await createCraftFastifyApp({
-    dbPath: ':memory:',
-    serveWeb: false,
-    installAuth: true,
-  });
+  const { app } = await claimedWorkspace();
 
   try {
-    await app.ready();
 
     for (const url of [
       '/api/control-plane/agent/swarm',

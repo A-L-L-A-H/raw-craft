@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createCraftFastifyApp } from '../../apps/api/src/index.ts';
+import { claimedWorkspace } from './helpers/claimedWorkspace.ts';
 import { validateSafeControlPlaneUrl } from '../../apps/api/src/routes/controlPlaneProxy.ts';
 import { CONTRACT_TEST_SERVER_OPTIONS } from './helpers/pluginHarness.ts';
 
@@ -151,10 +152,12 @@ test('Control Plane proxy SSRF guard rejects private metadata IPs and insecure r
 });
 
 test('Live Fastify route wiring smoke check: all 37 Data Plane, Bridge, Control Plane, and 404 probes respond without 500s', async () => {
-  const { app, db } = await createCraftFastifyApp({
-    dbPath: ':memory:',
-    serveWeb: false,
-    ...CONTRACT_TEST_SERVER_OPTIONS,
+  // The workspace has an administrator — so a caller that says nothing
+  // is nobody, and the routes that hold the state of the workspace ask
+  // who it is.
+  const { app, db, auth } = await claimedWorkspace({
+    installPlugins: [...CONTRACT_TEST_SERVER_OPTIONS.installPlugins],
+    kernel: CONTRACT_TEST_SERVER_OPTIONS.kernel,
   });
 
   try {
