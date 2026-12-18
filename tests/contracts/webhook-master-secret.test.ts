@@ -24,6 +24,17 @@ const GO_DIR = path.join(ROOT, 'apps', 'control-plane');
  * hands back is what the gate looks at.
  */
 
+/**
+ * The wait of the compiler is named.
+ *
+ * The default of the test runner is five seconds, and the build of Go
+ * when it is cold takes far longer than that — so the runner killed the
+ * compiler at the five second mark, and the gate reported the killing
+ * as a broken build. The failure was of the wait, and not of the
+ * plane.
+ */
+const GO_BUILD_WAIT_MS = 240_000;
+
 function askGo(): { signature: string; timestamp: string; deliveries: number } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'craft-master-secret-'));
   // The folder of the probe has a name of its own for this process.
@@ -31,10 +42,15 @@ function askGo(): { signature: string; timestamp: string; deliveries: number } {
   // It used to be a fixed name — and two gates built the same folder at
   // the same moment, so one of them found a half-written file, and the
   // build failed with nothing in the output.
+  //
+  // The name starts with an underscore — so the build of the whole
+  // module (`go build ./...`) does not reach it, and a probe that was
+  // left behind by a gate that died cannot break the build of the
+  // plane.
   const cmdDir = path.join(
     GO_DIR,
     'cmd',
-    `master-secret-probe-${process.pid}-${Date.now().toString(36)}`
+    `_master-secret-probe-${process.pid}-${Date.now().toString(36)}`
   );
   fs.mkdirSync(cmdDir, { recursive: true });
 
@@ -74,7 +90,7 @@ func main() {
     const build = spawnSync(
       'go',
       ['build', '-o', binary, `./cmd/${path.basename(cmdDir)}`],
-      { cwd: GO_DIR, encoding: 'utf8' }
+      { cwd: GO_DIR, encoding: 'utf8', timeout: GO_BUILD_WAIT_MS }
     );
     assert.equal(build.status, 0, `the probe is built: ${build.stderr.slice(0, 600)}`);
 
@@ -95,7 +111,7 @@ func main() {
   }
 }
 
-test('The signature of the master secret is not given to anybody', () => {
+test('The signature of the master secret is not given to anybody', { timeout: 300_000 }, () => {
   const answer = askGo();
 
   assert.equal(
@@ -117,9 +133,16 @@ test('The signature of the master secret is not given to anybody', () => {
  * reach it could fill the memory of the machine with bodies of their
  * own making, and every one of them was kept.
  */
-test('A delivery that was not signed is not kept', () => {
+test('A delivery that was not signed is not kept', { timeout: 300_000 }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'craft-inbound-'));
-  const cmdDir = path.join(GO_DIR, 'cmd', 'inbound-probe');
+  // The folder of the probe has a name of its own for this process, and
+  // the name starts with an underscore — so the build of the whole
+  // module does not reach it.
+  const cmdDir = path.join(
+    GO_DIR,
+    'cmd',
+    `_inbound-probe-${process.pid}-${Date.now().toString(36)}`
+  );
   fs.mkdirSync(cmdDir, { recursive: true });
 
   try {
@@ -154,13 +177,15 @@ func main() {
       'utf8'
     );
 
-    const build = spawnSync('go', ['build', '-o', '/tmp/craft-inbound', './cmd/inbound-probe'], {
-      cwd: GO_DIR,
-      encoding: 'utf8',
-    });
+    const binary = path.join(dir, 'craft-inbound');
+    const build = spawnSync(
+      'go',
+      ['build', '-o', binary, `./cmd/${path.basename(cmdDir)}`],
+      { cwd: GO_DIR, encoding: 'utf8', timeout: GO_BUILD_WAIT_MS }
+    );
     assert.equal(build.status, 0, `the probe is built: ${build.stderr.slice(0, 600)}`);
 
-    const answer = spawnSync('/tmp/craft-inbound', [], { cwd: GO_DIR, encoding: 'utf8' });
+    const answer = spawnSync(binary, [], { cwd: GO_DIR, encoding: 'utf8' });
     assert.equal(answer.status, 0, `the probe answers: ${answer.stderr.slice(0, 600)}`);
 
     const result = JSON.parse(answer.stdout) as { err: boolean; kept: number };

@@ -26,6 +26,17 @@ const GO_DIR = path.join(ROOT, 'apps', 'control-plane');
  * bytes it writes are compared with the bytes this plane writes.
  */
 
+/**
+ * The wait of the compiler is named.
+ *
+ * The default of the test runner is five seconds, and the build of Go
+ * when it is cold takes far longer than that — so the runner killed the
+ * compiler at the five second mark, and the gate reported the killing
+ * as a broken build. The failure was of the wait, and not of the
+ * plane.
+ */
+const GO_BUILD_WAIT_MS = 240_000;
+
 /** The payloads both planes are asked about. */
 const PAYLOADS: Array<{ name: string; payload: Record<string, unknown> }> = [
   { name: 'an empty payload', payload: {} },
@@ -120,11 +131,14 @@ func main() {
   // package of the plane.
   // The folder of the probe has a name of its own for this process —
   // so two gates that build a probe at the same moment do not write the
-  // same folder.
+  // same folder. And the name starts with an underscore — so the build
+  // of the whole module (`go build ./...`) does not reach it, and a
+  // probe left behind by a gate that died cannot break the build of the
+  // plane.
   const cmdDir = path.join(
     GO_DIR,
     'cmd',
-    `body-parity-probe-${process.pid}-${Date.now().toString(36)}`
+    `_body-parity-probe-${process.pid}-${Date.now().toString(36)}`
   );
   fs.mkdirSync(cmdDir, { recursive: true });
   fs.copyFileSync(program, path.join(cmdDir, 'main.go'));
@@ -141,6 +155,7 @@ func main() {
     const build = spawnSync('go', ['build', '-o', binary, `./cmd/${path.basename(cmdDir)}`], {
       cwd: GO_DIR,
       encoding: 'utf8',
+      timeout: GO_BUILD_WAIT_MS,
     });
     assert.equal(build.status, 0, `the probe is built: ${build.stderr.slice(0, 600)}`);
 
@@ -158,7 +173,7 @@ func main() {
   }
 }
 
-test('The two planes write the same bytes of a delivery', () => {
+test('The two planes write the same bytes of a delivery', { timeout: 300_000 }, () => {
   const go = askGo();
 
   assert.equal(

@@ -19,6 +19,17 @@ const GO_DIR = path.join(ROOT, 'apps', 'control-plane');
  * order of the other plane, pair by pair.
  */
 
+/**
+ * The wait of the compiler is named.
+ *
+ * The default of the test runner is five seconds, and the build of Go
+ * when it is cold takes far longer than that — so the runner killed the
+ * compiler at the five second mark, and the gate reported the killing
+ * as a broken build. The failure was of the wait, and not of the
+ * plane.
+ */
+const GO_BUILD_WAIT_MS = 240_000;
+
 /** The clocks that are asked about. */
 const CLOCKS = [
   // The same moment, different counters.
@@ -46,6 +57,7 @@ function askGo(): GoAnswer {
   const build = spawnSync('go', ['build', '-o', '/tmp/craft-hlc-probe', './cmd/hlc-probe'], {
     cwd: GO_DIR,
     encoding: 'utf8',
+    timeout: GO_BUILD_WAIT_MS,
   });
   assert.equal(build.status, 0, `the probe is built: ${build.stderr.slice(0, 600)}`);
 
@@ -58,7 +70,7 @@ function askGo(): GoAnswer {
   return JSON.parse(answer.stdout) as GoAnswer;
 }
 
-test('The two planes order the changes of the workspace the same way', () => {
+test('The two planes order the changes of the workspace the same way', { timeout: 300_000 }, () => {
   const go = askGo();
 
   // The order of every pair is the same on both sides.
@@ -82,7 +94,7 @@ test('The two planes order the changes of the workspace the same way', () => {
   );
 });
 
-test('The order of the changes is the order of the clock', () => {
+test('The order of the changes is the order of the clock', { timeout: 300_000 }, () => {
   const go = askGo();
 
   // The order the Go plane gives.
@@ -124,7 +136,7 @@ test('The order of the changes is the order of the clock', () => {
  * change is not lost because one side ordered it differently from the
  * other.
  */
-test('The tie is broken by the bytes of the device', () => {
+test('The tie is broken by the bytes of the device', { timeout: 300_000 }, () => {
   const go = askGo();
 
   const positionOf = (clock: string) => go.ordered.indexOf(clock);
