@@ -1448,10 +1448,44 @@ export const FASTIFY_API_ZOD_CONTRACTS: Record<string, FastifyZodRouteContract> 
     method: 'GET',
     path: '/api/sync/pull',
     query: WorkspaceQuery.extend({
+      // The protocol names two cursors: the number of the sequence of the
+      // server, and the clock of a change.
+      //
+      // The clock was read as a number — and a clock is not a number, so
+      // it became "NaN", and the pull always started from the beginning.
+      //
+      // So both are accepted here, and a cursor that is neither is
+      // refused by the route with a 400.
+      sinceSeq: z.string().optional(),
       sinceHlc: z.string().optional(),
       limit: z.union([z.string(), z.number()]).optional(),
     }),
     response: z.looseObject({ deltas: z.array(AnyRecord) }),
+  },
+  'GET /api/sync/conflicts': {
+    method: 'GET',
+    path: '/api/sync/conflicts',
+    query: WorkspaceQuery.extend({
+      limit: z.union([z.string(), z.number()]).optional(),
+    }),
+    response: z.looseObject({
+      conflicts: z.array(
+        z.looseObject({
+          mutationId: z.string(),
+          workspaceId: z.string(),
+          model: z.string(),
+          recordId: z.string(),
+          op: z.string(),
+          values: AnyRecord,
+          hlc: z.string(),
+          rev: z.number(),
+          deviceId: z.string(),
+          outcome: z.enum(['applied', 'ignored_stale', 'conflict_review', 'rejected']),
+          createdAt: z.string(),
+          seq: z.number(),
+        })
+      ),
+    }),
   },
   'GET /api/sync/stream': {
     method: 'GET',

@@ -82,6 +82,8 @@ export type {
   SwarmOverviewDto,
   SwarmRunDetailsDto,
   SwarmRunDto,
+  SyncConflictDto,
+  SyncConflictsResultDto,
   SyncPullResultDto,
   SyncPushResultDto,
   WorkspaceBootstrapDto,

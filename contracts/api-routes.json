@@ -137,7 +137,8 @@
   ],
   "localFirstSyncRoutes": [
     { "method": "POST", "path": "/api/sync/push", "ownerPlane": "plane-data", "purpose": "Apply local-first HLC outbox mutations" },
-    { "method": "GET", "path": "/api/sync/pull", "ownerPlane": "plane-data", "purpose": "Pull delta records since HLC cursor" },
+    { "method": "GET", "path": "/api/sync/pull", "ownerPlane": "plane-data", "purpose": "Pull delta records since a sequence or HLC cursor" },
+    { "method": "GET", "path": "/api/sync/conflicts", "ownerPlane": "plane-data", "purpose": "List local-first sync conflicts awaiting human review" },
     { "method": "GET", "path": "/api/sync/stream", "ownerPlane": "plane-data", "purpose": "Live SSE sync & Nexus broadcast stream" }
   ],
   "computeBridgeAndAuditRoutes": [

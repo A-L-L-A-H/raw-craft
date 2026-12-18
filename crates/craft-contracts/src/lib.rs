@@ -211,6 +211,21 @@ pub fn load_rbac_contract() -> Result<RbacContract, ContractError> {
     Ok(serde_json::from_str(RBAC_POLICIES_RAW)?)
 }
 
+/// The tier of a world, as the contract of the access holds it.
+///
+/// The contract is the one the RBAC crate reads, so the tier of a world is
+/// the same one whichever plane answered. A world that is not in the
+/// contract is a world of the standard tier.
+#[must_use]
+pub fn world_sensitivity(world_slug: &str) -> Option<String> {
+    load_rbac_contract()
+        .ok()?
+        .policies
+        .into_iter()
+        .find(|policy| policy.world_slug == world_slug)
+        .map(|policy| policy.sensitivity)
+}
+
 pub fn load_workflows_contract() -> Result<WorkflowsContract, ContractError> {
     Ok(serde_json::from_str(WORKFLOWS_AJ_RAW)?)
 }

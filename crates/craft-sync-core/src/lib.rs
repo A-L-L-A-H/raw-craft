@@ -2,6 +2,7 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
+use craft_contracts::world_sensitivity;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 
@@ -19,6 +20,43 @@ const PROTECTED_FINANCIAL_SLUGS: &[&str] = &[
     // without a word.
     "secops-watch",
 ];
+
+/// The tiers the protocol names for the authoritative policy.
+///
+/// The protocol says which worlds the authoritative policy applies to — and
+/// it says it by their tier, and the tier of a world lives in the contract
+/// of the access.
+const AUTHORITATIVE_TIERS: &[&str] = &["restricted", "privileged"];
+
+/// The tier of a world, as the contract of the access holds it.
+///
+/// The contract is the one the RBAC crate reads, so the tier of a world is
+/// the same one whichever plane answered.
+fn sensitivity_of_world(world_slug: &str) -> String {
+    world_sensitivity(world_slug).unwrap_or_else(|| "standard".to_string())
+}
+
+/// Whether a world is held by the server.
+///
+/// The world used to be judged by whether its name was in the list the
+/// protocol writes down — and the list holds only some of the worlds that
+/// are really held by the server. So a change to a world of a tier the
+/// protocol names was merged without anybody seeing it.
+///
+/// The list is still honoured, and the tier of the world is honoured too —
+/// so a world that is held by the server is held by it whichever way it is
+/// named. The TypeScript engine reaches the same decision.
+#[must_use]
+pub fn is_authoritative_world(world_slug: Option<&str>) -> bool {
+    let Some(slug) = world_slug else {
+        return false;
+    };
+    if PROTECTED_FINANCIAL_SLUGS.contains(&slug) {
+        return true;
+    }
+    let sensitivity = sensitivity_of_world(slug).to_lowercase();
+    AUTHORITATIVE_TIERS.contains(&sensitivity.as_str())
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hlc {
@@ -125,10 +163,7 @@ pub struct SyncMergeDecision {
 
 #[must_use]
 pub fn resolve_sync_conflict(input: &SyncMergeInput) -> SyncMergeDecision {
-    let is_protected = input
-        .world_slug
-        .as_deref()
-        .is_some_and(|slug| PROTECTED_FINANCIAL_SLUGS.contains(&slug));
+    let is_protected = is_authoritative_world(input.world_slug.as_deref());
 
     if is_protected {
         if let Some(base_rev) = input.incoming_base_rev {

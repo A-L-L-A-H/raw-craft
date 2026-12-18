@@ -71,6 +71,28 @@ export class CraftOrmEngine {
     return this.kernel.getModel(modelName)?.workspaceScoped === true;
   }
 
+  /**
+   * The world a model belongs to.
+   *
+   * The world is the one the add-on that owns the model belongs to — and
+   * the registry of the add-ons is where that is written down, so the two
+   * planes cannot disagree about the world of a model.
+   *
+   * The name of the model is only a last resort — so a model that is not
+   * registered still finds its world. The name was the only source
+   * before, and it held "bellum." for a prefix — while the worlds that
+   * are held by the server are named without it, so the world of the
+   * model was never one of them.
+   */
+  public worldOfModel(modelName: string): string | undefined {
+    const registered = this.kernel.getWorldSlugForModel(modelName);
+    if (registered) return registered;
+    if (modelName.startsWith('bellum.')) {
+      return modelName.slice('bellum.'.length).replace(/_/g, '-');
+    }
+    return undefined;
+  }
+
   private deserializeRow(model: ModelDefinition, row: Record<string, unknown>): OrmRecord {
     const out: OrmRecord = {
       id: String(row.id),
