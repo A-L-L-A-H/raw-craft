@@ -155,6 +155,25 @@ test('The labels of the navigation follow the language of the person', () => {
   );
 });
 
+test('The interface says that the data plane could not be reached', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'apps', 'web', 'src', 'App.tsx'), 'utf8');
+
+  // The state of the connection was only shown inside the drawer of the
+  // system — and that drawer has to be opened on purpose. So a data
+  // plane that was down left the interface looking whole and empty,
+  // and the person was told nothing.
+  assert.match(
+    source,
+    /bootstrapQuery\.isError/,
+    'the state of the connection to the data plane is looked at'
+  );
+  assert.match(
+    source,
+    /The data plane could not be reached/,
+    'and the person is told about it — not only inside a drawer that has to be opened on purpose'
+  );
+});
+
 test('The panel of the webhooks says that it does not know, and not that there is none', () => {
   const source = fs.readFileSync(WEBHOOK_PANEL, 'utf8');
 

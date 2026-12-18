@@ -779,6 +779,20 @@ function CraftShellLayout() {
         onOpenAtlas={() => openAtlas()}
       />
 
+      {/* The state of the connection to the data plane is SAID.
+          It was only shown inside the drawer of the system — and that
+          drawer has to be opened on purpose. So a data plane that was
+          down left the interface looking whole and empty, and the
+          person was told nothing. */}
+      {bootstrapQuery.isError ? (
+        <div
+          role="status"
+          className="fixed left-1/2 top-16 z-50 -translate-x-1/2 bg-signal text-ink border-2 border-ink px-4 py-2 font-mono text-xs font-bold shadow-[4px_4px_0_var(--craft-ink)]"
+        >
+          The data plane could not be reached — so the workspace shown is not the workspace that is there.
+        </div>
+      ) : null}
+
       {/* Unobstructed 100vw Spatial Viewport on Desktop + Mobile Bottom Dock spacing */}
       <div className="pb-14 md:pb-0 min-h-[100dvh]">
         <Suspense fallback={<RouteLoadingFallback />}>
