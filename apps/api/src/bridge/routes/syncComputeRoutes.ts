@@ -24,32 +24,36 @@ const DEFAULT_WORKSPACE = 'ws-studio-zero';
  * The parts that are checked are the ones the protocol names: the
  * identifier of the change, the model and the record it changes, the
  * workspace it belongs to, what it does, and the clock it carries.
+ *
+ * The name it gives is the name of the PART — so the answer reads as
+ * "the clock of the mutation is not a mutation", and not as a sentence
+ * with a piece missing in the middle of it.
  */
 function wrongPartOf(mutation: SyncMutation | undefined): string | null {
-  if (!mutation || typeof mutation !== 'object') return 'the change';
+  if (!mutation || typeof mutation !== 'object') return 'The change';
 
   if (typeof mutation.mutationId !== 'string' || mutation.mutationId.trim().length === 0) {
-    return 'the identifier';
+    return 'The identifier';
   }
   if (typeof mutation.model !== 'string' || mutation.model.trim().length === 0) {
-    return 'the model';
+    return 'The model';
   }
   if (typeof mutation.recordId !== 'string' || mutation.recordId.trim().length === 0) {
-    return 'the record';
+    return 'The record';
   }
   if (typeof mutation.workspaceId !== 'string' || mutation.workspaceId.trim().length === 0) {
-    return 'the workspace';
+    return 'The workspace';
   }
   if (mutation.op !== 'upsert' && mutation.op !== 'delete') {
-    return 'what it does';
+    return 'What it does';
   }
   // The clock — it is what orders the changes, so a change without a
   // clock of its own has no place in the order.
   if (!parseHlc(mutation.hlc as unknown as string)) {
-    return 'the clock';
+    return 'The clock';
   }
   if (typeof mutation.deviceId !== 'string' || mutation.deviceId.trim().length === 0) {
-    return 'the device';
+    return 'The device';
   }
 
   return null;
@@ -111,7 +115,7 @@ export function registerSyncComputeRoutes(
       const wrong = wrongPartOf(mutation);
       if (wrong) {
         return reply.code(400).send({
-          error: `The mutation ${wrong} is not a mutation — so the batch is refused.`,
+          error: `${wrong} of the mutation is not a mutation — so the batch is refused. The change was not written.`,
           code: 'SYNC_MUTATION_INVALID',
         });
       }

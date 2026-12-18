@@ -149,7 +149,16 @@ echo "==> Building the workspace"
 docker compose -f deploy/docker-compose.public.yml --env-file "$ENV_FILE" build 2>&1 | tail -5 || true
 
 echo "==> Bringing the stack up"
-docker compose -f deploy/docker-compose.public.yml --env-file "$ENV_FILE" up -d
+# The services are RECREATED — and not only started.
+#
+# The source of the workspace is bound into the containers, so a change
+# of it is on the disk of the container the moment it is made. But the
+# processes that were started before the change keep the code they had
+# in their memory — so `up -d` left the old stack running, and the
+# deployment said it was up while it was serving the code of an hour ago.
+#
+# So a deployment that changed anything runs the code that was changed.
+docker compose -f deploy/docker-compose.public.yml --env-file "$ENV_FILE" up -d --force-recreate
 
 echo "==> Waiting for the planes to answer"
 for attempt in $(seq 1 60); do
