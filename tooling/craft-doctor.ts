@@ -1,7 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { buildBrainIndex } from '../packages/brain-engine/src/index.ts';
+import {
+  buildBrainIndex,
+  computeBrainIndexChecksum,
+  type BrainIndexDocument,
+} from '../packages/brain-engine/src/index.ts';
 import {
   checkControlPlaneRouteParity,
   checkDataPlaneRouteParity,
@@ -63,7 +67,11 @@ export function runCraftDoctor(options?: {
   db?: DatabaseSync;
 }): CraftDoctorReport {
   const started = Date.now();
-  const rootDir = options?.rootDir ?? process.cwd();
+  // The root of the workspace — and not the folder the command was run
+  // from. A doctor that is run from a subfolder looked for the health
+  // of the workspace in that subfolder — and found nothing there, and
+  // said everything was well.
+  const rootDir = options?.rootDir ?? path.resolve(import.meta.dirname, '..');
   const checks: DoctorCheckResult[] = [];
 
   // 1. Workspace Aliases (@craft/*)
@@ -259,20 +267,70 @@ export function runCraftDoctor(options?: {
           remediation: 'Break circular depends_on references in /brain/tasks/*.md and run `npm run brain:index`.',
         };
       }
+
+      // A dependency that points at a task the brain does not hold is
+      // reported — it is an error, because the task that carries it is
+      // never ready and nothing said so.
+      if (graph.danglingDependencies.length > 0) {
+        const named = graph.danglingDependencies
+          .map((d) => `${d.from} -> ${d.to}`)
+          .join(', ');
+        return {
+          status: 'fail',
+          summary: `Dangling dependency in Brain DAG: ${graph.danglingDependencies.length} edge(s) point at a task that does not exist (${named}).`,
+          remediation:
+            'Point the depends_on of those tasks at a task that exists, or create the task they wait for, and run `npm run brain:index`.',
+        };
+      }
+
+      // The compiled index on disk is compared with the index that is
+      // compiled now — BYTE FOR BYTE.
+      //
+      // It used to compare the checksum alone, and the checksum was made
+      // of the id and the digest of the content of every task — so it was
+      // a digest of the FILES of the brain, and not of the RECORD the
+      // index holds. So a record that was edited — a stale status, a
+      // wrong dependency — carried the digest of the fresh index, and
+      // the gate said that everything was in place.
+      //
+      // So the whole file is compared — the same way the verification gate
+      // compares it.
       const diskIndexPath = path.join(brainDir, 'index.json');
       if (fs.existsSync(diskIndexPath)) {
-        const diskIndex = JSON.parse(fs.readFileSync(diskIndexPath, 'utf8')) as { checksum?: string };
-        if (diskIndex.checksum !== index.checksum) {
+        const onDisk = fs.readFileSync(diskIndexPath, 'utf8');
+        const compiled = `${JSON.stringify(index, null, 2)}\n`;
+        if (onDisk !== compiled) {
           return {
-            status: 'warn',
-            summary: `Brain index.json checksum stale (${diskIndex.checksum?.slice(0, 10)} vs ${index.checksum.slice(0, 10)}).`,
+            status: 'fail',
+            summary:
+              'Brain index.json is stale — it does not match a fresh compile of /brain/tasks/*.md.',
             remediation: 'Run `npm run brain:index` to recompile brain/index.json and brain/graph.json.',
+          };
+        }
+
+        // And the digest of the file is the digest of the record the file
+        // holds. So an index whose record was edited by hand — and whose
+        // digest was left alone — is refused even when the files of the
+        // brain did not move at all.
+        const record = JSON.parse(onDisk) as BrainIndexDocument;
+        const digestOfRecord = computeBrainIndexChecksum({
+          tasks: record.tasks ?? [],
+          decisions: record.decisions ?? [],
+          contextPacks: record.contextPacks ?? [],
+        });
+        if (record.checksum !== digestOfRecord) {
+          return {
+            status: 'fail',
+            summary:
+              'Brain index.json carries a checksum that is not the checksum of the record it holds — the record was edited.',
+            remediation:
+              'Run `npm run brain:index` to recompile brain/index.json and brain/graph.json.',
           };
         }
       }
       return {
         status: 'pass',
-        summary: `${index.stats.totalTasks} Markdown tasks compiled cleanly, 0 cycles, ready queue: ${graph.readyQueue.join(', ') || 'none'}.`,
+        summary: `${index.stats.totalTasks} Markdown tasks compiled cleanly, 0 cycles, 0 dangling dependencies, ready queue: ${graph.readyQueue.join(', ') || 'none'}.`,
         remediation: 'No action required.',
       };
     })
