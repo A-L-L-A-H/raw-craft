@@ -244,9 +244,15 @@ export function registerMarketplaceRoutes(
       // workspace of its own making, and the settings of that workspace
       // would be written.
       if (!isKnownWorkspace(db, workspaceId)) {
-        return reply.code(403).send({
-          error: `The workspace "${workspaceId}" is not one of this workspace.`,
-          code: 'WORKSPACE_FORBIDDEN',
+        // The workspace is not in the registry — so it does not exist,
+        // and the answer says so with a 404.
+        //
+        // It used to be a 403, which says "it is not yours" — and a
+        // caller that named a workspace that had never existed could not
+        // tell a mistake of its own from a refusal.
+        return reply.code(404).send({
+          error: `The workspace "${workspaceId}" does not exist.`,
+          code: 'WORKSPACE_NOT_FOUND',
         });
       }
 
@@ -358,9 +364,15 @@ export function registerMarketplaceRoutes(
       const workspaceId = defaultWs(body.workspaceId);
       // The workspace has to be one of this workspace.
       if (!isKnownWorkspace(db, workspaceId)) {
-        return reply.code(403).send({
-          error: `The workspace "${workspaceId}" is not one of this workspace.`,
-          code: 'WORKSPACE_FORBIDDEN',
+        // The workspace is not in the registry — so it does not exist,
+        // and the answer says so with a 404.
+        //
+        // It used to be a 403, which says "it is not yours" — and a
+        // caller that named a workspace that had never existed could not
+        // tell a mistake of its own from a refusal.
+        return reply.code(404).send({
+          error: `The workspace "${workspaceId}" does not exist.`,
+          code: 'WORKSPACE_NOT_FOUND',
         });
       }
       if (!pluginId) {
@@ -472,9 +484,15 @@ export function registerMarketplaceRoutes(
       const workspaceId = defaultWs(body.workspaceId);
       // The workspace has to be one of this workspace.
       if (!isKnownWorkspace(db, workspaceId)) {
-        return reply.code(403).send({
-          error: `The workspace "${workspaceId}" is not one of this workspace.`,
-          code: 'WORKSPACE_FORBIDDEN',
+        // The workspace is not in the registry — so it does not exist,
+        // and the answer says so with a 404.
+        //
+        // It used to be a 403, which says "it is not yours" — and a
+        // caller that named a workspace that had never existed could not
+        // tell a mistake of its own from a refusal.
+        return reply.code(404).send({
+          error: `The workspace "${workspaceId}" does not exist.`,
+          code: 'WORKSPACE_NOT_FOUND',
         });
       }
       const existing = db.listInstalledPlugins().find((p) => p.id === pluginId);
@@ -575,9 +593,15 @@ export function registerMarketplaceRoutes(
       const workspaceId = defaultWs(query.workspaceId);
       // The workspace has to be one of this workspace.
       if (!isKnownWorkspace(db, workspaceId)) {
-        return reply.code(403).send({
-          error: `The workspace "${workspaceId}" is not one of this workspace.`,
-          code: 'WORKSPACE_FORBIDDEN',
+        // The workspace is not in the registry — so it does not exist,
+        // and the answer says so with a 404.
+        //
+        // It used to be a 403, which says "it is not yours" — and a
+        // caller that named a workspace that had never existed could not
+        // tell a mistake of its own from a refusal.
+        return reply.code(404).send({
+          error: `The workspace "${workspaceId}" does not exist.`,
+          code: 'WORKSPACE_NOT_FOUND',
         });
       }
 
@@ -663,7 +687,11 @@ export function registerMarketplaceRoutes(
       sha256: mod.sha256,
       sizeBytes: mod.sizeBytes,
       abiVersion: mod.abiVersion,
+      // The right of the module is the one the server gave it.
       capabilities: mod.capabilities,
+      // The claim of the module is shown as a claim — under a name of its
+      // own, so it cannot be read as a right.
+      declaredCapabilities: mod.declaredCapabilities,
       descriptor: mod.descriptor,
       wasmBase64: encodeWasmBase64(mod.wasmBytes),
     });
@@ -689,9 +717,11 @@ export function registerMarketplaceRoutes(
 
     // The workspace has to be one of this workspace.
     if (!isKnownWorkspace(db, workspaceId)) {
-      return reply.code(403).send({
-        error: `The workspace "${workspaceId}" is not one of this workspace.`,
-        code: 'WORKSPACE_FORBIDDEN',
+      // The workspace is not in the registry — so it does not exist, and
+      // the answer says so with a 404.
+      return reply.code(404).send({
+        error: `The workspace "${workspaceId}" does not exist.`,
+        code: 'WORKSPACE_NOT_FOUND',
       });
     }
 
@@ -778,7 +808,18 @@ export function registerMarketplaceRoutes(
         resultCode: exec.resultCode,
         syscall: exec.syscall,
         abiVersion: exec.handle.abiVersion,
-        capabilities: exec.handle.capabilities,
+        // The right of the module is the one the server gave it — not the
+        // one the module claims for itself.
+        //
+        // It used to be the one the module claims, so a module that was
+        // uploaded said it had the right to write the workspace and to
+        // publish on the bus, while the bundle of the same module said
+        // it had none. So the two answers of the server disagreed, and
+        // the one of the call was the one that lied.
+        capabilities: mod.capabilities,
+        // The claim of the module is shown as a claim — under a name of
+        // its own, so it cannot be read as a right.
+        declaredCapabilities: mod.declaredCapabilities,
         descriptor: exec.handle.descriptor,
       });
     } catch (err) {

@@ -38,7 +38,14 @@ export const signalTowerServerPlugin: CraftServerPlugin = {
 
     const ensureMounted = (reply: import('fastify').FastifyReply): boolean => {
       if (!kernel.hasAddon('addon.signal_tower')) {
-        reply.code(404).send({
+        // The capability is missing — and the whole capability is missing,
+        // not one record of it.
+        //
+        // It used to be a 404, which says "the record is not there" — but
+        // no record was asked for: this workspace does not have the
+        // Signal Tower at all. So the answer is a 501, and the code stays,
+        // so a client can still tell which capability is missing.
+        reply.code(501).send({
           error: 'Signal Tower plugin is not installed.',
           code: 'PLUGIN_NOT_INSTALLED',
         });

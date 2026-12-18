@@ -21,6 +21,17 @@ import {
   registerMarketplaceRoutes,
 } from './plugins/marketplaceRoutes.ts';
 
+/**
+ * The root of the monorepo.
+ *
+ * The root used to be the working directory of the process — and in a
+ * container the working directory is the folder of the data plane, so the
+ * interface was looked for one folder too low and was never served. So
+ * the root is resolved from the place of this module: it is in
+ * `apps/api/src/`, and the root is three folders above it.
+ */
+const MONOREPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
+
 export { CraftDatabase } from './db.ts';
 export { registerKernelRoutes } from './ormRouter.ts';
 export { registerControlPlaneRoutes } from './bridge/controlPlaneRouter.ts';
@@ -159,7 +170,7 @@ export async function createCraftFastifyApp(
   });
 
   // 5. Web surface hosting (apps/web via Vite SPA)
-  const distDir = path.resolve(process.cwd(), 'dist');
+  const distDir = path.join(MONOREPO_ROOT, 'dist');
   const hasBuiltDist = fs.existsSync(path.join(distDir, 'index.html'));
 
   if (serveWeb && isProduction && hasBuiltDist) {
@@ -181,7 +192,7 @@ export async function createCraftFastifyApp(
   } else if (serveWeb) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      configFile: path.resolve(process.cwd(), 'vite.config.ts'),
+      configFile: path.join(MONOREPO_ROOT, 'vite.config.ts'),
       server: { middlewareMode: true, hmr: false },
       appType: 'spa',
     });

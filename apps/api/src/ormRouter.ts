@@ -7,6 +7,7 @@ import type { WorkItemRecord } from '@craft/kernel';
 import { craftEventBus, type CraftRealtimeEventType } from './realtime/eventBus.ts';
 import { createRequestRbacHelpers, extractBearerToken } from './plugins/pluginHost.ts';
 import { deepHealth } from './routes/deepHealth.ts';
+import { replyWithError } from './errors.ts';
 
 type QueryRecord = Record<string, unknown>;
 type BodyRecord = Record<string, unknown>;
@@ -39,6 +40,18 @@ function isKnownWorkspace(db: CraftDatabase, workspaceId: string): boolean {
  * for one that is there. Without that ask, a caller could put a record
  * into a workspace of its own making — a workspace where nothing else
  * reaches, so the record was written and nobody ever saw it.
+ *
+ * The answer says which of the two refusals it is:
+ *
+ * - 404 with `WORKSPACE_NOT_FOUND` — the workspace is not in the
+ *   registry. It does not exist, so it is not there.
+ * - 403 with `WORKSPACE_FORBIDDEN` — the workspace is in the registry,
+ *   and it is not the one of the caller. It is there, and it is not
+ *   yours.
+ *
+ * It used to answer 403 for both — so a caller that named a workspace
+ * that had never existed was told the workspace was not its own, and
+ * could not tell a mistake of its own from a refusal.
  */
 function refuseUnknownWorkspace(
   db: CraftDatabase,
@@ -47,9 +60,9 @@ function refuseUnknownWorkspace(
 ): boolean {
   if (!workspaceId || !workspaceId.trim()) return false;
   if (isKnownWorkspace(db, workspaceId)) return false;
-  reply.code(403).send({
-    error: `The workspace "${workspaceId}" is not one of this workspace.`,
-    code: 'WORKSPACE_FORBIDDEN',
+  reply.code(404).send({
+    error: `The workspace "${workspaceId}" does not exist.`,
+    code: 'WORKSPACE_NOT_FOUND',
   });
   return true;
 }
@@ -220,7 +233,14 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
 
   fastify.post('/api/auth/claim-admin', (request, reply) => {
     if (!db.auth) {
-      return reply.code(404).send({
+      // The capability is missing — and the whole capability is missing,
+      // not one record of it.
+      //
+      // It used to be a 404, which says "the record is not there" — and
+      // the record is not the point: this workspace does not have the
+      // sign-in at all. So the answer is a 501, and the code stays, so a
+      // client can still tell which capability is missing.
+      return reply.code(501).send({
         error: 'Auth plugin not installed. Install auth.local from Bazaar Marketplace first.',
         code: 'AUTH_PLUGIN_NOT_INSTALLED',
       });
@@ -258,7 +278,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
 
   fastify.post('/api/auth/demo-login', (request, reply) => {
     if (!db.auth) {
-      return reply.code(404).send({
+      // The capability is missing — so the answer is a 501, and the code
+      // stays, so a client can still tell which capability is missing.
+      return reply.code(501).send({
         error: 'Auth plugin not installed.',
         code: 'AUTH_PLUGIN_NOT_INSTALLED',
       });
@@ -277,7 +299,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
 
   fastify.post('/api/auth/register', (request, reply) => {
     if (!db.auth) {
-      return reply.code(404).send({
+      // The capability is missing — so the answer is a 501, and the code
+      // stays, so a client can still tell which capability is missing.
+      return reply.code(501).send({
         error: 'Auth plugin not installed.',
         code: 'AUTH_PLUGIN_NOT_INSTALLED',
       });
@@ -302,7 +326,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
 
   fastify.post('/api/auth/login', (request, reply) => {
     if (!db.auth) {
-      return reply.code(404).send({
+      // The capability is missing — so the answer is a 501, and the code
+      // stays, so a client can still tell which capability is missing.
+      return reply.code(501).send({
         error: 'Auth plugin not installed.',
         code: 'AUTH_PLUGIN_NOT_INSTALLED',
       });
@@ -328,7 +354,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
 
   fastify.get('/api/auth/me', (request, reply) => {
     if (!db.auth) {
-      return reply.code(404).send({
+      // The capability is missing — so the answer is a 501, and the code
+      // stays, so a client can still tell which capability is missing.
+      return reply.code(501).send({
         error: 'Auth plugin not installed.',
         code: 'AUTH_PLUGIN_NOT_INSTALLED',
       });
@@ -343,7 +371,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
 
   fastify.patch('/api/auth/profile', (request, reply) => {
     if (!db.auth) {
-      return reply.code(404).send({
+      // The capability is missing — so the answer is a 501, and the code
+      // stays, so a client can still tell which capability is missing.
+      return reply.code(501).send({
         error: 'Auth plugin not installed.',
         code: 'AUTH_PLUGIN_NOT_INSTALLED',
       });
@@ -436,9 +466,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       // This route did not, so a caller could read the records of another
       // workspace, and write into it.
       if (workspaceId && !isKnownWorkspace(db, workspaceId)) {
-        return reply.code(403).send({
-          error: `The workspace "${workspaceId}" is not one of this workspace.`,
-          code: 'WORKSPACE_FORBIDDEN',
+        return reply.code(404).send({
+          error: `The workspace "${workspaceId}" does not exist.`,
+          code: 'WORKSPACE_NOT_FOUND',
         });
       }
       const search = typeof query.search === 'string' ? query.search : undefined;
@@ -511,9 +541,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       // This route did not, so a caller could write into a workspace that
       // does not exist, and into one that belongs to somebody else.
       if (!isKnownWorkspace(db, workspaceId)) {
-        return reply.code(403).send({
-          error: `The workspace "${workspaceId}" is not one of this workspace.`,
-          code: 'WORKSPACE_FORBIDDEN',
+        return reply.code(404).send({
+          error: `The workspace "${workspaceId}" does not exist.`,
+          code: 'WORKSPACE_NOT_FOUND',
         });
       }
       const data =
@@ -547,9 +577,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       }
       // The workspace has to be one of this workspace.
       if (workspaceId && !isKnownWorkspace(db, workspaceId)) {
-        return reply.code(403).send({
-          error: `The workspace "${workspaceId}" is not one of this workspace.`,
-          code: 'WORKSPACE_FORBIDDEN',
+        return reply.code(404).send({
+          error: `The workspace "${workspaceId}" does not exist.`,
+          code: 'WORKSPACE_NOT_FOUND',
         });
       }
       const data =
@@ -594,9 +624,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       }
       // The workspace has to be one of this workspace.
       if (workspaceId && !isKnownWorkspace(db, workspaceId)) {
-        return reply.code(403).send({
-          error: `The workspace "${workspaceId}" is not one of this workspace.`,
-          code: 'WORKSPACE_FORBIDDEN',
+        return reply.code(404).send({
+          error: `The workspace "${workspaceId}" does not exist.`,
+          code: 'WORKSPACE_NOT_FOUND',
         });
       }
       // A record of a world the caller may not touch may not be removed
@@ -631,9 +661,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       }
       // The workspace has to be one of this workspace.
       if (workspaceId && !isKnownWorkspace(db, workspaceId)) {
-        return reply.code(403).send({
-          error: `The workspace "${workspaceId}" is not one of this workspace.`,
-          code: 'WORKSPACE_FORBIDDEN',
+        return reply.code(404).send({
+          error: `The workspace "${workspaceId}" does not exist.`,
+          code: 'WORKSPACE_NOT_FOUND',
         });
       }
       const result = db.orm.executeAction(
@@ -1011,9 +1041,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       const result = workflowEngine.stepRun(params.id);
       return reply.send(result);
     } catch (err) {
-      return reply
-        .code(400)
-        .send({ error: err instanceof Error ? err.message : 'Unable to step run' });
+      // A run that is not there is a 404 — and a mistake of the body is
+      // still a 400.
+      return replyWithError(reply, err, 'Unable to step run');
     }
   });
 
@@ -1024,9 +1054,9 @@ export function registerKernelRoutes(fastify: FastifyInstance, db: CraftDatabase
       const run = workflowEngine.resetRun(params.id);
       return reply.send({ run });
     } catch (err) {
-      return reply
-        .code(400)
-        .send({ error: err instanceof Error ? err.message : 'Unable to reset run' });
+      // A run that is not there is a 404 — and a mistake of the body is
+      // still a 400.
+      return replyWithError(reply, err, 'Unable to reset run');
     }
   });
 }

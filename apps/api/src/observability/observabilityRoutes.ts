@@ -7,8 +7,19 @@ import type { CraftDatabase } from '../db.ts';
 import { tsApiTelemetry } from './telemetry.ts';
 import { renderPrometheusMetrics } from './metrics.ts';
 
+/**
+ * The root of the monorepo.
+ *
+ * The root used to be the working directory of the process — and in a
+ * container the working directory is the folder of the data plane, so
+ * every path the index needed was looked for one folder too low. So the
+ * root is resolved from the place of this module: it is in
+ * `apps/api/src/observability/`, and the root is four folders above it.
+ */
+const MONOREPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..');
+
 async function loadKnowledgeGraphSnapshot(forceRefresh: boolean): Promise<KnowledgeGraphSnapshot> {
-  const rootDir = process.cwd();
+  const rootDir = MONOREPO_ROOT;
   const cachedPath = path.join(rootDir, 'brain', 'knowledge-graph.json');
   if (!forceRefresh && fs.existsSync(cachedPath)) {
     try {
@@ -96,7 +107,24 @@ export function registerObservabilityRoutes(
     if (!enforceReadAuth(request, reply)) return;
     const query = (request.query ?? {}) as { refresh?: string };
     const forceRefresh = query.refresh === '1' || query.refresh === 'true';
-    const snapshot = await loadKnowledgeGraphSnapshot(forceRefresh);
-    return reply.send(snapshot);
+    try {
+      const snapshot = await loadKnowledgeGraphSnapshot(forceRefresh);
+      return reply.send(snapshot);
+    } catch (err) {
+      // The inside of the server is not sent.
+      //
+      // The message of the error carries the path of the machine — the
+      // name of the file that was missing, and the folder it was looked
+      // for in. So it is logged on the server, and the answer is a short
+      // sentence with the code that says what happened.
+      request.log.error(
+        { err, route: '/api/inventory/graph' },
+        'the knowledge graph of the workspace could not be read'
+      );
+      return reply.code(500).send({
+        error: 'The knowledge graph of the workspace could not be read.',
+        code: 'KNOWLEDGE_GRAPH_UNAVAILABLE',
+      });
+    }
   });
 }

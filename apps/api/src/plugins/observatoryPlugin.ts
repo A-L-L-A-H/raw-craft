@@ -10,7 +10,14 @@ export const observatoryServerPlugin: CraftServerPlugin = {
     if (!fastify.hasRoute({ method: 'GET', url: '/api/plugins/observatory/summary' })) {
       fastify.get('/api/plugins/observatory/summary', (request, reply) => {
         if (!kernel.hasAddon('addon.observatory')) {
-          return reply.code(404).send({
+          // The capability is missing — and the whole capability is
+          // missing, not one record of it.
+          //
+          // It used to be a 404, which says "the record is not there" —
+          // but no record was asked for: this workspace does not have the
+          // Observatory at all. So the answer is a 501, and the code
+          // stays, so a client can still tell which capability is missing.
+          return reply.code(501).send({
             error: 'Observatory plugin is not installed.',
             code: 'PLUGIN_NOT_INSTALLED',
           });

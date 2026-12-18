@@ -44,6 +44,22 @@ import { registerOidcWebhooksEdgeRoutes } from './routes/oidcWebhooksEdgeRoutes.
 import { registerSyncComputeRoutes } from './routes/syncComputeRoutes.ts';
 import { registerSwarmRoutes } from './routes/swarmRoutes.ts';
 import { registerRawBodyCapture } from './rawBody.ts';
+import { replyWithError } from '../errors.ts';
+
+/**
+ * The root of the monorepo.
+ *
+ * The root used to be the working directory of the process — and in a
+ * container the working directory is the folder of the data plane, so
+ * every path of the workspace was looked for one folder too low: the
+ * brain of the workspace was not there, the doctor read no file of the
+ * monorepo, and the sandbox of the agent could not see the code it was
+ * asked to change.
+ *
+ * So the root is resolved from the place of this module: it is in
+ * `apps/api/src/bridge/`, and the root is four folders above it.
+ */
+const MONOREPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..');
 
 
 
@@ -94,7 +110,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
   };
 
   const codingAgent = new CodingAgentOrchestrator({
-    workspaceRoot: process.cwd(),
+    workspaceRoot: MONOREPO_ROOT,
     db: db.raw,
     onLiveEvent: (ev) => {
       broadcastSse('forge.event', ev);
@@ -248,7 +264,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
 
   const swarmOrchestrator = new SwarmDagOrchestrator({
     db: db.raw,
-    workspaceRoot: process.cwd(),
+    workspaceRoot: MONOREPO_ROOT,
     onEvent: (ev) => {
       broadcastSse('swarm.event', ev);
     },
@@ -275,7 +291,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
   // Desktop / Tauri / Ratatui TUI 3-Surface Harness Manifest
 
   fastify.get('/api/desktop/harness', async (_req, reply) => {
-    const rootDir = process.cwd();
+    const rootDir = MONOREPO_ROOT;
     const tauriConfPath = path.join(rootDir, 'apps', 'desktop', 'src-tauri', 'tauri.conf.json');
     const tauriSrcDir = path.join(rootDir, 'apps', 'desktop', 'src-tauri', 'src');
     const tuiSrcDir = path.join(rootDir, 'apps', 'coding-agent', 'rust-tui', 'src');
@@ -570,7 +586,9 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       });
       return reply.send(result);
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Patch approval failed' });
+      // A patch that is not there is a 404 — and a mistake of the body is
+      // still a 400.
+      return replyWithError(reply, err, 'Patch approval failed');
     }
   });
 
@@ -590,7 +608,9 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       });
       return reply.send({ patch });
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Patch rejection failed' });
+      // A patch that is not there is a 404 — and a mistake of the body is
+      // still a 400.
+      return replyWithError(reply, err, 'Patch rejection failed');
     }
   });
 
@@ -615,7 +635,9 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       });
       return reply.send({ patch });
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Patch rollback failed' });
+      // A patch that is not there is a 404 — and a mistake of the body is
+      // still a 400.
+      return replyWithError(reply, err, 'Patch rollback failed');
     }
   });
 
@@ -686,7 +708,9 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       });
       return reply.send(result);
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Atomic batch approval failed' });
+      // A batch that is not there is a 404 — and a mistake of the body is
+      // still a 400.
+      return replyWithError(reply, err, 'Atomic batch approval failed');
     }
   });
 
@@ -706,7 +730,9 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       });
       return reply.send(result);
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Atomic batch reject failed' });
+      // A batch that is not there is a 404 — and a mistake of the body is
+      // still a 400.
+      return replyWithError(reply, err, 'Atomic batch reject failed');
     }
   });
 
@@ -731,7 +757,9 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       });
       return reply.send(result);
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Atomic batch rollback failed' });
+      // A batch that is not there is a 404 — and a mistake of the body is
+      // still a 400.
+      return replyWithError(reply, err, 'Atomic batch rollback failed');
     }
   });
 
@@ -767,7 +795,13 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
 
       return reply.send({ directory: raw.directory, entries });
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Tree listing failed' });
+      // The inside of the server is not sent — the message of the error
+      // carries the path of the machine.
+      req.log.error({ err, route: '/api/control-plane/explorer/tree' }, 'the tree of the workspace could not be listed');
+      return reply.code(400).send({
+        error: 'The tree of the workspace could not be listed.',
+        code: 'EXPLORER_TREE_FAILED',
+      });
     }
   });
 
@@ -787,7 +821,13 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
         .join('\n');
       return reply.send({ ...raw, content: cleanContent });
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'File read failed' });
+      // The inside of the server is not sent — the message of the error
+      // carries the path of the machine.
+      req.log.error({ err, route: '/api/control-plane/explorer/file' }, 'the file could not be read');
+      return reply.code(400).send({
+        error: 'The file could not be read.',
+        code: 'EXPLORER_FILE_FAILED',
+      });
     }
   });
 
@@ -809,7 +849,13 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
         })),
       });
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Workspace grep failed' });
+      // The inside of the server is not sent — the message of the error
+      // carries the path of the machine.
+      req.log.error({ err, route: '/api/control-plane/explorer/grep' }, 'the workspace could not be searched');
+      return reply.code(400).send({
+        error: 'The workspace could not be searched.',
+        code: 'EXPLORER_GREP_FAILED',
+      });
     }
   });
 
@@ -1123,7 +1169,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
     if (!caller) {
       return reply.code(401).send({ error: 'Authentication required to export local workspace snapshot.' });
     }
-    const brainDir = path.resolve(process.cwd(), 'brain');
+    const brainDir = path.join(MONOREPO_ROOT, 'brain');
     const snapshot = codingAgent.store.exportOfflineSnapshot(brainDir);
     return reply.send(snapshot);
   });
@@ -1158,11 +1204,17 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       return reply.code(401).send({ error: 'Authentication required to read the brain graph.' });
     }
     try {
-      const brainDir = path.resolve(process.cwd(), 'brain');
+      const brainDir = path.join(MONOREPO_ROOT, 'brain');
       const compiled = buildBrainIndex(brainDir);
       return reply.send(compiled);
     } catch (err) {
-      return reply.code(500).send({ error: err instanceof Error ? err.message : 'Brain DAG read failed' });
+      // The inside of the server is not sent — the message of the error
+      // carries the path of the machine.
+      req.log.error({ err, route: '/api/control-plane/brain/dag' }, 'the graph of the brain could not be read');
+      return reply.code(500).send({
+        error: 'The graph of the brain could not be read.',
+        code: 'BRAIN_DAG_UNAVAILABLE',
+      });
     }
   });
 
@@ -1172,7 +1224,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       return reply.code(403).send({ error: 'Authorized operator role required to edit Brain tasks.' });
     }
     try {
-      const brainDir = path.resolve(process.cwd(), 'brain');
+      const brainDir = path.join(MONOREPO_ROOT, 'brain');
       const body = req.body as BrainTaskUpsertInput;
       const result = upsertBrainTaskMarkdown(brainDir, body);
 
@@ -1214,7 +1266,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       return reply.code(403).send({ error: 'Admin, Director, or Engineer role required to delete Brain tasks.' });
     }
     try {
-      const brainDir = path.resolve(process.cwd(), 'brain');
+      const brainDir = path.join(MONOREPO_ROOT, 'brain');
       const result = deleteBrainTaskMarkdown(brainDir, String(asParams(req).id));
       await store.appendAuditEntry({
         workspaceId: 'ws-studio-zero',
@@ -1236,7 +1288,7 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
     }
     try {
       const started = Date.now();
-      const brainDir = path.resolve(process.cwd(), 'brain');
+      const brainDir = path.join(MONOREPO_ROOT, 'brain');
       const { index, graph } = buildBrainIndex(brainDir);
       const syncedTasks: SyncedBrainTask[] = index.tasks.map((t) => ({
         taskId: t.id,
@@ -1377,7 +1429,9 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       });
       return reply.send({ pipeline, dx: store.getDxSummary() });
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Pipeline resume failed' });
+      // A pipeline that is not there is a 404 — and a mistake of the body
+      // is still a 400.
+      return replyWithError(reply, err, 'Pipeline resume failed');
     }
   });
 
@@ -1398,19 +1452,27 @@ export function registerControlPlaneRoutes(fastify: FastifyInstance, db: CraftDa
       });
       return reply.send({ pipeline });
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : 'Pipeline abort failed' });
+      // A pipeline that is not there is a 404 — and a mistake of the body
+      // is still a 400.
+      return replyWithError(reply, err, 'Pipeline abort failed');
     }
   });
 
   // =========================================================================
   // 12. POLYGLOT MONOREPO DOCTOR DIAGNOSTIC ENGINE
   // =========================================================================
-  fastify.get('/api/control-plane/doctor', (_req, reply) => {
+  fastify.get('/api/control-plane/doctor', (req, reply) => {
     try {
-      const report = runCraftDoctor({ rootDir: process.cwd(), db: db.raw });
+      const report = runCraftDoctor({ rootDir: MONOREPO_ROOT, db: db.raw });
       return reply.send(report);
     } catch (err) {
-      return reply.code(500).send({ error: err instanceof Error ? err.message : 'Monorepo doctor audit failed' });
+      // The inside of the server is not sent — the message of the error
+      // carries the path of the machine.
+      req.log.error({ err, route: '/api/control-plane/doctor' }, 'the doctor of the monorepo failed');
+      return reply.code(500).send({
+        error: 'The doctor of the monorepo could not be run.',
+        code: 'DOCTOR_FAILED',
+      });
     }
   });
 
