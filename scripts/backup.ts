@@ -29,7 +29,7 @@ interface BackupOptions {
 }
 
 function parseArgs(argv: string[]): BackupOptions {
-  const databasePath =
+  let databasePath =
     process.env.CRAFT_DB_PATH ?? path.resolve(process.cwd(), 'data', 'craft.sqlite');
   let outputDir = path.resolve(process.cwd(), 'data', 'backups');
   let keep = 14;
@@ -49,9 +49,15 @@ function parseArgs(argv: string[]): BackupOptions {
       keep = value;
       i += 1;
     } else if (arg === '--db') {
+      // The workspace that is copied.
+      //
+      // It was set on the FOLDER the copy is written to — so the copy
+      // was taken of the workspace of the working directory, whatever
+      // the caller asked for, and the copy was written into the path
+      // of the workspace itself.
       const value = argv[i + 1];
       if (!value) throw new Error('--db needs the path of the database.');
-      outputDir = path.resolve(value);
+      databasePath = path.resolve(value);
       i += 1;
     } else if (arg === '--help' || arg === '-h') {
       process.stdout.write(
