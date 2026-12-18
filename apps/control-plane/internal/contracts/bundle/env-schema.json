@@ -141,6 +141,14 @@
       "purpose": "The public address the browser reaches the data plane at \u2014 the variable the framework of the interface publishes to the browser"
     },
     {
+      "key": "NEXT_DIST_DIR",
+      "ownerPlane": "surface-web",
+      "sensitivity": "internal",
+      "requiredInProd": false,
+      "inEnvExample": false,
+      "purpose": "The folder the build of the interface goes to \u2014 so a second build can run beside the first one without the two of them fighting over the same folder"
+    },
+    {
       "key": "CRAFT_DB_PATH",
       "sensitivity": "internal",
       "inEnvExample": true,

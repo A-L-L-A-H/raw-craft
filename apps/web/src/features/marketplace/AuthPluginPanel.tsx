@@ -28,6 +28,17 @@ export function AuthPluginPanel({ onNotify }: { onNotify?: (msg: string) => void
   const [error, setError] = useState<string | null>(null);
   const [confirmUninstall, setConfirmUninstall] = useState(false);
 
+  // Whether the operator may sign in — and not only claim.
+  //
+  // The claim of the operator is single-use — so a person who comes
+  // back to a workspace that has an operator is told "the operator
+  // account has already been claimed", and the answer was shown in a
+  // box and nothing else. So the person was told to sign in, and there
+  // was no form to sign in with.
+  //
+  // So the answer of the claim carries the person to the form.
+  const [signInIsTheWay, setSignInIsTheWay] = useState(false);
+
   // Claim Admin / Login form fields
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -57,7 +68,15 @@ export function AuthPluginPanel({ onNotify }: { onNotify?: (msg: string) => void
       await claimAdmin({ name: name.trim(), email: email.trim(), password });
       setPassword('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Admin claim failed');
+      // The operator is already there — so the form of the sign-in is
+      // what the person needs, and not the form of the claim.
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'ALREADY_CLAIMED') {
+        setSignInIsTheWay(true);
+        setError('This workspace already has an operator. Sign in with those credentials.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Admin claim failed');
+      }
     } finally {
       setBusy(false);
     }
@@ -100,7 +119,7 @@ export function AuthPluginPanel({ onNotify }: { onNotify?: (msg: string) => void
         </CraftAlert>
       ) : null}
 
-      {identityStatus.mode === 'solo-local' ? (
+      {identityStatus.mode === 'solo-local' && !identityStatus.claimed && !signInIsTheWay ? (
         <CraftPanel
           variant="elevated"
           title="Solo Local Mode Active"
