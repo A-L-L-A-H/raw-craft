@@ -193,6 +193,52 @@ kode**.
 | 11 | Core server gagal start saat file SQLite dikunci | tinggi | Rust |
 | 12 | Store edge tumbuh tanpa batas (task, kode, token) | tinggi | Edge |
 
+### Wave 73 — enam audit paralel, sebelas cacat
+
+Enam audit berjalan berdampingan, masing-masing di area yang berbeda,
+dan masing-masing melaporkan cacat yang **direproduksi dengan menjalankan
+kode** — bukan dengan membaca.
+
+| Temuan | Serius | Plane |
+|---|---|---|
+| Modul WASM mengunci seluruh server saat registrasi | **kritis** | TS |
+| Modul WASM mengunci seluruh server saat pemanggilan | **kritis** | TS |
+| Mutasi sync bisa menulis workspace tenant lain | **kritis** | TS |
+| Auth workspace tak pernah terpasang → fail-open | **kritis** | TS |
+| Register workspace bisa ditulis lintas tenant | tinggi | Rust |
+| Penolakan workspace dijawab 200, bukan 403 | tinggi | Rust |
+| Demo-login tetap jalan setelah admin diklaim | tinggi | Rust |
+| Otorisasi dunia tak berlaku di jalur tulis | **kritis** | Rust |
+| Password dicatat di log akses & layar TUI | tinggi | TS, Rust |
+| Antrean desktop kehilangan mutasi diam-diam | **kritis** | Desktop |
+| Drain antrean desktop tidak atomik | tinggi | Desktop |
+| Bentuk jawaban tak jujur (404/403/501 tercampur) | sedang | TS |
+| Path mesin bocor ke jawaban | tinggi | TS |
+| Store brain Go tumbuh tanpa batas | tinggi | Go |
+| Body webhook berbeda byte antar plane | tinggi | Go |
+| HMAC hanya menutup 2 MiB pertama | tinggi | Go |
+| Demo user ID memberi token Admin | **kritis** | Go |
+| Ledger tak seimbang dilaporkan seimbang | tinggi | Rust |
+| Compose tak pernah bisa naik | **kritis** | Deploy |
+
+**Yang paling penting**: tiga dari temuan itu — WASM, mutasi sync, dan
+fail-open auth — **lolos dari setiap gate yang ada**. Semuanya ada di
+jalur yang tidak pernah dijalankan gate mana pun: instantiate modul di
+thread server, jalur mutasi yang bukan route, dan auth yang tak pernah
+terpasang.
+
+### Pelajaran yang ketiga
+
+Gate yang **mengeksekusi** menemukan cacat yang gate yang **membaca
+sumber** tidak akan pernah temukan — karena gate yang membaca sumber
+hanya bisa melihat apa yang tertulis, dan cacat-cacat ini ada di apa
+yang **tidak tertulis**: instantiate tanpa deadline, mutasi yang
+mengambil workspace dari body, dan auth yang tak pernah dipasang.
+
+Dan gate yang mengeksekusi pun bisa gagal karena **keadaan bersama**:
+dua gate yang membangun probe Go di folder yang sama, pada saat yang
+sama. Jadi setiap gate harus berdiri sendiri.
+
 ### Yang tidak bisa dilihat audit paralel
 
 Satu area **tidak** bisa diverifikasi oleh audit paralel: edge worker.
