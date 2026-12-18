@@ -155,6 +155,32 @@ test('The labels of the navigation follow the language of the person', () => {
   );
 });
 
+test('The state of the workspace is asked again after the sign-in', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'apps', 'web', 'src', 'App.tsx'), 'utf8');
+
+  // The payload of the start was refused before the sign-in — and it
+  // holds the list of the workspaces. And it was not asked again — so
+  // the picker of the workspace kept the one workspace of the fallback,
+  // and the other workspace of the deployment could not be reached from
+  // the browser at all.
+  const signIn = /const signInPassword = useCallback\([\s\S]*?\n  \);/.exec(source);
+  assert.ok(signIn, 'the sign-in is here');
+  assert.match(
+    signIn[0],
+    /invalidateQueries\(\{ queryKey: craftQueryKeys\.bootstrap/,
+    'the state of the workspace is asked again after the sign-in — so the picker holds every workspace'
+  );
+
+  // And the same after the registration of an account.
+  const register = /const registerAccount = useCallback\([\s\S]*?\n  \);/.exec(source);
+  assert.ok(register, 'the registration is here');
+  assert.match(
+    register[0],
+    /invalidateQueries\(\{ queryKey: craftQueryKeys\.bootstrap/,
+    'and the state of the workspace is asked again after the registration of an account'
+  );
+});
+
 test('The interface says that the data plane could not be reached', () => {
   const source = fs.readFileSync(path.join(ROOT, 'apps', 'web', 'src', 'App.tsx'), 'utf8');
 
