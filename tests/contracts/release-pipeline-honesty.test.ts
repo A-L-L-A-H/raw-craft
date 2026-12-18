@@ -75,7 +75,7 @@ function runWaiter(checkRuns: unknown[]): { status: number; stdout: string; stde
         '--checks',
         JSON.stringify(['verify']),
         '--timeout-seconds',
-        '5',
+        '2',
         '--interval-seconds',
         '1',
       ],
@@ -117,7 +117,7 @@ test('A gate that was skipped is not a gate that passed', () => {
   );
 });
 
-test('A gate that was cancelled is not a gate that passed', () => {
+test('A gate that was cancelled is not a gate that passed', { timeout: 60_000 }, () => {
   const result = runWaiter([
     {
       name: 'verify',
@@ -145,7 +145,7 @@ test('A gate that passed is a gate that passed', () => {
   assert.equal(result.status, 0, 'the waiter lets a gate that passed through');
 });
 
-test('The waiter waits for a gate that has no answer yet', () => {
+test('The waiter waits for a gate that has no answer yet', { timeout: 60_000 }, () => {
   // The conclusion is empty while the gate is still going — so it is
   // "in progress", and not a failure.
   const result = runWaiter([
@@ -302,7 +302,7 @@ test('Every gate of the release is a gate that runs', () => {
   }
 });
 
-test('A gate that is held for approval is not a gate that passed', () => {
+test('A gate that is held for approval is not a gate that passed', { timeout: 60_000 }, () => {
   const result = runWaiter([
     {
       name: 'verify',

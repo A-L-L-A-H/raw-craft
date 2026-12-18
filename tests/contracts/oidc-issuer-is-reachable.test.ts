@@ -54,7 +54,13 @@ function publishedPorts(): Set<string> {
     }
     if (inPorts) {
       const match = /^ {6}- ["']?([^"'\s]+)["']?/.exec(line);
-      if (match) ports.add(match[1]);
+      if (match) {
+        // The port of a published service is written as `host:container`
+        // — and the port of the container is the one that is inside.
+        const written = match[1];
+        const port = written.includes(':') ? written.split(':').pop() : written;
+        ports.add(port);
+      }
     }
   }
   return ports;
