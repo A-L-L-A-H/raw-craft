@@ -218,6 +218,13 @@ export function createCraftSdk(config?: CraftSdkConfig) {
         identity: IdentityStatusDto;
         installedPlugins: InstalledPluginRecord[];
       }>('/api/marketplace/catalog'),
+    /**
+     * The summary of the Observatory.
+     *
+     * The route is a route of the workspace — and it answers that the
+     * capability is missing when the Observatory is not installed. So
+     * the client can always ask, and it is told which of the two it is.
+     */
     getObservatorySummary: (workspaceId = 'ws-studio-zero') =>
       transport.requestJson<ObservatorySummaryDto>(
         `/api/plugins/observatory/summary?workspaceId=${encodeURIComponent(workspaceId)}`
@@ -1265,7 +1272,6 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     listAddons: addons.list,
     toggleAddon: addons.toggle,
     getMarketplaceCatalog: marketplace.getCatalog,
-    getObservatorySummary: marketplace.getObservatorySummary,
     getDataPlaneHealth: system.getDataPlaneHealth,
     getPlanesTopology: system.getPlanesTopology,
     getApiDocs: system.getApiDocs,
@@ -1274,6 +1280,7 @@ export function createCraftSdk(config?: CraftSdkConfig) {
     buildWorkflowPlan: compute.buildWorkflowPlan,
     analyzeGraph: compute.analyzeGraph,
     receiveInboundWebhook: controlPlane.receiveInboundWebhook,
+    getObservatorySummary: marketplace.getObservatorySummary,
     installMarketplacePlugin: marketplace.install,
     toggleMarketplacePlugin: marketplace.toggle,
     uninstallMarketplacePlugin: marketplace.uninstall,

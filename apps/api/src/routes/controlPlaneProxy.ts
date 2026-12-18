@@ -83,7 +83,22 @@ const WORKSPACE_SERVICE_HOSTS = ['core-server-rust', 'control-plane-go', 'server
  */
 const GO_CONTROL_PLANE_PREFIXES = [
   '/api/control-plane/.well-known/',
-  '/api/control-plane/oauth/',
+  // The handshake of the sign-in is NOT handed over to the Go plane.
+  //
+  // The code of the authorization is held by the engine that issued it —
+  // so the authorization and the exchange of the code have to be
+  // answered by the SAME plane. And the session of the caller of the
+  // interface is a session of the data plane, and the Go plane knows
+  // only the tokens of its own issuer.
+  //
+  // So the authorization was answered here — because the Go plane
+  // refused the session of the caller — and the exchange was answered
+  // there — because the Go plane was asked first. So the code was
+  // offered to a plane that had never issued it, and the exchange was
+  // refused as a code that was "invalid, expired, or already consumed".
+  //
+  // So the whole of the handshake is answered by the plane that reads
+  // the session of the caller.
   '/api/control-plane/webhooks/',
   '/api/control-plane/v1/traces',
   '/api/control-plane/v1/metrics',
@@ -207,6 +222,28 @@ export async function tryProxyToGoControlPlane(
       body: serializedBody,
       signal: controller.signal,
     });
+
+    // The upstream refused the caller — so the request is handed to the
+    // plane of this process.
+    //
+    // The Go plane knows the tokens of its own issuer — and the session
+    // of the caller of the interface is a session of the data plane. So
+    // the upstream refused every request that carried one, and the
+    // handshake of the sign-in of the browser could never begin.
+    //
+    // And the plane of this process accepts the session — so the
+    // request is handed to it, and the answer is the answer of the
+    // plane that CAN read the session.
+    //
+    // And the whole of the handshake goes to ONE plane — because the
+    // code of the authorization is held by the engine that issued it.
+    // So the exchange of the code is held by the same plane as the
+    // authorization of it — and the answer of the exchange is a
+    // refusal of a code that the other plane never saw.
+    if (upstream.status === 401) {
+      return false;
+    }
+
     const text = await upstream.text();
     const ct = upstream.headers.get('content-type') ?? 'application/json';
     reply
